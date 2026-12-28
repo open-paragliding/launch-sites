@@ -1,0 +1,9 @@
+# Licence of the ParaglidingEarth data
+
+This file covers the data in this folder and the files built from it.
+
+Paragliding launch site data is provided by [ParaglidingEarth](https://paragliding.earth/) and licensed under
+Creative Commons Attribution-ShareAlike 3.0 ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)).
+
+Changes made here: broken letters in some texts are repaired, and the sites are arranged in files by country.
+The built files hold the same data in tiles, with an index of the names.
