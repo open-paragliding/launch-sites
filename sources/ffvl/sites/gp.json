@@ -1,0 +1,27 @@
+[
+  {
+    "id": "1486",
+    "toponym": "BOIS BARON",
+    "possible_usages_text": "parapente",
+    "flying_functions_text": "décollage",
+    "latitude": 16.3566,
+    "longitude": -61.3924,
+    "altitude": 55,
+    "status": "actif",
+    "wind_orientations_ok": "E",
+    "description": "Vol dynamique avec du vent fort.\r\nRespect du vol au dessus des habitations en gardant une distance raisonnable et en évitant le vol à la verticale.",
+    "access_description": "Sortie du Moule en direction de Morne à l'eau (NS) prendre la 1ere route à droite en direction de Cros Cap  D123) à la Rosette. A 2,4 km au carrefoir de St Marguerite prendre à droite direction Cros Cap. A 2,5 km prendre le chemin sur la droite, balisé par un panneau \"Site de parapente\".",
+    "warnings": "."
+  },
+  {
+    "id": "1487",
+    "toponym": "BOIS BARON",
+    "possible_usages_text": "parapente",
+    "flying_functions_text": "atterrissage",
+    "latitude": 16.356,
+    "longitude": -61.3892,
+    "altitude": 11,
+    "status": "actif",
+    "warnings": "."
+  }
+]

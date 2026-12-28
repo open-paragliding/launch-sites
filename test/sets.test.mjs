@@ -1,0 +1,174 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import process from "node:process";
+
+import { buildSite, commitTime, writeSite } from "../src/build-site.mjs";
+import { checkSite } from "../src/check-build.mjs";
+import { makeSets, mergeSites } from "../src/sets.mjs";
+
+const CONFIG = JSON.parse(await readFile(new URL("../sets.json", import.meta.url), "utf8"));
+
+const launch = (id, changes = {}) => {
+  const source = id.split(":")[0];
+  return {
+    id,
+    kind: "takeoff",
+    name: `Test hill`,
+    lat: 45,
+    lon: 6,
+    links: [{ source, url: `https://example.org/${id}` }],
+    ...changes,
+  };
+};
+const source = (key, licences, sites, dataDate = "2026-01-02T03:04:05.678Z") => ({
+  key,
+  name: `Source ${key}`,
+  url: "https://example.org/",
+  grants: licences.map((licence) => ({ licence, scope: "all" })),
+  attribution: `Data of ${key}, {dataDate}.`,
+  attributionShort: `© ${key}`,
+  changes: "None.",
+  minSites: 1,
+  folder: `sources/${key}`,
+  dataDate,
+  sites,
+  dropped: [],
+});
+
+const SOURCES = [
+  source("pge", ["CC-BY-SA-3.0"], [launch("pge:1", { elevation: 900, wind: { good: ["W"] } }), launch("pge:2", { lat: 47 })]),
+  source("ffvl", ["etalab-2.0"], [launch("ffvl:7", { elevation: 910, wind: { good: ["NW", "W"] } })], "2026-03-01T00:00:00.000Z"),
+  source("osm", ["ODbL-1.0"], [launch("osm:n5")]),
+  source("own", ["ODbL-1.0", "CC-BY-SA-4.0"], [launch("own:1", { lat: 48 })]),
+];
+const input = (sources = SOURCES, decisions = []) => ({
+  config: {
+    ...CONFIG,
+    sources: sources.map(({ key, minSites }) => ({ key, minSites })),
+    sets: CONFIG.sets.map((set) => ({ ...set, minSites: 1 })),
+  },
+  sources,
+  decisions,
+});
+const setOf = (id, ...args) => makeSets(input(...args)).find((set) => set.id === id);
+
+test("a source enters a combined set only with a licence that the set accepts", () => {
+  const combined = setOf("combined-by-sa");
+  assert.deepEqual(combined.sources.map(({ key, licences }) => [key, licences.map(({ id }) => id)]), [
+    ["pge", ["CC-BY-SA-3.0"]],
+    ["ffvl", ["etalab-2.0"]],
+    ["own", ["CC-BY-SA-4.0"]],
+  ]);
+  assert.ok(!JSON.stringify(combined).includes("osm"));
+  assert.ok(!CONFIG.sets.some((set) => set.licence.startsWith("CC-BY-SA") && set.accepts.includes("ODbL-1.0")));
+});
+
+test("each source has a set of its own, with all licences it offers", () => {
+  assert.deepEqual(setOf("own").licences.map(({ name }) => name), ["ODbL 1.0", "CC BY-SA 4.0"]);
+  assert.deepEqual(setOf("osm").sites.map(({ id }) => id), ["osm:n5"]);
+});
+
+test("an unknown licence and a grant for some fields only stop the build", () => {
+  assert.throws(() => makeSets(input([source("pge", ["secret"], [])])), /does not know the licence secret/u);
+  const partial = { ...SOURCES[0], grants: [{ licence: "CC-BY-SA-3.0", scope: "facts" }] };
+  assert.throws(() => makeSets(input([partial])), /not supported/u);
+});
+
+test("a merged launch takes each value from one source and names it", () => {
+  const [merged] = setOf("combined-by-sa").sites.filter((site) => site.id === "pge:1");
+  assert.deepEqual(merged.members, ["pge:1", "ffvl:7"]);
+  assert.equal(merged.elevation, 900);
+  assert.deepEqual(merged.wind, { good: ["NW", "W"] });
+  assert.deepEqual(merged.from, { "*": "pge", kind: "ffvl", wind: "ffvl" });
+  assert.deepEqual(merged.links.map((link) => link.source), ["pge", "ffvl"]);
+});
+
+test("a wind with a good direction counts more than the preferred source, else any wind is taken", () => {
+  const members = [launch("pge:1", { wind: { good: ["W"] } }), launch("ffvl:7", { wind: { bad: ["E"] } })];
+  const prefer = { wind: ["ffvl", "pge"] };
+  assert.deepEqual(mergeSites(members, prefer).wind, { good: ["W"] });
+  assert.deepEqual(mergeSites([launch("pge:1"), members[1]], prefer).wind, { bad: ["E"] });
+});
+
+test("texts of all members stay, and the strictest status wins", () => {
+  const text = (name) => ({ description: [{ source: name, lang: "und", text: name }] });
+  const merged = mergeSites([
+    launch("pge:1", { status: "open", texts: text("pge") }),
+    launch("ffvl:7", { status: "closed", texts: text("ffvl") }),
+  ]);
+  assert.deepEqual(merged.texts.description.map((entry) => entry.source), ["pge", "ffvl"]);
+  assert.equal(merged.status, "closed");
+  assert.equal(merged.from.status, "ffvl");
+});
+
+test("the id is that of the senior source, stays when a source joins or leaves, and splits into the old ids", () => {
+  const ids = (...args) => setOf("combined-by-sa", ...args).sites.map((site) => site.id);
+  assert.deepEqual(ids(), ["own:1", "pge:1", "pge:2"]);
+  assert.deepEqual(ids(SOURCES.filter(({ key }) => key !== "ffvl")), ["own:1", "pge:1", "pge:2"]);
+  assert.deepEqual(ids(SOURCES, [{ different: ["pge:1", "ffvl:7"] }]), ["ffvl:7", "own:1", "pge:1", "pge:2"]);
+});
+
+test("the date of a set is the time of the last commit that changed its inputs", () => {
+  const sets = makeSets({ ...input(), changedAt: (paths) => paths.join(" ") });
+  assert.deepEqual(sets.slice(-1).concat(sets[0]).map((set) => set.generatedAt), [
+    "sets.json src matching sources/pge sources/ffvl sources/own",
+    "sets.json src sources/pge",
+  ]);
+});
+
+test("Git tells the time of a change only for committed files with their whole history", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-git-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.org", ...args], {
+    cwd: dir,
+    env: { ...process.env, ...(args[0] === "commit" && { GIT_COMMITTER_DATE: args.at(-1) }) },
+    stdio: "ignore",
+  });
+  assert.equal(commitTime(dir, ["a"]), undefined);
+  git("init");
+  for (const [file, date] of [["a", "2026-01-02T03:04:05+01:00"], ["b", "2026-02-02T00:00:00Z"]]) {
+    await writeFile(path.join(dir, file), file);
+    git("add", file);
+    git("commit", "--no-gpg-sign", "-m", date);
+  }
+  assert.equal(commitTime(dir, ["a"]), "2026-01-02T02:04:05.000Z");
+  assert.equal(commitTime(dir, ["a", "b"]), "2026-02-02T00:00:00.000Z");
+  await writeFile(path.join(dir, "a"), "changed");
+  assert.equal(commitTime(dir, ["a"]), undefined);
+  assert.equal(commitTime(dir, ["b"]), "2026-02-02T00:00:00.000Z");
+  git("clone", "--depth", "1", `file://${dir}`, path.join(dir, "shallow"));
+  assert.equal(commitTime(path.join(dir, "shallow"), ["a"]), undefined);
+});
+
+test("without Git the date of a set is that of its newest source", () => {
+  assert.equal(setOf("combined-by-sa").generatedAt, "2026-03-01T00:00:00.000Z");
+  assert.equal(setOf("pge").generatedAt, "2026-01-02T03:04:05.678Z");
+});
+
+test("the built site passes its check, is the same for another order of the sites, and names every source", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-sets-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const site = buildSite({ sets: makeSets(input()) });
+  await writeSite(dir, site);
+  const { config } = input();
+  assert.deepEqual((await checkSite(dir, config)).errors, []);
+
+  const reversed = SOURCES.map((entry) => ({ ...entry, sites: entry.sites.toReversed() }));
+  assert.deepEqual(buildSite({ sets: makeSets(input(reversed)) }), site);
+
+  const files = site.folders.get("v2/combined-by-sa");
+  assert.equal(files.get("ids.tsv"), "member\tid\nffvl:7\tpge:1\nown:1\town:1\npge:1\tpge:1\npge:2\tpge:2\n");
+  assert.equal(JSON.parse(files.get("sites.geojson")).features.length, 3);
+  for (const text of ["Data of pge, 2026-01-02.", "Data of ffvl, 2026-03-01.", "Data of own"]) {
+    assert.ok(files.get("NOTICE.txt").includes(text));
+  }
+
+  config.sets[0].accepts = ["CC-BY-SA-3.0", "CC-BY-SA-4.0"];
+  assert.deepEqual((await checkSite(dir, config)).errors, [
+    "v2/combined-by-sa: The licence of ffvl is not accepted in this set",
+  ]);
+});

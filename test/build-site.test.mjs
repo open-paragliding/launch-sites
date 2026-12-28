@@ -20,7 +20,7 @@ const SET = {
 test("a set is published in its own folder with its licence, its data files unchanged", async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-site-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  await writeSite(dir, buildSite([SET]));
+  await writeSite(dir, buildSite({ sets: [], v1: [SET] }));
 
   assert.deepEqual((await checkBuild(path.join(dir, "v1/test"), 2)).errors, []);
   for (const [file, text] of buildFiles(SET)) {
@@ -29,15 +29,38 @@ test("a set is published in its own folder with its licence, its data files unch
   assert.match(await readFile(path.join(dir, "v1/test/LICENSE.txt"), "utf8"), /CC BY-SA 3\.0, https:\/\/example\.org\/licence/u);
 });
 
-test("the list of sets leads to the files and names licence and attribution", () => {
-  const { folders, pages } = buildSite([SET]);
+const LAUNCHES = {
+  id: "test",
+  kind: "source",
+  title: "Test <source>",
+  licences: [{ id: "CC-BY-SA-3.0", name: "CC BY-SA 3.0", url: "https://example.org/licence" }],
+  sources: [
+    {
+      key: "test",
+      name: "Test <source>",
+      url: DATASET.url,
+      licences: [{ id: "CC-BY-SA-3.0", name: "CC BY-SA 3.0", url: "https://example.org/licence" }],
+      attribution: DATASET.attribution,
+      attributionShort: "© Test",
+      changes: "None.",
+      dataDate: DATASET.generatedAt,
+    },
+  ],
+  generatedAt: DATASET.generatedAt,
+  sites: [{ id: "test:1", kind: "takeoff", lat: 46.7, lon: 7.75 }],
+};
+
+test("the list of sets leads to the files of both formats and names licence and attribution", () => {
+  const { folders, pages } = buildSite({ sets: [LAUNCHES], v1: [SET] });
   const [entry] = JSON.parse(pages.get("index.json")).sets;
   assert.equal(entry.licence, DATASET.license);
   assert.equal(entry.attribution, DATASET.attribution);
-  assert.equal(entry.siteCount, 2);
-  assert.ok(folders.get(path.posix.dirname(entry.formats.v1)).has("manifest.json"));
+  assert.equal(entry.siteCount, 1);
+  for (const file of [...Object.values(entry.formats), ...Object.values(entry.files)]) {
+    assert.ok(folders.get(path.posix.dirname(file)).has(path.posix.basename(file)));
+  }
 });
 
 test("the page escapes the texts of a source", () => {
-  assert.ok(buildSite([SET]).pages.get("index.html").includes("Test &lt;source&gt;"));
+  assert.ok(buildSite({ sets: [LAUNCHES] }).pages.get("index.html").includes("Test &lt;source&gt;"));
 });

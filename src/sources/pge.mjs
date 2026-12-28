@@ -5,6 +5,8 @@ import { fieldErrors, isObject, matches, text } from "../fields.mjs";
 import { repairTexts } from "../repair-encoding.mjs";
 import { countryFile } from "../source.mjs";
 
+export { dropReason, normalize } from "../model/pge.mjs";
+
 const URL =
   "https://www.paragliding.earth/api/geojson/getBoundingBoxSites.php?north=90&south=-90&west=-180&east=180&style=detailled";
 const MAX_RESPONSE_BYTES = 100 * 1024 * 1024;

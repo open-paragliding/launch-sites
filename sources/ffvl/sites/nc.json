@@ -1,0 +1,96 @@
+[
+  {
+    "id": "3004",
+    "toponym": "GADJI",
+    "possible_usages_text": "parapente",
+    "flying_functions_text": "décollage",
+    "latitude": -22.1971,
+    "longitude": 166.3544,
+    "altitude": 99,
+    "status": "actif",
+    "warnings": "."
+  },
+  {
+    "id": "3012",
+    "toponym": "OUA KOUE",
+    "possible_usages_text": "parapente",
+    "flying_functions_text": "décollage",
+    "latitude": -21.5982,
+    "longitude": 165.378,
+    "altitude": 112,
+    "status": "actif",
+    "warnings": "."
+  },
+  {
+    "id": "3019",
+    "toponym": "MONDOUE",
+    "possible_usages_text": "parapente",
+    "flying_functions_text": "décollage",
+    "latitude": -22.1109,
+    "longitude": 166.4489,
+    "altitude": 587,
+    "status": "actif",
+    "warnings": "."
+  },
+  {
+    "id": "3043",
+    "toponym": "DEVA",
+    "possible_usages_text": "parapente",
+    "flying_functions_text": "décollage",
+    "latitude": -21.5795,
+    "longitude": 165.3446,
+    "altitude": 51,
+    "status": "actif",
+    "warnings": "."
+  },
+  {
+    "id": "3121",
+    "toponym": "GOLF DZUMAC",
+    "possible_usages_text": "parapente",
+    "flying_functions_text": "atterrissage",
+    "latitude": -22.1452,
+    "longitude": 166.457,
+    "altitude": 6,
+    "status": "actif",
+    "warnings": "."
+  },
+  {
+    "id": "3152",
+    "toponym": "DZUMAC",
+    "possible_usages_text": "parapente",
+    "flying_functions_text": "décollage",
+    "latitude": -22.1103,
+    "longitude": 166.4468,
+    "altitude": 599,
+    "status": "actif",
+    "warnings": "."
+  },
+  {
+    "id": "13077",
+    "toponym": "OUEN TORO",
+    "possible_usages_text": "parapente",
+    "flying_functions_text": "décollage",
+    "latitude": -22.30780029,
+    "longitude": 166.45799255,
+    "altitude": 58,
+    "status": "actif",
+    "wind_orientations_ok": "E;SE;S",
+    "wind_orientations_nok": "N;NE;SO;O;NO",
+    "description": "Voir www.avlnc.nc",
+    "warnings": "Voir www.avlnc.nc"
+  },
+  {
+    "id": "14316",
+    "toponym": "OUA TOM LA FOA",
+    "possible_usages_text": "parapente;delta",
+    "flying_functions_text": "treuil",
+    "latitude": -21.82072,
+    "longitude": 165.86175,
+    "altitude": 29,
+    "status": "actif_autorisation_systematique_requise",
+    "wind_orientations_ok": "N;E;SE;S;O;NO",
+    "wind_orientations_nok": "NE;SO",
+    "ideal_conditions_description": "Vent nul jusqu'à jolie brise",
+    "flying_rules_description": "Notam à poser, radio aéronautique sur fréquence aérodrome 118.85 avec phraséologie définie.\r\nVoir procédure."
+  }
+]

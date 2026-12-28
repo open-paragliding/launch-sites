@@ -6,6 +6,9 @@ its `LICENSE.md`:
 | Folder | Source | Licence |
 |---|---|---|
 | `sources/paraglidingearth/` | ParaglidingEarth | [CC BY-SA 3.0](sources/paraglidingearth/LICENSE.md) |
+| `sources/ffvl/` | FFVL | [Licence Ouverte 2.0](sources/ffvl/LICENSE.md) |
+| `sources/hpgt/` | HPGT flysteder | [CC BY 4.0](sources/hpgt/LICENSE.md) |
 
-The built files come from ParaglidingEarth alone and are under CC BY-SA 3.0 too.
+A built set of one source has the licence of the source. The combined set `combined-by-sa` is under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its `NOTICE.txt` names the sources and their licences.
 The scripts are under another licence, see [LICENSE](LICENSE).

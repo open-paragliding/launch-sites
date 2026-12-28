@@ -1,0 +1,28 @@
+{
+  "licences": {
+    "CC0-1.0": { "name": "CC0 1.0", "url": "https://creativecommons.org/publicdomain/zero/1.0/" },
+    "CC-BY-4.0": { "name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/" },
+    "CC-BY-SA-3.0": { "name": "CC BY-SA 3.0", "url": "https://creativecommons.org/licenses/by-sa/3.0/" },
+    "CC-BY-SA-4.0": { "name": "CC BY-SA 4.0", "url": "https://creativecommons.org/licenses/by-sa/4.0/" },
+    "etalab-2.0": { "name": "Licence Ouverte 2.0", "url": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/" },
+    "ODbL-1.0": { "name": "ODbL 1.0", "url": "https://opendatacommons.org/licenses/odbl/1-0/" }
+  },
+  "sources": [
+    { "key": "pge", "minSites": 8000 },
+    { "key": "ffvl", "minSites": 1000 },
+    { "key": "hpgt", "minSites": 10 }
+  ],
+  "sets": [
+    {
+      "id": "combined-by-sa",
+      "title": "All sources that may be shared under CC BY-SA",
+      "licence": "CC-BY-SA-4.0",
+      "accepts": ["CC0-1.0", "CC-BY-4.0", "etalab-2.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0"],
+      "prefer": {
+        "kind": ["ffvl", "hpgt", "pge"],
+        "wind": ["ffvl", "hpgt", "pge"]
+      },
+      "minSites": 8000
+    }
+  ]
+}

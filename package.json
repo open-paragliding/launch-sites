@@ -12,6 +12,6 @@
     "test": "node --test",
     "check": "node src/check-data.mjs",
     "build": "node src/build-site.mjs build/site",
-    "check-build": "node src/check-build.mjs build/site/v1/pge 8000"
+    "check-build": "node src/check-build.mjs build/site"
   }
 }

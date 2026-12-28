@@ -1,0 +1,778 @@
+[
+  {
+    "id": "arbostadtinden",
+    "site_name": "Årbostadtinden",
+    "site_url": "https://flysteder.hpgt.com/flysteder/arbostadtinden/",
+    "latitude": 68.90856,
+    "longitude": 17.34808,
+    "source": "gpx",
+    "categories": [
+      "PG",
+      "SPG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "PG"
+        ],
+        "directions": [
+          "N",
+          "NE",
+          "E",
+          "NW"
+        ]
+      },
+      {
+        "categories": [
+          "SPG"
+        ],
+        "directions": [
+          "SE"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "N",
+      "NE",
+      "E",
+      "NW"
+    ],
+    "directions_possible": [
+      "SE"
+    ],
+    "elevation_m": 1179,
+    "landings": [
+      {
+        "name": "Landing",
+        "latitude": 68.92077,
+        "longitude": 17.3749
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.92356,
+        "longitude": 17.320554
+      }
+    ]
+  },
+  {
+    "id": "arbostadtinden-68.908-17.348",
+    "site_name": "Årbostadtinden",
+    "site_url": "https://flysteder.hpgt.com/flysteder/arbostadtinden/",
+    "latitude": 68.90843,
+    "longitude": 17.34775,
+    "source": "gpx",
+    "categories": [
+      "SPG"
+    ],
+    "directions": [
+      "SE"
+    ],
+    "landings": [
+      {
+        "name": "Landing",
+        "latitude": 68.92077,
+        "longitude": 17.3749
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.92356,
+        "longitude": 17.320554
+      }
+    ]
+  },
+  {
+    "id": "flystripa",
+    "site_name": "Flystripa",
+    "site_url": "https://flysteder.hpgt.com/flysteder/flystripa/",
+    "latitude": 68.79131,
+    "longitude": 16.45235,
+    "source": "manual",
+    "categories": [
+      "WINCH",
+      "PPG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "WINCH",
+          "PPG"
+        ],
+        "directions": [
+          "E",
+          "W"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "E",
+      "W"
+    ],
+    "directions_possible": [
+      "NE",
+      "SW"
+    ],
+    "elevation_m": 99,
+    "landings": [
+      {
+        "name": "Flystripa",
+        "latitude": 68.79131,
+        "longitude": 16.45235
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.79208,
+        "longitude": 16.45261
+      }
+    ]
+  },
+  {
+    "id": "haugfjellet",
+    "site_name": "Haugfjellet",
+    "site_url": "https://flysteder.hpgt.com/flysteder/haugfjellet/",
+    "latitude": 68.562,
+    "longitude": 17.50297,
+    "source": "gpx",
+    "categories": [
+      "PG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "PG"
+        ],
+        "directions": [
+          "NE",
+          "E",
+          "SE",
+          "S"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "NE",
+      "E",
+      "SE",
+      "S"
+    ],
+    "directions_possible": [],
+    "elevation_m": 523,
+    "landings": [
+      {
+        "name": "Landing",
+        "latitude": 68.54579,
+        "longitude": 17.50363
+      },
+      {
+        "name": "Landing i fjæra i Bjerkvik sentrum",
+        "latitude": 68.55001,
+        "longitude": 17.55163
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.548157,
+        "longitude": 17.50709
+      }
+    ]
+  },
+  {
+    "id": "keipen-68.852-16.343",
+    "site_name": "Keipen",
+    "site_url": "https://flysteder.hpgt.com/flysteder/keipen/",
+    "latitude": 68.85193,
+    "longitude": 16.34286,
+    "source": "manual",
+    "categories": [
+      "PG"
+    ],
+    "directions": [
+      "S",
+      "SW",
+      "W"
+    ],
+    "landings": [
+      {
+        "name": "Landing Kasfjord",
+        "latitude": 68.83392,
+        "longitude": 16.3468
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.861073,
+        "longitude": 16.355342
+      }
+    ]
+  },
+  {
+    "id": "mela-aksla-68.638-16.122",
+    "site_name": "Melå aksla",
+    "site_url": "https://flysteder.hpgt.com/flysteder/mela-aksla/",
+    "latitude": 68.6381,
+    "longitude": 16.12245,
+    "source": "manual",
+    "categories": [
+      "PG"
+    ],
+    "directions": [
+      "SW",
+      "W",
+      "NW"
+    ],
+    "landings": [
+      {
+        "name": "Landing ved parkeringen",
+        "latitude": 68.664427,
+        "longitude": 16.083105
+      },
+      {
+        "name": "Alternativ landing",
+        "latitude": 68.65639,
+        "longitude": 16.08755
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.664427,
+        "longitude": 16.083105
+      }
+    ]
+  },
+  {
+    "id": "nona",
+    "site_name": "Nona",
+    "site_url": "https://flysteder.hpgt.com/flysteder/nona/",
+    "latitude": 68.92073,
+    "longitude": 16.45081,
+    "source": "gpx",
+    "categories": [
+      "PG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "PG"
+        ],
+        "directions": [
+          "NE",
+          "E",
+          "SE",
+          "SW",
+          "W",
+          "NW"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "SW",
+      "W"
+    ],
+    "directions_possible": [
+      "NE",
+      "E",
+      "SE",
+      "NW"
+    ],
+    "elevation_m": 999,
+    "landings": [
+      {
+        "name": "Landing",
+        "latitude": 68.88983,
+        "longitude": 16.44025
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.88991,
+        "longitude": 16.440512
+      }
+    ]
+  },
+  {
+    "id": "ramnskogheia",
+    "site_name": "Ramnskogheia",
+    "site_url": "https://flysteder.hpgt.com/flysteder/ramnskogheia/",
+    "latitude": 68.98521,
+    "longitude": 15.51386,
+    "source": "gpx",
+    "categories": [
+      "PG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "PG"
+        ],
+        "directions": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW"
+    ],
+    "directions_possible": [],
+    "elevation_m": 485,
+    "parking": [
+      {
+        "name": "Parkering Åknes",
+        "latitude": 68.989913,
+        "longitude": 15.451979
+      }
+    ]
+  },
+  {
+    "id": "reinebringen",
+    "site_name": "Reinebringen",
+    "site_url": "https://flysteder.hpgt.com/flysteder/reinebringen/",
+    "latitude": 67.92784,
+    "longitude": 13.07143,
+    "source": "gpx",
+    "categories": [
+      "PG",
+      "SPG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "PG",
+          "SPG"
+        ],
+        "directions": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "E",
+      "SE",
+      "S"
+    ],
+    "directions_possible": [
+      "N",
+      "NE"
+    ],
+    "elevation_m": 484,
+    "landings": [
+      {
+        "name": "Fotballbanen i Reine",
+        "latitude": 67.932411,
+        "longitude": 13.092867
+      },
+      {
+        "name": "Reine ytre havn",
+        "latitude": 67.93475,
+        "longitude": 13.096456
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 67.921983,
+        "longitude": 13.078698
+      }
+    ]
+  },
+  {
+    "id": "ryten",
+    "site_name": "Ryten",
+    "site_url": "https://flysteder.hpgt.com/flysteder/ryten/",
+    "latitude": 68.08705,
+    "longitude": 13.09203,
+    "source": "gpx",
+    "categories": [
+      "PG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "PG"
+        ],
+        "directions": [
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "E",
+      "SE"
+    ],
+    "directions_possible": [
+      "S",
+      "SW",
+      "W"
+    ],
+    "elevation_m": 510,
+    "landings": [
+      {
+        "name": "Nordvika/Kvalvika Beach",
+        "latitude": 68.077307,
+        "longitude": 13.096445
+      },
+      {
+        "name": "Vestervika",
+        "latitude": 68.071753,
+        "longitude": 13.083026
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.088712,
+        "longitude": 13.139099
+      }
+    ]
+  },
+  {
+    "id": "samaasen",
+    "site_name": "Samaåsen",
+    "site_url": "https://flysteder.hpgt.com/flysteder/samaasen/",
+    "latitude": 68.81012,
+    "longitude": 16.5263,
+    "source": "manual",
+    "categories": [
+      "PG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "PG"
+        ],
+        "directions": [
+          "W",
+          "NW"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "W",
+      "NW"
+    ],
+    "directions_possible": [],
+    "elevation_m": 171,
+    "landings": [
+      {
+        "name": "Landing",
+        "latitude": 68.81636,
+        "longitude": 16.51841
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.80965,
+        "longitude": 16.52609
+      }
+    ]
+  },
+  {
+    "id": "sollifjellet-68.806-16.370",
+    "site_name": "Sollifjellet",
+    "site_url": "https://flysteder.hpgt.com/flysteder/sollifjellet/",
+    "latitude": 68.80576,
+    "longitude": 16.36962,
+    "source": "local_knowledge",
+    "categories": [
+      "PG"
+    ],
+    "directions": [
+      "NW"
+    ],
+    "landings": [
+      {
+        "name": "Landing",
+        "latitude": 68.80194,
+        "longitude": 16.40667
+      },
+      {
+        "name": "SPG-landing",
+        "latitude": 68.80195,
+        "longitude": 16.38677
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.802129,
+        "longitude": 16.404942
+      }
+    ]
+  },
+  {
+    "id": "sollifjellet-68.806-16.375",
+    "site_name": "Sollifjellet",
+    "site_url": "https://flysteder.hpgt.com/flysteder/sollifjellet/",
+    "latitude": 68.80612,
+    "longitude": 16.37473,
+    "source": "local_knowledge",
+    "categories": [
+      "PG"
+    ],
+    "directions": [
+      "NW"
+    ],
+    "landings": [
+      {
+        "name": "Landing",
+        "latitude": 68.80194,
+        "longitude": 16.40667
+      },
+      {
+        "name": "SPG-landing",
+        "latitude": 68.80195,
+        "longitude": 16.38677
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.802129,
+        "longitude": 16.404942
+      }
+    ]
+  },
+  {
+    "id": "sollifjellet-68.806-16.377",
+    "site_name": "Sollifjellet",
+    "site_url": "https://flysteder.hpgt.com/flysteder/sollifjellet/",
+    "latitude": 68.80604,
+    "longitude": 16.37694,
+    "source": "local_knowledge",
+    "categories": [
+      "PG",
+      "SPG"
+    ],
+    "directions": [
+      "E",
+      "SE",
+      "S"
+    ],
+    "landings": [
+      {
+        "name": "Landing",
+        "latitude": 68.80194,
+        "longitude": 16.40667
+      },
+      {
+        "name": "SPG-landing",
+        "latitude": 68.80195,
+        "longitude": 16.38677
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.802129,
+        "longitude": 16.404942
+      }
+    ]
+  },
+  {
+    "id": "sollifjellet-68.807-16.376",
+    "site_name": "Sollifjellet",
+    "site_url": "https://flysteder.hpgt.com/flysteder/sollifjellet/",
+    "latitude": 68.80693,
+    "longitude": 16.37627,
+    "source": "local_knowledge",
+    "categories": [
+      "PG"
+    ],
+    "directions": [
+      "N",
+      "NE"
+    ],
+    "landings": [
+      {
+        "name": "Landing",
+        "latitude": 68.80194,
+        "longitude": 16.40667
+      },
+      {
+        "name": "SPG-landing",
+        "latitude": 68.80195,
+        "longitude": 16.38677
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.802129,
+        "longitude": 16.404942
+      }
+    ]
+  },
+  {
+    "id": "storhornet",
+    "site_name": "Storhornet",
+    "site_url": "https://flysteder.hpgt.com/flysteder/storhornet/",
+    "latitude": 68.83032,
+    "longitude": 16.20122,
+    "source": "manual",
+    "categories": [
+      "PG",
+      "SPG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "PG",
+          "SPG"
+        ],
+        "directions": [
+          "N",
+          "NE",
+          "E",
+          "W",
+          "NW"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "N",
+      "NE",
+      "E",
+      "W",
+      "NW"
+    ],
+    "directions_possible": [],
+    "elevation_m": 609,
+    "landings": [
+      {
+        "name": "Landing ved havet",
+        "latitude": 68.8475,
+        "longitude": 16.16306
+      },
+      {
+        "name": "Landing ved parkeringen oppe",
+        "latitude": 68.8435,
+        "longitude": 16.19038
+      },
+      {
+        "name": "Myra ved parkeringen oppe",
+        "latitude": 68.84283,
+        "longitude": 16.19521
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering oppe ved gjerdet",
+        "latitude": 68.84314,
+        "longitude": 16.18982
+      }
+    ]
+  },
+  {
+    "id": "svartdalsasen",
+    "site_name": "Svartdalsåsen",
+    "site_url": "https://flysteder.hpgt.com/flysteder/svartdalsasen/",
+    "latitude": 68.77571,
+    "longitude": 16.46005,
+    "source": "manual",
+    "categories": [
+      "PG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "PG"
+        ],
+        "directions": [
+          "W",
+          "NW"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "W",
+      "NW"
+    ],
+    "directions_possible": [],
+    "elevation_m": 340,
+    "landings": [
+      {
+        "name": "Landing",
+        "latitude": 68.78833,
+        "longitude": 16.47528
+      }
+    ]
+  },
+  {
+    "id": "trastad",
+    "site_name": "Trastad",
+    "site_url": "https://flysteder.hpgt.com/flysteder/trastad/",
+    "latitude": 68.78481,
+    "longitude": 16.14474,
+    "source": "manual",
+    "categories": [
+      "PG"
+    ],
+    "launch_groups": [
+      {
+        "categories": [
+          "PG"
+        ],
+        "directions": [
+          "SW",
+          "W"
+        ]
+      }
+    ],
+    "directions_primary": [
+      "SW",
+      "W"
+    ],
+    "directions_possible": [],
+    "elevation_m": 158,
+    "landings": [
+      {
+        "name": "Landing ved rødt naust",
+        "latitude": 68.78234,
+        "longitude": 16.12941
+      },
+      {
+        "name": "Landing på veien ved busstoppet (teknisk)",
+        "latitude": 68.78212,
+        "longitude": 16.13527
+      }
+    ],
+    "parking": [
+      {
+        "name": "Parkering",
+        "latitude": 68.78587,
+        "longitude": 16.14534
+      }
+    ]
+  }
+]

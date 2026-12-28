@@ -3,21 +3,114 @@
 Paragliding launch sites of the world for [Cloudbase Predictor](https://github.com/CloudbasePredictor/CloudbasePredictor),
 as readable files, with the scripts that build the files the app loads.
 
-The data comes from [ParaglidingEarth](https://paragliding.earth/): 11,500 sites with 134 country codes, in the state
-of 19 October 2026.
+The data comes from three sources:
+
+| Source | Area | Licence |
+|---|---|---|
+| [ParaglidingEarth](https://paragliding.earth/) (`pge`) | world | CC BY-SA 3.0 |
+| [FFVL](https://www.data.gouv.fr/datasets/terrains-de-pratique-de-la-ffvl-federation-francaise-de-vol-libre) (`ffvl`) | France and overseas | Licence Ouverte 2.0 |
+| [HPGT flysteder](https://flysteder.hpgt.com/) (`hpgt`) | around Harstad, Norway | CC BY 4.0 |
+
+They are published one by one and together as one database without duplicates, in which every launch names its sources.
+
+## Published files
+
+Every change on `master` is published at <https://cloudbasepredictor.github.io/launch-sites/>. The addresses have the
+form `/<format>/<set>/` and stay as they are; a new format gets a new address.
+[`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json) lists the sets with their licences,
+attributions and addresses.
+
+| Set | Content | Licence |
+|---|---|---|
+| `combined-by-sa` | all sources that may be shared under CC BY-SA, each launch once | CC BY-SA 4.0 |
+| `pge`, `ffvl`, `hpgt` | one source | that of the source |
+
+A set never changes its licence. [`sets.json`](sets.json) says which licences a combined set accepts; a source with
+another licence, such as the ODbL of OpenStreetMap, stays out of it and has only its own set.
+
+### Format 2
+
+| File in `/v2/<set>/` | Content |
+|---|---|
+| `manifest.json` | licence, sources with attribution and date, list of the tiles with their hashes |
+| `tiles/<lat>/<lon>.json` | `{ "sites": [ ... ] }`, the launches of 2 by 2 degrees |
+| `names.tsv` | id, position, country and name of every launch, for the search |
+| `ids.tsv` | combined set only: the launch that holds a record of a source |
+| `sites.geojson`, `sites.csv` | the whole set in one file, the CSV without the long texts |
+| `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and our changes |
+
+`generatedAt` in the manifest is the time of the last commit that changed the set, `dataDate` of a source is the age of
+its data. A field without a value is missing. Readers ignore fields they do not know.
+
+| Field | Meaning |
+|---|---|
+| `id` | `<source>:<id in the source>`, such as `pge:11216`; a number alone in format 1 is the same as `pge:<number>`; `hpgt:<site>-<lat>-<lon>` for a further launch of a site |
+| `kind` | `takeoff` or `winch` |
+| `name`, `lat`, `lon` | name; position in degrees, WGS 84 |
+| `elevation` | metres above sea level |
+| `country` | ISO 3166-1, two letters |
+| `sports` | `paragliding`, `hanggliding` |
+| `flying` | `thermal`, `soaring`, `xc`, `flatland`, `hike` |
+| `wind` | lists of directions: `good`, `possible`, `bad` |
+| `status` | `open`, `restricted` (ask or look at the rules first), `closed`, also for a time |
+| `landings` | landing places: `lat`, `lon`, `name`, `elevation`, `description` |
+| `parking` | parking places: `lat`, `lon`, `for` (`takeoff` or `landing`) |
+| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ source, lang, text }`, without contact data |
+| `links` | pages of the launch: `{ source, url }` |
+| `updated` | date of the last change in the source |
+| `members` | combined set: the records this launch is made of |
+| `from` | combined set: the source of each field; `*` is the source of all others, `position` stands for `lat` and `lon` |
+
+### Format 1
+
+`/v1/pge/` has the fields of ParaglidingEarth as they are, for the app Cloudbase Predictor:
+[`manifest.json`](https://cloudbasepredictor.github.io/launch-sites/v1/pge/manifest.json), `tiles/`, `names.tsv` and
+`LICENSE.txt`. It gets no data of other sources.
+
+## How launches are matched
+
+[`src/match.mjs`](src/match.mjs) compares launches of different sources by distance, name, wind and altitude:
+
+- up to 25 m: the winds agree, or they are unknown and the altitudes fit;
+- up to 50 m: the names are related or one is missing, or winds and altitudes agree;
+- up to 150 m: the names are related and the altitudes fit, or one name contains the other and the winds agree;
+- up to 300 m: one name contains the other and the altitudes fit;
+- up to 600 m: name, wind and altitude all agree.
+
+Opposed winds and other directions or numbers in the names (north and south, 1 and 2) always prevent it. Launches of
+one source are never merged by the rules. [`matching/cases.json`](matching/cases.json) has examples for programs that use
+the same rules: pairs with their verdict, and groups.
+
+A merged launch has the id of the source that comes first in `sets.json`; new sources are added at the end, so ids stay.
+Each value comes from one source, nothing is averaged: position, name and altitude from the first source, kind and wind
+from the national database, the strictest `status`, and all texts and links.
+
+People decide the rest in [`matching/decisions.json`](matching/decisions.json), and their word counts more than the rules:
+
+```json
+[
+  { "same": ["pge:1", "ffvl:2"], "date": "2027-02-01", "note": "one launch, the names differ" },
+  { "different": ["pge:3", "ffvl:4"], "date": "2027-02-01", "note": "north and south launch" }
+]
+```
+
+The open cases are published in `/reports/combined-by-sa/`: `candidates.tsv` (perhaps the same launch), `conflicts.tsv`
+(values that differ a lot) and `dropped.tsv` (records that are no launch).
 
 ## Layout
 
-Each source of data has its own folder in `sources/`, with its own licence. Sites of different sources are never mixed
-in one file, so a site is identified by the source and its number there.
-
 | Path | Content |
 |---|---|
-| `sources/paraglidingearth/dataset.json` | name, address, licence and attribution of the source, date of the data |
-| `sources/paraglidingearth/sites/<country>.json` | the sites of one country, for example `at.json`, sorted by number |
-| `sources/paraglidingearth/sites/no-country.json` | seven sites without a valid country code |
-| `sources/paraglidingearth/LICENSE.md` | licence of this data |
-| `src/`, `test/` | scripts and their tests |
+| `sources/<source>/source.json` | written by people: licence, attribution, rules and limits of the import |
+| `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import |
+| `sources/<source>/sites/` | the records as the source has them, one file for each country |
+| `sources/<source>/LICENSE.md` | licence of this data and our changes |
+| `sets.json`, `matching/` | the sets and the decisions about duplicates |
+| `src/`, `test/` | scripts and their tests; `src/sources/` has one adapter for each source |
+
+A new source needs a folder, an adapter and an entry in `sets.json`.
+
+## Records of ParaglidingEarth
 
 A file is a list of sites with one property per line, so a diff shows which field changed. This is a site of `ar.json`:
 
@@ -71,7 +164,7 @@ A file is a list of sites with one property per line, so a diff shows which fiel
 }
 ```
 
-### Fields
+### Fields of ParaglidingEarth
 
 The names and values are those of ParaglidingEarth. All values except `latitude` and `longitude` are texts, also the
 numbers. An empty text or `null` means that nothing is known.
@@ -104,35 +197,22 @@ Node 20.12 or later, no packages, no network.
 
 ```sh
 npm test             # tests of the scripts
-npm run check        # of the data: fields, coordinates, site numbers, country files, order, formatting
+npm run check        # of the data: fields, coordinates, ids, files, order, formatting
 npm run build        # the site to publish, into build/site/
-npm run check-build  # of the built files, with at least 8,000 sites
+npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers of launches
 ```
 
-The build writes the sites as tiles of 2 by 2 degrees (`tiles/`), a list of the tiles with their hashes
-(`manifest.json`) and an index of the names for the search (`names.tsv`). The same data gives the same bytes.
+The same data gives the same bytes.
 
-## Published files
+`node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
+Sources with `"schedule": "weekly"` in `source.json` are imported every week.
 
-Every change on `master` is published at <https://cloudbasepredictor.github.io/launch-sites/>. The addresses have the
-form `/<format>/<set>/` and stay as they are; a new format gets a new address.
+## Correct a launch
 
-| Address | Content |
-|---|---|
-| [`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json) | list of the sets with licence, attribution and addresses |
-| [`v1/pge/manifest.json`](https://cloudbasepredictor.github.io/launch-sites/v1/pge/manifest.json) | ParaglidingEarth: list of the tiles with their hashes; `tiles/` and `names.tsv` are beside it |
-| [`v1/pge/LICENSE.txt`](https://cloudbasepredictor.github.io/launch-sites/v1/pge/LICENSE.txt) | licence, attribution and our changes |
-
-The app still loads the same files from the site of its own repository. Updates of the data are not automatic yet.
-
-## Correct a site
-
-Correct it at [ParaglidingEarth](https://paragliding.earth/); `pge_link` leads to its page.
+Correct it in the source; `links` leads to its page.
 
 ## Licence
 
 - Scripts: [MIT](LICENSE).
-- Data: each source has its own licence, see [LICENSE-DATA.md](LICENSE-DATA.md). The data of ParaglidingEarth and the
-  files built from it are under CC BY-SA 3.0:
-
-> Paragliding launch site data is provided by ParaglidingEarth and licensed under Creative Commons Attribution-ShareAlike 3.0.
+- Data: each source has its own licence, see [LICENSE-DATA.md](LICENSE-DATA.md). When you use a set, name all its sources;
+  the texts are in `NOTICE.txt` and in the manifest.
