@@ -71,7 +71,7 @@ footer p { margin: 0 0 0.25rem; }
 @media (min-width: 60rem) {
   main { display: grid; grid-template-columns: minmax(0, 1fr) 27rem; align-items: start; border-block: 1px solid var(--rule); }
   #map-box { position: sticky; top: 0; }
-  #map { height: 100vh; }
+  #map { height: calc(100vh - 5.5rem); }
 }
 
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
@@ -140,5 +140,7 @@ blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid va
 }
 .leaflet-bar a.leaflet-disabled { background: var(--paper); color: var(--ink-soft); }
 .leaflet-container .leaflet-control-layers-toggle { background-color: #f3ede0; border-radius: 4px; }
+/* On a phone the credits of the map take two lines: the switch and the scale stay above them. */
+@media (max-width: 40rem) { .leaflet-bottom.leaflet-left { bottom: 2.6rem; } }
 .leaflet-control-layers input { width: auto; min-height: 0; }
 .leaflet-control-layers label { font-weight: 400; margin: 0; }
