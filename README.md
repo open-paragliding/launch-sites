@@ -105,7 +105,7 @@ Node 20.12 or later, no packages, no network.
 ```sh
 npm test             # tests of the scripts
 npm run check        # of the data: fields, coordinates, site numbers, country files, order, formatting
-npm run build        # into build/launch-sites/
+npm run build        # the site to publish, into build/site/
 npm run check-build  # of the built files, with at least 8,000 sites
 ```
 
@@ -114,9 +114,16 @@ The build writes the sites as tiles of 2 by 2 degrees (`tiles/`), a list of the 
 
 ## Published files
 
-The app loads these files from <https://cloudbasepredictor.github.io/CloudbasePredictor/data/launch-sites/manifest.json>
-and the addresses beside it. They are still built and published by the repository of the app, not from here. The data
-here is a copy of them, and a build gives exactly the same files. Updates are not automatic here yet.
+Every change on `master` is published at <https://cloudbasepredictor.github.io/launch-sites/>. The addresses have the
+form `/<format>/<set>/` and stay as they are; a new format gets a new address.
+
+| Address | Content |
+|---|---|
+| [`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json) | list of the sets with licence, attribution and addresses |
+| [`v1/pge/manifest.json`](https://cloudbasepredictor.github.io/launch-sites/v1/pge/manifest.json) | ParaglidingEarth: list of the tiles with their hashes; `tiles/` and `names.tsv` are beside it |
+| [`v1/pge/LICENSE.txt`](https://cloudbasepredictor.github.io/launch-sites/v1/pge/LICENSE.txt) | licence, attribution and our changes |
+
+The app still loads the same files from the site of its own repository. Updates of the data are not automatic yet.
 
 ## Correct a site
 
