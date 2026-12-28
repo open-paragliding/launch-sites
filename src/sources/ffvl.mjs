@@ -8,6 +8,8 @@ import { hasPersonalData, withoutPersonalData } from "../personal-data.mjs";
 
 export const key = "ffvl";
 export const folder = "ffvl";
+/** Landing places are records of their own here; a record that is a launch too gives one of each. */
+export const hasLandingRecords = true;
 
 const URL = "https://www.data.gouv.fr/api/1/datasets/r/4375c95d-cf26-4e71-b72d-2e09be5a0e36";
 const DIRECTIONS = { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SO: "SW", O: "W", NO: "NW" };
@@ -52,6 +54,16 @@ const TEXTS_WITH_NAMES = {
   13670: ["description"],
   13678: ["restrictions"],
   14270: ["description"],
+};
+/** Names in useful texts, found by the words around them: they alone are removed, by the id of the record. */
+const NAMES_IN_TEXTS = {
+  677: /(?<=\/informations\/)[^/\s]+/gu,
+  678: /(?<=\/informations\/)[^/\s]+/gu,
+  1952: /(?<=l'atterrissage )"[^"]+"/gu,
+  1972: /(?<=\/informations\/)[^/\s]+/gu,
+  13188: /file:\/\/\S+/gu,
+  13315: /(?<=\/informations\/)[^/\s]+/gu,
+  14290: /(?<=\()ex\. \p{L}+(?=\))/gu,
 };
 /** Names of sites that hold the full name of a person, by the id of their record: only the place is stored. */
 const PLACES = {
@@ -111,7 +123,11 @@ export function parse(raw) {
       if (Object.hasOwn(PLACES, record.id)) record.toponym = PLACES[record.id];
       for (const name of TEXTS_WITH_NAMES[record.id] ?? []) delete record[name];
       for (const name of TEXT_FIELDS) {
-        if (Object.hasOwn(record, name)) record[name] = withoutPersonalData(record[name], isOrganisationIn(`ffvl:${record.id}`, name));
+        if (!Object.hasOwn(record, name)) continue;
+        record[name] = withoutPersonalData(record[name], isOrganisationIn(`ffvl:${record.id}`, name)).replace(
+          NAMES_IN_TEXTS[record.id] ?? /$^/u,
+          "[name removed]",
+        );
       }
       return record;
     });
@@ -140,12 +156,14 @@ export function checkRecord(record) {
   ).map((name) => `has contact data or a name in ${name}`);
 }
 
-/** Why a record is no launch; null when it is one. */
+const hasFunction = (record, ...names) => names.some((name) => listOf(record.flying_functions_text).includes(name));
+const isLaunch = (record) => hasFunction(record, "décollage", "treuil");
+const isLanding = (record) => hasFunction(record, "atterrissage");
+
+/** Why a record is neither a launch nor a landing place; null when it is one. */
 export function dropReason(record) {
-  const functions = listOf(record.flying_functions_text);
-  if (functions.includes("décollage") || functions.includes("treuil")) return null;
-  if (functions.includes("atterrissage")) return "landing place";
-  return functions.includes("pente-école") ? "training slope" : "no function given";
+  if (isLaunch(record) || isLanding(record)) return null;
+  return hasFunction(record, "pente-école") ? "training slope" : "no function given";
 }
 
 const joined = (...texts) =>
@@ -159,11 +177,9 @@ function windOf({ id, wind_orientations_ok: ok, wind_orientations_nok: nok }) {
   return good.length === 0 && listOf(ok).length > 0 ? undefined : withoutEmpty({ good, bad });
 }
 
-export function normalize(record) {
-  if (dropReason(record) !== null) return null;
-  return withoutEmpty({
-    id: `ffvl:${record.id}`,
-    kind: listOf(record.flying_functions_text).includes("décollage") ? "takeoff" : "winch",
+/** What a record says about its place, as a launch and as a landing place. */
+function placeOf(record) {
+  return {
     name: cleanText(record.toponym)?.replace(/\s+/gu, " "),
     lat: record.latitude,
     lon: record.longitude,
@@ -180,5 +196,16 @@ export function normalize(record) {
       weather: joined(record.ideal_conditions_description),
     }),
     links: [{ source: "ffvl", url: `https://federation.ffvl.fr/terrain/${record.id}` }],
-  });
+  };
+}
+
+/** The launch; null when the record is none. Of its landing places the source names only the record itself. */
+export function normalize(record) {
+  if (!isLaunch(record)) return null;
+  const kind = hasFunction(record, "décollage") ? "takeoff" : "winch";
+  return withoutEmpty({ id: `ffvl:${record.id}`, kind, ...placeOf(record), landings: landingsOf(record).map((landing) => landing.id) });
+}
+
+export function landingsOf(record) {
+  return isLanding(record) ? [withoutEmpty({ id: `ffvl:landing-${record.id}`, ...placeOf(record) })] : [];
 }

@@ -52,6 +52,7 @@ h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.15; letter-
 h1 { font-size: 1.9rem; margin: 0.15rem 0 0; }
 h2 { font-size: 1.45rem; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
 h2:focus { outline: none; }
+h3 { font-size: 1rem; margin: 0 0 0.35rem; }
 p { margin: 0 0 0.75rem; }
 header, footer { padding: 0.75rem 1rem; }
 footer { color: var(--ink-soft); font-size: 0.85rem; }
@@ -81,7 +82,7 @@ footer p { margin: 0 0 0.25rem; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 label, legend { display: block; font-weight: 600; margin-bottom: 0.25rem; padding: 0; }
 .optional { color: var(--ink-soft); font-weight: 400; font-size: 0.85rem; }
-#form[data-action="correct"] .optional { display: none; }
+#form[data-action="correct"] .optional, #form[data-kind="launch"] .for-landing { display: none; }
 .hint { color: var(--ink-soft); font-size: 0.85rem; margin: 0.25rem 0 0; }
 .problem { color: var(--problem); }
 .problem:empty { display: none; }
@@ -102,12 +103,12 @@ button, .button {
 }
 .primary { color: var(--button-ink); background: var(--button); border-color: var(--button); }
 
-.launches { list-style: none; margin: 0 0 0.75rem; padding: 0; }
-.launches button {
+.sites { list-style: none; margin: 0 0 0.75rem; padding: 0; }
+.sites button {
   width: 100%; justify-content: space-between; gap: 1rem; text-align: left; font-weight: 400; color: var(--ink);
   border: 1.5px solid var(--rule); border-radius: var(--radius); margin-bottom: 0.35rem; overflow-wrap: anywhere;
 }
-.launches .distance { color: var(--ink-soft); white-space: nowrap; }
+.sites .distance { color: var(--ink-soft); white-space: nowrap; }
 dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 1rem; margin: 0 0 1rem; }
 dt { color: var(--ink-soft); }
 dd { margin: 0; overflow-wrap: anywhere; }
@@ -143,4 +144,8 @@ blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid va
 /* On a phone the credits of the map take two lines: the switch and the scale stay above them. */
 @media (max-width: 40rem) { .leaflet-bottom.leaflet-left { bottom: 2.6rem; } }
 .leaflet-control-layers input { width: auto; min-height: 0; }
+/* The signs of the map in the list of its layers. */
+.key { display: inline-block; width: 0.8rem; height: 0.8rem; vertical-align: -0.1rem; border-radius: 50%; background: var(--launch); }
+.key.landings { border-radius: 0; background: var(--landing); }
+.key.launch-osm { background: var(--launch-osm); }
 .leaflet-control-layers label { font-weight: 400; margin: 0; }

@@ -4,10 +4,12 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { checkData } from "../src/check-data.mjs";
-import { countryFile, formatJson } from "../src/source.mjs";
+import { checkData, minimumErrors } from "../src/check-data.mjs";
+import { countryFile, formatJson, loadAdapter, readJson, SOURCES_DIR } from "../src/source.mjs";
 import * as pge from "../src/sources/pge.mjs";
 import { DATASET, LANDING, site, SOURCE } from "./sites.mjs";
+
+const NUMBERS = { count: 0, added: 0, changed: 0, removed: 0 };
 
 /** The number of different ids in the files that are given as lists. */
 function countOf(files) {
@@ -21,7 +23,7 @@ async function errorsOf(t, files, { dataset = DATASET, source = SOURCE, lastImpo
   t.after(() => rm(parent, { recursive: true, force: true }));
   const dir = path.join(parent, adapter.folder);
   await mkdir(path.join(dir, "sites"), { recursive: true });
-  const importJson = { dataDate: DATASET.generatedAt, siteCount: countOf(files), added: 0, changed: 0, removed: 0, ...lastImport };
+  const importJson = { dataDate: DATASET.generatedAt, recordCount: countOf(files), launches: NUMBERS, landings: NUMBERS, ...lastImport };
   await writeFile(path.join(dir, "source.json"), formatJson(source));
   await writeFile(path.join(dir, "import.json"), formatJson(importJson));
   if (dataset) await writeFile(path.join(dir, "dataset.json"), formatJson(dataset));
@@ -86,7 +88,7 @@ test("a wrong file, a repeated number and a wrong order are found", async (t) =>
 
 test("another formatting, broken JSON and an empty file are found", async (t) => {
   const files = { "at.json": JSON.stringify([site("1", 47, 11)]), "de.json": "[", "fr.json": [] };
-  const errors = await errorsOf(t, files, { lastImport: { siteCount: 1 } });
+  const errors = await errorsOf(t, files, { lastImport: { recordCount: 1 } });
   assert.equal(errors.length, 3);
   assert.equal(errors[0], "sites/at.json is not in the canonical formatting");
   assert.match(errors[1], /^sites\/de\.json is not valid JSON/u);
@@ -96,7 +98,7 @@ test("another formatting, broken JSON and an empty file are found", async (t) =>
 test("invalid UTF-8 is found", async (t) => {
   const bytes = Buffer.from(formatJson([site("1", 47, 11, { name: "#" })]));
   bytes[bytes.indexOf("#")] = 0xfc;
-  const errors = await errorsOf(t, { "at.json": bytes }, { lastImport: { siteCount: 1 } });
+  const errors = await errorsOf(t, { "at.json": bytes }, { lastImport: { recordCount: 1 } });
   assert.deepEqual(errors, ["sites/at.json is not in the canonical formatting"]);
 });
 
@@ -107,12 +109,26 @@ test("the metadata files are checked", async (t) => {
     'dataset.json has an invalid generatedAt: "today"',
     "import.json and dataset.json have different dates",
   ]);
-  const { maxRemoved: _maxRemoved, ...limits } = SOURCE.limits;
-  const source = { ...SOURCE, limits, fetch: { ...SOURCE.fetch, schedule: "daily" } };
-  assert.deepEqual(await errorsOf(t, files, { source, lastImport: { siteCount: 2 } }), [
+  const { maxRemoved: _maxRemoved, ...landings } = SOURCE.limits.landings;
+  const source = { ...SOURCE, limits: { ...SOURCE.limits, landings }, fetch: { ...SOURCE.fetch, schedule: "daily" } };
+  assert.deepEqual(await errorsOf(t, files, { source, lastImport: { recordCount: 2 } }), [
     'source.json fetch has an invalid schedule: "daily"',
-    "source.json limits misses maxRemoved",
-    "import.json says 2 sites, but there are 1",
+    "source.json limits of landings misses maxRemoved",
+    "import.json says 2 records, but there are 1",
+  ]);
+});
+
+test("no import may bring fewer launches or landing places than the build accepts", async () => {
+  const config = await readJson(path.join(SOURCES_DIR, "..", "sets.json"));
+  const sources = await Promise.all(
+    config.sources.map(async ({ key }) => readJson(path.join(SOURCES_DIR, (await loadAdapter(key)).folder, "source.json"))),
+  );
+  assert.deepEqual(minimumErrors(config, sources), []);
+
+  const low = { sources: [{ key: "pge", minLaunches: 4, minLandings: 1 }] };
+  assert.deepEqual(minimumErrors(low, [SOURCE]), [
+    "pge: the import accepts 3 launches, the build only 4",
+    "pge: the import accepts 0 landings, the build only 1",
   ]);
 });
 

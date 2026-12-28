@@ -10,6 +10,36 @@
     }
   },
   {
+    "id": "w1329948817",
+    "lat": 29.3391055,
+    "lon": 79.5719774,
+    "tags": {
+      "name": "Paragliding landing area",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1329948818",
+    "lat": 29.3334678,
+    "lon": 79.5802397,
+    "tags": {
+      "name": "Paragliding landing area",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1329948820",
+    "lat": 29.3346128,
+    "lon": 79.5869536,
+    "tags": {
+      "name": "Paragliding landing area",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1329948823",
     "lat": 29.3373079,
     "lon": 79.5921042,

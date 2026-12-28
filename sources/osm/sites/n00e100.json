@@ -25,12 +25,33 @@
     }
   },
   {
+    "id": "w1535798651",
+    "lat": 5.7876811,
+    "lon": 102.6191936,
+    "tags": {
+      "name": "Paragliding Landing Zone",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w620212961",
     "lat": 2.8353015,
     "lon": 101.4175702,
     "tags": {
       "name": "Paragliding Take-Off",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w620215010",
+    "lat": 2.8325561,
+    "lon": 101.4141114,
+    "tags": {
+      "name": "Paragliding Landing",
+      "free_flying:site": "landing"
     }
   }
 ]

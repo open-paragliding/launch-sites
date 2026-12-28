@@ -52,6 +52,16 @@
     }
   },
   {
+    "id": "n11077642270",
+    "lat": 59.9674032,
+    "lon": 13.091256,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n11077642275",
     "lat": 59.9789832,
     "lon": 13.0876076,
@@ -299,6 +309,16 @@
       "free_flying:site": "takeoff",
       "direction": "NE",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n4405555394",
+    "lat": 50.5661051,
+    "lon": 13.0321608,
+    "tags": {
+      "name": "Landeplatz Pöhlberg Paraglider",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -1575,6 +1595,15 @@
     }
   },
   {
+    "id": "n6909933308",
+    "lat": 51.89484,
+    "lon": 10.4280577,
+    "tags": {
+      "name": "Finkenflucht",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n7852968641",
     "lat": 50.8009573,
     "lon": 11.6105188,
@@ -1582,6 +1611,15 @@
       "name": "Startplatz Leuchtenburg / Pfaffenberg",
       "sport": "free_flying",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n7852968642",
+    "lat": 50.7989141,
+    "lon": 11.6092431,
+    "tags": {
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes"
     }
   },
@@ -1667,6 +1705,30 @@
     }
   },
   {
+    "id": "w1204754453",
+    "lat": 50.4047178,
+    "lon": 13.7630581,
+    "tags": {
+      "name": "PG přistávací plocha Raná - SW",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1204754454",
+    "lat": 50.4042802,
+    "lon": 13.7747962,
+    "tags": {
+      "name": "PG přistávací plocha Raná - SE",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w1461607173",
     "lat": 59.2673158,
     "lon": 10.810741,
@@ -1730,6 +1792,26 @@
       "sport": "free_flying",
       "free_flying:site": "towing",
       "free_flying:towing": "yes"
+    }
+  },
+  {
+    "id": "w194360969",
+    "lat": 51.2480225,
+    "lon": 11.6829595,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w194360970",
+    "lat": 51.2482017,
+    "lon": 11.6818438,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "no"
     }
   },
   {
@@ -1797,6 +1879,16 @@
     }
   },
   {
+    "id": "w222691041",
+    "lat": 51.2456123,
+    "lon": 11.6812362,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w222691042",
     "lat": 51.2472733,
     "lon": 11.6869466,
@@ -1807,12 +1899,32 @@
     }
   },
   {
+    "id": "w237316036",
+    "lat": 50.6961605,
+    "lon": 16.2769044,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w279482414",
     "lat": 50.6495125,
     "lon": 15.7400018,
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w280160636",
+    "lat": 50.6338846,
+    "lon": 15.7267174,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes"
     }
   },
@@ -1836,6 +1948,16 @@
     }
   },
   {
+    "id": "w367245670",
+    "lat": 58.4972269,
+    "lon": 15.100366,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w585187044",
     "lat": 51.1904337,
     "lon": 17.2969302,
@@ -1843,6 +1965,15 @@
       "sport": "free_flying",
       "free_flying:site": "towing",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w60144646",
+    "lat": 50.9686982,
+    "lon": 11.6219048,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -1975,6 +2106,26 @@
       "name": "Startplatz Veitsberg",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w927204738",
+    "lat": 50.0604583,
+    "lon": 10.9991257,
+    "tags": {
+      "name": "Landeplatz Veitsberg",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w927209006",
+    "lat": 50.1329677,
+    "lon": 10.994358,
+    "tags": {
+      "name": "Landeplatz Kloster Banz",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {

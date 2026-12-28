@@ -84,6 +84,15 @@
     }
   },
   {
+    "id": "w1388390835",
+    "lat": -29.6622404,
+    "lon": -53.8198223,
+    "tags": {
+      "name": "Área de pouso",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1388390974",
     "lat": -29.6546644,
     "lon": -53.8341246,
@@ -120,6 +129,60 @@
     }
   },
   {
+    "id": "w1388814764",
+    "lat": -29.5025632,
+    "lon": -54.7132417,
+    "tags": {
+      "name": "Campo de pouso - voo livre",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1388814765",
+    "lat": -29.5125741,
+    "lon": -54.7401714,
+    "tags": {
+      "name": "Campo de pouso - voo livre",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1389047134",
+    "lat": -29.7168298,
+    "lon": -53.2134837,
+    "tags": {
+      "name": "Pouso Leste - AAVL",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1389047135",
+    "lat": -29.7146557,
+    "lon": -53.2468642,
+    "tags": {
+      "name": "Pouso Oeste - AAVL",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1389047311",
+    "lat": -29.686341,
+    "lon": -53.2332715,
+    "tags": {
+      "name": "Pouso - Voo Livre",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1389047693",
+    "lat": -29.6342561,
+    "lon": -53.2436356,
+    "tags": {
+      "name": "Pouso - Voo Livre",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w390096671",
     "lat": -29.325575,
     "lon": -51.8574418,
@@ -153,6 +216,16 @@
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w729964249",
+    "lat": -29.6185466,
+    "lon": -50.9807732,
+    "tags": {
+      "name": "AGVL - Campo de pouso",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {

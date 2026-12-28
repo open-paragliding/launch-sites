@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { checkRecord, download, dropReason, fileOf, normalize, parse, position } from "../src/sources/osm.mjs";
+import { checkRecord, download, dropReason, fileOf, landingsOf, normalize, parse, position } from "../src/sources/osm.mjs";
 
 const LAUNCH = { sport: "free_flying", "free_flying:site": "takeoff" };
 
@@ -39,7 +39,7 @@ test("launches are taken with the listed tags, a way at its centre, in the order
 test("spellings of a launch count, landings and closed or former launches do not", () => {
   const kindOf = (tags) => {
     const [record] = parse(answer([{ type: "node", id: 1, lat: 47, lon: 11, tags }]));
-    return record ? normalize(record).kind : null;
+    return (record && normalize(record)?.kind) ?? null;
   };
   const takeoffs = ["takeoff", "take-off", "take_off", "takoff", "launch", "takeoff;landing", "landing,takeoff"];
   for (const site of [...takeoffs, "towing;takeoff"]) {
@@ -58,6 +58,24 @@ test("spellings of a launch count, landings and closed or former launches do not
   ]) {
     assert.equal(kindOf({ ...LAUNCH, ...tags }), null, JSON.stringify(tags));
   }
+});
+
+test("landing places are taken in their spellings, an object that is also a launch gives both", () => {
+  const idsOf = (tags) => {
+    const [record] = parse(answer([{ type: "way", id: 1, center: { lat: 47, lon: 11 }, tags }]));
+    return record ? [normalize(record), ...landingsOf(record)].filter(Boolean).map(({ id }) => id) : [];
+  };
+  for (const site of ["landing", "Landing", "toplanding", "landing;training"]) {
+    assert.deepEqual(idsOf({ "free_flying:site": site }), ["osm:landing-w1"], site);
+  }
+  assert.deepEqual(idsOf({ "free_flying:landing": "yes" }), ["osm:landing-w1"]);
+  assert.deepEqual(idsOf({ "free_flying:site": "takeoff;landing" }), ["osm:w1", "osm:landing-w1"]);
+  const both = { id: "w1", lat: 47, lon: 11, tags: { "free_flying:site": "takeoff;landing" } };
+  assert.deepEqual(normalize(both).landings, ["osm:landing-w1"]);
+  assert.deepEqual(idsOf({ "free_flying:site": "landing", "free_flying:landing": "no" }), []);
+  assert.deepEqual(idsOf({ "free_flying:site": "landing", abandoned: "yes" }), []);
+  const [landing] = landingsOf({ id: "w1", lat: 47, lon: 11, tags: { name: "Meadow", "free_flying:landing": "discouraged" } });
+  assert.deepEqual([landing.name, landing.status], ["Meadow", "restricted"]);
 });
 
 test("a site has only what the tags tell", () => {
@@ -134,11 +152,11 @@ test("orientations are read in all their forms, and unclear ones are left out", 
   assert.deepEqual(siteOf({ "free_flying:site_orientation": "S", direction: "NE" }).wind.good, ["NE"]);
 });
 
-test("an object without a position is left out, and a record without the tags of a launch has a reason", () => {
+test("an object without a position is left out, and a record without a use has a reason", () => {
   assert.deepEqual(parse(answer([{ type: "relation", id: 3, tags: LAUNCH }])), []);
   assert.equal(dropReason({ tags: LAUNCH }), null);
   assert.equal(normalize({ id: "n1", lat: 47, lon: 11, tags: {} }), null);
-  assert.equal(dropReason({ tags: {} }), "not tagged as a launch");
+  assert.equal(dropReason({ tags: {} }), "not tagged as a launch or landing place");
 });
 
 test("a wrong record is named", () => {

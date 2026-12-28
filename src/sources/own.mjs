@@ -1,8 +1,9 @@
-// Launches that people have contributed here, already in the common model. A record has the number of its issue as id:
-// issues are counted up, no number comes twice, and two open pull requests never write the same file.
+// Launches and landing places that people have contributed here, already in the common model; a landing place has the
+// kind `landing`. A record has the number of its issue as id: issues are counted up, no number comes twice, and two open
+// pull requests never write the same file.
 
 import { count, day, isObject } from "../fields.mjs";
-import { SITE_FIELD_NAMES, siteErrors, textValues } from "../model.mjs";
+import { landingErrors, LAUNCH_FIELD_NAMES, launchErrors, textValues } from "../model.mjs";
 import { hasHiddenPersonalData } from "../personal-data.mjs";
 
 export const key = "own";
@@ -13,9 +14,9 @@ export const isImported = false;
 const ISSUES_URL = "https://github.com/CloudbasePredictor/launch-sites/issues/";
 /** Made by `normalize` or by the sets. */
 const DERIVED = ["links", "updated", "members", "from"];
-const FIELDS = [...SITE_FIELD_NAMES.filter((name) => !DERIVED.includes(name)), "observed", "issue"];
+const FIELDS = [...LAUNCH_FIELD_NAMES.filter((name) => !DERIVED.includes(name)), "observed", "issue"];
 
-/** The newest observation; without launches the day on which the source began. */
+/** The newest observation; without records the day on which the source began. */
 export function dataDateOf(records, source) {
   const days = [source.since, ...records.map((record) => record.observed)].sort();
   return `${days.at(-1)}T00:00:00.000Z`;
@@ -42,7 +43,8 @@ export function checkRecord(record) {
   if (!count(record.issue) || record.id !== String(record.issue)) errors.push("has an id that is not the number of its issue");
   if (!day(record.observed)) errors.push(`has an invalid observed: ${JSON.stringify(record.observed)}`);
   if (record.texts !== undefined && !isObject(record.texts)) return [...errors, "has invalid texts"];
-  errors.push(...siteErrors(normalize(record)));
+  const [landing] = landingsOf(record);
+  errors.push(...(landing ? landingErrors(landing) : launchErrors(normalize(record))));
   if (textValues(record).some(hasHiddenPersonalData)) errors.push("has contact data in a text");
   return errors;
 }
@@ -51,6 +53,20 @@ export function dropReason() {
   return null;
 }
 
-export function normalize({ id, observed, issue, ...site }) {
-  return { id: `${key}:${id}`, ...site, links: [{ source: key, url: `${ISSUES_URL}${issue}` }], updated: observed };
+const LANDING_KIND = "landing";
+
+/** The fields that a launch and a landing place get alike. */
+const derivedOf = ({ observed, issue }) => ({ links: [{ source: key, url: `${ISSUES_URL}${issue}` }], updated: observed });
+
+/** The launch; null when the record is a landing place. */
+export function normalize(record) {
+  if (record.kind === LANDING_KIND) return null;
+  const { id, observed, issue, ...launch } = record;
+  return { id: `${key}:${id}`, ...launch, ...derivedOf(record) };
+}
+
+export function landingsOf(record) {
+  if (record.kind !== LANDING_KIND) return [];
+  const { id, kind, observed, issue, ...landing } = record;
+  return [{ id: `${key}:landing-${id}`, ...landing, ...derivedOf(record) }];
 }

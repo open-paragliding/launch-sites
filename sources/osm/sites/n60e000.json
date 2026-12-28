@@ -25,6 +25,19 @@
     }
   },
   {
+    "id": "n5374481321",
+    "lat": 61.8744167,
+    "lon": 9.1552396,
+    "tags": {
+      "name": "Vågå-hovedlandingen ved Rikssenteret",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:rigid": "yes"
+    }
+  },
+  {
     "id": "n5408065022",
     "lat": 60.1525,
     "lon": 8.5844444,
@@ -8712,6 +8725,28 @@
     }
   },
   {
+    "id": "n5415900552",
+    "lat": 60.6274164,
+    "lon": 6.4158938,
+    "tags": {
+      "name": "Voss, OTP/PPG - Prestegardslandet/Lotatræet/Minigolfen (Boat-Tow/PPG)",
+      "sport": "free_flying",
+      "ele": "50",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n5461849565",
+    "lat": 60.6206757,
+    "lon": 6.4186613,
+    "tags": {
+      "name": "Grandane",
+      "sport": "free_flying",
+      "ele": "50",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n6841731924",
     "lat": 60.6391667,
     "lon": 6.4033333,
@@ -8739,6 +8774,27 @@
     "lon": 5.4400156,
     "tags": {
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w231348516",
+    "lat": 61.8744777,
+    "lon": 9.1553426,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w535120943",
+    "lat": 60.9262128,
+    "lon": 8.4257868,
+    "tags": {
+      "name": "Hemsedal",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   }
 ]

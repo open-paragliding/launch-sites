@@ -1,26 +1,30 @@
-// Format 2: the launches of a set in the common model, as tiles with a manifest and a name index, and as whole files.
+// Format 2: the launches and the landing places of a set in the common model, each as tiles with a name index and as whole
+// files, with one manifest.
 
 import { buildNameIndex, NAME_INDEX_PATH } from "../name-index.mjs";
 import { formatJson } from "../source.mjs";
-import { buildTiles, TILE_SIZE_DEGREES } from "../tiles.mjs";
+import { buildTiles, sha256, TILE_SIZE_DEGREES } from "../tiles.mjs";
 import { csvText, tsvText } from "./tables.mjs";
 
 export const SCHEMA_VERSION = 2;
+/** The two lists of a set; an app can read one without the other. */
+export const KINDS = ["launches", "landings"];
+const NAMES_TITLES = { launches: "launch-site-names", landings: "landing-place-names" };
 const byId = (a, b) => (a.id < b.id ? -1 : 1);
 
 export const namesOf = (licences) => licences.map((licence) => licence.name).join(" or ");
 
-/** The name index of format 1, for sites of the common model. */
-export function buildSiteNames(sites, source) {
+/** The name index of format 1, for the launches or landing places of the common model. */
+export function buildNames(kind, sites, source) {
   const features = sites.map(({ id, lat, lon, name, country }) => ({
     id,
     geometry: { coordinates: [lon, lat] },
     properties: { name, countryCode: country },
   }));
-  return buildNameIndex(features, source);
+  return buildNameIndex(features, source, { title: NAMES_TITLES[kind], path: `${kind}/${NAME_INDEX_PATH}` });
 }
 
-/** Which launch holds the record with an id. */
+/** Which launch or landing place holds the record with an id. */
 export function buildIds(sites) {
   const rows = sites.flatMap((site) => site.members.map((member) => [member, site.id]));
   return tsvText(["member", "id"], rows.sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -34,8 +38,9 @@ export function buildGeoJson(sites) {
   return `{"type":"FeatureCollection","features":[\n${features.join(",\n")}\n]}\n`;
 }
 
-export function buildCsv(sites) {
+export function buildCsv(sites, { withLandings }) {
   const columns = ["id", "name", "lat", "lon", "elevation", "country", "wind_good", "wind_possible", "sports", "sources", "link"];
+  if (withLandings) columns.push("landings");
   const rows = sites.map((site) => [
     site.id,
     site.name,
@@ -48,6 +53,7 @@ export function buildCsv(sites) {
     site.sports?.join(" "),
     [...new Set((site.members ?? [site.id]).map((id) => id.split(":")[0]))].join(" "),
     site.links?.[0].url,
+    ...(withLandings ? [site.landings?.join(" ")] : []),
   ]);
   return csvText(columns, rows);
 }
@@ -65,53 +71,77 @@ function noticeText(set) {
         .join(" or ")}\nDate of the data: ${source.dataDate.slice(0, 10)}\nChanges: ${source.changes}\n`,
   );
   const common = [
-    "Changes to all sources: only launches are kept, and their fields are brought into one form. Values that stand for",
-    "unknown are left out. Phone numbers, e-mail addresses and names of persons to contact are removed from the texts.",
+    "Changes to all sources: only launches and landing places are kept, and their fields are brought into one form.",
+    "Values that stand for unknown are left out. Phone numbers, e-mail addresses and names of persons to contact are removed from",
+    "the texts.",
   ];
   if (set.kind === "combined") {
-    common.push("Launches that are in several sources are one here; `members` and `from` name the sources of each launch.");
+    common.push("Launches and landing places that are in several sources are one here; `members` and `from` name their sources.");
   }
   if (set.corrected > 0) {
     common.push(
-      "Some values are corrected and some launches that are gone are left out, by CloudbasePredictor launch-sites",
-      "contributors: https://github.com/CloudbasePredictor/launch-sites/tree/master/corrections",
+      "Some values are corrected, and some launches and landing places that are gone are left out, by CloudbasePredictor",
+      "launch-sites contributors: https://github.com/CloudbasePredictor/launch-sites/tree/master/corrections",
       "In this set the corrections are released under the licence of the set.",
     );
   }
   return `${parts.join("\n")}\n${common.join("\n")}\n`;
 }
 
+/**
+ * The files of the launches or of the landing places and their part of the manifest. `kind` is also the name of the
+ * folder and of the list in a tile.
+ */
+function buildKind(kind, set, source) {
+  const objects = set[kind];
+  const tiles = buildTiles(objects, {
+    positionOf: ({ lat, lon }) => [lon, lat],
+    compare: byId,
+    textOf: (list) => `${JSON.stringify({ [kind]: list })}\n`,
+    folder: kind,
+    countName: "count",
+  });
+  const names = buildNames(kind, tiles.sites, source);
+  const files = tiles.files;
+  const add = (path, text) => {
+    files.set(path, text);
+    return { path, bytes: Buffer.byteLength(text, "utf8"), sha256: sha256(text) };
+  };
+  files.set(names.entry.path, names.text);
+  const entry = {
+    datasetId: tiles.datasetId,
+    count: objects.length,
+    names: names.entry,
+    ...(set.kind === "combined" && { ids: add(`${kind}/ids.tsv`, buildIds(objects)) }),
+    geojson: add(`${kind}.geojson`, buildGeoJson(objects)),
+    csv: add(`${kind}.csv`, buildCsv(objects, { withLandings: kind === "launches" })),
+    tiles: tiles.entries,
+  };
+  return { files, entry };
+}
+
 /** Builds all files of a set. Returns a map from the path of each file to its text. */
 export function buildFiles(set, { sourceCommit } = {}) {
-  const tiles = buildTiles(set.sites, {
-    positionOf: (site) => [site.lon, site.lat],
-    compare: byId,
-    textOf: (sites) => `${JSON.stringify({ sites })}\n`,
-  });
   const source = { name: set.sources.map((entry) => entry.name).join(", "), license: namesOf(set.licences) };
-  const nameIndex = buildSiteNames(tiles.sites, source);
+  const [launches, landings] = KINDS.map((kind) => buildKind(kind, set, source));
   const manifest = {
     schemaVersion: SCHEMA_VERSION,
     set: set.id,
     title: set.title,
     licences: set.licences,
-    datasetId: tiles.datasetId,
     generatedAt: set.generatedAt,
     sourceCommit,
-    siteCount: set.sites.length,
     tileSizeDegrees: TILE_SIZE_DEGREES,
     source,
     sources: set.sources,
-    tiles: tiles.entries,
-    nameIndex: nameIndex.entry,
+    launches: launches.entry,
+    landings: landings.entry,
   };
-  const files = tiles.files;
-  files.set(NAME_INDEX_PATH, nameIndex.text);
-  if (set.kind === "combined") files.set("ids.tsv", buildIds(set.sites));
-  files.set("sites.geojson", buildGeoJson(set.sites));
-  files.set("sites.csv", buildCsv(set.sites));
-  files.set("LICENSE.txt", licenceText(set));
-  files.set("NOTICE.txt", noticeText(set));
-  files.set("manifest.json", formatJson(manifest));
-  return files;
+  return new Map([
+    ...launches.files,
+    ...landings.files,
+    ["LICENSE.txt", licenceText(set)],
+    ["NOTICE.txt", noticeText(set)],
+    ["manifest.json", formatJson(manifest)],
+  ]);
 }

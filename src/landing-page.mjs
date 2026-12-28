@@ -63,7 +63,7 @@ function countriesOf(sites) {
   return [...numbers].sort(([a, numberA], [b, numberB]) => numberB - numberA || (a < b ? -1 : 1));
 }
 
-/** Where the launches of a set are, in words; undefined when no launch names its country. */
+/** Where the launches or landing places of a set are, in words; undefined when none names its country. */
 export function areaOf(sites) {
   const countries = countriesOf(sites);
   if (countries.length === 0) return undefined;
@@ -75,15 +75,26 @@ export function areaOf(sites) {
   return `${count(countries.length)} countries and territories`;
 }
 
+/** The two lists of a set, with their words on the page. */
+const KINDS = [
+  { kind: "launches", title: "Launches", one: "launch", many: "launches" },
+  { kind: "landings", title: "Landing places", one: "landing place", many: "landing places" },
+];
+
 /** What the page shows of a set: its entry of index.json with the values that only the page needs. */
 function describe(entry, set, files) {
   return {
     ...entry,
-    area: areaOf(set.sites),
-    merged: set.sites.filter((site) => site.members?.length > 1).length,
+    // Without the kinds of which the set has none.
+    kinds: KINDS.filter(({ kind }) => set[kind].length > 0).map(({ kind, ...words }) => ({
+      ...words,
+      number: set[kind].length,
+      files: ["geojson", "csv"].map((format) => ({ address: entry.files[kind][format], size: sizeOf(files.get(`${kind}.${format}`)) })),
+    })),
+    area: areaOf(set.launches.length > 0 ? set.launches : set.landings),
+    merged: set.launches.filter((site) => site.members?.length > 1).length,
     dataDate: set.sources[0].dataDate,
     folder: `v2/${entry.id}`,
-    sizes: { geojson: sizeOf(files.get("sites.geojson")), csv: sizeOf(files.get("sites.csv")) },
   };
 }
 
@@ -94,10 +105,13 @@ const listOf = (items, word = "and") =>
 /** Several licences of one set are a choice of the recipient. */
 const licenceLinks = (entry) => listOf(entry.licences.map((licence) => html`<a href="${licence.url}">${licence.name}</a>`), "or");
 
-const downloads = (entry) => html`<p class="downloads">
-      <a href="${entry.files.geojson}">GeoJSON <span>${entry.sizes.geojson}</span></a>
-      <a href="${entry.files.csv}">CSV <span>${entry.sizes.csv}</span></a>
-    </p>`;
+/** One line for each kind, so it is plain which file has only the launches. */
+const downloads = (entry) => entry.kinds.map(({ title, files: [geojson, csv] }) => html`<p class="downloads"><b>${title}</b>
+      <a href="${geojson.address}" aria-label="${title}, GeoJSON">GeoJSON <span>${geojson.size}</span></a>
+      <a href="${csv.address}" aria-label="${title}, CSV">CSV <span>${csv.size}</span></a>
+    </p>`);
+
+const numberOf = ({ number, one, many }) => html`<strong>${count(number)}</strong> ${number === 1 ? one : many}`;
 
 function hero() {
   return html`<header class="hero">
@@ -164,7 +178,9 @@ function combinedCard(entry, sources) {
     <div class="combined-text">
       <p class="label">Combined database · <code>${entry.id}</code></p>
       <h3>${entry.title}</h3>
-      <p class="big-number"><strong>${count(entry.siteCount)}</strong> launches, each one once</p>
+      ${entry.kinds.map((kind, index) =>
+        index === 0 ? html`<p class="big-number">${numberOf(kind)}, each one once</p>` : html`<p class="second-number">${numberOf(kind)}</p>`,
+      )}
       <p>${listOf(members.map((source) => source.title))} in one database under ${licenceLinks(entry)}.
         ${entry.merged > 0 && html`${plural(entry.merged, "launch that several sources know is", "launches that several sources know are")}
         merged, and every launch names its sources.`}</p>
@@ -179,7 +195,7 @@ function sourceCard(entry, combined) {
   const homes = combined.filter((set) => set.sources.includes(entry.id));
   return html`<li class="source${homes.length === 0 && " alone"}">
     <h3>${entry.url ? html`<a href="${entry.url}">${entry.title}</a>` : entry.title}</h3>
-    <p class="source-count"><strong>${count(entry.siteCount)}</strong> ${entry.siteCount === 1 ? "launch" : "launches"}</p>
+    ${entry.kinds.map((kind) => html`<p class="source-count">${numberOf(kind)}</p>`)}
     <dl>
       ${entry.area && html`<div><dt>Area</dt><dd>${entry.area}</dd></div>`}
       <div><dt>Licence</dt><dd>${licenceLinks(entry)}</dd></div>
@@ -221,7 +237,7 @@ export function landingPage({ entries, sets, folders, hasMap = false }) {
   // A set that is still empty, such as the contributed launches at first, has nothing to take.
   const all = entries
     .map((entry, index) => describe(entry, sets[index], folders.get(`v2/${entry.id}`)))
-    .filter((entry) => entry.siteCount > 0);
+    .filter((entry) => entry.kinds.length > 0);
   const combined = all.filter((entry) => entry.kind === "combined");
   const sources = all.filter((entry) => entry.kind === "source");
   const alone = sources.filter((source) => !combined.some((set) => set.sources.includes(source.id)));

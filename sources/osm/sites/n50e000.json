@@ -26,6 +26,58 @@
     }
   },
   {
+    "id": "n11383751677",
+    "lat": 55.9496075,
+    "lon": 8.1419745,
+    "tags": {
+      "name": "Hvide Sande - Landing",
+      "sport": "free_flying",
+      "ele": "3",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11383774696",
+    "lat": 56.2579778,
+    "lon": 8.1303353,
+    "tags": {
+      "name": "Husby Klit - Landing",
+      "sport": "free_flying",
+      "ele": "2",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11383812908",
+    "lat": 55.8263337,
+    "lon": 8.1686233,
+    "tags": {
+      "name": "Bjerregaard - Landing",
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11383832316",
+    "lat": 56.0439369,
+    "lon": 8.0992088,
+    "tags": {
+      "name": "Lyngvig Fyr - Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n11385334767",
     "lat": 55.7452867,
     "lon": 8.1741601,
@@ -34,6 +86,20 @@
       "sport": "free_flying",
       "ele": "7",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11385334768",
+    "lat": 55.7453827,
+    "lon": 8.1726704,
+    "tags": {
+      "name": "Henne - Landing",
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "no"
@@ -54,6 +120,20 @@
     }
   },
   {
+    "id": "n11407202301",
+    "lat": 56.5389609,
+    "lon": 8.6201515,
+    "tags": {
+      "name": "Firbjerge - Landing",
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n11407202302",
     "lat": 56.5690698,
     "lon": 8.6293064,
@@ -62,6 +142,20 @@
       "sport": "free_flying",
       "ele": "15",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11407202303",
+    "lat": 56.5689117,
+    "lon": 8.6269138,
+    "tags": {
+      "name": "Venøborg - Landing",
+      "sport": "free_flying",
+      "ele": "2",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "no"
@@ -81,6 +175,19 @@
     }
   },
   {
+    "id": "n11407202305",
+    "lat": 56.5784007,
+    "lon": 8.7164294,
+    "tags": {
+      "name": "Gyldendal - Landing",
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n11407202306",
     "lat": 56.5259835,
     "lon": 8.7381809,
@@ -89,6 +196,20 @@
       "sport": "free_flying",
       "ele": "12",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11407202307",
+    "lat": 56.5253466,
+    "lon": 8.7380376,
+    "tags": {
+      "name": "Ejsingholm - Landing",
+      "sport": "free_flying",
+      "ele": "2",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "no"
@@ -108,6 +229,33 @@
     }
   },
   {
+    "id": "n11435104777",
+    "lat": 56.6588639,
+    "lon": 8.7768663,
+    "tags": {
+      "name": "Knud Strand - Landing",
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11445899032",
+    "lat": 55.5483941,
+    "lon": 8.3159053,
+    "tags": {
+      "name": "Gulebjerg - Landing",
+      "sport": "free_flying",
+      "ele": "2",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n11486059438",
     "lat": 56.5130466,
     "lon": 8.1178073,
@@ -116,6 +264,19 @@
       "sport": "free_flying",
       "ele": "24",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11486059439",
+    "lat": 56.5141258,
+    "lon": 8.1162302,
+    "tags": {
+      "name": "Bovbjerg Fyr - Landing",
+      "sport": "free_flying",
+      "ele": "6",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no"
     }
@@ -134,6 +295,19 @@
     }
   },
   {
+    "id": "n11486059441",
+    "lat": 56.524934,
+    "lon": 8.1167235,
+    "tags": {
+      "name": "Bovbjerg Ferring - Landing",
+      "sport": "free_flying",
+      "ele": "4",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n11486114564",
     "lat": 56.5413084,
     "lon": 8.5771627,
@@ -142,6 +316,19 @@
       "sport": "free_flying",
       "ele": "9",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11486114565",
+    "lat": 56.541081,
+    "lon": 8.5776399,
+    "tags": {
+      "name": "Humlum Fiskerleje - Landing",
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no"
     }
@@ -161,6 +348,20 @@
     }
   },
   {
+    "id": "n11486114567",
+    "lat": 56.5469666,
+    "lon": 8.5332239,
+    "tags": {
+      "name": "Toftum - Landing",
+      "sport": "free_flying",
+      "ele": "5",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n11486114568",
     "lat": 56.5616009,
     "lon": 8.5547212,
@@ -169,6 +370,19 @@
       "sport": "free_flying",
       "ele": "8",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11486118369",
+    "lat": 56.5618304,
+    "lon": 8.5543947,
+    "tags": {
+      "name": "Toftum Bjerge - Landing",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no"
     }
@@ -201,6 +415,18 @@
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n14387893541",
+    "lat": 51.3228096,
+    "lon": 8.5298565,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "toplanding",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -245,6 +471,15 @@
     }
   },
   {
+    "id": "n2584736250",
+    "lat": 50.385301,
+    "lon": 9.9955034,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n2754339060",
     "lat": 59.1751211,
     "lon": 6.1455854,
@@ -270,6 +505,28 @@
     }
   },
   {
+    "id": "n2760340208",
+    "lat": 58.8651194,
+    "lon": 5.9399446,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n2760340209",
+    "lat": 59.176693,
+    "lon": 6.1319973,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "n2829889966",
     "lat": 58.7611244,
     "lon": 5.9808764,
@@ -278,6 +535,28 @@
       "sport": "free_flying",
       "ele": "385",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n2829890024",
+    "lat": 58.766287,
+    "lon": 5.9782804,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n2835206856",
+    "lat": 59.1703807,
+    "lon": 6.1358783,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes"
     }
@@ -304,6 +583,15 @@
     }
   },
   {
+    "id": "n3090610345",
+    "lat": 58.6478058,
+    "lon": 5.8588614,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "toplanding"
+    }
+  },
+  {
     "id": "n3134692292",
     "lat": 51.3031261,
     "lon": 8.190867,
@@ -318,12 +606,53 @@
     }
   },
   {
+    "id": "n3134707011",
+    "lat": 51.2938455,
+    "lon": 8.1744003,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n3207248996",
+    "lat": 58.7669184,
+    "lon": 5.9743969,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "n3729717008",
     "lat": 50.7400306,
     "lon": 0.2530797,
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3729717009",
+    "lat": 50.7401295,
+    "lon": 0.257539,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n414181037",
+    "lat": 52.0429707,
+    "lon": 9.4585482,
+    "tags": {
+      "name": "Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -3911,6 +4240,28 @@
     }
   },
   {
+    "id": "n5422200963",
+    "lat": 59.0533021,
+    "lon": 6.6468173,
+    "tags": {
+      "name": "Lysebotn",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n5422200964",
+    "lat": 59.0412873,
+    "lon": 6.5824324,
+    "tags": {
+      "name": "Geitanes",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n5459978329",
     "lat": 59.1170899,
     "lon": 5.6765393,
@@ -3974,6 +4325,15 @@
     }
   },
   {
+    "id": "n5733962840",
+    "lat": 58.5539918,
+    "lon": 6.3448674,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n5884471237",
     "lat": 58.88694,
     "lon": 5.86806,
@@ -3991,6 +4351,15 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n6039268403",
+    "lat": 51.935666,
+    "lon": 9.5003289,
+    "tags": {
+      "name": "Landeplatz",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -4056,6 +4425,42 @@
     }
   },
   {
+    "id": "n6441533767",
+    "lat": 51.3188213,
+    "lon": 8.5327075,
+    "tags": {
+      "free_flying:site": "toplanding",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n6441533780",
+    "lat": 51.3099497,
+    "lon": 8.5387319,
+    "tags": {
+      "free_flying:site": "toplanding",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n6441533781",
+    "lat": 51.3126407,
+    "lon": 8.5404244,
+    "tags": {
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n6538311087",
     "lat": 51.3503346,
     "lon": 5.6406212,
@@ -4112,12 +4517,40 @@
     }
   },
   {
+    "id": "n9065729971",
+    "lat": 50.4661475,
+    "lon": 7.2272802,
+    "tags": {
+      "name": "Landezone Niederzissen - Bausenberg",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n9382435703",
     "lat": 51.9581194,
     "lon": 9.4966084,
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9442223913",
+    "lat": 50.4633109,
+    "lon": 7.2165945,
+    "tags": {
+      "name": "Notlandezone Niederzissen - Bausenberg",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "r1364051",
+    "lat": 52.1371769,
+    "lon": 4.7623904,
+    "tags": {
+      "free_flying:site": "landing"
     }
   },
   {
@@ -4191,6 +4624,22 @@
     }
   },
   {
+    "id": "w1233000984",
+    "lat": 50.5617304,
+    "lon": 1.6648591,
+    "tags": {
+      "name": "Frencq",
+      "sport": "free_flying",
+      "ele": "131",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "NE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1233867030",
     "lat": 50.4150805,
     "lon": 2.5140065,
@@ -4200,6 +4649,23 @@
       "ele": "159",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233868458",
+    "lat": 50.4161361,
+    "lon": 2.5116836,
+    "tags": {
+      "name": "Mont de la comte",
+      "sport": "free_flying",
+      "ele": "79",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;S;SW;NW",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
@@ -4221,6 +4687,54 @@
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
       "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1235136919",
+    "lat": 50.0321855,
+    "lon": 1.3098458,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "7",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;NE;E;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1236676417",
+    "lat": 50.6976861,
+    "lon": 1.5622318,
+    "tags": {
+      "name": "Alprech",
+      "sport": "free_flying",
+      "ele": "36",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1236676567",
+    "lat": 50.8699652,
+    "lon": 1.5994034,
+    "tags": {
+      "name": "Courte dune audinghen",
+      "sport": "free_flying",
+      "ele": "40",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "no",
       "status": "active"
     }
   },
@@ -4279,6 +4793,16 @@
     }
   },
   {
+    "id": "w131437934",
+    "lat": 50.7722004,
+    "lon": 7.9235644,
+    "tags": {
+      "name": "Landeplatz Gleitschirmflieger",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
     "id": "w137927042",
     "lat": 52.2468093,
     "lon": 8.8839073,
@@ -4300,6 +4824,29 @@
       "free_flying:hanggliding": "no",
       "free_flying:official": "yes",
       "access": "yes"
+    }
+  },
+  {
+    "id": "w1586433573",
+    "lat": 51.3206422,
+    "lon": 9.9452523,
+    "tags": {
+      "name": "Landeplatz Lindewerrablick Oberrieden",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:official": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w181424735",
+    "lat": 50.1033022,
+    "lon": 7.1350172,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -4331,6 +4878,20 @@
       "name": "Küppchen",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w313037519",
+    "lat": 51.3128129,
+    "lon": 9.9446239,
+    "tags": {
+      "name": "Sportplatz Lindewerra/Landeplatz Lindewerrablick Sportplatz",
+      "sport": "soccer;free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:official": "yes",
+      "access": "yes"
     }
   },
   {
@@ -4398,6 +4959,23 @@
       "free_flying:hanggliding": "no",
       "free_flying:rigid": "no",
       "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w605568436",
+    "lat": 50.6795362,
+    "lon": 1.5672142,
+    "tags": {
+      "name": "Équihen",
+      "sport": "free_flying",
+      "ele": "38",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
     }
   },
   {
@@ -4472,6 +5050,16 @@
     }
   },
   {
+    "id": "w847176717",
+    "lat": 50.3118383,
+    "lon": 7.462053,
+    "tags": {
+      "name": "Rosenberg",
+      "sport": "free_flying",
+      "free_flying:site": "toplanding"
+    }
+  },
+  {
     "id": "w847176718",
     "lat": 50.3178299,
     "lon": 7.4614147,
@@ -4502,6 +5090,14 @@
       "sport": "free_flying",
       "free_flying:takeoff": "yes",
       "direction": "NW"
+    }
+  },
+  {
+    "id": "w93972788",
+    "lat": 52.1417606,
+    "lon": 4.7439431,
+    "tags": {
+      "free_flying:site": "landing"
     }
   },
   {

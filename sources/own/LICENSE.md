@@ -1,4 +1,4 @@
-# Licence of the contributed launches
+# Licence of the contributed launches and landing places
 
 This file covers the data in this folder.
 

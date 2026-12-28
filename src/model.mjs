@@ -1,4 +1,4 @@
-// Helpers for the common model of a launch. A field without a value is left out.
+// The common model of launches and landing places, and helpers for it. A field without a value is left out.
 
 export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
@@ -26,7 +26,7 @@ export function withoutEmpty(object) {
   );
 }
 
-/** The `texts` of a site: every text with its source and language. */
+/** The `texts` of a launch or landing place: every text with its source and language. */
 export function textsOf(source, lang, texts) {
   return withoutEmpty(
     Object.fromEntries(
@@ -43,12 +43,10 @@ export function sortDirections(directions) {
   return DIRECTIONS.filter((direction) => directions.includes(direction));
 }
 
-/** All texts of a launch that people have written. */
-export function textValues({ name, landings = [], texts = {} }) {
+/** All texts of a launch or landing place that people have written. */
+export function textValues({ name, texts = {} }) {
   const entries = Object.values(texts).filter(Array.isArray).flat();
-  return [name, ...landings.flatMap((place) => [place.name, place.description]), ...entries.map((entry) => entry?.text)].filter(
-    (value) => typeof value === "string",
-  );
+  return [name, ...entries.map((entry) => entry?.text)].filter((value) => typeof value === "string");
 }
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -61,8 +59,13 @@ const hasOnly = (value, names) => isObject(value) && Object.keys(value).every((n
 
 export const TEXT_NAMES = ["warnings", "description", "access", "rules", "weather", "comments"];
 
+/** `for` stands at a parking place of a landing place that the source does not give. */
+const isParking = isList(
+  (place) => hasOnly(place, ["lat", "lon", "for"]) && isPosition(place) && (!Object.hasOwn(place, "for") || place.for === "landing"),
+);
+
 /** The fields of a launch in their order. All but id, kind, lat and lon may be missing. */
-const SITE_FIELDS = {
+const LAUNCH_FIELDS = {
   id: isId,
   kind: isOneOf("takeoff", "winch"),
   name: isFilled,
@@ -74,8 +77,8 @@ const SITE_FIELDS = {
   flying: isList(isOneOf("thermal", "soaring", "xc", "flatland", "hike")),
   wind: (value) => hasOnly(value, ["good", "possible", "bad"]) && Object.values(value).every(isList(isOneOf(...DIRECTIONS))),
   status: isOneOf("open", "restricted", "closed"),
-  landings: isList(isPosition),
-  parking: isList((place) => isPosition(place) && isOneOf("takeoff", "landing")(place.for)),
+  landings: isList(isId),
+  parking: isParking,
   texts: (value) =>
     hasOnly(value, TEXT_NAMES) &&
     Object.values(value).every(isList((entry) => isFilled(entry.source) && isFilled(entry.lang) && isFilled(entry.text))),
@@ -84,14 +87,24 @@ const SITE_FIELDS = {
   members: isList(isId),
   from: isObject,
 };
-export const SITE_FIELD_NAMES = Object.keys(SITE_FIELDS);
+/** A landing place has the fields of a launch that make sense for it. */
+const LANDING_FIELDS = Object.fromEntries(
+  Object.entries(LAUNCH_FIELDS).filter(([name]) => !["kind", "flying", "landings"].includes(name)),
+);
+export const LAUNCH_FIELD_NAMES = Object.keys(LAUNCH_FIELDS);
+export const LANDING_FIELD_NAMES = Object.keys(LANDING_FIELDS);
 
-/** Checks a launch of the common model. Returns the errors. */
-export function siteErrors(site) {
-  const errors = Object.keys(site)
-    .filter((name) => !Object.hasOwn(SITE_FIELDS, name) || !SITE_FIELDS[name](site[name]))
-    .map((name) => `has an unknown or invalid ${name}: ${JSON.stringify(site[name])}`);
-  for (const name of ["id", "kind", "lat", "lon"]) if (!Object.hasOwn(site, name)) errors.push(`misses ${name}`);
-  if (!isPosition(site)) errors.push("has an impossible position");
+function modelErrors(object, fields, required) {
+  const errors = Object.keys(object)
+    .filter((name) => !Object.hasOwn(fields, name) || !fields[name](object[name]))
+    .map((name) => `has an unknown or invalid ${name}: ${JSON.stringify(object[name])}`);
+  for (const name of required) if (!Object.hasOwn(object, name)) errors.push(`misses ${name}`);
+  if (!isPosition(object)) errors.push("has an impossible position");
   return errors;
 }
+
+/** Checks a launch of the common model. Returns the errors. */
+export const launchErrors = (launch) => modelErrors(launch, LAUNCH_FIELDS, ["id", "kind", "lat", "lon"]);
+
+/** Checks a landing place of the common model. Returns the errors. */
+export const landingErrors = (landing) => modelErrors(landing, LANDING_FIELDS, ["id", "lat", "lon"]);

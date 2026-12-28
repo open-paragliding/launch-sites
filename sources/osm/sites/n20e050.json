@@ -79,6 +79,22 @@
     }
   },
   {
+    "id": "n11040145138",
+    "lat": 28.8265766,
+    "lon": 54.5429856,
+    "tags": {
+      "name": "سایت فرود پاراگلایدر آذرخش",
+      "name:en": "Azarakhsh Paraglider Landing Site",
+      "sport": "free_flying",
+      "ele": "1490",
+      "free_flying:site": "Landing",
+      "free_flying:site_orientation": "S,SW,SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
     "id": "n6052490815",
     "lat": 27.8868839,
     "lon": 56.3468059,
@@ -104,6 +120,22 @@
       "ele": "1690",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "E,SE,S,SW,W",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1160646806",
+    "lat": 27.3501424,
+    "lon": 56.1556354,
+    "tags": {
+      "name": "سایت فرود پاراگلایدر گنو",
+      "name:en": "Geno Paraglider Landing Site",
+      "sport": "free_flying",
+      "ele": "308",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N,NE,E,SE,S,SW,W,NW",
       "free_flying:paragliding": "yes",
       "free_flying:rigid": "yes",
       "access": "yes"
@@ -198,6 +230,22 @@
       "sport": "free_flying",
       "ele": "2340",
       "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S,SW,SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1188368419",
+    "lat": 28.8260923,
+    "lon": 54.5425034,
+    "tags": {
+      "name": "سایت فرود پاراگلایدر آذرخش- داراب",
+      "name:en": "Darab- Azarakhsh Paraglider Landing Site",
+      "sport": "free_flying",
+      "ele": "1490",
+      "free_flying:site": "Landing",
       "free_flying:site_orientation": "S,SW,SE",
       "free_flying:paragliding": "yes",
       "free_flying:rigid": "yes",

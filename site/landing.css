@@ -400,6 +400,17 @@ p {
   color: var(--ink);
 }
 
+.second-number {
+  margin: -0.4rem 0 1.1rem;
+  color: var(--ink-soft);
+}
+
+.second-number strong {
+  font: 600 2.1rem/1.1 var(--serif);
+  font-variant-numeric: lining-nums;
+  color: var(--ink);
+}
+
 .combined-text > p:not([class]) {
   max-width: 34rem;
 }
@@ -409,6 +420,14 @@ p {
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 1.3rem;
+}
+
+.downloads b {
+  flex-basis: 100%;
+}
+
+.downloads + .downloads {
+  margin-top: 1rem;
 }
 
 .downloads a {
@@ -487,6 +506,10 @@ p {
 .source-count {
   margin-top: 0.9rem;
   color: var(--ink-soft);
+}
+
+.source-count + .source-count {
+  margin-top: 0.2rem;
 }
 
 .source-count strong {

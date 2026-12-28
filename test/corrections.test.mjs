@@ -12,11 +12,12 @@ import { importSource } from "../src/import.mjs";
 import { makeSets, readSources } from "../src/sets.mjs";
 import { formatJson } from "../src/source.mjs";
 import * as own from "../src/sources/own.mjs";
-import { site, SOURCE } from "./sites.mjs";
+import { LANDING, site, SOURCE } from "./sites.mjs";
 
 const ORIGIN = { reason: "seen there", date: "2026-08-15", issue: 7 };
 const RECORD = { id: "12", kind: "takeoff", name: "New hill", lat: 48, lon: 12, wind: { good: ["S"] }, observed: "2026-08-15", issue: 12 };
-const FETCHED = { dataDate: "2026-01-02T03:04:05.678Z", siteCount: 1, added: 0, changed: 0, removed: 0 };
+const COUNTS = { count: 1, added: 0, changed: 0, removed: 0 };
+const FETCHED = { dataDate: "2026-01-02T03:04:05.678Z", recordCount: 1, launches: COUNTS, landings: COUNTS };
 const OWN_SOURCE = {
   ...SOURCE,
   key: "own",
@@ -37,8 +38,8 @@ async function repository(t, files = {}) {
   const all = {
     "sets.json": {
       licences,
-      sources: [{ key: "pge", minSites: 1 }, { key: "own", minSites: 0 }],
-      sets: [{ id: "all", title: "All", licence: "CC-BY-SA-4.0", accepts, minSites: 0 }],
+      sources: [{ key: "pge", minLaunches: 1, minLandings: 0 }, { key: "own", minLaunches: 0, minLandings: 0 }],
+      sets: [{ id: "all", title: "All", licence: "CC-BY-SA-4.0", accepts, minLaunches: 0, minLandings: 0 }],
     },
     "matching/decisions.json": [],
     "sources/paraglidingearth/source.json": { ...SOURCE, attributionShort: "© pge", changes: "None." },
@@ -54,14 +55,14 @@ async function repository(t, files = {}) {
   return root;
 }
 
-/** Builds the site of a repository; its checks have to pass. Returns the launches of a set and the site. */
+/** Builds the site of a repository; its checks have to pass. Returns the launches or landing places of a set and the site. */
 async function build(t, root) {
   const input = await readSources(root);
   const built = buildSite({ sets: makeSets(input), sources: input.sources });
   const dir = path.join(root, "build");
   await writeSite(dir, built);
   assert.deepEqual((await checkSite(dir, input.config)).errors, []);
-  const sitesOf = (set) => JSON.parse(built.folders.get(`v2/${set}`).get("sites.geojson")).features;
+  const sitesOf = (set, kind = "launches") => JSON.parse(built.folders.get(`v2/${set}`).get(`${kind}.geojson`)).features;
   return { sitesOf, text: (folder, file) => built.folders.get(folder).get(file) };
 }
 
@@ -85,6 +86,33 @@ test("own: a launch gets into its set and the combined one, dated by its observa
   assert.match(text("v2/own", "LICENSE.txt"), /CC-BY-SA-4\.0[^]*ODbL-1\.0/u);
 });
 
+test("own: a landing place gets into its set and the combined one", async (t) => {
+  const record = { id: "13", kind: "landing", lat: 48, lon: 12.01, observed: "2026-08-15", issue: 13 };
+  const root = await repository(t, { "sources/own/sites/13.json": [record] });
+  assert.deepEqual((await checkData(path.join(root, "sources/own"), own)).errors, []);
+  const { sitesOf } = await build(t, root);
+  assert.deepEqual(sitesOf("own"), []);
+  for (const set of ["own", "all"]) assert.deepEqual(sitesOf(set, "landings").map(({ id }) => id), ["own:landing-13"]);
+  assert.match(own.checkRecord({ ...record, flying: ["soaring"] }).join(), /order|invalid flying/u);
+});
+
+test("a landing place that is gone, or far from its launch, is not named by the launch; a correction can bring it back", async (t) => {
+  const record = (id, landing) => site(id, 47, 11, { landing: { ...LANDING, ...landing } });
+  const far = { landing_lat: "48.1" };
+  const root = await repository(t, {
+    "sources/paraglidingearth/sites/at.json": [record("1", {}), record("2", far), record("3", far)],
+    "corrections/pge.json": [
+      { id: "pge:landing-1", gone: true, ...ORIGIN },
+      { id: "pge:landing-3", field: "position", was: { lat: 48.1, lon: 11.1 }, value: { lat: 47.1, lon: 11.1 }, ...ORIGIN },
+    ],
+  });
+  assert.deepEqual(await checkCorrections(path.join(root, "corrections"), ["pge", "own"]), []);
+  const { sitesOf, text } = await build(t, root);
+  assert.deepEqual(sitesOf("pge", "landings").map(({ id }) => id), ["pge:landing-2", "pge:landing-3"]);
+  assert.deepEqual(sitesOf("pge").map(({ properties }) => properties.landings), [undefined, undefined, ["pge:landing-3"]]);
+  assert.match(text("reports/all", "landings/unlinked.tsv"), /\npge:2\tpge:landing-2\t122\d{3}\n$/u);
+});
+
 test("own: wrong records are named, and the import refuses the source", async (t) => {
   const errorsOf = (changes) => own.checkRecord(own.recordOf({ ...RECORD, ...changes }));
   assert.deepEqual(errorsOf({}), []);
@@ -99,13 +127,13 @@ test("own: wrong records are named, and the import refuses the source", async (t
 
 const launch = (changes = {}) => ({ id: "pge:1", kind: "takeoff", name: "Hill", lat: 47, lon: 11, elevation: 900, ...changes });
 const statesOf = (sites, ...corrections) =>
-  applyCorrections(sites, corrections.map((it) => ({ ...it, ...ORIGIN })), "pge").outdated.map(({ state }) => state);
+  applyCorrections({ launches: sites, landings: [] }, corrections.map((it) => ({ ...it, ...ORIGIN })), "pge").outdated.map(({ state }) => state);
 
 test("a correction holds while the source has the old value; else the source wins and the report tells why", () => {
   const correction = { id: "pge:1", field: "elevation", was: 900, value: 950 };
-  const apply = (sites) => applyCorrections(sites, [{ ...correction, ...ORIGIN }], "pge");
-  assert.equal(apply([launch()]).sites[0].elevation, 950);
-  assert.equal(apply([launch({ elevation: 910 })]).sites[0].elevation, 910);
+  const apply = (sites) => applyCorrections({ launches: sites, landings: [] }, [{ ...correction, ...ORIGIN }], "pge");
+  assert.equal(apply([launch()]).launches[0].elevation, 950);
+  assert.equal(apply([launch({ elevation: 910 })]).launches[0].elevation, 910);
   assert.deepEqual(statesOf([launch({ elevation: 910 })], correction), ["the source has changed the value"]);
   assert.deepEqual(statesOf([launch({ elevation: 950 })], correction), ["the source has the corrected value now"]);
   assert.deepEqual(statesOf([], correction), ["the source no longer has this launch"]);
@@ -116,10 +144,10 @@ test("a missing value is added, a position moves as a whole, a removal counts mo
   const position = { id: "pge:1", field: "position", was: { lat: 47, lon: 11 }, value: { lat: 47.5, lon: 11.5 } };
   const text = [{ source: "own", lang: "und", text: "By bus" }];
   const access = { id: "pge:1", field: "texts.access", was: null, value: text };
-  const [result] = applyCorrections([launch()], [position, access].map((it) => ({ ...it, ...ORIGIN })), "pge").sites;
+  const apply = (...entries) => applyCorrections({ launches: [launch()], landings: [] }, entries.map((it) => ({ ...it, ...ORIGIN })), "pge").launches;
+  const [result] = apply(position, access);
   assert.deepEqual([result.lat, result.lon, result.texts], [47.5, 11.5, { access: text }]);
-  const gone = { id: "pge:1", gone: true, ...ORIGIN };
-  assert.deepEqual(applyCorrections([launch()], [gone, { ...access, ...ORIGIN }], "pge").sites, []);
+  assert.deepEqual(apply({ id: "pge:1", gone: true }, access), []);
 });
 
 test("corrections count in every set of format 2, are named in its notice, and an outdated one does not stop the build", async (t) => {
@@ -153,6 +181,8 @@ test("the check finds wrong corrections", async (t) => {
   assert.match(await errorsOf([entry, entry]), /same field/u);
   assert.match(await errorsOf([{ ...entry, id: "ffvl:2" }]), /not of the source pge/u);
   assert.match(await errorsOf([{ ...entry, field: "links" }]), /invalid field/u);
+  const kind = { ...entry, id: "pge:landing-2", field: "kind", value: "winch" };
+  assert.match(await errorsOf([kind]), /landing places do not have: kind/u);
   assert.match(await errorsOf([{ ...entry, value: "Ask fly@example.org" }]), /contact data/u);
   assert.match(await errorsOf([entry], "other.json"), /not of a source/u);
 });

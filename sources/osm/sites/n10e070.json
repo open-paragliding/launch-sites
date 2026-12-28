@@ -23,6 +23,17 @@
     }
   },
   {
+    "id": "w1328426805",
+    "lat": 18.7291536,
+    "lon": 73.4772489,
+    "tags": {
+      "name": "Paragliding landing zone",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w1328426806",
     "lat": 15.7044937,
     "lon": 73.6956317,

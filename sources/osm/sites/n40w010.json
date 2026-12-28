@@ -10,6 +10,15 @@
     }
   },
   {
+    "id": "n13022521646",
+    "lat": 42.6195281,
+    "lon": -0.3090917,
+    "tags": {
+      "free_flying:landing": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n13997708473",
     "lat": 40.2214631,
     "lon": -8.2195371,
@@ -56,6 +65,21 @@
     }
   },
   {
+    "id": "n1872406666",
+    "lat": 49.3211019,
+    "lon": -0.0145894,
+    "tags": {
+      "name": "Attérissage : La plage de Villers Sur Mer",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n2938657355",
     "lat": 43.7471565,
     "lon": -7.8909609,
@@ -63,6 +87,15 @@
       "name": "Despegue de Parapente",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3018254152",
+    "lat": 40.4036672,
+    "lon": -7.4427117,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -133,6 +166,21 @@
     }
   },
   {
+    "id": "n6542215118",
+    "lat": 40.2296873,
+    "lon": -4.880387,
+    "tags": {
+      "name": "Pedro Bernardo - Aterrizaje",
+      "name:en": "Pedro Bernardo - Landing",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "direction": "W;SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n679918718",
     "lat": 44.5730997,
     "lon": -1.2283832,
@@ -184,6 +232,15 @@
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "r10896341",
+    "lat": 40.4033259,
+    "lon": -7.4429698,
+    "tags": {
+      "name": "Zona de aterragem de Voo Livre",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -257,6 +314,26 @@
     }
   },
   {
+    "id": "w1079287173",
+    "lat": 48.7485286,
+    "lon": -3.547415,
+    "tags": {
+      "name": "Site d'atterrissage de vol libre de Beg Leguer",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1079289487",
+    "lat": 48.7631081,
+    "lon": -3.5775195,
+    "tags": {
+      "name": "Atterrissage de vol libre du site de Bihit",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1079290015",
     "lat": 48.2206068,
     "lon": -4.2363689,
@@ -308,6 +385,74 @@
     }
   },
   {
+    "id": "w1232263795",
+    "lat": 48.9927988,
+    "lon": -0.4958292,
+    "tags": {
+      "name": "La Roche-à-Busnel (atterissage)",
+      "sport": "free_flying",
+      "ele": "100",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "E;SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1232266679",
+    "lat": 49.3471481,
+    "lon": -0.7237202,
+    "tags": {
+      "name": "Commes",
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "NE;E",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1232526869",
+    "lat": 48.9233071,
+    "lon": -0.471387,
+    "tags": {
+      "name": "Clécy - Saint-Omer - Le Vey",
+      "sport": "free_flying",
+      "ele": "39",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "S;SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1232742767",
+    "lat": 48.9260438,
+    "lon": -0.4737707,
+    "tags": {
+      "name": "Clécy - Saint-Omer",
+      "sport": "free_flying",
+      "ele": "43",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "S;SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1232747031",
     "lat": 48.3732734,
     "lon": -3.9525195,
@@ -316,6 +461,23 @@
       "sport": "free_flying",
       "ele": "375",
       "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E;SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1232748618",
+    "lat": 48.3732564,
+    "lon": -3.9474783,
+    "tags": {
+      "name": "Tuchenn-ar-kador",
+      "sport": "free_flying",
+      "ele": "298",
+      "free_flying:site": "landing",
       "free_flying:site_orientation": "E;SE",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
@@ -342,6 +504,23 @@
     }
   },
   {
+    "id": "w1232881250",
+    "lat": 43.3094308,
+    "lon": -1.2850032,
+    "tags": {
+      "name": "Baigura",
+      "sport": "free_flying",
+      "ele": "291",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;NE;E;SE;W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1232932506",
     "lat": 49.6498086,
     "lon": -1.856102,
@@ -354,6 +533,23 @@
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1232932527",
+    "lat": 49.642667,
+    "lon": -1.8558734,
+    "tags": {
+      "name": "Vauville - les-pierres-pouquelees",
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "S;SW;W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
       "access": "yes",
       "status": "active"
     }
@@ -376,6 +572,23 @@
     }
   },
   {
+    "id": "w1232978521",
+    "lat": 49.5578933,
+    "lon": -1.8537125,
+    "tags": {
+      "name": "Le-plate",
+      "sport": "free_flying",
+      "ele": "13",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1232988990",
     "lat": 42.960657,
     "lon": -0.6595958,
@@ -385,6 +598,23 @@
       "ele": "1863",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N;S;",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1232989143",
+    "lat": 43.1757495,
+    "lon": -1.2880274,
+    "tags": {
+      "name": "Jara",
+      "sport": "free_flying",
+      "ele": "198",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;S;SW",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
@@ -419,6 +649,23 @@
       "ele": "652",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "E;W;",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1232989561",
+    "lat": 42.911846,
+    "lon": -0.6173839,
+    "tags": {
+      "name": "Labigouer",
+      "sport": "free_flying",
+      "ele": "1024",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;NE;E;SE;S;SW;W;NW;",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "no",
@@ -478,6 +725,23 @@
     }
   },
   {
+    "id": "w1232991626",
+    "lat": 49.6941701,
+    "lon": -1.8288027,
+    "tags": {
+      "name": "Omonville - la-rogue",
+      "sport": "free_flying",
+      "ele": "22",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "NE;E",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1232992305",
     "lat": 49.3745198,
     "lon": -1.8078199,
@@ -495,6 +759,23 @@
     }
   },
   {
+    "id": "w1232992407",
+    "lat": 49.3761136,
+    "lon": -1.8096121,
+    "tags": {
+      "name": "Carteret - nord-ouest",
+      "sport": "free_flying",
+      "ele": "50",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1232992590",
     "lat": 49.4751122,
     "lon": -1.8436052,
@@ -504,6 +785,40 @@
       "ele": "57",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1232992638",
+    "lat": 49.4789092,
+    "lon": -1.8451171,
+    "tags": {
+      "name": "Le-rozel",
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;S",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1232992751",
+    "lat": 49.4713837,
+    "lon": -1.8391754,
+    "tags": {
+      "name": "Le rozel",
+      "sport": "free_flying",
+      "ele": "5",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;S",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
@@ -546,6 +861,22 @@
     }
   },
   {
+    "id": "w1232994247",
+    "lat": 43.0209505,
+    "lon": -0.4186396,
+    "tags": {
+      "name": "Grange des cinq monts",
+      "sport": "free_flying",
+      "ele": "459",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1232994619",
     "lat": 43.1476391,
     "lon": -0.8441335,
@@ -555,6 +886,23 @@
       "ele": "556",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N;NE;E;SE;S;SW;W;NW;",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233084378",
+    "lat": 48.93103,
+    "lon": -0.4447063,
+    "tags": {
+      "name": "Le mont du pere",
+      "sport": "free_flying",
+      "ele": "269",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "SE;NW",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
@@ -580,6 +928,23 @@
     }
   },
   {
+    "id": "w1233086632",
+    "lat": 49.3723494,
+    "lon": -1.7957835,
+    "tags": {
+      "name": "Carteret - sud",
+      "sport": "free_flying",
+      "ele": "20",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1233891659",
     "lat": 44.5678093,
     "lon": -1.2317751,
@@ -589,6 +954,22 @@
       "ele": "24",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N;W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233891754",
+    "lat": 44.5672515,
+    "lon": -1.2357305,
+    "tags": {
+      "name": "Pyla gaillouneys",
+      "sport": "free_flying",
+      "ele": "2",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
@@ -614,6 +995,23 @@
     }
   },
   {
+    "id": "w1235136452",
+    "lat": 47.3090272,
+    "lon": -0.6027487,
+    "tags": {
+      "name": "Le piquet",
+      "sport": "free_flying",
+      "ele": "20",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1235139472",
     "lat": 49.3428699,
     "lon": -0.6356886,
@@ -625,6 +1023,21 @@
       "free_flying:site_orientation": "NE",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1235139667",
+    "lat": 49.3413661,
+    "lon": -0.6289579,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;NE;E;SE;S;SW;W;NW",
+      "free_flying:paragliding": "yes",
       "free_flying:official": "yes",
       "access": "yes",
       "status": "active"
@@ -665,6 +1078,22 @@
     }
   },
   {
+    "id": "w1235624760",
+    "lat": 48.5563664,
+    "lon": -2.7201362,
+    "tags": {
+      "name": "Roselier",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1237880588",
     "lat": 42.9689749,
     "lon": -0.0030939,
@@ -674,6 +1103,23 @@
       "ele": "1684",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1237881038",
+    "lat": 42.9895652,
+    "lon": -0.0778289,
+    "tags": {
+      "name": "Hautacam argeles-gazost - lau balagnas",
+      "sport": "free_flying",
+      "ele": "430",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;S;",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
@@ -732,6 +1178,23 @@
     }
   },
   {
+    "id": "w1238125124",
+    "lat": 48.8465459,
+    "lon": -1.5872567,
+    "tags": {
+      "name": "Donville les bains",
+      "sport": "free_flying",
+      "ele": "17",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1238313316",
     "lat": 48.2628493,
     "lon": -4.2141656,
@@ -766,6 +1229,23 @@
     }
   },
   {
+    "id": "w1238335433",
+    "lat": 48.7631276,
+    "lon": -2.9906559,
+    "tags": {
+      "name": "Milepat",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;NE;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1238336910",
     "lat": 48.765677,
     "lon": -2.9543359,
@@ -783,6 +1263,23 @@
     }
   },
   {
+    "id": "w1238337052",
+    "lat": 48.7663613,
+    "lon": -2.9558316,
+    "tags": {
+      "name": "Bilfot",
+      "sport": "free_flying",
+      "ele": "16",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1238337346",
     "lat": 48.7060308,
     "lon": -2.9229092,
@@ -795,6 +1292,22 @@
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1238337369",
+    "lat": 48.7061726,
+    "lon": -2.9208507,
+    "tags": {
+      "name": "Bonaparte",
+      "sport": "free_flying",
+      "ele": "7",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
       "access": "yes",
       "status": "active"
     }
@@ -848,6 +1361,16 @@
     }
   },
   {
+    "id": "w1417171146",
+    "lat": 42.6196104,
+    "lon": -0.3091176,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w1417171147",
     "lat": 42.63148,
     "lon": -0.3113963,
@@ -857,6 +1380,23 @@
       "free_flying:takeoff": "yes",
       "free_flying:paragliding": "yes",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w173207892",
+    "lat": 48.929973,
+    "lon": -0.468652,
+    "tags": {
+      "name": "Clécy - Saint-Omer - Sommet",
+      "sport": "free_flying",
+      "ele": "225",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
     }
   },
   {
@@ -919,6 +1459,23 @@
     }
   },
   {
+    "id": "w193861376",
+    "lat": 42.9714762,
+    "lon": -0.1851072,
+    "tags": {
+      "name": "Val d'azun couraduque",
+      "sport": "free_flying",
+      "ele": "840",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "E;SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w220403108",
     "lat": 47.0981836,
     "lon": -2.0654388,
@@ -930,6 +1487,23 @@
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "no",
       "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w220423643",
+    "lat": 47.4830701,
+    "lon": -2.4959398,
+    "tags": {
+      "name": "Site de vol libre La Mine d'Or",
+      "sport": "free_flying",
+      "ele": "7",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "SW;W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
     }
   },
   {
@@ -976,6 +1550,37 @@
       "free_flying:official": "yes",
       "access": "yes",
       "status": "active"
+    }
+  },
+  {
+    "id": "w361613910",
+    "lat": 49.3809594,
+    "lon": -0.9047047,
+    "tags": {
+      "name": "Vierville-sur-mer",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;NE;E;SE;S;SW;W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w364690002",
+    "lat": 48.8872221,
+    "lon": -0.4403234,
+    "tags": {
+      "name": "Atterrissage : Le Bout Dessous",
+      "sport": "free_flying",
+      "ele": "53",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "NW,N,NE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -1047,6 +1652,48 @@
     }
   },
   {
+    "id": "w51976757",
+    "lat": 42.96678,
+    "lon": -0.5672861,
+    "tags": {
+      "name": "Terrain d'Atterrissage Parapente",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w51993468",
+    "lat": 42.978379,
+    "lon": -0.6013915,
+    "tags": {
+      "name": "Accous - delta - attéro du 800",
+      "sport": "free_flying",
+      "ele": "455",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;NE;W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w52035681",
+    "lat": 42.9669885,
+    "lon": -0.5673504,
+    "tags": {
+      "name": "Accous - 500",
+      "sport": "free_flying",
+      "ele": "725",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;NE;W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w630269564",
     "lat": 42.9749762,
     "lon": -0.5612965,
@@ -1060,6 +1707,17 @@
       "free_flying:official": "yes",
       "access": "yes",
       "status": "active"
+    }
+  },
+  {
+    "id": "w694341697",
+    "lat": 42.3125431,
+    "lon": -0.6170675,
+    "tags": {
+      "name": "Loarre",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
     }
   },
   {
@@ -1084,6 +1742,14 @@
     }
   },
   {
+    "id": "w721758360",
+    "lat": 40.5499115,
+    "lon": -7.4563841,
+    "tags": {
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w749061185",
     "lat": 46.8571141,
     "lon": -0.1868829,
@@ -1096,6 +1762,36 @@
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
       "access": "private",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w765942872",
+    "lat": 48.7613531,
+    "lon": -3.5765733,
+    "tags": {
+      "name": "Site de vol libre de Bihit",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "W, NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w907095962",
+    "lat": 48.2597831,
+    "lon": -4.2109803,
+    "tags": {
+      "name": "Belvedere-de-rosnoen",
+      "sport": "free_flying",
+      "ele": "5",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "SE;SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
       "status": "active"
     }
   }

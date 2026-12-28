@@ -1,20 +1,46 @@
-// The sources and the published sets: which source may enter which set, and how the launches of a combined set are made
-// from those of its sources. sets.json holds the decisions of people, this file only follows them.
+// The sources and the published sets: which source may enter which set, and how the launches and landing places of a
+// combined set are made from those of its sources. sets.json holds the decisions of people, this file only follows them.
 
 import path from "node:path";
 
 import { applyCorrections, correctionsFile, readCorrections } from "./corrections.mjs";
-import { compareWinds, distanceOf, groupSites } from "./match.mjs";
-import { SITE_FIELD_NAMES, TEXT_NAMES, withoutEmpty } from "./model.mjs";
+import { compareWinds, distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
+import { LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, TEXT_NAMES, withoutEmpty } from "./model.mjs";
 import { compareIds as compareRecordIds, IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
 
 export const sourceOf = ({ id }) => id.slice(0, id.indexOf(":"));
 
+/** A landing place further from its launch is as a rule an error in one of the two positions. */
+const MAX_LANDING_METRES = 25_000;
+
 /**
- * Reads a source: its description, the date of its data, its launches and the records that are no launch. `sites` are the
- * corrected launches, `originalSites` those of the source.
+ * Follows the ids of the landing places in the launches: those that are gone or far away are left out.
+ *
+ * @param farLandings the ids of those that are far away and still right
+ * @returns `{ launches, unlinked }`; `unlinked` are those that are far away, for the report
  */
-async function readSource(root, { key, minSites }) {
+function linkLandings(launches, landings, farLandings = new Set()) {
+  const byId = new Map(landings.map((landing) => [landing.id, landing]));
+  const unlinked = [];
+  const isLinked = (launch, landing) => {
+    if (!landing) return false;
+    const metres = distanceOf(launch, landing);
+    if (metres <= MAX_LANDING_METRES || farLandings.has(landing.id)) return true;
+    unlinked.push({ launch: launch.id, landing: landing.id, metres });
+    return false;
+  };
+  const linked = launches.map((launch) => {
+    if (!launch.landings) return launch;
+    return withoutEmpty({ ...launch, landings: launch.landings.filter((id) => isLinked(launch, byId.get(id))) });
+  });
+  return { launches: linked, unlinked };
+}
+
+/**
+ * Reads a source: its description, the date of its data, its launches and landing places, and the other records.
+ * `launches` and `landings` are corrected, `originals` has both as the source gives them.
+ */
+async function readSource(root, { key, minLaunches, minLandings }) {
   const adapter = await loadAdapter(key);
   const folder = `sources/${adapter.folder}`;
   const dir = path.join(root, folder);
@@ -23,17 +49,35 @@ async function readSource(root, { key, minSites }) {
   const dataDate = isImported(adapter)
     ? (await readJson(path.join(dir, IMPORT_FILE))).dataDate
     : adapter.dataDateOf(records, source);
-  const originalSites = [];
+  const launches = [];
+  // By their ids: several launches of a source can name the same one.
+  const landings = new Map();
   const dropped = [];
   for (const record of records) {
-    const site = adapter.normalize(record);
-    if (site) originalSites.push(site);
-    else dropped.push({ id: `${key}:${record.id}`, reason: adapter.dropReason(record) });
+    const launch = adapter.normalize(record);
+    const ownLandings = adapter.landingsOf(record);
+    if (launch) launches.push(launch);
+    for (const landing of ownLandings) landings.set(landing.id, landing);
+    if (!launch && ownLandings.length === 0) dropped.push({ id: `${key}:${record.id}`, reason: adapter.dropReason(record) });
   }
+  const originals = { launches, landings: [...landings.values()] };
   const corrections = await readCorrections(root, key);
-  const { sites, applied, outdated } = applyCorrections(originalSites, corrections, key);
+  const { applied, outdated, ...corrected } = applyCorrections(originals, corrections, key);
   return {
-    ...source, key, minSites, folder, dataDate, sites, dropped, originalSites, corrections, corrected: applied, outdated,
+    ...source,
+    key,
+    minLaunches,
+    minLandings,
+    folder,
+    hasLandingRecords: adapter.hasLandingRecords,
+    dataDate,
+    ...linkLandings(corrected.launches, corrected.landings, adapter.farLandings),
+    landings: corrected.landings,
+    dropped,
+    originals,
+    corrections,
+    corrected: applied,
+    outdated,
   };
 }
 
@@ -70,19 +114,18 @@ function sourceEntry(source, licences, config) {
   };
 }
 
-/** What decides about the launches of a source. */
+/** What decides about the launches and landing places of a source. */
 const inputsOf = (source) => [source.folder, correctionsFile(source.key)];
 
 /** What decides about the content of every set, beside the folders of its sources. */
 const SHARED_INPUTS = ["sets.json", "src"];
 
-function setOf({ id, kind, title, licences, minSites, sources, inputs, config, changedAt, ...rest }) {
+function setOf({ id, kind, title, licences, sources, inputs, config, changedAt, ...rest }) {
   return {
     id,
     kind,
     title,
     licences: licences.map((licence) => ({ id: licence, ...config.licences[licence] })),
-    minSites,
     sources,
     // Grows with every change of the content, also by the scripts and the decisions; the age of the data is `dataDate`.
     generatedAt: changedAt([...SHARED_INPUTS, ...inputs]) ?? latest(sources.map((source) => source.dataDate)),
@@ -99,24 +142,27 @@ function sourceSets({ config, sources, changedAt }) {
       kind: "source",
       title: source.name,
       licences,
-      minSites: source.minSites,
       sources: [sourceEntry(source, licences, config)],
       inputs: inputsOf(source),
       corrected: source.corrected,
-      sites: source.sites,
+      launches: source.launches,
+      landings: source.landings,
       config,
       changedAt,
     });
   });
 }
 
-/** A corrected text is the same in all members of a launch. */
-const withoutRepeats = (entries) => [...new Map(entries.map((entry) => [JSON.stringify(entry), entry])).values()];
+/** The values without repeats. */
+const unique = (values) => [...new Map(values.map((value) => [JSON.stringify(value), value])).values()];
 
 const STRICTEST = ["closed", "restricted", "open"];
 
-/** Makes one launch from its members, given in the order of the sources. No value is mixed from two members. */
-export function mergeSites(members, prefer = {}) {
+/**
+ * Makes one launch, or with LANDING_FIELD_NAMES one landing place, from its members, given in the order of the sources.
+ * No value is mixed from two members.
+ */
+export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES) {
   const [senior] = members;
   const from = { "*": sourceOf(senior) };
   const pick = (group, has) => {
@@ -128,7 +174,8 @@ export function mergeSites(members, prefer = {}) {
   };
   const position = pick("position", () => true);
   const site = { id: senior.id, lat: position.lat, lon: position.lon };
-  for (const name of ["kind", "name", "elevation", "country", "sports", "flying", "wind", "landings", "parking", "updated"]) {
+  const single = ["kind", "name", "elevation", "country", "sports", "flying", "wind", "parking", "updated"];
+  for (const name of single.filter((field) => fieldNames.includes(field))) {
     // A wind that only says what is not suitable is less than one with a good direction.
     const hasBest = name === "wind" && members.some(({ wind }) => wind?.good) ? ({ wind }) => wind?.good : (member) => member[name];
     site[name] = pick(name, (member) => hasBest(member) !== undefined)?.[name];
@@ -136,15 +183,16 @@ export function mergeSites(members, prefer = {}) {
   site.status = STRICTEST.find((status) => members.some((member) => member.status === status));
   if (site.status) pick("status", (member) => member.status === site.status);
   site.texts = withoutEmpty(
-    Object.fromEntries(TEXT_NAMES.map((name) => [name, withoutRepeats(members.flatMap((member) => member.texts?.[name] ?? []))])),
+    Object.fromEntries(TEXT_NAMES.map((name) => [name, unique(members.flatMap((member) => member.texts?.[name] ?? []))])),
   );
   site.links = members.flatMap((member) => member.links ?? []);
+  site.landings = unique(members.flatMap((member) => member.landings ?? []));
   site.members = members.map((member) => member.id);
   site.from = from;
-  return withoutEmpty(Object.fromEntries(SITE_FIELD_NAMES.map((name) => [name, site[name]])));
+  return withoutEmpty(Object.fromEntries(fieldNames.map((name) => [name, site[name]])));
 }
 
-/** Values of the members of a launch that differ a lot. */
+/** Values of the members of a launch or landing place that differ a lot. */
 function conflictsOf(members) {
   const conflicts = [];
   members.forEach((a, index) => {
@@ -161,38 +209,80 @@ function conflictsOf(members) {
   return conflicts;
 }
 
+/**
+ * Joins the launches or the landing places of several sources.
+ *
+ * @returns `{ merged, report }`: the results in the order of the groups, and the cases for people
+ */
+function joinRecords(records, { rules, decisions, seniority, prefer, fieldNames }) {
+  const byId = new Map(records.map((record) => [record.id, record]));
+  const { groups, candidates, vetoed } = groupSites(records, sourceOf, decisions, rules);
+  const memberLists = groups.map((ids) =>
+    ids
+      .map((id) => byId.get(id))
+      .sort((a, b) => seniority.get(sourceOf(a)) - seniority.get(sourceOf(b)) || compareIds(a.id, b.id)),
+  );
+  return {
+    merged: memberLists.map((members) => mergeSites(members, prefer, fieldNames)),
+    report: {
+      candidates: candidates.map((pair) => ({ ...pair, siteA: byId.get(pair.a), siteB: byId.get(pair.b) })),
+      conflicts: memberLists.flatMap(conflictsOf),
+      vetoed,
+    },
+  };
+}
+
+/**
+ * Adds the names of the launches that lead to a landing place: often it has no name of its own. Only for the matching.
+ * In a source with records of landing places, a launch that is the same record does not count: it names only itself.
+ */
+function withLaunchNames(sources) {
+  const landings = sources.flatMap((source) => source.landings);
+  const isItself = (launch, id, { key, hasLandingRecords }) =>
+    hasLandingRecords && id === launch.id.replace(`${key}:`, `${key}:landing-`);
+  const names = new Map(landings.map(({ id }) => [id, []]));
+  for (const source of sources) {
+    for (const launch of source.launches) {
+      for (const id of launch.landings ?? []) if (!isItself(launch, id, source)) names.get(id).push(launch.name);
+    }
+  }
+  return landings.map((landing) => ({ ...landing, launches: names.get(landing.id) }));
+}
+
 function combinedSet(definition, { config, sources, decisions, changedAt }) {
   const accepted = sources.flatMap((source) => {
     const licences = grantedLicences(source, config.licences).filter((licence) => definition.accepts.includes(licence));
     return licences.length > 0 ? [{ source, licences: licences.slice(0, 1) }] : [];
   });
   if (accepted.length === 0) throw new Error(`No source may enter the set ${definition.id}`);
-  // A source without launches is not named: nothing of it is in the set.
-  const present = accepted.filter(({ source }) => source.sites.length > 0);
+  // A source that gives nothing is not named.
+  const present = accepted.filter(({ source }) => source.launches.length + source.landings.length > 0);
   const seniority = new Map(config.sources.map(({ key }, index) => [key, index]));
-  const all = accepted.flatMap(({ source }) => source.sites);
-  const byId = new Map(all.map((site) => [site.id, site]));
-  const { groups, candidates, vetoed } = groupSites(all, sourceOf, decisions);
-
-  const memberLists = groups.map((ids) =>
-    ids
-      .map((id) => byId.get(id))
-      .sort((a, b) => seniority.get(sourceOf(a)) - seniority.get(sourceOf(b)) || compareIds(a.id, b.id)),
-  );
+  const allLaunches = accepted.flatMap(({ source }) => source.launches);
+  const rules = { decisions, seniority, prefer: definition.prefer };
+  const launches = joinRecords(allLaunches, { ...rules, rules: LAUNCH_RULES, fieldNames: LAUNCH_FIELD_NAMES });
+  const landings = joinRecords(withLaunchNames(accepted.map(({ source }) => source)), {
+    ...rules,
+    rules: LANDING_RULES,
+    fieldNames: LANDING_FIELD_NAMES,
+  });
+  const landingOf = new Map(landings.merged.flatMap(({ id, members }) => members.map((member) => [member, id])));
   return setOf({
     id: definition.id,
     kind: "combined",
     title: definition.title,
     licences: [definition.licence],
-    minSites: definition.minSites,
     sources: present.map(({ source, licences }) => sourceEntry(source, licences, config)),
     inputs: ["matching", ...accepted.flatMap(({ source }) => inputsOf(source))],
     corrected: accepted.reduce((sum, { source }) => sum + (source.corrected ?? 0), 0),
-    sites: memberLists.map((members) => mergeSites(members, definition.prefer)),
+    launches: launches.merged.map((launch) =>
+      launch.landings ? { ...launch, landings: unique(launch.landings.map((id) => landingOf.get(id))) } : launch,
+    ),
+    landings: landings.merged,
     report: {
-      candidates: candidates.map((pair) => ({ ...pair, siteA: byId.get(pair.a), siteB: byId.get(pair.b) })),
-      conflicts: memberLists.flatMap(conflictsOf),
-      vetoed,
+      launches: launches.report,
+      landings: landings.report,
+      unlinked: accepted.flatMap(({ source }) => source.unlinked ?? []),
       dropped: accepted.flatMap(({ source }) => source.dropped),
     },
     config,
@@ -217,6 +307,7 @@ export function makeSets({ changedAt = () => undefined, ...rest }) {
   const input = { ...rest, changedAt };
   return [...sourceSets(input), ...input.config.sets.map((definition) => combinedSet(definition, input))].map((set) => ({
     ...set,
-    sites: [...set.sites].sort((a, b) => compareIds(a.id, b.id)),
+    launches: [...set.launches].sort((a, b) => compareIds(a.id, b.id)),
+    landings: [...set.landings].sort((a, b) => compareIds(a.id, b.id)),
   }));
 }

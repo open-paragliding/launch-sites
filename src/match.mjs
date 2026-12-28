@@ -1,7 +1,9 @@
-// Decides whether two launches of different databases are the same one, and groups the launches of several databases.
-// No imports and no files: the app uses the same rules on the device. matching/cases.json holds the test cases.
+// Decides whether two launches of different databases are the same one, also for landing places, and groups those of
+// several databases. No imports and no files: the app uses the same rules on the device. matching/cases.json and
+// matching/landing-cases.json hold the test cases.
 //
-// A launch needs `lat` and `lon`; `name`, `elevation` and `wind` ({ good, possible }) are used when they are known.
+// Both need `lat` and `lon`; `name` and `elevation` are used when they are known, for a launch also `wind`
+// ({ good, possible }), for a landing place `launches`, the names of the launches that name it in their database.
 
 /** Distances in metres up to which two launches are the same; the further apart, the more has to agree. */
 export const LIMITS = {
@@ -17,6 +19,17 @@ export const LIMITS = {
   /** Pairs that are not merged, but worth a look. */
   candidate: 300,
   candidateSameName: 1000,
+};
+
+/** The same for landing places. A meadow is large and has no wind, so near ones need little else; far ones stay open. */
+export const LANDING_LIMITS = {
+  samePlace: 10,
+  touching: 50,
+  near: 150,
+  elevation: 50,
+  candidate: 100,
+  candidateRelated: 300,
+  candidateSameName: 500,
 };
 
 const EARTH_RADIUS = 6371008;
@@ -155,20 +168,80 @@ export function compareSites(a, b) {
   return { verdict: verdictOf({ distance, names, conflict, winds, climb }), distance, names, conflict, winds, climb, score };
 }
 
+/** Words in names of landing places that say nothing about the place. */
+const LANDING_WORDS =
+  /(?<!\p{L})(?:(?:top|para)?landings?(?:place|zone|area|site|field)?|landeplatz|lz|att?err?iss?age|att?err?o|aterrizaje|atterraggio|pouso|offici[ae]l(?:le)?|oficial|main|zone|area)(?!\p{L})/giu;
+
+const NAME_ORDER = ["equal", "contained", "related", "different", "unknown"];
+
+/** Compares the names of two landing places; `best` also counts the names of the launches that lead there. */
+function compareLandingNames(a, b) {
+  const own = ({ name }) => String(name ?? "").replace(LANDING_WORDS, " ");
+  const { names, conflict } = compareNames(own(a), own(b));
+  const all = (landing) => [own(landing), ...(landing.launches ?? [])];
+  const found = all(a).flatMap((first) => all(b).map((second) => compareNames(first, second).names));
+  return { own: names, conflict, best: NAME_ORDER.find((result) => found.includes(result)) };
+}
+
+function landingVerdictOf({ distance, own, best, conflict, climb }) {
+  const hasSameName = best === "equal" || best === "contained";
+  const isRelated = hasSameName || best === "related";
+  const isLevel = climb === undefined || climb <= LANDING_LIMITS.elevation;
+  if (distance <= LANDING_LIMITS.samePlace) return "same";
+  if (!conflict) {
+    if (distance <= LANDING_LIMITS.touching && (isLevel || isRelated)) return "same";
+    // Two names of their own that differ are two meadows of one flying site, also when the launch fits both.
+    if (distance <= LANDING_LIMITS.near && isRelated && isLevel && own !== "different") return "same";
+  }
+  if (distance <= LANDING_LIMITS.candidate) return "candidate";
+  if (distance <= LANDING_LIMITS.candidateRelated && isRelated) return "candidate";
+  return distance <= LANDING_LIMITS.candidateSameName && hasSameName ? "candidate" : "different";
+}
+
+/** Compares two landing places, with the result of `compareSites`. */
+export function compareLandings(a, b) {
+  const distance = distanceOf(a, b);
+  const { own, best, conflict } = compareLandingNames(a, b);
+  const climb =
+    a.elevation === undefined || b.elevation === undefined ? undefined : Math.abs(a.elevation - b.elevation);
+  const score = distance + { equal: 0, contained: 10, related: 30, unknown: 50, different: 50 }[best];
+  return { verdict: landingVerdictOf({ distance, own, best, conflict, climb }), distance, names: best, conflict, climb, score };
+}
+
 /**
- * All pairs of launches that are the same or candidates, the best first. In one source only pairs that are the same are
- * listed: the source has probably entered a launch twice.
+ * Whether two landing places of one source are one: when launch records name them, a meadow is there once for each
+ * launch. A source with records of their own for landing places has entered them apart on purpose.
  */
-export function findPairs(sites, sourceOf) {
+function isNamedTwice(a, b) {
+  if (!a.launches?.length && !b.launches?.length) return false;
+  const { distance, climb, conflict } = compareLandings(a, b);
+  if (distance <= LANDING_LIMITS.samePlace) return true;
+  const isLevel = climb === undefined || climb <= LANDING_LIMITS.elevation;
+  return distance <= LANDING_LIMITS.touching && isLevel && !conflict && compareLandingNames(a, b).own !== "different";
+}
+
+/** The rules for `groupSites`: how to compare, how far to look, and whether two records of one source can be one. */
+export const LAUNCH_RULES = { compare: compareSites, reach: LIMITS.candidateSameName, isOneInSource: () => false };
+export const LANDING_RULES = {
+  compare: compareLandings,
+  reach: LANDING_LIMITS.candidateSameName,
+  isOneInSource: isNamedTwice,
+};
+
+/**
+ * All pairs of launches or landing places that are the same or candidates, the best first. In one source only pairs that
+ * are the same are listed: the source has probably entered a place twice.
+ */
+export function findPairs(sites, sourceOf, { compare, reach } = LAUNCH_RULES) {
   const sorted = [...sites].sort((a, b) => a.lat - b.lat || (a.id < b.id ? -1 : 1));
-  const maxLatitude = (LIMITS.candidateSameName / EARTH_RADIUS) * (180 / Math.PI) * 1.001;
+  const maxLatitude = (reach / EARTH_RADIUS) * (180 / Math.PI) * 1.001;
   const pairs = [];
   sorted.forEach((site, index) => {
     for (let next = index + 1; next < sorted.length && sorted[next].lat - site.lat <= maxLatitude; next++) {
       const other = sorted[next];
-      if (distanceOf(site, other) > LIMITS.candidateSameName) continue;
+      if (distanceOf(site, other) > reach) continue;
       const [a, b] = site.id < other.id ? [site, other] : [other, site];
-      const result = compareSites(a, b);
+      const result = compare(a, b);
       const isListed = sourceOf(site) === sourceOf(other) ? result.verdict === "same" : result.verdict !== "different";
       if (isListed) pairs.push({ a: a.id, b: b.id, ...result });
     }
@@ -177,13 +250,14 @@ export function findPairs(sites, sourceOf) {
 }
 
 /**
- * Groups the launches that are one. A group made by the rules has at most one launch of a source. `decisions` holds the
- * answers of people: `{ same: [ids] }` and `{ different: [ids] }`. If the rules join launches that a person keeps
- * apart, only the decisions count for this group.
+ * Groups the launches that are one, with LANDING_RULES the landing places. A group made by the rules has at most one
+ * record of a source, unless the rules say that two are one. `decisions` holds the answers of people:
+ * `{ same: [ids] }` and `{ different: [ids] }`. If the rules join what a person keeps apart, only the decisions count
+ * for this group.
  *
  * @returns `{ groups, candidates, vetoed }`: lists of ids, the open pairs, and the groups undone by a decision
  */
-export function groupSites(sites, sourceOf, decisions = []) {
+export function groupSites(sites, sourceOf, decisions = [], rules = LAUNCH_RULES) {
   const byId = new Map(sites.map((site) => [site.id, site]));
   const known = (ids) => ids.filter((id) => byId.has(id));
   const groupOf = new Map(sites.map((site) => [site.id, [site.id]]));
@@ -208,12 +282,12 @@ export function groupSites(sites, sourceOf, decisions = []) {
     if (manualGroups.get(a).includes(b)) throw new Error(`The decisions both join and separate ${a} and ${b}`);
   }
 
-  const pairs = findPairs(sites, sourceOf).filter((pair) => !isDecided(pair));
+  const pairs = findPairs(sites, sourceOf, rules).filter((pair) => !isDecided(pair));
   for (const pair of pairs) {
     if (pair.verdict !== "same") continue;
-    const sources = groupOf.get(pair.a).map((id) => sourceOf(byId.get(id)));
-    const isFree = groupOf.get(pair.b).every((id) => !sources.includes(sourceOf(byId.get(id))));
-    if (isFree) join(pair.a, pair.b);
+    const [ownGroup, otherGroup] = [pair.a, pair.b].map((id) => groupOf.get(id).map((member) => byId.get(member)));
+    const fits = (a, b) => sourceOf(a) !== sourceOf(b) || rules.isOneInSource(a, b);
+    if (ownGroup.every((a) => otherGroup.every((b) => fits(a, b)))) join(pair.a, pair.b);
   }
 
   const vetoed = [];

@@ -31,6 +31,34 @@
     }
   },
   {
+    "id": "n11239676251",
+    "lat": 32.538711,
+    "lon": 35.3861477,
+    "tags": {
+      "name": "שדה נחיתה מצנחי רחיפה גלבוע הר שאול",
+      "name:en": "Gilboa Mount Shaul Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11239692741",
+    "lat": 32.7354918,
+    "lon": 35.6344931,
+    "tags": {
+      "name": "שדה נחיתה מבוא חמה",
+      "name:en": "Mevo Hama Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "unknown"
+    }
+  },
+  {
     "id": "n11239692742",
     "lat": 32.7236931,
     "lon": 35.6500467,
@@ -57,6 +85,20 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "W;NW",
       "direction": "W-NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11244705457",
+    "lat": 31.5991623,
+    "lon": 35.403552,
+    "tags": {
+      "name": "נחיתה מצנחי רחיפה מצוקי דרגות",
+      "name:en": "Metsoke Dragot Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no",
       "access": "yes"
@@ -94,6 +136,19 @@
     }
   },
   {
+    "id": "n11244910391",
+    "lat": 32.9355367,
+    "lon": 35.358852,
+    "tags": {
+      "name": "שדה נחיתה מצנחי רחיפה הר הארי",
+      "name:en": "Har HaAri Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n11253853919",
     "lat": 32.7244252,
     "lon": 35.4778762,
@@ -104,6 +159,20 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "NE;E;SE",
       "direction": "NE-SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11253853920",
+    "lat": 32.7314828,
+    "lon": 35.4858188,
+    "tags": {
+      "name": "שדה נחיתה שרונה",
+      "name:en": "Sharona Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no",
       "access": "yes"
@@ -126,6 +195,20 @@
     }
   },
   {
+    "id": "n11261573384",
+    "lat": 32.8981752,
+    "lon": 35.3616815,
+    "tags": {
+      "name": "שדה נחיתה כמון",
+      "name:en": "Kammon Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
     "id": "n11261573385",
     "lat": 30.9356678,
     "lon": 35.0204211,
@@ -136,6 +219,20 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "NW",
       "direction": "NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11261573386",
+    "lat": 30.945269,
+    "lon": 35.0184231,
+    "tags": {
+      "name": "שדה נחיתה המכתש הגדול דרום",
+      "name:en": "HaMakhtesh HaGadol South Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no",
       "access": "yes"
@@ -158,6 +255,19 @@
     }
   },
   {
+    "id": "n11331614939",
+    "lat": 32.7053549,
+    "lon": 35.5006584,
+    "tags": {
+      "name": "שדה נחיתה יבנאל",
+      "name:en": "Yavneel Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n11349601685",
     "lat": 32.5112405,
     "lon": 35.411648,
@@ -167,6 +277,19 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "direction": "NNE-N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11349601686",
+    "lat": 32.5262838,
+    "lon": 35.4247432,
+    "tags": {
+      "name": "שדה נחיתה הר ברקן",
+      "name:en": "Barkan Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no"
     }
@@ -184,6 +307,19 @@
       "direction": "E-SE",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11349601688",
+    "lat": 32.6794428,
+    "lon": 35.1029887,
+    "tags": {
+      "name": "שדה נחיתה מוחרקה",
+      "name:en": "Mukhraqa Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
       "access": "yes"
     }
   },
@@ -220,6 +356,21 @@
     }
   },
   {
+    "id": "n11349774174",
+    "lat": 32.6857866,
+    "lon": 35.3719251,
+    "tags": {
+      "name": "שדה נחיתה הר תבור",
+      "name:en": "Tavor Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
     "id": "n11349774175",
     "lat": 32.6883666,
     "lon": 35.3869283,
@@ -230,6 +381,20 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N",
       "direction": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11349774176",
+    "lat": 32.6952985,
+    "lon": 35.4140499,
+    "tags": {
+      "name": "שדה נחיתה הר תבור צפון",
+      "name:en": "Tavor North Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no",
       "access": "yes"
@@ -251,6 +416,20 @@
     }
   },
   {
+    "id": "n11349774178",
+    "lat": 32.5844524,
+    "lon": 34.9431966,
+    "tags": {
+      "name": "שדה נחיתה זכרון יעקב",
+      "name:en": "Zikhron Yaakov Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
     "id": "n11349888337",
     "lat": 32.8319489,
     "lon": 35.3129696,
@@ -263,6 +442,20 @@
       "direction": "SE-SW",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11349888338",
+    "lat": 32.8169284,
+    "lon": 35.3264626,
+    "tags": {
+      "name": "שדה נחיתה הר אחים",
+      "name:en": "Ahim Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
     }
   },
   {
@@ -282,6 +475,20 @@
     }
   },
   {
+    "id": "n11349888340",
+    "lat": 32.7950445,
+    "lon": 35.329954,
+    "tags": {
+      "name": "שדה נחיתה בית רימון",
+      "name:en": "Beit Rimon Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
     "id": "n11349888341",
     "lat": 32.6823736,
     "lon": 35.3012298,
@@ -292,6 +499,20 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "SE;S;SW",
       "direction": "SE-SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11349888342",
+    "lat": 32.6736277,
+    "lon": 35.3010187,
+    "tags": {
+      "name": "שדה נחיתה הר הקפיצה",
+      "name:en": "Mount Precipice Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no",
       "access": "yes"
@@ -330,6 +551,19 @@
     }
   },
   {
+    "id": "n11403234464",
+    "lat": 32.5810087,
+    "lon": 35.5468742,
+    "tags": {
+      "name": "שדה נחיתה כוכב הירדן",
+      "name:en": "Kohav HaYarden Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n11403234465",
     "lat": 32.5764237,
     "lon": 35.5267722,
@@ -341,6 +575,20 @@
       "free_flying:site_orientation": "NE;E;SE",
       "direction": "NE-SE",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n11407344253",
+    "lat": 32.4722279,
+    "lon": 35.4482933,
+    "tags": {
+      "name": "שדה נחיתה גלבוע אבינדב",
+      "name:en": "Gilboa Avinadav Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
     }
   },
   {
@@ -359,6 +607,19 @@
     }
   },
   {
+    "id": "n11407352794",
+    "lat": 31.7699948,
+    "lon": 34.9565185,
+    "tags": {
+      "name": "שדה נחיתה צרעה",
+      "name:en": "Tzora Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "access": "yes"
+    }
+  },
+  {
     "id": "n11407352795",
     "lat": 30.9707897,
     "lon": 34.9795932,
@@ -369,6 +630,20 @@
       "free_flying:site": "takeoff",
       "direction": "SE",
       "free_flying:paragliding": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11407352796",
+    "lat": 30.9677404,
+    "lon": 34.9805146,
+    "tags": {
+      "name": "שדה נחיתה המכתש הגדול צפון",
+      "name:en": "HaMakhtesh HaGadol North Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
       "access": "yes"
     }
   },
@@ -397,6 +672,20 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "direction": "N-E",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11652608280",
+    "lat": 31.7909145,
+    "lon": 35.4532127,
+    "tags": {
+      "name": "שדה נחיתה נחל אוג",
+      "name:en": "Nahal Og Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no",
       "access": "yes"
@@ -464,6 +753,17 @@
     }
   },
   {
+    "id": "w630167023",
+    "lat": 33.995438,
+    "lon": 35.6409045,
+    "tags": {
+      "name": "Paragliding landing zone",
+      "name:en": "Paragliding landing zone",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w630167861",
     "lat": 33.994666,
     "lon": 35.6691611,
@@ -482,6 +782,15 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "SW",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w724387480",
+    "lat": 36.5550309,
+    "lon": 31.9700367,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   }
 ]

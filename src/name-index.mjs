@@ -25,9 +25,11 @@ function cleanText(value) {
  * name, so it gets no row.
  *
  * @param source the manifest's `{ name, license }`
+ * @param title the first word of the file
+ * @param path where the file is published
  * @returns `{ text, entry }`, where `entry` is the manifest's `nameIndex` value
  */
-export function buildNameIndex(features, source) {
+export function buildNameIndex(features, source, { title = "launch-site-names", path = NAME_INDEX_PATH } = {}) {
   const rows = [];
   for (const { id, geometry, properties } of features) {
     const name = cleanText(properties.name);
@@ -36,14 +38,14 @@ export function buildNameIndex(features, source) {
     rows.push([id, latitude, longitude, cleanText(properties.countryCode).toLowerCase(), name].join("\t"));
   }
   const header = [
-    "#launch-site-names\t1",
+    `#${title}\t1`,
     `#source\t${cleanText(source.name)}`,
     `#license\t${cleanText(source.license)}`,
     "#columns\tid\tlatitude\tlongitude\tcountry\tname",
   ];
   const text = `${[...header, ...rows].join("\n")}\n`;
   const entry = {
-    path: NAME_INDEX_PATH,
+    path,
     entryCount: rows.length,
     bytes: Buffer.byteLength(text, "utf8"),
     sha256: crypto.createHash("sha256").update(text, "utf8").digest("hex"),

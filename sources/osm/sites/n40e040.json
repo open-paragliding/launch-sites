@@ -43,6 +43,26 @@
     }
   },
   {
+    "id": "n6500089204",
+    "lat": 41.3789865,
+    "lon": 43.2839169,
+    "tags": {
+      "name:en": "Paragliding  landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1134263157",
+    "lat": 43.2958733,
+    "lon": 43.1625524,
+    "tags": {
+      "name": "Глэмпинг-парк O2kislorod",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1134263158",
     "lat": 43.2925815,
     "lon": 43.1658572,

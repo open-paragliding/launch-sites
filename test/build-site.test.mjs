@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { buildFiles } from "../src/build.mjs";
 import { buildSite, copyStatic, writeSite } from "../src/build-site.mjs";
-import { checkBuild } from "../src/check-build.mjs";
+import { checkFormat1 } from "../src/check-build.mjs";
 import { DATASET, site } from "./sites.mjs";
 
 const SET = {
@@ -22,7 +22,7 @@ test("a set is published in its own folder with its licence, its data files unch
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeSite(dir, buildSite({ sets: [], v1: [SET] }));
 
-  assert.deepEqual((await checkBuild(path.join(dir, "v1/test"), 2)).errors, []);
+  assert.deepEqual((await checkFormat1(path.join(dir, "v1/test"), 2)).errors, []);
   for (const [file, text] of buildFiles(SET)) {
     assert.equal(await readFile(path.join(dir, "v1/test", file), "utf8"), text);
   }
@@ -47,7 +47,8 @@ const LAUNCHES = {
     },
   ],
   generatedAt: DATASET.generatedAt,
-  sites: [{ id: "test:1", kind: "takeoff", lat: 46.7, lon: 7.75 }],
+  launches: [{ id: "test:1", kind: "takeoff", lat: 46.7, lon: 7.75 }],
+  landings: [],
 };
 
 test("the list of sets leads to the files of both formats and names licence and attribution", () => {
@@ -55,8 +56,8 @@ test("the list of sets leads to the files of both formats and names licence and 
   const [entry] = JSON.parse(pages.get("index.json")).sets;
   assert.equal(entry.licence, DATASET.license);
   assert.equal(entry.attribution, DATASET.attribution);
-  assert.equal(entry.siteCount, 1);
-  for (const file of [...Object.values(entry.formats), ...Object.values(entry.files)]) {
+  assert.deepEqual([entry.launchCount, entry.landingCount], [1, 0]);
+  for (const file of [...Object.values(entry.formats), ...Object.values(entry.files).flatMap(Object.values)]) {
     assert.ok(folders.get(path.posix.dirname(file)).has(path.posix.basename(file)));
   }
 });
@@ -67,21 +68,24 @@ test("the page escapes the texts of a source", () => {
   assert.ok(!page.includes("<source>"));
 });
 
-const source = (id, licence, sites) => ({
+const source = (id, licence, launches, landings = []) => ({
   ...LAUNCHES,
   id,
   title: `Source ${id}`,
   licences: [licence],
   sources: [{ ...LAUNCHES.sources[0], key: id, licences: [licence], attributionShort: `© ${id}` }],
-  sites,
+  launches,
+  landings,
 });
 const launches = (id, number, country, lat = 46) =>
   Array.from({ length: number }, (_, index) => ({ id: `${id}:${index}`, kind: "takeoff", lat: lat + index / 1000, lon: 7, country }));
 const BY = { id: "CC-BY-4.0", name: "CC BY 4.0", url: "https://example.org/by" };
 const ODBL = { id: "ODbL-1.0", name: "ODbL 1.0", url: "https://example.org/odbl" };
-const OPEN = source("open", BY, launches("open", 1234, "CH"));
+const landings = (id, number) => Array.from({ length: number }, (_, index) => ({ id: `${id}:landing-${index}`, lat: 46, lon: 7 }));
+const OPEN = source("open", BY, launches("open", 1234, "CH"), landings("open", 1));
 const OSM = source("osm", ODBL, [...launches("osm", 3, "NO", 60), ...launches("osm-se", 2, "SE", 62)]);
-const COMBINED = { ...OPEN, id: "both", kind: "combined", title: "Combined", sites: OPEN.sites.map((site) => ({ ...site, members: [site.id] })) };
+const withMembers = (sites) => sites.map((site) => ({ ...site, members: [site.id] }));
+const COMBINED = { ...OPEN, id: "both", kind: "combined", title: "Combined", launches: withMembers(OPEN.launches), landings: withMembers(OPEN.landings) };
 const text = (markup) => markup.replace(/<[^>]+>/gu, "").replace(/\s+/gu, " ").trim();
 const noteOf = (page) => page.match(/<p class="licence-note">([^]*?)<\/p>/u)?.[1];
 
@@ -91,11 +95,17 @@ test("the page takes numbers, licences, areas and files from the sets and shows 
   const card = (id) => page.split('<li class="source').find((part) => part.includes(`>Source ${id}<`));
   assert.match(card("open"), /<strong>1,234<\/strong> launches[^]*Switzerland[^]*CC BY 4\.0[^]*In the combined database <code>both<\/code>/u);
   assert.match(card("osm"), /<strong>5<\/strong> launches[^]*2 countries and territories[^]*ODbL 1\.0[^]*A set of its own/u);
-  for (const id of ["open", "osm"]) assert.match(card(id), new RegExp(`href="v2/${id}/sites\\.geojson"[^]*href="v2/${id}/sites\\.csv"`, "u"));
+  const filesOf = (part) => [...part.matchAll(/href="(v2[^"]+)"/gu)].map(([, address]) => address);
+  const listed = (id, ...kinds) => kinds.flatMap((kind) => [`v2/${id}/${kind}.geojson`, `v2/${id}/${kind}.csv`]);
+  assert.match(card("open"), /<strong>1<\/strong> landing place<[^]*<b>Launches<\/b>[^]*<b>Landing places<\/b>/u);
+  assert.deepEqual(filesOf(card("open")), listed("open", "launches", "landings"));
+  // A kind that a set does not have is not shown.
+  assert.deepEqual(filesOf(card("osm").split("</li>")[0]), listed("osm", "launches"));
+  assert.doesNotMatch(card("osm").split("</li>")[0], /anding place/u);
   // The combined database names its own source only, and the first screen carries no numbers.
   const combinedCard = page.slice(page.indexOf('<article class="combined">'), page.indexOf("</article>"));
   assert.ok(combinedCard.includes("Source open") && !combinedCard.includes("Source osm"));
-  assert.match(combinedCard, /href="v2\/both\/sites\.geojson"/u);
+  assert.deepEqual(filesOf(combinedCard), listed("both", "launches", "landings"));
   assert.doesNotMatch(text(page.slice(page.indexOf('<div class="hero-text">'), page.indexOf("</header>"))), /\d/u);
   // A program that opens the address finds the list of sets and the description of the format.
   assert.match(page, /<link rel="alternate" type="application\/json" href="index\.json"/u);
@@ -130,7 +140,7 @@ test("the short note on the licences is exact for no, one and two sources outsid
   // Two licences are a choice, and an empty set is not on the page.
   const choice = { ...source("choice", BY, launches("choice", 1, "FR")), licences: [BY, ODBL] };
   assert.match(text(note(OPEN, choice, COMBINED)), /Source choice launches under CC BY 4\.0 or ODbL 1\.0\./u);
-  assert.doesNotMatch(buildSite({ sets: [OPEN, { ...choice, sites: [] }, COMBINED] }).pages.get("index.html"), /Source choice/u);
+  assert.doesNotMatch(buildSite({ sets: [OPEN, { ...choice, launches: [] }, COMBINED] }).pages.get("index.html"), /Source choice/u);
   // The licence of a source outside the combined database is never given for the combined one.
   assert.doesNotMatch(text(note(OPEN, OSM, COMBINED)).split(",")[0], /ODbL/u);
 });

@@ -1,7 +1,7 @@
 # The labels and ids are those of site/contribute/form.js, in the same order.
-name: Add, correct or report a launch
+name: Add, correct or report a launch or landing place
 description: Easier with a map at https://cloudbasepredictor.github.io/launch-sites/contribute/
-title: "Launch: "
+title: "Launch site: "
 labels: ["contribution"]
 body:
   - type: markdown
@@ -18,15 +18,22 @@ body:
     validations:
       required: true
   - type: input
-    id: launch
+    id: place-kind
     attributes:
-      label: Launch
-      description: "For `correct` and `gone`: the id of the launch, for example `pge:11216`. For `add` leave it empty."
+      label: Kind of place
+      description: "`launch` or `landing`."
+    validations:
+      required: true
+  - type: input
+    id: place-id
+    attributes:
+      label: Id
+      description: "For `correct` and `gone`: the id of the launch or landing place, for example `pge:11216` or `pge:landing-11216`. For `add` leave it empty."
   - type: input
     id: site-name
     attributes:
       label: Name
-      description: "For `correct`, fill in only what is wrong now. An empty field changes nothing."
+      description: "For `correct`, fill in only what is wrong now. An empty field changes nothing. A landing place may have no name."
   - type: input
     id: position
     attributes:
@@ -50,30 +57,21 @@ body:
     id: wind-good
     attributes:
       label: Good wind directions
-      description: "Where the wind comes from: `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`, or `none`. For `correct`, both wind fields together replace the published ones."
+      description: "Only for a launch. Where the wind comes from: `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`, or `none`. For `correct`, both wind fields together replace the published ones."
   - type: input
     id: wind-possible
     attributes:
       label: Possible wind directions
-  - type: input
-    id: landing-position
-    attributes:
-      label: Position of the landing place
-      description: "Latitude and longitude in degrees."
   - type: textarea
-    id: landing-description
-    attributes:
-      label: Description of the landing place
-  - type: textarea
-    id: launch-description
+    id: place-description
     attributes:
       label: Description
       description: "In your own words."
   - type: textarea
-    id: launch-access
+    id: place-access
     attributes:
       label: Access
-      description: "The way to the launch, in your own words."
+      description: "The way there, in your own words."
   - type: input
     id: observed
     attributes:
@@ -85,7 +83,7 @@ body:
     id: basis
     attributes:
       label: How do you know it
-      description: "For example: I flew there, or it is on the board at the launch."
+      description: "For example: I flew there, or it is on the board there."
     validations:
       required: true
   - type: checkboxes

@@ -8,11 +8,11 @@
     "ODbL-1.0": { "name": "ODbL 1.0", "url": "https://opendatacommons.org/licenses/odbl/1-0/" }
   },
   "sources": [
-    { "key": "pge", "minSites": 8000 },
-    { "key": "ffvl", "minSites": 1000 },
-    { "key": "hpgt", "minSites": 10 },
-    { "key": "osm", "minSites": 4000 },
-    { "key": "own", "minSites": 0 }
+    { "key": "pge", "minLaunches": 8000, "minLandings": 4000 },
+    { "key": "ffvl", "minLaunches": 1000, "minLandings": 800 },
+    { "key": "hpgt", "minLaunches": 10, "minLandings": 3 },
+    { "key": "osm", "minLaunches": 4000, "minLandings": 1000 },
+    { "key": "own", "minLaunches": 0, "minLandings": 0 }
   ],
   "sets": [
     {
@@ -24,7 +24,8 @@
         "kind": ["ffvl", "hpgt", "pge"],
         "wind": ["ffvl", "hpgt", "pge"]
       },
-      "minSites": 8000
+      "minLaunches": 8000,
+      "minLandings": 4500
     }
   ]
 }

@@ -54,6 +54,16 @@
     }
   },
   {
+    "id": "w1062393184",
+    "lat": 40.4761575,
+    "lon": -111.8948804,
+    "tags": {
+      "name": "Lower Landing Zone",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
     "id": "w1229131467",
     "lat": 40.4565139,
     "lon": -111.9032189,
@@ -89,6 +99,18 @@
     }
   },
   {
+    "id": "w1229131470",
+    "lat": 40.4546565,
+    "lon": -111.9002273,
+    "tags": {
+      "name": "South Side Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:landing": "yes",
+      "direction:ideal": "SE-SW"
+    }
+  },
+  {
     "id": "w1229131471",
     "lat": 40.4746442,
     "lon": -111.8919477,
@@ -109,6 +131,46 @@
     }
   },
   {
+    "id": "w1229131473",
+    "lat": 40.4731472,
+    "lon": -111.8945363,
+    "tags": {
+      "name": "Top Landing Zone",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
+    "id": "w1229138602",
+    "lat": 46.2394928,
+    "lon": -119.4850982,
+    "tags": {
+      "name": "Kiona LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1229138603",
+    "lat": 46.238588,
+    "lon": -119.4835159,
+    "tags": {
+      "name": "Kiona LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1229138605",
+    "lat": 46.257194,
+    "lon": -119.5189714,
+    "tags": {
+      "name": "Bailout LZ Dodd's",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1293531376",
     "lat": 45.268235,
     "lon": -117.1769667,
@@ -125,6 +187,28 @@
       "name": "Speed/Mini Wing Launch",
       "sport": "free_flying",
       "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1582819520",
+    "lat": 49.5127163,
+    "lon": -115.0474597,
+    "tags": {
+      "name": "Fernie Paraglider Landing Zone",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1582819521",
+    "lat": 49.3013357,
+    "lon": -115.1192614,
+    "tags": {
+      "name": "Elko Paraglider Landing Zone",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes"
     }
   }
 ]

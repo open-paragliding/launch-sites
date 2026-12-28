@@ -37,6 +37,26 @@
     }
   },
   {
+    "id": "w376671381",
+    "lat": 51.8690443,
+    "lon": -0.5376816,
+    "tags": {
+      "name": "Paragliding Toplanding",
+      "sport": "free_flying",
+      "free_flying:site": "toplanding"
+    }
+  },
+  {
+    "id": "w376671382",
+    "lat": 51.8703628,
+    "lon": -0.5374595,
+    "tags": {
+      "name": "Paragliding Toplanding",
+      "sport": "free_flying",
+      "free_flying:site": "toplanding"
+    }
+  },
+  {
     "id": "w376671383",
     "lat": 51.8734045,
     "lon": -0.5377819,
@@ -76,6 +96,34 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "access": "yes"
+    }
+  },
+  {
+    "id": "w436787999",
+    "lat": 51.3620971,
+    "lon": -1.4757991,
+    "tags": {
+      "name": "Paragliding/Hangliding Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w443491738",
+    "lat": 54.6202701,
+    "lon": -3.0438133,
+    "tags": {
+      "name": "Paraglider landing field",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w597003736",
+    "lat": 54.6043064,
+    "lon": -3.0434019,
+    "tags": {
+      "name": "Paraglider landing area",
+      "free_flying:site": "landing"
     }
   },
   {

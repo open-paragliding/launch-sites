@@ -1,7 +1,16 @@
 {
   "dataDate": "2026-12-25T22:45:02.062Z",
-  "siteCount": 18,
-  "added": 18,
-  "changed": 0,
-  "removed": 0
+  "recordCount": 18,
+  "launches": {
+    "count": 17,
+    "added": 17,
+    "changed": 0,
+    "removed": 0
+  },
+  "landings": {
+    "count": 21,
+    "added": 21,
+    "changed": 0,
+    "removed": 0
+  }
 }

@@ -34,6 +34,22 @@
     }
   },
   {
+    "id": "n13382803331",
+    "lat": -21.3745029,
+    "lon": 55.7081797,
+    "tags": {
+      "name": "Atterro Matouta - cap méchant",
+      "sport": "free_flying",
+      "ele": "30",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "n3973143541",
     "lat": -21.1501928,
     "lon": 55.3068466,
@@ -95,6 +111,39 @@
     }
   },
   {
+    "id": "w1233860497",
+    "lat": -21.1520512,
+    "lon": 55.6001292,
+    "tags": {
+      "name": "Piton textor - petite plaine",
+      "sport": "free_flying",
+      "ele": "1196",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233861507",
+    "lat": -21.1394618,
+    "lon": 55.476592,
+    "tags": {
+      "name": "Terrain Semader",
+      "sport": "free_flying",
+      "ele": "67",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1233861791",
     "lat": -21.0591597,
     "lon": 55.3817552,
@@ -104,6 +153,23 @@
       "ele": "2002",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "E",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233862452",
+    "lat": -20.971286,
+    "lon": 55.3251817,
+    "tags": {
+      "name": "Maido - dos d'ane - riviere des galets",
+      "sport": "free_flying",
+      "ele": "577",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "W",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
@@ -146,6 +212,23 @@
     }
   },
   {
+    "id": "w1233863648",
+    "lat": -21.3691156,
+    "lon": 55.6035509,
+    "tags": {
+      "name": "Piton de l'entonnoir - ligne trovalet",
+      "sport": "free_flying",
+      "ele": "112",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1233864775",
     "lat": -21.1549496,
     "lon": 55.5977575,
@@ -179,6 +262,35 @@
     }
   },
   {
+    "id": "w1233865761",
+    "lat": -21.2476885,
+    "lon": 55.4662907,
+    "tags": {
+      "name": "Le dimitile - stade entre-deux",
+      "sport": "free_flying",
+      "ele": "360",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1239746684",
+    "lat": -21.1520559,
+    "lon": 55.2784248,
+    "tags": {
+      "name": "Atterrissage publique vol libre Saint-Leu Kélonia",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "access": "permit"
+    }
+  },
+  {
     "id": "w137134886",
     "lat": -21.1318074,
     "lon": 55.3033318,
@@ -209,6 +321,20 @@
       "free_flying:official": "yes",
       "access": "yes",
       "status": "active"
+    }
+  },
+  {
+    "id": "w252427076",
+    "lat": -21.1522658,
+    "lon": 55.2790007,
+    "tags": {
+      "name": "Atterrissage parapente FFVL St-Leu KELONIA",
+      "sport": "free_flying",
+      "ele": "8",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "private"
     }
   },
   {

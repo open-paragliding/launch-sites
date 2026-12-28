@@ -23,11 +23,21 @@
     "timeoutSeconds": 90
   },
   "limits": {
-    "minSites": 8000,
-    "maxRemoved": 50,
-    "maxAdded": 500,
-    "maxChanged": 300,
-    "maxMovedOver1Km": 20,
+    "launches": {
+      "min": 8000,
+      "maxRemoved": 50,
+      "maxAdded": 500,
+      "maxChanged": 300,
+      "maxMovedOver1Km": 20
+    },
+    "landings": {
+      "min": 4000,
+      "maxRemoved": 50,
+      "maxAdded": 300,
+      "maxChanged": 300,
+      "maxMovedOver1Km": 20
+    },
+    "maxOtherChanged": 300,
     "staleAfterDays": 21
   }
 }

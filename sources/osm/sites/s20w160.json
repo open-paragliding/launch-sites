@@ -1,5 +1,21 @@
 [
   {
+    "id": "w1233279651",
+    "lat": -16.7018493,
+    "lon": -150.9821584,
+    "tags": {
+      "name": "Moua tapu",
+      "sport": "free_flying",
+      "ele": "7",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "E;SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1233279791",
     "lat": -16.7762041,
     "lon": -150.9595867,
@@ -57,6 +73,38 @@
       "ele": "103",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N;NE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w993741790",
+    "lat": -16.7865108,
+    "lon": -151.0109106,
+    "tags": {
+      "name": "Terrain de sport de Haapu",
+      "sport": "football;free_flying",
+      "ele": "13",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "SW;W",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w999685139",
+    "lat": -16.7762684,
+    "lon": -150.9578707,
+    "tags": {
+      "name": "Terrain de Football Tefarerii",
+      "sport": "soccer;free_flying",
+      "ele": "8",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "NE;E;SE",
       "free_flying:paragliding": "yes",
       "free_flying:official": "yes",
       "access": "yes",

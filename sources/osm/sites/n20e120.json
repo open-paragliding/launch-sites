@@ -1,11 +1,32 @@
 [
   {
+    "id": "n9843216559",
+    "lat": 24.880044,
+    "lon": 121.8442916,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1058824315",
     "lat": 29.8466559,
     "lon": 121.9468753,
     "tags": {
       "name": "FreeFly Launch Site 1",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1584156543",
+    "lat": 28.8054452,
+    "lon": 120.2871913,
+    "tags": {
+      "name": "羊上航空飞行营地飞行跑道",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
     }
   },
   {
@@ -17,6 +38,28 @@
       "sport": "free_flying",
       "ele": "550",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1584156549",
+    "lat": 28.8044068,
+    "lon": 120.2874154,
+    "tags": {
+      "name": "羊上航空飞行营地主降落场",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1584679666",
+    "lat": 29.374905,
+    "lon": 121.6698906,
+    "tags": {
+      "name": "永和天空飞行公园滑翔伞降落场",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes"
     }
   },
@@ -82,6 +125,17 @@
       "name": "虎嘯山莊",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w999444291",
+    "lat": 29.833476,
+    "lon": 121.9558677,
+    "tags": {
+      "name:en": "FreeFly Paragliding Site",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
     }
   }
 ]

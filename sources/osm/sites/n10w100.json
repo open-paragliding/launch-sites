@@ -1,5 +1,15 @@
 [
   {
+    "id": "n12531276870",
+    "lat": 18.9106365,
+    "lon": -99.596108,
+    "tags": {
+      "name": "Cabanas Plano LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n12531277361",
     "lat": 18.9817199,
     "lon": -99.5033037,
@@ -16,6 +26,17 @@
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n5258657695",
+    "lat": 14.7348504,
+    "lon": -91.1582261,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no"
     }
@@ -50,6 +71,16 @@
       "name": "La Malinche PG Launch",
       "sport": "free_flying",
       "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "w1354132964",
+    "lat": 18.9781448,
+    "lon": -99.488626,
+    "tags": {
+      "name": "Despegue Bistro LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {

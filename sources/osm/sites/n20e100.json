@@ -1,5 +1,16 @@
 [
   {
+    "id": "w1525005029",
+    "lat": 29.9118924,
+    "lon": 104.0938164,
+    "tags": {
+      "name": "Jupiter One Renshou Paragliding Landing Field",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w1525007142",
     "lat": 29.9135754,
     "lon": 104.0860538,
@@ -7,6 +18,15 @@
       "name": "Jupiter One Paragliding Launch",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1525790016",
+    "lat": 29.7476853,
+    "lon": 103.2294287,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -19,6 +39,15 @@
       "sport": "free_flying",
       "free_flying:site": "launch",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1568800353",
+    "lat": 29.3618315,
+    "lon": 102.6402822,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   }
 ]

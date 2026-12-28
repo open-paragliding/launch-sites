@@ -55,6 +55,8 @@ function placesOf(features, siteId, kind) {
     }));
 }
 
+const roundedPosition = ({ latitude, longitude }) => `${latitude.toFixed(3)}-${longitude.toFixed(3)}`;
+
 /** One record for each launch; the landing and parking places of its site are in the record. */
 export function parse(raw) {
   const { features } = JSON.parse(raw);
@@ -71,7 +73,7 @@ export function parse(raw) {
           ...properties,
           // The main launch has the id of the site. A further one has no id at the source: here it gets its position,
           // rounded to about 100 m, so a new direction or another launch does not change it.
-          id: properties.main ? properties.site_id : `${properties.site_id}-${latitude.toFixed(3)}-${longitude.toFixed(3)}`,
+          id: properties.main ? properties.site_id : `${properties.site_id}-${roundedPosition({ latitude, longitude })}`,
           latitude,
           longitude,
           launch_groups: properties.launch_groups?.map(({ categories, directions }) => ({ categories, directions })),
@@ -99,7 +101,7 @@ export function checkRecord(record) {
 
 const isForParagliders = ({ categories }) => categories.includes("PG") || categories.includes("WINCH");
 
-/** Why a record is no launch; null when it is one. */
+/** Why a record gives neither a launch nor a landing place; null when it does. */
 export function dropReason(record) {
   return isForParagliders(record) ? null : "only for speedflying or paramotors";
 }
@@ -113,6 +115,25 @@ function directionsOf({ launch_groups: groups = [] }, directions = []) {
 }
 
 const placeOf = ({ latitude, longitude }) => ({ lat: latitude, lon: longitude });
+
+/**
+ * The landing places of the site of a launch. They have no ids at the source, so they get the site and the rounded
+ * position, as further launches do. Every launch of a site gives the same ones.
+ */
+export function landingsOf(record) {
+  if (dropReason(record) !== null) return [];
+  const site = record.id.replace(/-\d+\.\d{3}-\d+\.\d{3}$/u, "");
+  return (record.landings ?? []).map((place) =>
+    withoutEmpty({
+      id: `hpgt:landing-${site}-${roundedPosition(place)}`,
+      name: place.name || undefined,
+      ...placeOf(place),
+      country: "NO",
+      sports: ["paragliding"],
+      links: [{ source: "hpgt", url: record.site_url }],
+    }),
+  );
+}
 
 export function normalize(record) {
   if (dropReason(record) !== null) return null;
@@ -128,8 +149,8 @@ export function normalize(record) {
       good: directionsOf(record, record.directions ?? record.directions_primary),
       possible: directionsOf(record, record.directions_possible),
     }),
-    landings: (record.landings ?? []).map((place) => ({ name: place.name, ...placeOf(place) })),
-    parking: (record.parking ?? []).map((place) => ({ ...placeOf(place), for: "takeoff" })),
+    landings: landingsOf(record).map(({ id }) => id),
+    parking: (record.parking ?? []).map(placeOf),
     links: [{ source: "hpgt", url: record.site_url }],
   });
 }

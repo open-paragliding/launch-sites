@@ -23,20 +23,28 @@ The data comes from four sources:
 They are published one by one. All but OpenStreetMap are also published together as one database without duplicates, in
 which every launch names its sources.
 
+Landing places are published too, in files apart from those of the launches.
+
 ## Published files
 
 Every change on `master` is published at <https://cloudbasepredictor.github.io/launch-sites/>. The addresses have the
-form `/<format>/<set>/` and stay as they are; a new format gets a new address.
+form `/<format>/<set>/`. Those of format 1 stay as they are, and so do those of format 2 as they are since 29 December
+2026; a new format gets a new address.
 [`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json) lists the sets with their licences,
 attributions and addresses. The page there shows the sets for people;
 [`src/landing-page.mjs`](src/landing-page.mjs) fills it from the built sets, and [`src/landing-map.mjs`](src/landing-map.mjs)
 draws its map, `launches.svg`, from the combined set.
 
-| Set | Content | Licence |
-|---|---|---|
-| `combined-by-sa` | all sources that may be shared under CC BY-SA, each launch once | CC BY-SA 4.0 |
-| `pge`, `ffvl`, `hpgt`, `osm` | one source | that of the source |
-| `own` | launches that people have contributed here | CC BY-SA 4.0 or ODbL 1.0 |
+| Set | Content | Launches | Landing places | Licence |
+|---|---|---|---|---|
+| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,086 | 5,327 | CC BY-SA 4.0 |
+| `pge` | ParaglidingEarth | 11,477 | 4,807 | CC BY-SA 3.0 |
+| `ffvl` | FFVL | 1,282 | 912 | Licence Ouverte 2.0 |
+| `hpgt` | HPGT flysteder | 17 | 21 | CC BY 4.0 |
+| `osm` | OpenStreetMap | 4,915 | 1,404 | ODbL 1.0 |
+| `own` | contributed here | 0 | 0 | CC BY-SA 4.0 or ODbL 1.0 |
+
+The numbers are those of December 2026.
 
 A set never changes its licence. [`sets.json`](sets.json) says which licences a combined set accepts; OpenStreetMap
 is under the ODbL, so it stays out of it and has only its own set.
@@ -45,11 +53,12 @@ is under the ODbL, so it stays out of it and has only its own set.
 
 | File in `/v2/<set>/` | Content |
 |---|---|
-| `manifest.json` | licence, sources with attribution and date, list of the tiles with their hashes |
-| `tiles/<lat>/<lon>.json` | `{ "sites": [ ... ] }`, the launches of 2 by 2 degrees |
-| `names.tsv` | id, position, country and name of every launch, for the search |
-| `ids.tsv` | combined set only: the launch that holds a record of a source |
-| `sites.geojson`, `sites.csv` | the whole set in one file, the CSV without the long texts |
+| `manifest.json` | licence, sources with attribution and date; under `launches` and `landings` the number, the files and tiles with their hashes |
+| `launches/<lat>/<lon>.json` | `{ "launches": [ ... ] }`, the launches of 2 by 2 degrees |
+| `launches/names.tsv` | id, position, country and name of every launch, for the search |
+| `launches/ids.tsv` | combined set only: the launch that holds a record of a source |
+| `launches.geojson`, `launches.csv` | all launches in one file, the CSV without the long texts |
+| `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places; `names.tsv` has only those with a name |
 | `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and our changes |
 
 `generatedAt` in the manifest is the time of the last commit that changed the set, `dataDate` of a source is the age of
@@ -58,21 +67,27 @@ its data. A field without a value is missing. Readers ignore fields they do not 
 | Field | Meaning |
 |---|---|
 | `id` | `<source>:<id in the source>`, such as `pge:11216`; a number alone in format 1 is the same as `pge:<number>`; `hpgt:<site>-<lat>-<lon>` for a further launch of a site |
-| `kind` | `takeoff` or `winch` |
+| `kind` | launches: `takeoff` or `winch` |
 | `name`, `lat`, `lon` | name; position in degrees, WGS 84 |
 | `elevation` | metres above sea level |
 | `country` | ISO 3166-1, two letters |
 | `sports` | `paragliding`, `hanggliding` |
-| `flying` | `thermal`, `soaring`, `xc`, `flatland`, `hike` |
+| `flying` | launches: `thermal`, `soaring`, `xc`, `flatland`, `hike` |
 | `wind` | lists of directions: `good`, `possible`, `bad` |
 | `status` | `open`, `restricted` (ask or look at the rules first), `closed`, also for a time |
-| `landings` | landing places: `lat`, `lon`, `name`, `elevation`, `description` |
-| `parking` | parking places: `lat`, `lon`, `for` (`takeoff` or `landing`) |
+| `landings` | launches: ids of the landing places, where the source names them |
+| `parking` | parking places: `lat`, `lon`; `for` is `landing` at a launch when the source has a parking place for a landing place that it does not give |
 | `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ source, lang, text }`; contact data only of the organisations in [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs) |
-| `links` | pages of the launch: `{ source, url }` |
+| `links` | pages of the place: `{ source, url }` |
 | `updated` | date of the last change in the source |
-| `members` | combined set: the records this launch is made of |
+| `members` | combined set: the records this launch or landing place is made of |
 | `from` | combined set: the source of each field; `*` is the source of all others, `position` stands for `lat` and `lon` |
+
+The id of a landing place is `<source>:landing-<id>`. FFVL and OpenStreetMap have records of landing places, whose id it
+is. ParaglidingEarth has one in the record of a launch, without a number, so it is the number of the launch; HPGT names
+them by site, so it is `<site>-<lat>-<lon>`. A record that is a launch and a landing place gives one of each, and the
+launch names the landing place. Beyond that FFVL and OpenStreetMap do not say which landing places belong to a launch, and
+we do not guess it. A landing place more than 25 km from its launch is as a rule an error, so the launch does not name it.
 
 ### Format 1
 
@@ -98,7 +113,18 @@ A merged launch has the id of the source that comes first in `sets.json`; new so
 Each value comes from one source, nothing is averaged: position, name and altitude from the first source, kind and wind
 from the national database, the strictest `status`, and all texts and links.
 
-People decide the rest in [`matching/decisions.json`](matching/decisions.json), and their word counts more than the rules:
+Landing places have rules of their own, without wind. Their names are compared, and those of the launches that lead there:
+
+- up to 10 m: always;
+- up to 50 m: the altitudes fit or the names are related;
+- up to 150 m: the names are related and the altitudes fit, unless both have names of their own that differ.
+
+Of one source only landing places that launches name are joined, up to 50 m; the launches then lead to the joined one.
+A record that is a launch and a landing place does not count as named.
+Examples are in [`matching/landing-cases.json`](matching/landing-cases.json).
+
+People decide the rest in [`matching/decisions.json`](matching/decisions.json), and their word counts more than the rules,
+also for landing places with their ids:
 
 ```json
 [
@@ -107,19 +133,20 @@ People decide the rest in [`matching/decisions.json`](matching/decisions.json), 
 ]
 ```
 
-The open cases are published in `/reports/combined-by-sa/`: `candidates.tsv` (perhaps the same launch), `conflicts.tsv`
-(values that differ a lot) and `dropped.tsv` (records that are no launch).
+The open cases are published in `/reports/combined-by-sa/`, in `launches/` and `landings/`: `candidates.tsv` (perhaps the
+same place) and `conflicts.tsv` (values that differ a lot). `landings/unlinked.tsv` has
+the landing places that are too far from their launch, `dropped.tsv` has the records that are neither.
 
 ## Layout
 
 | Path | Content |
 |---|---|
-| `sources/<source>/source.json` | written by people: licence, attribution, rules and limits of the import |
+| `sources/<source>/source.json` | written by people: licence, attribution, rules of the import and its limits for launches and landing places |
 | `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import |
 | `sources/<source>/sites/` | the records as the source has them, one file for each country |
 | `sources/<source>/LICENSE.md` | licence of this data and our changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
-| `sources/own/`, `corrections/` | contributed launches and corrections, see [Contribute](#contribute) |
+| `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contribute](#contribute) |
 | `site/` | pages, copied into the published site as they are |
 | `src/`, `test/` | scripts and their tests; `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: styles, script and pictures of the page |
@@ -216,7 +243,7 @@ Node 20.12 or later, no packages, no network.
 npm test             # tests of the scripts
 npm run check        # of the data: fields, coordinates, ids, files, order, formatting
 npm run build        # the site to publish, into build/site/
-npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers of launches
+npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers
 ```
 
 The same data gives the same bytes.
@@ -226,25 +253,26 @@ Sources with `"schedule": "weekly"` in `source.json` are imported every week.
 
 ## Contribute
 
-Add a launch, correct one or report that one is gone on the
+Add a launch or a landing place, correct one or report that one is gone on the
 [page with the map](https://cloudbasepredictor.github.io/launch-sites/contribute/); [CONTRIBUTING.md](CONTRIBUTING.md)
 says what happens then and under which licence. The files are:
 
-- `sources/own/sites/<issue>.json`: a new launch, in the fields of format 2 with `observed` (date) and `issue`. The number
-  of the issue is its id.
+- `sources/own/sites/<issue>.json`: a new launch or landing place (`"kind": "landing"`), in the fields of format 2 with
+  `observed` (date) and `issue`. The number of the issue is its id.
 - `corrections/<source>.json`: corrections of a source, in the fields of format 2. `position` stands for `lat` and `lon`.
 
 ```json
 [
   { "id": "pge:1", "field": "elevation", "was": 900, "value": 950, "reason": "read on the map board", "date": "2027-02-01", "issue": 12 },
-  { "id": "pge:2", "gone": true, "reason": "overgrown", "date": "2027-02-01", "issue": 13 }
+  { "id": "pge:2", "gone": true, "reason": "overgrown", "date": "2027-02-01", "issue": 13 },
+  { "id": "pge:landing-3", "gone": true, "reason": "built over", "date": "2027-02-01", "issue": 14 }
 ]
 ```
 
 A correction holds while the source still has the value `was`; `null` means no value. When the source changes it, the
 source wins, and `/reports/corrections/outdated.tsv` lists the correction. Corrections count in all sets of format 2.
-Format 1 stays as the source has it. For a launch with several `members`, each record needs its own correction; the page
-takes care of that.
+Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
+launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
 
 The map of the page is [Leaflet](https://leafletjs.com/) 1.9.4, unchanged from its npm package, in
 `site/contribute/leaflet-1.9.4/`. Its tiles come from OpenStreetMap under the

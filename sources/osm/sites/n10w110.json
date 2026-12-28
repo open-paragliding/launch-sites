@@ -1,5 +1,15 @@
 [
   {
+    "id": "w530836507",
+    "lat": 19.1835006,
+    "lon": -100.1279074,
+    "tags": {
+      "name": "El Aterrizaje",
+      "sport": "free_flying;paragliding",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w666101784",
     "lat": 19.0616228,
     "lon": -100.0903851,

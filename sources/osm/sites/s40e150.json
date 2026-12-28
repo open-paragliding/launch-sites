@@ -11,6 +11,28 @@
     }
   },
   {
+    "id": "n13744360875",
+    "lat": -33.1892223,
+    "lon": 151.621689,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:takeoff": "no",
+      "free_flying:landing": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n13744360876",
+    "lat": -33.1660741,
+    "lon": 151.6316217,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:takeoff": "no",
+      "free_flying:landing": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n1424025211",
     "lat": -33.7412994,
     "lon": 151.3147555,
@@ -45,6 +67,15 @@
     }
   },
   {
+    "id": "n9371561417",
+    "lat": -33.6327116,
+    "lon": 150.255273,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1016017277",
     "lat": -33.6436681,
     "lon": 150.2445358,
@@ -60,6 +91,18 @@
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1031529320",
+    "lat": -33.6909264,
+    "lon": 151.3085224,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -134,6 +177,19 @@
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w988192482",
+    "lat": -33.693148,
+    "lon": 151.3100056,
+    "tags": {
+      "name": "Warriewood Beach Reserve",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes"

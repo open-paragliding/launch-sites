@@ -23,10 +23,12 @@ function tileIndexOf(latitude, longitude) {
  * @param positionOf returns `[longitude, latitude]` of a site
  * @param compare the order of the sites in a tile
  * @param textOf returns the text of a tile with the given sites
+ * @param folder the folder of the tiles
+ * @param countName the name of the number of sites in an entry
  * @returns `{ entries, files, sites, datasetId }`: the manifest entries, a map from path to text, the sites in the order
  *   of the tiles, and the id of the content
  */
-export function buildTiles(sites, { positionOf, compare, textOf }) {
+export function buildTiles(sites, { positionOf, compare, textOf, folder = "tiles", countName = "siteCount" }) {
   const tilesByKey = new Map();
   for (const site of sites) {
     const [longitude, latitude] = positionOf(site);
@@ -41,7 +43,7 @@ export function buildTiles(sites, { positionOf, compare, textOf }) {
   const entries = tiles.map((tile) => {
     tile.sites.sort(compare);
     const text = textOf(tile.sites);
-    const tilePath = `tiles/${tile.latIndex}/${tile.lonIndex}.json`;
+    const tilePath = `${folder}/${tile.latIndex}/${tile.lonIndex}.json`;
     files.set(tilePath, text);
     const south = tile.latIndex * TILE_SIZE_DEGREES - 90;
     const west = tile.lonIndex * TILE_SIZE_DEGREES - 180;
@@ -52,7 +54,7 @@ export function buildTiles(sites, { positionOf, compare, textOf }) {
       west,
       north: south + TILE_SIZE_DEGREES,
       east: west + TILE_SIZE_DEGREES,
-      siteCount: tile.sites.length,
+      [countName]: tile.sites.length,
       bytes: Buffer.byteLength(text, "utf8"),
       sha256: sha256(text),
     };

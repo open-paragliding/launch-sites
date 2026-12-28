@@ -10541,5 +10541,24 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff"
     }
+  },
+  {
+    "id": "w590915940",
+    "lat": 61.1409072,
+    "lon": 10.4300536,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w692182065",
+    "lat": 63.4025125,
+    "lon": 13.0543301,
+    "tags": {
+      "name": "Draklanda",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
   }
 ]

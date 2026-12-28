@@ -12,5 +12,6 @@ Paragliderklubb, licensed under [CC BY 4.0](https://creativecommons.org/licenses
 Changes made here:
 
 - Launches, landing and parking places whose position comes from flightlog are left out: flightlog has no open licence.
-- The landing and parking places of a site are in the record of each of its launches.
+- The landing and parking places of a site are in the record of each of its launches; the built files have each landing
+  place once.
 - Only the fields in `src/sources/hpgt.mjs` are kept.

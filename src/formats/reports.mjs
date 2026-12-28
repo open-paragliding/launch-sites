@@ -2,8 +2,13 @@
 
 import { tsvText } from "./tables.mjs";
 
-/** Builds the reports of a combined set. Returns a map from the path of each file to its text. */
-export function buildReports({ report }) {
+const CANDIDATE_COLUMNS = [
+  "a", "name_a", "b", "name_b", "metres", "names", "names_conflict", "winds", "elevation_difference", "link_a", "link_b",
+];
+const CONFLICT_COLUMNS = ["id", "field", "a", "value_a", "b", "value_b", "difference"];
+
+/** The files of the launches or of the landing places. */
+function filesOf(kind, report) {
   const link = (site) => site.links?.[0].url;
   const candidates = report.candidates.map(({ a, b, siteA, siteB, distance, names, conflict, winds, climb }) => [
     a, siteA.name, b, siteB.name, Math.round(distance), names, conflict ? "yes" : "", winds, climb, link(siteA), link(siteB),
@@ -11,15 +16,19 @@ export function buildReports({ report }) {
   const conflicts = report.conflicts.map(({ id, field, a, valueA, b, valueB, difference }) => [
     id, field, a, valueA, b, valueB, difference,
   ]);
+  return [
+    [`${kind}/candidates.tsv`, tsvText(CANDIDATE_COLUMNS, candidates)],
+    [`${kind}/conflicts.tsv`, tsvText(CONFLICT_COLUMNS, conflicts)],
+  ];
+}
+
+/** Builds the reports of a combined set. Returns a map from the path of each file to its text. */
+export function buildReports({ report }) {
+  const unlinked = report.unlinked.map(({ launch, landing, metres }) => [launch, landing, Math.round(metres)]);
   return new Map([
-    [
-      "candidates.tsv",
-      tsvText(
-        ["a", "name_a", "b", "name_b", "metres", "names", "names_conflict", "winds", "elevation_difference", "link_a", "link_b"],
-        candidates,
-      ),
-    ],
-    ["conflicts.tsv", tsvText(["id", "field", "a", "value_a", "b", "value_b", "difference"], conflicts)],
+    ...filesOf("launches", report.launches),
+    ...filesOf("landings", report.landings),
+    ["landings/unlinked.tsv", tsvText(["launch", "landing", "metres"], unlinked)],
     ["dropped.tsv", tsvText(["record", "reason"], report.dropped.map(({ id, reason }) => [id, reason]))],
   ]);
 }

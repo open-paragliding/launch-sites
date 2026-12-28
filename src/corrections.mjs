@@ -1,5 +1,5 @@
-// Corrections of the sources, one list for each source in corrections/<key>.json. They are applied to the launches in the
-// common model, before these are matched, so they count in every set of format 2.
+// Corrections of the sources, one list for each source in corrections/<key>.json. They are applied to the launches and
+// landing places in the common model, before these are matched, so they count in every set of format 2.
 //
 // A correction holds while the source still has the value `was` (null: no value). When the source has changed it, the
 // source wins and the correction is reported as outdated. It never stops a build or an import.
@@ -8,8 +8,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
+import { isLandingId } from "../site/contribute/form.js";
 import { count, day, fieldErrors, filledText, isObject, optional, text } from "./fields.mjs";
-import { TEXT_NAMES, siteErrors, textValues } from "./model.mjs";
+import { LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, textValues } from "./model.mjs";
 import { hasHiddenPersonalData } from "./personal-data.mjs";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
 
@@ -19,13 +20,15 @@ const FIELDS = [
   "name", "position", "kind", "elevation", "country", "sports", "flying", "wind", "status", "landings", "parking",
   ...TEXT_NAMES.map((name) => `texts.${name}`),
 ];
+/** The others are only for launches. */
+const LANDING_FIELDS = FIELDS.filter((name) => name === "position" || name.startsWith("texts.") || LANDING_FIELD_NAMES.includes(name));
 const ORIGIN = { reason: filledText, date: day, issue: optional((value) => count(value) && value > 0) };
 const ENTRY = { id: text, field: (value) => FIELDS.includes(value), was: () => true, value: (value) => value !== null, ...ORIGIN };
 const REMOVAL = { id: text, gone: (value) => value === true, ...ORIGIN };
 
 export const correctionsFile = (key) => `${CORRECTIONS_FOLDER}/${key}.json`;
 
-/** The value of a field of a launch; undefined without one. */
+/** The value of a field of a launch or landing place; undefined without one. */
 export function valueOf(site, field) {
   if (field === "position") return { lat: site.lat, lon: site.lon };
   return field.startsWith("texts.") ? site.texts?.[field.slice(6)] : site[field];
@@ -45,8 +48,10 @@ export function correctionErrors(entry, key) {
   if (entry.gone) return hasHiddenPersonalData(entry.reason) ? [...errors, "has contact data"] : errors;
   const { field, value } = entry;
   if (field === "position" && (!isObject(value) || Object.keys(value).join() !== "lat,lon")) return [...errors, "has an invalid position"];
-  const site = withValue({ id: entry.id, kind: "takeoff", lat: 0, lon: 0 }, field, value);
-  errors.push(...siteErrors(site));
+  const isLanding = isLandingId(entry.id);
+  if (isLanding && !LANDING_FIELDS.includes(field)) return [...errors, `has a field that landing places do not have: ${field}`];
+  const site = withValue({ id: entry.id, ...(!isLanding && { kind: "takeoff" }), lat: 0, lon: 0 }, field, value);
+  errors.push(...(isLanding ? landingErrors(site) : launchErrors(site)));
   if ([entry.reason, ...textValues(site)].some(hasHiddenPersonalData)) errors.push("has contact data");
   return errors;
 }
@@ -91,11 +96,12 @@ export async function readCorrections(root, key) {
 }
 
 /**
- * Applies the corrections of a source to its launches. Returns `{ sites, applied, outdated }`: the number of corrections
- * that hold, and the others as `{ id, field, state, issue }`.
+ * Applies the corrections of a source to its launches and landing places. Returns
+ * `{ launches, landings, applied, outdated }`: the number of corrections that hold, and the others as
+ * `{ id, field, state, issue }`.
  */
-export function applyCorrections(sites, corrections, key) {
-  const originals = new Map(sites.map((site) => [site.id, site]));
+export function applyCorrections({ launches, landings }, corrections, key) {
+  const originals = new Map([...launches, ...landings].map((site) => [site.id, site]));
   const corrected = new Map(originals);
   const outdated = [];
   let applied = 0;
@@ -107,7 +113,7 @@ export function applyCorrections(sites, corrections, key) {
     }
     const { id, field, was, value, gone } = correction;
     if (!originals.has(id)) {
-      report(correction, "the source no longer has this launch");
+      report(correction, isLandingId(id) ? "the source no longer has this landing place" : "the source no longer has this launch");
       continue;
     }
     if (gone) {
@@ -123,5 +129,6 @@ export function applyCorrections(sites, corrections, key) {
       report(correction, isDeepStrictEqual(now, value) ? "the source has the corrected value now" : "the source has changed the value");
     }
   }
-  return { sites: [...corrected.values()], applied, outdated };
+  const current = (sites) => sites.flatMap(({ id }) => corrected.get(id) ?? []);
+  return { launches: current(launches), landings: current(landings), applied, outdated };
 }

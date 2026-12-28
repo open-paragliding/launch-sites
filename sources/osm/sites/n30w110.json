@@ -20,6 +20,16 @@
     }
   },
   {
+    "id": "w1387361542",
+    "lat": 39.2780723,
+    "lon": -108.9920651,
+    "tags": {
+      "name": "Primary LZ",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
     "id": "w1387361543",
     "lat": 39.278882,
     "lon": -108.9944313,

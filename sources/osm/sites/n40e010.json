@@ -20,6 +20,16 @@
     }
   },
   {
+    "id": "n10133610646",
+    "lat": 48.0051071,
+    "lon": 15.6035396,
+    "tags": {
+      "name": "Paraglider Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n10142073361",
     "lat": 46.5084916,
     "lon": 11.771638,
@@ -69,6 +79,27 @@
     }
   },
   {
+    "id": "n10814045499",
+    "lat": 47.6581673,
+    "lon": 11.0461959,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n1081770557",
+    "lat": 47.4743968,
+    "lon": 11.0605754,
+    "tags": {
+      "name": "Fly-Garmisch UG",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n1081770606",
     "lat": 47.4387462,
     "lon": 11.0505336,
@@ -85,6 +116,17 @@
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n11035159501",
+    "lat": 47.915144,
+    "lon": 19.7475,
+    "tags": {
+      "name": "Nyikom-leszálló.",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "access": "permissive"
     }
   },
   {
@@ -105,6 +147,26 @@
       "sport": "free_flying",
       "ele": "405",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n11159144174",
+    "lat": 47.4466373,
+    "lon": 12.1566612,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n11159160717",
+    "lat": 46.7949297,
+    "lon": 10.2856397,
+    "tags": {
+      "name": "Landeplatz Scuol",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes"
     }
   },
@@ -156,6 +218,29 @@
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n11204498863",
+    "lat": 46.6618058,
+    "lon": 10.5730057,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n11204522847",
+    "lat": 46.6919282,
+    "lon": 10.5277899,
+    "tags": {
+      "name": "Paragliding Landing Zone",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -220,6 +305,15 @@
     }
   },
   {
+    "id": "n11734257222",
+    "lat": 46.4725197,
+    "lon": 11.7722307,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n11734294433",
     "lat": 46.4425801,
     "lon": 11.6114952,
@@ -247,6 +341,16 @@
     }
   },
   {
+    "id": "n11756655844",
+    "lat": 47.2874771,
+    "lon": 12.7460499,
+    "tags": {
+      "name": "Schmittenhöhe Landeplatz 1",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n11970113571",
     "lat": 45.7065252,
     "lon": 14.5184695,
@@ -263,6 +367,16 @@
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n11993308345",
+    "lat": 46.7746621,
+    "lon": 13.6490694,
+    "tags": {
+      "name": "Gleitschirm Landeplatz Döbriach",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -286,6 +400,26 @@
     }
   },
   {
+    "id": "n12281492571",
+    "lat": 47.2280375,
+    "lon": 15.7954568,
+    "tags": {
+      "name": "Kulm 1",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n12284904321",
+    "lat": 46.5358494,
+    "lon": 15.5851896,
+    "tags": {
+      "name": "Mariborsko Pohorje",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n12293812127",
     "lat": 46.1702361,
     "lon": 14.1804174,
@@ -293,6 +427,16 @@
       "name": "Vzletišče Stari vrh",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n12414437277",
+    "lat": 45.8676545,
+    "lon": 13.933484,
+    "tags": {
+      "name": "Pristajališče za jadralne padalce in zmaje",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -364,6 +508,17 @@
     }
   },
   {
+    "id": "n1250840190",
+    "lat": 49.2237167,
+    "lon": 18.8161,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "n12512705755",
     "lat": 48.9152428,
     "lon": 17.7824289,
@@ -414,6 +569,17 @@
     }
   },
   {
+    "id": "n12755150226",
+    "lat": 47.5143491,
+    "lon": 11.6997953,
+    "tags": {
+      "name": "Landeplatz Achenkirch Winter",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n12755193921",
     "lat": 47.5067256,
     "lon": 11.1477912,
@@ -434,6 +600,17 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "direction": "NNO-O",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n12755193923",
+    "lat": 47.4941628,
+    "lon": 11.1648417,
+    "tags": {
+      "name": "Landeplatz Gschwandtnerbauer",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:official": "yes"
     }
   },
@@ -501,6 +678,17 @@
       "ele": "700",
       "free_flying:takeoff": "yes",
       "direction": "S"
+    }
+  },
+  {
+    "id": "n12993761913",
+    "lat": 46.3042947,
+    "lon": 14.4240289,
+    "tags": {
+      "name": "Črnava - pristanek",
+      "sport": "free_flying",
+      "ele": "485",
+      "free_flying:landing": "yes"
     }
   },
   {
@@ -645,6 +833,34 @@
     }
   },
   {
+    "id": "n13065975116",
+    "lat": 47.3221197,
+    "lon": 11.5615654,
+    "tags": {
+      "name": "Drachenflieger Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n13100095059",
+    "lat": 45.8500923,
+    "lon": 11.8812333,
+    "tags": {
+      "name": "Atterraggio Possagno",
+      "name:en": "Landing Possagno",
+      "sport": "free_flying",
+      "free_flying:altitude": "249m",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n13175080876",
     "lat": 47.4889487,
     "lon": 10.3633906,
@@ -653,6 +869,17 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "direction": "N"
+    }
+  },
+  {
+    "id": "n13192250936",
+    "lat": 48.891116,
+    "lon": 11.1324362,
+    "tags": {
+      "name": "Landeplatz Obereichstätt",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
     }
   },
   {
@@ -875,6 +1102,18 @@
     }
   },
   {
+    "id": "n2135001954",
+    "lat": 48.9526782,
+    "lon": 18.5224436,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n2135001955",
     "lat": 48.9568514,
     "lon": 17.9929489,
@@ -883,6 +1122,28 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N,NW",
       "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n2135001956",
+    "lat": 48.9602663,
+    "lon": 17.9894415,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n2135001980",
+    "lat": 49.1169387,
+    "lon": 18.4874723,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
       "free_flying:official": "yes"
     }
   },
@@ -939,6 +1200,29 @@
     }
   },
   {
+    "id": "n2146539709",
+    "lat": 47.0603616,
+    "lon": 10.6226125,
+    "tags": {
+      "name": "Schönjoch Landeplatz Fiss",
+      "sport": "free_flying",
+      "ele": "1508",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n2146539711",
+    "lat": 47.0602228,
+    "lon": 10.654752,
+    "tags": {
+      "name": "Schönjoch Landeplatz Ried",
+      "ele": "876",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "n2373744453",
     "lat": 48.6631731,
     "lon": 17.6075717,
@@ -951,6 +1235,28 @@
     }
   },
   {
+    "id": "n2373744454",
+    "lat": 48.6656821,
+    "lon": 17.6078178,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n2401518556",
+    "lat": 47.4470206,
+    "lon": 12.1002285,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n2401521654",
     "lat": 47.4320428,
     "lon": 12.0940027,
@@ -959,6 +1265,54 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n2402611746",
+    "lat": 46.3172444,
+    "lon": 13.0594761,
+    "tags": {
+      "name": "Atterraggio Alesso",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n2402611747",
+    "lat": 46.2161362,
+    "lon": 13.2729874,
+    "tags": {
+      "name": "Atterraggio Bernadia",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n2402611750",
+    "lat": 46.2531345,
+    "lon": 13.1411967,
+    "tags": {
+      "name": "Atterraggio Orvenco",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n2402611751",
+    "lat": 46.2250048,
+    "lon": 13.2275552,
+    "tags": {
+      "name": "Atterraggio Plan di Paluz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "yes"
     }
@@ -1070,6 +1424,36 @@
     }
   },
   {
+    "id": "n2484727701",
+    "lat": 47.3142339,
+    "lon": 10.0081261,
+    "tags": {
+      "name": "Diedamskopf Sommerlandeplatz",
+      "sport": "free_flying",
+      "ele": "826",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "01.04-30.09"
+    }
+  },
+  {
+    "id": "n2484727702",
+    "lat": 47.3149746,
+    "lon": 10.0090318,
+    "tags": {
+      "name": "Diedamskopf Winterlandeplatz",
+      "sport": "free_flying",
+      "ele": "826",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "01.04-30.09"
+    }
+  },
+  {
     "id": "n2497186491",
     "lat": 46.6930571,
     "lon": 13.9140344,
@@ -1077,6 +1461,15 @@
       "name": "Gerlitzen",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n2713039396",
+    "lat": 47.1537122,
+    "lon": 11.8222655,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -1160,6 +1553,15 @@
     }
   },
   {
+    "id": "n290929815",
+    "lat": 47.7445071,
+    "lon": 12.6290564,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n2981031248",
     "lat": 48.7014575,
     "lon": 17.7370397,
@@ -1199,6 +1601,26 @@
     }
   },
   {
+    "id": "n2981031255",
+    "lat": 48.9167239,
+    "lon": 17.7825391,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n300557899",
+    "lat": 47.4724471,
+    "lon": 10.2940528,
+    "tags": {
+      "name": "Landeplatz Hinang",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n300557903",
     "lat": 47.470262,
     "lon": 10.3027884,
@@ -1206,6 +1628,16 @@
       "name": "Startplatz Hinang",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n300567490",
+    "lat": 47.4512334,
+    "lon": 10.2410365,
+    "tags": {
+      "name": "Oase Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -1219,6 +1651,26 @@
       "free_flying:site_orientation": "W",
       "free_flying:paragliding": "yes",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n3055027120",
+    "lat": 43.673159,
+    "lon": 11.5256922,
+    "tags": {
+      "name": "Atterraggio Cascia",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n3055121555",
+    "lat": 43.6350711,
+    "lon": 11.5446255,
+    "tags": {
+      "name": "Atterraggio Pian di Scò",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -1279,6 +1731,16 @@
     }
   },
   {
+    "id": "n325240423",
+    "lat": 47.5642557,
+    "lon": 10.208254,
+    "tags": {
+      "name": "Landeplatz Mittag kleiner Alpsee",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n325240425",
     "lat": 47.5373704,
     "lon": 10.217897,
@@ -1296,6 +1758,18 @@
       "sport": "free_flying",
       "ele": "530",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3381859964",
+    "lat": 48.8768506,
+    "lon": 19.2344919,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -1391,6 +1865,16 @@
       "name": "Siklóernyős starthely",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3454192539",
+    "lat": 41.5415337,
+    "lon": 13.8357439,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -1496,6 +1980,18 @@
       "ele": "1230",
       "free_flying:takeoff": "yes",
       "direction": "S-SW",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n3461930535",
+    "lat": 47.6764984,
+    "lon": 18.8848549,
+    "tags": {
+      "name": "Siklóernyős leszállóhely",
+      "sport": "free_flying",
+      "ele": "321",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes"
     }
   },
@@ -1628,6 +2124,15 @@
     }
   },
   {
+    "id": "n3629275810",
+    "lat": 46.2597412,
+    "lon": 14.4966499,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n3632129875",
     "lat": 47.7447914,
     "lon": 12.0627068,
@@ -1700,6 +2205,27 @@
     }
   },
   {
+    "id": "n3732148104",
+    "lat": 47.7011164,
+    "lon": 18.800797,
+    "tags": {
+      "name": "leszálló",
+      "sport": "free_flying",
+      "ele": "191",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n3732150545",
+    "lat": 47.7016561,
+    "lon": 18.8046479,
+    "tags": {
+      "name": "leszálló",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n3778695411",
     "lat": 47.6917436,
     "lon": 12.8830213,
@@ -1743,6 +2269,17 @@
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n3783193071",
+    "lat": 47.6842413,
+    "lon": 18.7067152,
+    "tags": {
+      "name": "Siklóernyős leszálló (Csolnok, Mókushegy D)",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
     }
   },
   {
@@ -1855,6 +2392,30 @@
     }
   },
   {
+    "id": "n4198152692",
+    "lat": 46.184815,
+    "lon": 13.7221967,
+    "tags": {
+      "name": "Pristajališče Tolmin",
+      "name:en": "Tolmin official landing",
+      "sport": "free_flying",
+      "ele": "160",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
+    "id": "n4198152693",
+    "lat": 46.1796385,
+    "lon": 13.7458517,
+    "tags": {
+      "name": "Pristanek Podljubin",
+      "name:en": "Podljubin landing site",
+      "sport": "free_flying",
+      "ele": "200",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
     "id": "n4198152694",
     "lat": 46.2730475,
     "lon": 13.4733415,
@@ -1905,6 +2466,18 @@
     }
   },
   {
+    "id": "n427547691",
+    "lat": 46.1395851,
+    "lon": 10.9655861,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n4283706228",
     "lat": 48.762559,
     "lon": 18.0334079,
@@ -1915,6 +2488,18 @@
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n4361192421",
+    "lat": 47.4249387,
+    "lon": 13.8970483,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "680",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -2032,6 +2617,17 @@
     }
   },
   {
+    "id": "n4822079280",
+    "lat": 46.5526556,
+    "lon": 11.5627027,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "n4877936589",
     "lat": 47.55579,
     "lon": 19.0029694,
@@ -2073,6 +2669,50 @@
       "sport": "free_flying",
       "ele": "445",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n4877936597",
+    "lat": 47.5610933,
+    "lon": 19.0201855,
+    "tags": {
+      "name": "PG leszálló, HHH-Óbuda",
+      "name:en": "Óbuda - landing",
+      "sport": "free_flying",
+      "ele": "120",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n4877936603",
+    "lat": 47.553378,
+    "lon": 18.9778814,
+    "tags": {
+      "name": "PG leszálló, HHH-Vöröskővár",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n4877936604",
+    "lat": 47.5534613,
+    "lon": 18.979547,
+    "tags": {
+      "name": "PG leszálló, HHH-Vöröskővár",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n4877936605",
+    "lat": 47.5568535,
+    "lon": 18.9862364,
+    "tags": {
+      "name": "PG leszálló, HHH-9fa",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes"
     }
   },
@@ -2125,6 +2765,17 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N,SE",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n5046720615",
+    "lat": 47.4283259,
+    "lon": 13.8906824,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -2191,6 +2842,15 @@
       "name": "Paragliding klub Pegaz",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5737316641",
+    "lat": 47.4751916,
+    "lon": 10.6796573,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -2261,6 +2921,16 @@
     }
   },
   {
+    "id": "n6157462181",
+    "lat": 46.3680992,
+    "lon": 14.1855898,
+    "tags": {
+      "name": "Dobrca - zmajarska ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n6157462182",
     "lat": 46.3515892,
     "lon": 14.3325195,
@@ -2295,6 +2965,57 @@
     }
   },
   {
+    "id": "n6157463089",
+    "lat": 46.2821312,
+    "lon": 13.8816996,
+    "tags": {
+      "name": "Vogar",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n6157463090",
+    "lat": 46.5345993,
+    "lon": 15.6051397,
+    "tags": {
+      "name": "Mariborsko Pohorje",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n6157463714",
+    "lat": 46.3765182,
+    "lon": 14.1877203,
+    "tags": {
+      "name": "Dobrca",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n6157463715",
+    "lat": 46.3738785,
+    "lon": 14.1969099,
+    "tags": {
+      "name": "Dobrca 2",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n6157463716",
+    "lat": 46.3247108,
+    "lon": 14.3189402,
+    "tags": {
+      "name": "Senično",
+      "sport": "free_flying",
+      "ele": "460",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
     "id": "n6157463717",
     "lat": 46.5163002,
     "lon": 15.5799999,
@@ -2312,6 +3033,16 @@
       "name": "Krvavec",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6172770026",
+    "lat": 47.4470695,
+    "lon": 12.0929619,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
     }
   },
   {
@@ -2345,6 +3076,27 @@
       "name:en": "Choralpe East",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6236320451",
+    "lat": 46.9813053,
+    "lon": 10.028481,
+    "tags": {
+      "name": "Landeplatz Gleitschirmflieger",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n6431085973",
+    "lat": 41.8285301,
+    "lon": 13.0917764,
+    "tags": {
+      "name": "Landing Seronne",
+      "sport": "free_flying",
+      "ele": "325",
+      "free_flying:site": "Landing"
     }
   },
   {
@@ -2403,6 +3155,19 @@
     }
   },
   {
+    "id": "n6551785949",
+    "lat": 47.1124711,
+    "lon": 11.3158045,
+    "tags": {
+      "name": "Paragleiter Landeplatz Neustift",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n6768811985",
     "lat": 46.249595,
     "lon": 13.6040917,
@@ -2446,6 +3211,21 @@
     }
   },
   {
+    "id": "n6789091023",
+    "lat": 45.8542246,
+    "lon": 11.8909407,
+    "tags": {
+      "name": "Atterraggio Cavaso del Tomba",
+      "name:en": "Landing Cavaso del Tomba",
+      "sport": "free_flying",
+      "free_flying:altitude": "226m",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "permissive"
+    }
+  },
+  {
     "id": "n6816313714",
     "lat": 47.9014517,
     "lon": 19.959358,
@@ -2477,6 +3257,16 @@
       "ele": "1150",
       "free_flying:takeoff": "yes",
       "free_flying:site_orientation": "SE-SW"
+    }
+  },
+  {
+    "id": "n7454161440",
+    "lat": 47.7673829,
+    "lon": 13.3582592,
+    "tags": {
+      "name": "Zwölferhorn Landeplatz Laim",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -2544,6 +3334,17 @@
     }
   },
   {
+    "id": "n7823113763",
+    "lat": 49.04984,
+    "lon": 19.3241581,
+    "tags": {
+      "name": "Kokoška landing",
+      "sport": "free_flying",
+      "ele": "790",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n7823183497",
     "lat": 49.0433838,
     "lon": 19.5997325,
@@ -2553,6 +3354,30 @@
       "ele": "795",
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n7823183498",
+    "lat": 49.0455861,
+    "lon": 19.5965274,
+    "tags": {
+      "name": "Rohačka langing",
+      "sport": "free_flying",
+      "ele": "680",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n8018319840",
+    "lat": 45.6427904,
+    "lon": 10.5516296,
+    "tags": {
+      "name": "BigSur Sky Park",
+      "sport": "free_flying",
+      "ele": "432",
+      "free_flying:site": "landing",
+      "access": "customers"
     }
   },
   {
@@ -2605,6 +3430,15 @@
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "no",
       "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n885094266",
+    "lat": 47.4357282,
+    "lon": 11.7020336,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -2759,6 +3593,16 @@
     }
   },
   {
+    "id": "n9765507941",
+    "lat": 42.8205724,
+    "lon": 13.2135622,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "n9765513729",
     "lat": 42.7674766,
     "lon": 13.1769017,
@@ -2779,6 +3623,16 @@
     }
   },
   {
+    "id": "n9765547042",
+    "lat": 42.8051388,
+    "lon": 13.1963699,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "n9766096277",
     "lat": 42.8113783,
     "lon": 13.1825197,
@@ -2786,6 +3640,23 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n9908030941",
+    "lat": 47.6919322,
+    "lon": 11.8880464,
+    "tags": {
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n9909293409",
+    "lat": 47.1853596,
+    "lon": 15.484206,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -2815,6 +3686,17 @@
     }
   },
   {
+    "id": "r17746891",
+    "lat": 42.2020103,
+    "lon": 13.9204304,
+    "tags": {
+      "name": "Atterraggio Parapendio",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "r19534822",
     "lat": 45.5367657,
     "lon": 10.2707999,
@@ -2837,6 +3719,17 @@
       "ele": "591",
       "free_flying:site": "takeoff;toplanding",
       "direction": "SE-SW"
+    }
+  },
+  {
+    "id": "w100166685",
+    "lat": 45.9475633,
+    "lon": 13.7122504,
+    "tags": {
+      "name": "Lijak landing",
+      "sport": "free_flying",
+      "ele": "60",
+      "free_flying:landing": "yes"
     }
   },
   {
@@ -2863,6 +3756,20 @@
     }
   },
   {
+    "id": "w1020871851",
+    "lat": 45.8099147,
+    "lon": 11.7594683,
+    "tags": {
+      "name": "Atteraggio Abbazia",
+      "sport": "free_flying",
+      "free_flying:altitude": "215m",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "permissive"
+    }
+  },
+  {
     "id": "w1044301921",
     "lat": 46.2112545,
     "lon": 12.8589736,
@@ -2885,6 +3792,17 @@
     }
   },
   {
+    "id": "w1079808646",
+    "lat": 46.5784912,
+    "lon": 11.6841517,
+    "tags": {
+      "name": "Seceda Glider Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "access": "yes"
+    }
+  },
+  {
     "id": "w1080986173",
     "lat": 47.6791413,
     "lon": 11.9051032,
@@ -2900,6 +3818,41 @@
     }
   },
   {
+    "id": "w1080988126",
+    "lat": 47.6924086,
+    "lon": 11.8865478,
+    "tags": {
+      "name": "Landeplatz Jägerkamp/Nagelspitz",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1091193277",
+    "lat": 47.4286707,
+    "lon": 12.2129157,
+    "tags": {
+      "name": "Paragleiter Landeplatz Westendorf",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w109979895",
+    "lat": 47.7709989,
+    "lon": 12.2323385,
+    "tags": {
+      "name": "Gleitschirm-Landeplatz",
+      "sport": "free_flying",
+      "ele": "687",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "SW, NO",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
+    }
+  },
+  {
     "id": "w1107490219",
     "lat": 47.9770158,
     "lon": 15.6084741,
@@ -2907,6 +3860,16 @@
       "name": "Paraglider Start",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1107490220",
+    "lat": 48.0051386,
+    "lon": 15.6034602,
+    "tags": {
+      "name": "Paraglider Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -2933,6 +3896,17 @@
     }
   },
   {
+    "id": "w113012763",
+    "lat": 46.6545649,
+    "lon": 13.8891768,
+    "tags": {
+      "name": "Landeplatz Flieger Base",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w113144142",
     "lat": 46.002342,
     "lon": 12.2078433,
@@ -2942,6 +3916,15 @@
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1155363868",
+    "lat": 46.0027619,
+    "lon": 11.3104744,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -2962,6 +3945,20 @@
       "sport": "free_flying",
       "ele": "1080",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1177245417",
+    "lat": 45.8101519,
+    "lon": 11.7711717,
+    "tags": {
+      "name": "Atterraggio Paradiso Emergenza",
+      "name:en": "Landing - Paradiso Emergenza",
+      "sport": "free_flying",
+      "free_flying:altitude": "185m",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no"
     }
   },
   {
@@ -3008,6 +4005,18 @@
       "name": "Startplatz",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "NO",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1192165716",
+    "lat": 47.8485296,
+    "lon": 10.2979483,
+    "tags": {
+      "name": "Start/Landeplatz",
+      "free_flying:site": "toplanding",
+      "free_flying:site_orientation": "NW.W.SW",
       "free_flying:paragliding": "yes",
       "free_flying:official": "yes"
     }
@@ -3065,6 +4074,38 @@
     }
   },
   {
+    "id": "w1213308047",
+    "lat": 46.0300218,
+    "lon": 11.8800849,
+    "tags": {
+      "name": "Atterraggio Boscherài",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1213320617",
+    "lat": 46.2845313,
+    "lon": 11.4744392,
+    "tags": {
+      "name": "Atterraggio Cermis",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w1213320618",
+    "lat": 46.2834495,
+    "lon": 11.4897607,
+    "tags": {
+      "name": "Atterraggio Masi",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "w1213320619",
     "lat": 46.2428929,
     "lon": 11.5031892,
@@ -3073,6 +4114,34 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N;NW"
+    }
+  },
+  {
+    "id": "w1214082425",
+    "lat": 45.8068399,
+    "lon": 11.7860878,
+    "tags": {
+      "name": "Atterraggio B - Garden Relais",
+      "name:en": "Landing B - Garden Relais",
+      "sport": "free_flying",
+      "free_flying:altitude": "160m",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1214082426",
+    "lat": 45.8053294,
+    "lon": 11.7859581,
+    "tags": {
+      "name": "Atterraggio C - Garden Relais",
+      "name:en": "Landing C - Garden Relais",
+      "sport": "free_flying",
+      "free_flying:altitude": "160m",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
     }
   },
   {
@@ -3113,6 +4182,18 @@
     }
   },
   {
+    "id": "w1235644349",
+    "lat": 46.5287689,
+    "lon": 10.9592566,
+    "tags": {
+      "name": "Landeplatz Kuppelwies",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w1243673147",
     "lat": 45.8866428,
     "lon": 13.9591561,
@@ -3120,6 +4201,39 @@
       "name": "Vzletišče Kovk",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1246313927",
+    "lat": 45.7658493,
+    "lon": 11.4802616,
+    "tags": {
+      "name": "Atterraggio Caltrano",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1246313928",
+    "lat": 45.7652019,
+    "lon": 11.4762926,
+    "tags": {
+      "name": "Atterraggio Caltrano",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1252882853",
+    "lat": 47.5417397,
+    "lon": 15.2467425,
+    "tags": {
+      "free_flying:site": "landing"
     }
   },
   {
@@ -3152,6 +4266,19 @@
     }
   },
   {
+    "id": "w1265630504",
+    "lat": 45.7666361,
+    "lon": 11.6581845,
+    "tags": {
+      "name": "FloryCup Landing Zone",
+      "sport": "free_flying",
+      "free_flying:landing": "discouraged",
+      "free_flying:paragliding": "discouraged",
+      "free_flying:official": "no",
+      "access": "permissive"
+    }
+  },
+  {
     "id": "w1273734812",
     "lat": 48.8988456,
     "lon": 11.1280397,
@@ -3171,6 +4298,27 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1278819119",
+    "lat": 46.0041676,
+    "lon": 11.824269,
+    "tags": {
+      "name": "Atterraggio Arten",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1278827307",
+    "lat": 46.0118962,
+    "lon": 11.3431384,
+    "tags": {
+      "name": "Landingplace Barco 2 - Atterraggio Volo Libero Trentino",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
     }
   },
   {
@@ -3234,6 +4382,27 @@
     }
   },
   {
+    "id": "w1297684964",
+    "lat": 46.2849264,
+    "lon": 11.4845029,
+    "tags": {
+      "name": "Atterraggio Parapendio",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1303274868",
+    "lat": 47.3986653,
+    "lon": 13.700442,
+    "tags": {
+      "name": "Landeplatz Schladming",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1307092690",
     "lat": 47.3060581,
     "lon": 11.3791114,
@@ -3250,6 +4419,16 @@
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1308555069",
+    "lat": 46.2778095,
+    "lon": 15.9564594,
+    "tags": {
+      "name": "KSL Kolibri Cvetlin",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -3273,6 +4452,18 @@
       "free_flying:site_orientation": "NW",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1321640450",
+    "lat": 48.8616213,
+    "lon": 13.0801568,
+    "tags": {
+      "name": "Böhaming",
+      "sport": "free_flying",
+      "ele": "534",
+      "free_flying:site": "landing",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -3323,6 +4514,35 @@
       "free_flying:site_orientation": "SSE",
       "free_flying:paragliding": "discouraged",
       "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1331618907",
+    "lat": 46.4761187,
+    "lon": 11.7505432,
+    "tags": {
+      "name": "Atterraggio Col Rodella",
+      "name:en": "Col Rodella landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1346844744",
+    "lat": 47.7438606,
+    "lon": 12.0958663,
+    "tags": {
+      "name": "Landeplatz (GS+HG)",
+      "sport": "free_flying",
+      "ele": "480",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "X",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -3388,6 +4608,18 @@
     }
   },
   {
+    "id": "w1383625904",
+    "lat": 47.1334797,
+    "lon": 10.9318175,
+    "tags": {
+      "name": "Gleitschirm Landeplatz Umhausen",
+      "name:en": "paragliding landing site Umhausen",
+      "sport": "free_flying",
+      "ele": "1065",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1383827094",
     "lat": 46.2726714,
     "lon": 13.4732814,
@@ -3430,6 +4662,66 @@
     }
   },
   {
+    "id": "w1388482369",
+    "lat": 49.7974349,
+    "lon": 19.2193551,
+    "tags": {
+      "name": "Lądowisko paralotniowe Kozubnik",
+      "name:en": "Kozubnik landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1388483596",
+    "lat": 49.7705238,
+    "lon": 19.2197904,
+    "tags": {
+      "name": "Lądowisko paralotniowe Żar",
+      "name:en": "Żar PG landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "access": "permit"
+    }
+  },
+  {
+    "id": "w1393420874",
+    "lat": 46.7060609,
+    "lon": 12.6168178,
+    "tags": {
+      "name": "Landeplatz Obertilliach",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1393428066",
+    "lat": 46.7447956,
+    "lon": 12.4495973,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1410354340",
+    "lat": 47.8320504,
+    "lon": 16.0417601,
+    "tags": {
+      "name": "Toplandeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "toplanding",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "w1414021599",
     "lat": 43.202816,
     "lon": 17.5552912,
@@ -3454,6 +4746,40 @@
       "free_flying:paragliding": "yes",
       "free_flying:official": "no",
       "access": "private"
+    }
+  },
+  {
+    "id": "w1415133490",
+    "lat": 46.568336,
+    "lon": 11.6829058,
+    "tags": {
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1417351057",
+    "lat": 45.5246755,
+    "lon": 10.2587119,
+    "tags": {
+      "name": "Atterraggio Volo Libero",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "direction": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1417351058",
+    "lat": 45.5256489,
+    "lon": 10.2569175,
+    "tags": {
+      "name": "Atterraggio Volo Libero",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "direction": "E",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
     }
   },
   {
@@ -3491,6 +4817,40 @@
     }
   },
   {
+    "id": "w1421501120",
+    "lat": 47.2041267,
+    "lon": 10.8900348,
+    "tags": {
+      "name": "Paragleiter Landeplatz Oetz",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w142718980",
+    "lat": 45.80857,
+    "lon": 11.7696397,
+    "tags": {
+      "name": "Atterraggio Paradiso",
+      "name:en": "Landing - Paradiso",
+      "sport": "free_flying",
+      "free_flying:altitude": "185m",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no"
+    }
+  },
+  {
+    "id": "w1433977112",
+    "lat": 47.5535914,
+    "lon": 13.6965718,
+    "tags": {
+      "name": "Sky Club Austria Paragliding Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1447931404",
     "lat": 46.9037589,
     "lon": 10.4266298,
@@ -3508,6 +4868,17 @@
     }
   },
   {
+    "id": "w1479880725",
+    "lat": 47.5633722,
+    "lon": 10.5705084,
+    "tags": {
+      "name": "Landeplatz Breitenberg",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w1481094731",
     "lat": 47.8849276,
     "lon": 13.9881723,
@@ -3515,6 +4886,20 @@
       "name": "Drachenflieger-Startplatz Hochsalm",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1491851461",
+    "lat": 46.1528194,
+    "lon": 12.6633062,
+    "tags": {
+      "name": "Atterraggio Flyouf",
+      "name:en": "Landing Flyouf",
+      "sport": "free_flying",
+      "ele": "307",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -3530,6 +4915,44 @@
       "free_flying:site_orientation": "SW,S,SE",
       "free_flying:paragliding": "yes",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1491854382",
+    "lat": 46.1653022,
+    "lon": 12.6637407,
+    "tags": {
+      "name": "Atterraggio Montereale",
+      "name:en": "Landing Montereale",
+      "sport": "free_flying",
+      "ele": "280",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w1491866763",
+    "lat": 46.2092644,
+    "lon": 12.8136491,
+    "tags": {
+      "name": "Atterraggio Ai Pradons",
+      "name:en": "Landing Ai Pradons",
+      "sport": "free_flying",
+      "ele": "275",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w1499528931",
+    "lat": 47.1618516,
+    "lon": 11.8542307,
+    "tags": {
+      "name": "Landeplatz Edenlehen",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -3553,6 +4976,26 @@
     }
   },
   {
+    "id": "w1508819775",
+    "lat": 47.8893972,
+    "lon": 14.1413918,
+    "tags": {
+      "name": "Paragleiter-Landeplatz Veits",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1508819776",
+    "lat": 47.891818,
+    "lon": 14.1060939,
+    "tags": {
+      "name": "Paragleiter-Landeplatz Ost",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1508819777",
     "lat": 47.8838567,
     "lon": 14.1815691,
@@ -3560,6 +5003,27 @@
       "name": "Paragleiter-Startplatz Steinkogel",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1508902319",
+    "lat": 47.9192367,
+    "lon": 13.8226581,
+    "tags": {
+      "name": "Paragleiter-Landeplatz Mülibankerl",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1510739721",
+    "lat": 47.4412012,
+    "lon": 12.39078,
+    "tags": {
+      "name": "Paragleiter Landeplatz Maurachfeld",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
     }
   },
   {
@@ -3590,6 +5054,16 @@
       "name": "Vzletišče Grpišca",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1524035369",
+    "lat": 47.81892,
+    "lon": 13.1048709,
+    "tags": {
+      "name": "Paragleiter-Landewiese Guggenthal",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -3644,6 +5118,16 @@
     }
   },
   {
+    "id": "w1573618920",
+    "lat": 47.8250836,
+    "lon": 16.059324,
+    "tags": {
+      "name": "Landeplatz Hohe Wand Maut",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w1573860846",
     "lat": 47.7174451,
     "lon": 15.7791787,
@@ -3653,6 +5137,41 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1575492698",
+    "lat": 45.8151374,
+    "lon": 13.6195789,
+    "tags": {
+      "name": "Pristanek za jadralne padalce Brestovica",
+      "name:en": "Paragliding Landing Brestovica",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
+    "id": "w158434276",
+    "lat": 47.7503085,
+    "lon": 11.5058846,
+    "tags": {
+      "name": "Blomberg Landeplatz",
+      "sport": "free_flying",
+      "ele": "700",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w159981629",
+    "lat": 47.5712007,
+    "lon": 10.7556406,
+    "tags": {
+      "name": "Landeplatz Para- und Hängegleiter",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:rigid": "yes"
     }
   },
   {
@@ -3687,6 +5206,17 @@
     }
   },
   {
+    "id": "w186631438",
+    "lat": 47.6128102,
+    "lon": 10.7988685,
+    "tags": {
+      "name": "Gleitschirm-Landeplaz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w186631830",
     "lat": 47.6064853,
     "lon": 10.8104168,
@@ -3708,12 +5238,31 @@
     }
   },
   {
+    "id": "w195764672",
+    "lat": 47.4844854,
+    "lon": 15.3296006,
+    "tags": {
+      "name": "Paragleiter Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w195764673",
     "lat": 47.5039003,
     "lon": 15.3191227,
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w200045906",
+    "lat": 46.0384849,
+    "lon": 11.4038692,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -3726,6 +5275,18 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "NE;E",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w224052780",
+    "lat": 47.8017043,
+    "lon": 13.7847121,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -3790,6 +5351,17 @@
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w227055597",
+    "lat": 48.7896241,
+    "lon": 13.1806443,
+    "tags": {
+      "name": "Büchelstein Hängegleiter Landewiese",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:hanggliding": "yes"
     }
   },
   {
@@ -3870,6 +5442,39 @@
     }
   },
   {
+    "id": "w241106181",
+    "lat": 46.6539487,
+    "lon": 13.8890226,
+    "tags": {
+      "name": "DGFC Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w241106183",
+    "lat": 46.6527725,
+    "lon": 13.8913826,
+    "tags": {
+      "name": "Flugschullandeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w241106216",
+    "lat": 46.6551305,
+    "lon": 13.8810113,
+    "tags": {
+      "name": "Tandemlandeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w246269505",
     "lat": 47.1713531,
     "lon": 11.8104283,
@@ -3888,6 +5493,18 @@
     }
   },
   {
+    "id": "w258785127",
+    "lat": 47.7445218,
+    "lon": 12.6263386,
+    "tags": {
+      "name": "Gleitschirm- und Drachenlandeplatz DCB Ruhpolding und Flugschule Freiraum",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "w268271781",
     "lat": 48.9872078,
     "lon": 11.6991946,
@@ -3896,6 +5513,16 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w27851843",
+    "lat": 47.401656,
+    "lon": 10.2881267,
+    "tags": {
+      "name": "Landeplatz Oybelehalle",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -3933,12 +5560,35 @@
     }
   },
   {
+    "id": "w292720234",
+    "lat": 47.752594,
+    "lon": 12.6657556,
+    "tags": {
+      "name": "Gleitschirm- und Drachenlandeplatz DCB Ruhpolding",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "w293207083",
     "lat": 47.9097045,
     "lon": 19.7609804,
     "tags": {
       "name": "Nyikom-starthely",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w294803449",
+    "lat": 47.8005934,
+    "lon": 12.5930419,
+    "tags": {
+      "name": "Gleitschirm- und Drachenlandeplatz Hochfellnflieger Bergen",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -4016,6 +5666,18 @@
     }
   },
   {
+    "id": "w295962937",
+    "lat": 47.7656361,
+    "lon": 12.4462423,
+    "tags": {
+      "name": "Landeplatz Hochplatte",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "w295964050",
     "lat": 47.7482826,
     "lon": 12.2507346,
@@ -4024,6 +5686,18 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "NE",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w300285382",
+    "lat": 47.7482313,
+    "lon": 12.6411071,
+    "tags": {
+      "name": "Delta Club Bavaria Ruhpolding e.V. Clubhütte mit Abbauplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes"
     }
   },
@@ -4057,6 +5731,20 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "S"
+    }
+  },
+  {
+    "id": "w307106983",
+    "lat": 47.9347398,
+    "lon": 14.3508537,
+    "tags": {
+      "name": "Landeplatz Ternberg",
+      "sport": "free_flying",
+      "ele": "350",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -4118,6 +5806,17 @@
     }
   },
   {
+    "id": "w33632677",
+    "lat": 47.2940445,
+    "lon": 15.4904277,
+    "tags": {
+      "name": "Landeplatz Flugschule Steiermark",
+      "sport": "paragliding",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w33632679",
     "lat": 47.3032985,
     "lon": 15.4802163,
@@ -4125,6 +5824,27 @@
       "name": "Startwiese Flugschule Steiermark",
       "sport": "paragliding",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w351609519",
+    "lat": 45.6068128,
+    "lon": 13.8691696,
+    "tags": {
+      "name": "Decollo Socerb",
+      "sport": "free_flying",
+      "free_flying:site": "toplanding",
+      "free_flying:site_orientation": "W"
+    }
+  },
+  {
+    "id": "w35272720",
+    "lat": 46.7464834,
+    "lon": 13.1919443,
+    "tags": {
+      "name": "HG-GS Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -4154,6 +5874,20 @@
     }
   },
   {
+    "id": "w36770236",
+    "lat": 45.7822305,
+    "lon": 10.8177269,
+    "tags": {
+      "name": "Paragliding Club Malcesine",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "NE;SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "permissive"
+    }
+  },
+  {
     "id": "w36772636",
     "lat": 46.1541836,
     "lon": 10.9552384,
@@ -4161,6 +5895,27 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "S,SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w370309151",
+    "lat": 46.2413882,
+    "lon": 13.5825597,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w374590221",
+    "lat": 47.7214251,
+    "lon": 12.857254,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes"
@@ -4187,6 +5942,18 @@
     }
   },
   {
+    "id": "w394684500",
+    "lat": 46.3065158,
+    "lon": 13.1126278,
+    "tags": {
+      "name": "Atterraggio Bordano",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w404988028",
     "lat": 46.5734282,
     "lon": 14.4030045,
@@ -4199,6 +5966,49 @@
     }
   },
   {
+    "id": "w405443927",
+    "lat": 46.5594574,
+    "lon": 14.4087983,
+    "tags": {
+      "name": "Landeplatz Radsberg Hängegleiter",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w406008349",
+    "lat": 41.581339,
+    "lon": 12.9422095,
+    "tags": {
+      "name": "Norma landing site",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w407895104",
+    "lat": 47.1807381,
+    "lon": 11.8693939,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w407897165",
+    "lat": 47.1882765,
+    "lon": 11.8645841,
+    "tags": {
+      "name": "Sidan",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w407898018",
     "lat": 47.2001423,
     "lon": 11.8465644,
@@ -4206,6 +6016,27 @@
       "name": "Perler",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w407901364",
+    "lat": 47.219777,
+    "lon": 11.8625864,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w413385862",
+    "lat": 47.8186427,
+    "lon": 16.0681691,
+    "tags": {
+      "name": "Landeplatz Hängegleiter",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "discouraged",
+      "free_flying:hanggliding": "yes"
     }
   },
   {
@@ -4229,6 +6060,18 @@
       "ele": "1050",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w42505543",
+    "lat": 42.4853152,
+    "lon": 12.8573738,
+    "tags": {
+      "name": "Campo atterraggio parapendio Poggio Bustone",
+      "sport": "free_flying",
+      "ele": "370",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes"
     }
   },
@@ -4263,6 +6106,20 @@
       "direction": "S;SE;SW",
       "free_flying:paragliding": "yes",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w42647036",
+    "lat": 45.8064165,
+    "lon": 11.7853619,
+    "tags": {
+      "name": "Atterraggio A - Garden Relais",
+      "name:en": "Landing A - Garden Relais",
+      "sport": "free_flying",
+      "free_flying:altitude": "160m",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
     }
   },
   {
@@ -4308,6 +6165,44 @@
     }
   },
   {
+    "id": "w438385070",
+    "lat": 47.4461055,
+    "lon": 13.8661515,
+    "tags": {
+      "name": "Notlandeplatz Gröbming Winkl Alte Stoderstraße",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w438396017",
+    "lat": 47.4079171,
+    "lon": 13.7606519,
+    "tags": {
+      "name": "Landeplatz Haus",
+      "sport": "free_flying",
+      "ele": "780",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w438469526",
+    "lat": 46.2309165,
+    "lon": 12.806903,
+    "tags": {
+      "name": "Atterraggio in vetta Monte Valinis",
+      "name:en": "Toplanding Monte Valinis",
+      "sport": "free_flying",
+      "ele": "975",
+      "free_flying:site": "toplanding",
+      "free_flying:site_orientation": "SW,S,SE",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w438469527",
     "lat": 46.2303645,
     "lon": 12.8068292,
@@ -4320,6 +6215,20 @@
       "free_flying:site_orientation": "SW,S,SE",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w438471631",
+    "lat": 46.2059589,
+    "lon": 12.8196632,
+    "tags": {
+      "name": "Atterraggio Meduno",
+      "name:en": "Landing Meduno",
+      "sport": "free_flying",
+      "ele": "275",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -4348,6 +6257,27 @@
     }
   },
   {
+    "id": "w442188690",
+    "lat": 43.7695034,
+    "lon": 10.4338566,
+    "tags": {
+      "name": "Atterraggio Parapendio San Giuliano Terme",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w446954338",
+    "lat": 46.7861582,
+    "lon": 11.6955105,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w446992936",
     "lat": 46.7899093,
     "lon": 11.7189449,
@@ -4366,6 +6296,20 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w462621191",
+    "lat": 47.6402447,
+    "lon": 13.766708,
+    "tags": {
+      "name": "Drachenflieger - Landeplatz",
+      "sport": "free_flying",
+      "ele": "725",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -4402,6 +6346,18 @@
     }
   },
   {
+    "id": "w500403601",
+    "lat": 46.2679449,
+    "lon": 13.1402558,
+    "tags": {
+      "name": "Atterraggio Godo",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w505983973",
     "lat": 47.5671479,
     "lon": 15.2305044,
@@ -4427,6 +6383,18 @@
     }
   },
   {
+    "id": "w531113712",
+    "lat": 46.6306096,
+    "lon": 11.1478496,
+    "tags": {
+      "name": "Paragliding Landeplatz - Atterraggio S. Vigilio",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w535046750",
     "lat": 45.7793204,
     "lon": 11.5023435,
@@ -4438,6 +6406,30 @@
       "free_flying:site_orientation": "S",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w535046754",
+    "lat": 45.7731769,
+    "lon": 11.4383286,
+    "tags": {
+      "name": "Atterraggio Colombare",
+      "sport": "free_flying",
+      "ele": "280",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w536604784",
+    "lat": 47.9565927,
+    "lon": 14.7441714,
+    "tags": {
+      "name": "Paragleiter Landeplatz - Günter-Bürbaumer-Platz",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -4463,6 +6455,18 @@
     }
   },
   {
+    "id": "w628977468",
+    "lat": 47.4189862,
+    "lon": 13.8052219,
+    "tags": {
+      "name": "Landeplatz Aich",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w63344609",
     "lat": 46.1917818,
     "lon": 12.352545,
@@ -4470,6 +6474,19 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w63344611",
+    "lat": 46.1582376,
+    "lon": 12.3688048,
+    "tags": {
+      "name": "Landingplace Dolada",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes"
@@ -4487,6 +6504,52 @@
     }
   },
   {
+    "id": "w642830277",
+    "lat": 46.7476711,
+    "lon": 11.748776,
+    "tags": {
+      "name": "Paragleiter Landeplatz Lüsen - Sito di atterraggio parapendio di Luson",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w685853448",
+    "lat": 46.7247276,
+    "lon": 11.2005302,
+    "tags": {
+      "name": "Paragleiter Landeplatz - Sito di atterraggio per parapendio",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w686727508",
+    "lat": 46.8377439,
+    "lon": 12.7844016,
+    "tags": {
+      "name": "Landeplatz Postleite",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w695919472",
+    "lat": 45.9427975,
+    "lon": 13.7194862,
+    "tags": {
+      "name:en": "Lajšče Airstrip",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w708783493",
     "lat": 47.8625454,
     "lon": 13.5731582,
@@ -4499,6 +6562,18 @@
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "no",
       "free_flying:rigid": "no",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w708783495",
+    "lat": 47.8734348,
+    "lon": 13.5691011,
+    "tags": {
+      "name": "Seeleiten Landeplatz",
+      "sport": "free_flying",
+      "ele": "477",
+      "free_flying:site": "landing",
       "free_flying:official": "yes"
     }
   },
@@ -4520,6 +6595,15 @@
       "name": "Bischlingshöhe Weststartplatz",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w70911826",
+    "lat": 47.4596025,
+    "lon": 13.2696171,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -4561,6 +6645,28 @@
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w778023072",
+    "lat": 47.1538638,
+    "lon": 10.5808686,
+    "tags": {
+      "name": "Venetflieger Paragleiter Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w788753394",
+    "lat": 47.9157906,
+    "lon": 13.8125055,
+    "tags": {
+      "name": "Paragleiter-Landeplatz Schloss Weyer",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -4612,6 +6718,19 @@
     }
   },
   {
+    "id": "w816130150",
+    "lat": 45.7687752,
+    "lon": 11.6527842,
+    "tags": {
+      "name": "Atterraggio Parapendio scuola Manta",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "private"
+    }
+  },
+  {
     "id": "w82212175",
     "lat": 47.8293749,
     "lon": 16.0409506,
@@ -4623,6 +6742,19 @@
       "free_flying:site_orientation": "ESE",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w830382140",
+    "lat": 47.4289238,
+    "lon": 13.8908252,
+    "tags": {
+      "name": "Landeplatz Ennswiese",
+      "sport": "free_flying",
+      "ele": "680",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -4663,6 +6795,30 @@
     }
   },
   {
+    "id": "w835614697",
+    "lat": 43.3583613,
+    "lon": 12.7491762,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "toplanding",
+      "free_flying:paragliding": "no",
+      "free_flying:hanggliding": "yes",
+      "free_flying:rigid": "yes"
+    }
+  },
+  {
+    "id": "w835992213",
+    "lat": 46.7499807,
+    "lon": 12.430724,
+    "tags": {
+      "name": "Landeplatz Flugschule Blue Sky",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w845156436",
     "lat": 47.8993749,
     "lon": 14.0769807,
@@ -4695,6 +6851,38 @@
     }
   },
   {
+    "id": "w860328102",
+    "lat": 45.6422532,
+    "lon": 10.5510407,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w863611031",
+    "lat": 47.8179195,
+    "lon": 16.0659924,
+    "tags": {
+      "name": "Landeplatz Paragleiter / Flugschule",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "discouraged"
+    }
+  },
+  {
+    "id": "w870840925",
+    "lat": 47.3610068,
+    "lon": 13.2063379,
+    "tags": {
+      "name": "Paragliding Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w919194123",
     "lat": 47.6827186,
     "lon": 15.6025053,
@@ -4703,6 +6891,18 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w919194124",
+    "lat": 47.6556559,
+    "lon": 15.6028067,
+    "tags": {
+      "name": "Paragleit Landeplatz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
     }
   },
   {
@@ -4717,6 +6917,18 @@
     }
   },
   {
+    "id": "w923502640",
+    "lat": 45.9780194,
+    "lon": 12.2098609,
+    "tags": {
+      "name": "Atterraggio Volo Libero Prealpi - Aeromodellismo Gruppo Soller",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "w928354945",
     "lat": 43.7783984,
     "lon": 10.4403609,
@@ -4725,6 +6937,17 @@
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes",
       "access": "permissive"
+    }
+  },
+  {
+    "id": "w952380364",
+    "lat": 47.6003197,
+    "lon": 11.0789132,
+    "tags": {
+      "name": "Paragliding landing site",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
     }
   },
   {
@@ -4738,6 +6961,16 @@
     }
   },
   {
+    "id": "w954541188",
+    "lat": 47.7475563,
+    "lon": 12.6615703,
+    "tags": {
+      "name": "Gleitschirm- und Drachenlandeplatz Grashof West",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w983871543",
     "lat": 46.9149623,
     "lon": 11.8977746,
@@ -4746,6 +6979,27 @@
       "free_flying:site": "takeoff",
       "direction": "sw-so",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w989148898",
+    "lat": 46.6915361,
+    "lon": 10.5296851,
+    "tags": {
+      "name": "Landeplatz Schleis",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w989914840",
+    "lat": 47.7463526,
+    "lon": 12.6637408,
+    "tags": {
+      "name": "Gleitschirm- und Drachenlandeplatz Grashof Ost",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   }
 ]

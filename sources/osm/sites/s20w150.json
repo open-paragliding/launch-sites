@@ -10,6 +10,22 @@
     }
   },
   {
+    "id": "w1232975383",
+    "lat": -17.7523145,
+    "lon": -149.1660269,
+    "tags": {
+      "name": "Tautira",
+      "sport": "free_flying",
+      "ele": "7",
+      "free_flying:site": "landing",
+      "free_flying:site_orientation": "N;E;W;",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1237892607",
     "lat": -17.6088248,
     "lon": -149.5328173,

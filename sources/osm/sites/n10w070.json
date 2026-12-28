@@ -28,6 +28,21 @@
     }
   },
   {
+    "id": "r8545754",
+    "lat": 16.3553556,
+    "lon": -61.389085,
+    "tags": {
+      "name": "Bois baron",
+      "sport": "free_flying",
+      "ele": "11",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
     "id": "w1235461231",
     "lat": 16.3565009,
     "lon": -61.3923458,
@@ -51,6 +66,16 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w414512135",
+    "lat": 10.6165092,
+    "lon": -66.8373606,
+    "tags": {
+      "name": "Aterrizadero Vive Parapente",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
