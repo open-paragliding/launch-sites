@@ -49,14 +49,24 @@ function viewOf(hash) {
 const { zoom, centre } = viewOf(location.hash) ?? START;
 const map = L.map("map", { worldCopyJump: true, minZoom: MIN_ZOOM, renderer: L.canvas({ tolerance: 8 }) }).setView(centre, zoom);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: MAX_ZOOM,
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-}).addTo(map);
+const OSM_CREDIT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+/** The maps to choose from; the first one is shown at the start. */
+const baseMaps = {
+  Relief: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+    maxZoom: MAX_ZOOM,
+    maxNativeZoom: 17,
+    attribution:
+      `Map data: ${OSM_CREDIT}, SRTM | Map style: © <a href="https://opentopomap.org">OpenTopoMap</a> ` +
+      '(<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
+  }),
+  Streets: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: MAX_ZOOM, attribution: OSM_CREDIT }),
+};
+baseMaps.Relief.addTo(map);
 L.control.scale({ imperial: false }).addTo(map);
 
 /** On a small screen the list of the layers would cover the map. */
 const isSmall = matchMedia("(max-width: 59.99rem)").matches;
+const layerControl = L.control.layers(baseMaps, null, { collapsed: isSmall, position: "bottomleft" }).addTo(map);
 
 /** The sets on the map: `{ id, color, folder, tiles, group, sites, markers }`. */
 const layers = [];
@@ -91,9 +101,7 @@ async function loadCatalog() {
     credits.push(entry.attributionShort);
   }
   byId("credits").textContent = `Launches: ${credits.join("; ")}`;
-  if (layers.length > 1) {
-    L.control.layers(null, Object.fromEntries(layers.map(({ title, group }) => [title, group])), { collapsed: isSmall, position: "bottomleft" }).addTo(map);
-  }
+  if (layers.length > 1) for (const { title, group } of layers) layerControl.addOverlay(group, title);
   return isComplete;
 }
 const catalog = loadCatalog().catch(() => false);
