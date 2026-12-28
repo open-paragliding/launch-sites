@@ -1,0 +1,24 @@
+[
+  {
+    "id": "n5408067500",
+    "lat": 70.9652778,
+    "lon": -8.6177778,
+    "tags": {
+      "name": "Jan Mayen Blåsåsen",
+      "sport": "free_flying",
+      "ele": "69",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408067501",
+    "lat": 70.96725,
+    "lon": -8.6667167,
+    "tags": {
+      "name": "Jan - Mayen Kvalrossbukata",
+      "sport": "free_flying",
+      "ele": "160",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

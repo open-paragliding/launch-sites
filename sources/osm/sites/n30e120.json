@@ -1,0 +1,93 @@
+[
+  {
+    "id": "n14072994007",
+    "lat": 37.1983698,
+    "lon": 128.4858837,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w721399753",
+    "lat": 35.1804316,
+    "lon": 127.4795877,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W;NW",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w721501841",
+    "lat": 35.9810236,
+    "lon": 129.292639,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w722196649",
+    "lat": 36.9680294,
+    "lon": 128.3810782,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W;NW,N",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:rigid": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w724011002",
+    "lat": 37.8561998,
+    "lon": 127.8090648,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w724514232",
+    "lat": 36.994705,
+    "lon": 128.3946749,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w724514233",
+    "lat": 36.996473,
+    "lon": 128.3963028,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w724514234",
+    "lat": 37.0026332,
+    "lon": 128.4004058,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  }
+]

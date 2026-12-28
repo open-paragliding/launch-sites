@@ -1,0 +1,83 @@
+[
+  {
+    "id": "w1036481702",
+    "lat": 31.0361469,
+    "lon": 77.2070854,
+    "tags": {
+      "name": "Junga Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1328544290",
+    "lat": 32.0578293,
+    "lon": 76.7437681,
+    "tags": {
+      "name": "Billing Lower Paragliding Takeoff",
+      "sport": "free_flying",
+      "ele": "2400",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1328544291",
+    "lat": 32.0595845,
+    "lon": 76.7443417,
+    "tags": {
+      "name": "Billing Upper Paragliding Takeoff",
+      "sport": "free_flying",
+      "ele": "2450",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1328592893",
+    "lat": 32.1886844,
+    "lon": 76.4024206,
+    "tags": {
+      "name": "Narwana Paragliding Launch Site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1328592894",
+    "lat": 32.2201936,
+    "lon": 76.3347356,
+    "tags": {
+      "name": "Dharamshala Paragliding Launch Site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1328592895",
+    "lat": 32.2110213,
+    "lon": 76.3374145,
+    "tags": {
+      "name": "Dharamshala Paragliding landing area",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1459951215",
+    "lat": 30.4456806,
+    "lon": 78.0767929,
+    "tags": {
+      "name": "Mussoorie Lake Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

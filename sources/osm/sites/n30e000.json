@@ -1,0 +1,24 @@
+[
+  {
+    "id": "n4392444991",
+    "lat": 39.8352807,
+    "lon": 3.0962547,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1181812035",
+    "lat": 39.4108723,
+    "lon": 8.4254433,
+    "tags": {
+      "name": "Decollo Buggerru",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no"
+    }
+  }
+]

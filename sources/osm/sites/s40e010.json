@@ -1,0 +1,14 @@
+[
+  {
+    "id": "w533416368",
+    "lat": -33.9382011,
+    "lon": 18.3882644,
+    "tags": {
+      "name": "Paragliding launch site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  }
+]

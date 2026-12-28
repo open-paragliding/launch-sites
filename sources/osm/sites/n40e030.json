@@ -1,0 +1,213 @@
+[
+  {
+    "id": "n2390029304",
+    "lat": 45.0124374,
+    "lon": 35.2452522,
+    "tags": {
+      "name": "южный \"Главный\"",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n2390029323",
+    "lat": 45.0159127,
+    "lon": 35.2358773,
+    "tags": {
+      "name": "юго-восточный \"Ложка\"",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n2390029324",
+    "lat": 45.0171868,
+    "lon": 35.2200308,
+    "tags": {
+      "name": "Юго-восточный \"ЦАГИ\"",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n2390045274",
+    "lat": 45.0289513,
+    "lon": 35.2086727,
+    "tags": {
+      "name": "Восточный \"Тёщин язык\"",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n2390045276",
+    "lat": 45.018519,
+    "lon": 35.2796515,
+    "tags": {
+      "name": "северо-западный \"Мадам Бродская\"",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NW",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n2390045278",
+    "lat": 44.9994347,
+    "lon": 35.2712393,
+    "tags": {
+      "name": "северо-восточный \"Памятник\"",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NE",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n2390045279",
+    "lat": 45.0071804,
+    "lon": 35.2043656,
+    "tags": {
+      "name": "Восточный \"Кок-Люк\"",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n2390045280",
+    "lat": 45.0209481,
+    "lon": 35.2221664,
+    "tags": {
+      "name": "северный \"Дальний\"",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n4748730622",
+    "lat": 44.5115981,
+    "lon": 33.6567302,
+    "tags": {
+      "name": "Старт парапланеристов \"Оборонное\"",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n5249401581",
+    "lat": 44.9533073,
+    "lon": 34.1923343,
+    "tags": {
+      "name": "Парапланерный старт - Строгановка",
+      "name:en": "Paragliding site - Strohanovka",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6210075089",
+    "lat": 44.9384184,
+    "lon": 33.6111208,
+    "tags": {
+      "name": "Николаевка",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n6579500785",
+    "lat": 45.1032144,
+    "lon": 34.547784,
+    "tags": {
+      "name": "Парастарт - Рыжая скала",
+      "name:en": "Sarack-Kaja - paragliding site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6579513185",
+    "lat": 44.6373402,
+    "lon": 33.5259226,
+    "tags": {
+      "name": "Парапланерный старт Радиогорка",
+      "name:en": "Paragliding site Radiohorka",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6761120185",
+    "lat": 45.2829754,
+    "lon": 35.5270604,
+    "tags": {
+      "name": "Парапланерный старт",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n6778126286",
+    "lat": 45.2848371,
+    "lon": 35.5136661,
+    "tags": {
+      "name": "Парапланерный старт",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n7463910485",
+    "lat": 44.4653097,
+    "lon": 34.0632978,
+    "tags": {
+      "name": "Парапланерный старт - АйПетри",
+      "name:en": "Paragliding site - Ai-Petry",
+      "sport": "free_flying;paragliding",
+      "ele": "1200",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SSE"
+    }
+  },
+  {
+    "id": "n9227203684",
+    "lat": 44.5062626,
+    "lon": 33.5006877,
+    "tags": {
+      "name": "Парастарт - Фиолент",
+      "name:en": "Fiolent - paragliding site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w94693220",
+    "lat": 44.8319348,
+    "lon": 34.2842758,
+    "tags": {
+      "name": "Парастарт Таз-Тау",
+      "sport": "free_flying;paragliding",
+      "ele": "722",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

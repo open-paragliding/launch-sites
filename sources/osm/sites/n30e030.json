@@ -1,0 +1,487 @@
+[
+  {
+    "id": "n11239604182",
+    "lat": 32.2046243,
+    "lon": 34.8110892,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה מרכזית ארסוף",
+      "name:en": "Arsof Ridge Soaring Main",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "WSW-NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11239667095",
+    "lat": 32.5351471,
+    "lon": 35.3760152,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה גלבוע הר שאול",
+      "name:en": "Gilboa Mount Shaul Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NE;E;SE",
+      "direction": "NE-SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11239692742",
+    "lat": 32.7236931,
+    "lon": 35.6500467,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה מבוא חמה",
+      "name:en": "Mevo Hama Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW;W;NW",
+      "direction": "SW-NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11243564527",
+    "lat": 32.3138039,
+    "lon": 34.8454574,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה נתניה",
+      "name:en": "Netanya Ridge Soaring Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W;NW",
+      "direction": "W-NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11244705458",
+    "lat": 31.5964144,
+    "lon": 35.3954642,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה מצוקי דרגות",
+      "name:en": "Metsoke Dragot Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NE,E",
+      "direction": "NE-E",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11244910390",
+    "lat": 32.9542203,
+    "lon": 35.3726795,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה הר הארי",
+      "name:en": "Har HaAri Takeoff",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "SE-SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11253853919",
+    "lat": 32.7244252,
+    "lon": 35.4778762,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה שרונה",
+      "name:en": "Sharona Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NE;E;SE",
+      "direction": "NE-SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11261573383",
+    "lat": 32.907324,
+    "lon": 35.3627127,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה כמון",
+      "name:en": "Kammon Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NE;E;SE",
+      "direction": "NE-SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11261573385",
+    "lat": 30.9356678,
+    "lon": 35.0204211,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה המכתש הגדול דרום",
+      "name:en": "HaMakhtesh HaGadol South Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NW",
+      "direction": "NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11331614938",
+    "lat": 32.7002806,
+    "lon": 35.4918889,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה יבנאל",
+      "name:en": "Yavneel Takoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NE;E;SE",
+      "direction": "NE-SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11349601685",
+    "lat": 32.5112405,
+    "lon": 35.411648,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה הר ברקן",
+      "name:en": "Barkan Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "NNE-N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11349601687",
+    "lat": 32.6859592,
+    "lon": 35.0871633,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה מוחרקה",
+      "name:en": "Mukhraqa Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E;SE",
+      "direction": "E-SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11349774172",
+    "lat": 31.6908012,
+    "lon": 34.5652622,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה אשקלון",
+      "name:en": "Ashkelon Ridge Soaring",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW;W;NW",
+      "direction": "SW-NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11349774173",
+    "lat": 32.6887189,
+    "lon": 35.3819611,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה הר תבור",
+      "name:en": "Tavor Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE;S;SW;W;NW",
+      "direction": "SE-NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11349774175",
+    "lat": 32.6883666,
+    "lon": 35.3869283,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה הר תבור צפון",
+      "name:en": "Tavor North Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "direction": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11349774177",
+    "lat": 32.5804271,
+    "lon": 34.9463455,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה זיכרון יעקב",
+      "name:en": "Zikhron Yaakov Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW;W;NW",
+      "direction": "SW-NW",
+      "free_flying:paragliding": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11349888337",
+    "lat": 32.8319489,
+    "lon": 35.3129696,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה הר אחים",
+      "name:en": "Ahim Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE;S;SW",
+      "direction": "SE-SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11349888339",
+    "lat": 32.7844436,
+    "lon": 35.329252,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה בית רימון",
+      "name:en": "Beit Rimon Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N;NW",
+      "direction": "NW-N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11349888341",
+    "lat": 32.6823736,
+    "lon": 35.3012298,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה הר הקפיצה",
+      "name:en": "Mount Precipice Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE;S;SW",
+      "direction": "SE-SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11387574393",
+    "lat": 32.0287207,
+    "lon": 34.741078,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה בת ים",
+      "name:en": "Bat Yam Ridge Soaring",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "direction": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11394817895",
+    "lat": 30.6026987,
+    "lon": 34.7972114,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה הר הגמל",
+      "name:en": "Har HaGamal Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S;SE",
+      "direction": "SE-S",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11403234465",
+    "lat": 32.5764237,
+    "lon": 35.5267722,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה כוכב הירדן",
+      "name:en": "Kohav HaYarden Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NE;E;SE",
+      "direction": "NE-SE",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n11407352793",
+    "lat": 31.771392,
+    "lon": 34.9619814,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה צרעה",
+      "name:en": "Tzora Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "SSW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11407352795",
+    "lat": 30.9707897,
+    "lon": 34.9795932,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה המכתש הגדול צפון",
+      "name:en": "HaMakhtesh HaGadol North Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "SE",
+      "free_flying:paragliding": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11407352797",
+    "lat": 32.4618069,
+    "lon": 35.4329489,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה גלבוע אבינדב",
+      "name:en": "Gilboa Avinadav Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11652583124",
+    "lat": 31.7881508,
+    "lon": 35.4477348,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה נחל אוג",
+      "name:en": "Nahal Og Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "N-E",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n12077996757",
+    "lat": 32.2987307,
+    "lon": 34.8408625,
+    "tags": {
+      "name": "עמדת מצנחי רחיפה נתניה פנצ'ו",
+      "name:en": "Netanya Pancho Ridge Soaring Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "WSW-WNW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n1762425300",
+    "lat": 34.7494822,
+    "lon": 32.6393773,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n9787391848",
+    "lat": 34.6684979,
+    "lon": 32.8819019,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1058127046",
+    "lat": 36.5662514,
+    "lon": 31.9788408,
+    "tags": {
+      "name": "Paragliding Takeoff2",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1288360721",
+    "lat": 36.5762857,
+    "lon": 31.9709749,
+    "tags": {
+      "name": "Takeoff 680",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w630167861",
+    "lat": 33.994666,
+    "lon": 35.6691611,
+    "tags": {
+      "name": "Paragliding takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w696111691",
+    "lat": 36.9824834,
+    "lon": 31.121462,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

@@ -1,0 +1,278 @@
+[
+  {
+    "id": "n13319139217",
+    "lat": 37.7522106,
+    "lon": -3.6461059,
+    "tags": {
+      "name": "Centro de vuelo Siete Pilillas",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n1444577256",
+    "lat": 37.8501808,
+    "lon": -1.28968,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n1481507703",
+    "lat": 37.259288,
+    "lon": -3.5614868,
+    "tags": {
+      "name": "Despegue Alfacar",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W"
+    }
+  },
+  {
+    "id": "n1481510727",
+    "lat": 37.2591437,
+    "lon": -3.5614695,
+    "tags": {
+      "name": "Despegue Alfacar",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NW"
+    }
+  },
+  {
+    "id": "n1481525845",
+    "lat": 37.862981,
+    "lon": -1.4262138,
+    "tags": {
+      "name": "Despegue de Alhama",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S;SW",
+      "free_flying:paragliding": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n364682321",
+    "lat": 36.8337002,
+    "lon": -3.702145,
+    "tags": {
+      "name": "Despegue Otívar",
+      "name:en": "Takeoff Otívar",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n364684750",
+    "lat": 36.7308455,
+    "lon": -3.7343596,
+    "tags": {
+      "name": "Despegue La Herradura",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n364687147",
+    "lat": 37.1425447,
+    "lon": -3.5191301,
+    "tags": {
+      "name": "Paragliding Launch Pad Cenes de la Vega",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n364689129",
+    "lat": 37.3266696,
+    "lon": -3.8122228,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5744422305",
+    "lat": 39.7065168,
+    "lon": -9.0495964,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1114901809",
+    "lat": 39.4311611,
+    "lon": -8.9170253,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1159897397",
+    "lat": 36.8984342,
+    "lon": -5.3932211,
+    "tags": {
+      "name": "Levante SE",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1159897398",
+    "lat": 36.8981063,
+    "lon": -5.3942066,
+    "tags": {
+      "name": "Levante SW",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1380616108",
+    "lat": 36.8385141,
+    "lon": -5.2384233,
+    "tags": {
+      "name": "Ronda la Vieja",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w205640254",
+    "lat": 31.2971602,
+    "lon": -8.0654093,
+    "tags": {
+      "name": "Décollage d'Agergour",
+      "name:en": "Agergour takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w300268537",
+    "lat": 38.4622656,
+    "lon": -9.1925909,
+    "tags": {
+      "name": "Rampa de voo livre",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w443482317",
+    "lat": 38.2197464,
+    "lon": -0.5155698,
+    "tags": {
+      "name": "Santa Pola - Área de Salto de Parapente",
+      "name:en": "Santa Pola - Paragliding launch site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w451041544",
+    "lat": 39.0177519,
+    "lon": -9.2264122,
+    "tags": {
+      "name": "Rampa de vôo livre",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w451078884",
+    "lat": 39.0172982,
+    "lon": -9.2265891,
+    "tags": {
+      "name": "Rampa de vôo livre",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w636941686",
+    "lat": 37.1494728,
+    "lon": -4.1491026,
+    "tags": {
+      "name": "Zona de despegue de Levante",
+      "sport": "free_flying",
+      "ele": "990",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w641242781",
+    "lat": 37.1326765,
+    "lon": -4.1838977,
+    "tags": {
+      "name": "Zona de despegue de Poniente",
+      "sport": "free_flying",
+      "ele": "1230",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w669395487",
+    "lat": 37.131269,
+    "lon": -4.1848465,
+    "tags": {
+      "name": "Zona de despegue de Poniente",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w836931719",
+    "lat": 38.4862111,
+    "lon": -0.6751986,
+    "tags": {
+      "name": "Despegue Parapente Palomaret",
+      "sport": "free_flying",
+      "ele": "850",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S"
+    }
+  },
+  {
+    "id": "w924737165",
+    "lat": 39.7263523,
+    "lon": -0.8513255,
+    "tags": {
+      "name": "Despegue Parapente Villar del Arzobispo",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE,E"
+    }
+  },
+  {
+    "id": "w926881411",
+    "lat": 37.1132647,
+    "lon": -8.0617282,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

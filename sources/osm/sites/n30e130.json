@@ -1,0 +1,74 @@
+[
+  {
+    "id": "n12767845254",
+    "lat": 35.9850549,
+    "lon": 139.1700394,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "35"
+    }
+  },
+  {
+    "id": "n14053724144",
+    "lat": 36.5714418,
+    "lon": 137.822646,
+    "tags": {
+      "name": "小熊山パラグライダー場",
+      "sport": "free_flying",
+      "ele": "1281",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1594344111",
+    "lat": 35.4804188,
+    "lon": 138.8648518,
+    "tags": {
+      "name": "ハングライダー離陸台",
+      "sport": "free_flying",
+      "ele": "1350",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S"
+    }
+  },
+  {
+    "id": "w171348169",
+    "lat": 36.446522,
+    "lon": 136.6472376,
+    "tags": {
+      "name": "獅子吼高原山頂テイクオフ",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w499284623",
+    "lat": 34.6603791,
+    "lon": 137.3945092,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w761106761",
+    "lat": 35.1046913,
+    "lon": 139.0352545,
+    "tags": {
+      "name": "丹那エリア　パラグライダー離陸場",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w835617862",
+    "lat": 34.8492503,
+    "lon": 137.6547344,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

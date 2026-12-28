@@ -1,0 +1,167 @@
+[
+  {
+    "id": "n10038198691",
+    "lat": -29.5009315,
+    "lon": -54.7274545,
+    "tags": {
+      "name": "Rampa de Voo Livre",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n1981105398",
+    "lat": -29.6054212,
+    "lon": -50.9702095,
+    "tags": {
+      "name": "AGVL - Rampa Sudoeste",
+      "sport": "free_flying",
+      "ele": "576",
+      "free_flying:site": "takeoff",
+      "free_flying:hanggliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "n6838163099",
+    "lat": -29.6039694,
+    "lon": -50.9682684,
+    "tags": {
+      "name": "AGVL - Rampa Sudeste",
+      "sport": "free_flying",
+      "ele": "558",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w1096179231",
+    "lat": -29.5008953,
+    "lon": -54.7274484,
+    "tags": {
+      "name": "Rampa de Voo Livre SE",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1388389837",
+    "lat": -29.6925513,
+    "lon": -53.2135531,
+    "tags": {
+      "name": "Rampa de Voo Livre Leste",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1388389838",
+    "lat": -29.6913493,
+    "lon": -53.2147031,
+    "tags": {
+      "name": "Rampa de Voo Livre Oeste",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1388390098",
+    "lat": -29.6161604,
+    "lon": -53.2492146,
+    "tags": {
+      "name": "Rampa de Voo Livre Sul",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1388390564",
+    "lat": -29.6551002,
+    "lon": -53.8126844,
+    "tags": {
+      "name": "Rampa de Voo Livre SW",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1388390974",
+    "lat": -29.6546644,
+    "lon": -53.8341246,
+    "tags": {
+      "name": "Rampa Antenas (abandonada)",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1388391528",
+    "lat": -29.5012809,
+    "lon": -54.7292306,
+    "tags": {
+      "name": "Rampa de Voo Livre SW",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1388392060",
+    "lat": -29.5808171,
+    "lon": -53.3982125,
+    "tags": {
+      "name": "Rampa de Voo Livre S",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1388813196",
+    "lat": -29.6234755,
+    "lon": -53.4791113,
+    "tags": {
+      "name": "Rampa Leste",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w390096671",
+    "lat": -29.325575,
+    "lon": -51.8574418,
+    "tags": {
+      "name": "Rampa Roca Sales",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w390108522",
+    "lat": -29.2704148,
+    "lon": -51.8930289,
+    "tags": {
+      "name": "Rampa Norte",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w390108523",
+    "lat": -29.2725144,
+    "lon": -51.8956029,
+    "tags": {
+      "name": "Rampa Sul",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w784326867",
+    "lat": -29.4025537,
+    "lon": -51.8012426,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

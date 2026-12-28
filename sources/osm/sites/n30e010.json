@@ -1,0 +1,50 @@
+[
+  {
+    "id": "w1230258259",
+    "lat": 39.5835061,
+    "lon": 19.8246324,
+    "tags": {
+      "name": "Κοντόγιαλος - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Kontogialos - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1383668537",
+    "lat": 39.5388487,
+    "lon": 19.8583081,
+    "tags": {
+      "name": "Άη Γόρδης - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Ai Gordis - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1383668538",
+    "lat": 39.7092775,
+    "lon": 19.7505185,
+    "tags": {
+      "name": "Τρουμπέτας - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Troumpetas - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1383668539",
+    "lat": 39.7299818,
+    "lon": 19.8660969,
+    "tags": {
+      "name": "Μέγα Γρεμό - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Mega Gremo - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  }
+]

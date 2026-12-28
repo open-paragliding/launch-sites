@@ -1,0 +1,73 @@
+[
+  {
+    "id": "n10788497640",
+    "lat": 41.3658516,
+    "lon": 43.2714117,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "n,nw,ne",
+      "free_flying:hanggliding": "no"
+    }
+  },
+  {
+    "id": "n10873839460",
+    "lat": 41.7574771,
+    "lon": 44.9194544,
+    "tags": {
+      "name:en": "Paragliding launch Tbilisi Sea",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n11198033600",
+    "lat": 43.0635488,
+    "lon": 42.7192598,
+    "tags": {
+      "name": "Paragliding Mestia Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n13926638416",
+    "lat": 40.5902948,
+    "lon": 44.9477139,
+    "tags": {
+      "name": "Sevan Paragliding Take-off Site",
+      "sport": "paragliding",
+      "ele": "2300",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1134263158",
+    "lat": 43.2925815,
+    "lon": 43.1658572,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1134263159",
+    "lat": 43.2915301,
+    "lon": 43.1621343,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w910731032",
+    "lat": 40.2962548,
+    "lon": 44.6977243,
+    "tags": {
+      "name": "Mt. Hatis Paraglding take-off site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

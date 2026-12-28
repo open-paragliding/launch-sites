@@ -1,0 +1,202 @@
+[
+  {
+    "id": "n1038846181",
+    "lat": 4.9375132,
+    "lon": -73.8983207,
+    "tags": {
+      "name": "Voladero Fabio Boy",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n12530911490",
+    "lat": 3.6200719,
+    "lon": -76.1695655,
+    "tags": {
+      "name": "Bello Horizonte Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n12531243831",
+    "lat": 3.6465152,
+    "lon": -76.1695278,
+    "tags": {
+      "name": "Piedechinche South Face Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n12531251371",
+    "lat": 4.4762285,
+    "lon": -76.1533711,
+    "tags": {
+      "name": "Roldanillo - Los Tanques",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:takeoff": "yes",
+      "direction": "NE;E;SE",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n12601479858",
+    "lat": 4.4070018,
+    "lon": -76.1956759,
+    "tags": {
+      "name": "Roldanillo - El Trebol",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:takeoff": "yes",
+      "direction": "NE;E",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n12601493687",
+    "lat": 4.406589,
+    "lon": -76.188974,
+    "tags": {
+      "name": "Roldanillo - El Torre",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:takeoff": "yes",
+      "direction": "E;SE",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n13502832368",
+    "lat": 4.3928998,
+    "lon": -76.213676,
+    "tags": {
+      "name": "Roldanillo - Bella Vista",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:takeoff": "yes",
+      "direction": "E",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n2502337175",
+    "lat": 4.9232803,
+    "lon": -73.9047087,
+    "tags": {
+      "name": "Voladero Los Cerezos",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n3407925809",
+    "lat": 4.4066706,
+    "lon": -76.2032854,
+    "tags": {
+      "name": "Roldanillo - El Pico",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:takeoff": "yes",
+      "direction": "NE;SE",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n3429784182",
+    "lat": 6.6494095,
+    "lon": -73.0973666,
+    "tags": {
+      "name": "Despegue oficial de parapente de Curiti",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n372384592",
+    "lat": 4.9085906,
+    "lon": -73.9136318,
+    "tags": {
+      "name": "Voladero Parapente Paraiso",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n390145314",
+    "lat": 4.9065984,
+    "lon": -73.9226487,
+    "tags": {
+      "name": "Voladero Pionono",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n4714172589",
+    "lat": 4.9848405,
+    "lon": -74.3490909,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n4741384056",
+    "lat": 4.4044485,
+    "lon": -76.2111131,
+    "tags": {
+      "name": "Roldanillo - Aguapanela",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "E",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n599017466",
+    "lat": 7.0298253,
+    "lon": -73.0994561,
+    "tags": {
+      "name": "Parapente",
+      "sport": "free_flying",
+      "ele": "1237.8139648",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w124411487",
+    "lat": 7.0431594,
+    "lon": -73.0908324,
+    "tags": {
+      "name": "Voladero Las Aguilas - Parapente",
+      "name:en": "Las Aguilas Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "310-350",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1354129152",
+    "lat": 3.6357962,
+    "lon": -76.1774741,
+    "tags": {
+      "name": "Voladero de Parapente Piedechinche",
+      "name:en": "Piedechinche Main Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

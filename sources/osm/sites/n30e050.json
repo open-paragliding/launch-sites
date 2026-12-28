@@ -1,0 +1,54 @@
+[
+  {
+    "id": "n11297907395",
+    "lat": 32.3439245,
+    "lon": 51.0416986,
+    "tags": {
+      "name:en": "Gardaneh Rokh Launch North",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n11300303985",
+    "lat": 32.342506,
+    "lon": 51.0372122,
+    "tags": {
+      "name:en": "Gardaneh Rokh Launch South",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n7022154687",
+    "lat": 36.7434858,
+    "lon": 50.8624739,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر تنکابن",
+      "name:en": "Tonekabon Paragliding Flight Site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1267500237",
+    "lat": 36.9413794,
+    "lon": 55.1340615,
+    "tags": {
+      "name:en": "Flyland Ramian Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1268054051",
+    "lat": 36.1558862,
+    "lon": 59.1142025,
+    "tags": {
+      "name:en": "Darrud paragliding Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

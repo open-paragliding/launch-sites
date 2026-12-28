@@ -1,0 +1,22 @@
+[
+  {
+    "id": "n3111516846",
+    "lat": 10.5780007,
+    "lon": 99.1261895,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6760965426",
+    "lat": 13.0342164,
+    "lon": 99.7990338,
+    "tags": {
+      "name": "Khao Dan",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:official": "yes"
+    }
+  }
+]

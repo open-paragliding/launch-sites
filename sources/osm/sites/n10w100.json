@@ -1,0 +1,65 @@
+[
+  {
+    "id": "n12531277361",
+    "lat": 18.9817199,
+    "lon": -99.5033037,
+    "tags": {
+      "name": "Despegue Bistro Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n5258657694",
+    "lat": 14.737364,
+    "lon": -91.1425848,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n7290244518",
+    "lat": 16.708799,
+    "lon": -92.9044987,
+    "tags": {
+      "name": "Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n7290271344",
+    "lat": 18.8696918,
+    "lon": -97.0035847,
+    "tags": {
+      "name": "Fortin Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1354132527",
+    "lat": 18.9224705,
+    "lon": -99.5970066,
+    "tags": {
+      "name": "La Malinche PG Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "w1457916589",
+    "lat": 19.0087424,
+    "lon": -99.4690603,
+    "tags": {
+      "name": "El Picacho PG Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  }
+]

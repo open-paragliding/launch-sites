@@ -1,0 +1,4539 @@
+[
+  {
+    "id": "n11383674433",
+    "lat": 56.2576402,
+    "lon": 8.1309114,
+    "tags": {
+      "name": "Husby Klit - Launch",
+      "sport": "free_flying",
+      "ele": "12",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11383700978",
+    "lat": 56.0439221,
+    "lon": 8.100335,
+    "tags": {
+      "name": "Lyngvig Fyr - Launch",
+      "sport": "free_flying",
+      "ele": "6",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11385334767",
+    "lat": 55.7452867,
+    "lon": 8.1741601,
+    "tags": {
+      "name": "Henne - Launch",
+      "sport": "free_flying",
+      "ele": "7",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11407202300",
+    "lat": 56.5399258,
+    "lon": 8.6223637,
+    "tags": {
+      "name": "Firbjerge - Launch",
+      "sport": "free_flying",
+      "ele": "10",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11407202302",
+    "lat": 56.5690698,
+    "lon": 8.6293064,
+    "tags": {
+      "name": "Venøborg - Launch",
+      "sport": "free_flying",
+      "ele": "15",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11407202304",
+    "lat": 56.5783108,
+    "lon": 8.7171011,
+    "tags": {
+      "name": "Gyldendal - Launch",
+      "sport": "free_flying",
+      "ele": "5",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11407202306",
+    "lat": 56.5259835,
+    "lon": 8.7381809,
+    "tags": {
+      "name": "Ejsingholm - Launch",
+      "sport": "free_flying",
+      "ele": "12",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11435104776",
+    "lat": 56.6584931,
+    "lon": 8.777161,
+    "tags": {
+      "name": "Knud Strand - Launch",
+      "sport": "free_flying",
+      "ele": "4",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11486059438",
+    "lat": 56.5130466,
+    "lon": 8.1178073,
+    "tags": {
+      "name": "Bovbjerg Fyr - Launch",
+      "sport": "free_flying",
+      "ele": "24",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11486059440",
+    "lat": 56.5244923,
+    "lon": 8.1180325,
+    "tags": {
+      "name": "Bovbjerg Ferring - Launch",
+      "sport": "free_flying",
+      "ele": "11",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11486114564",
+    "lat": 56.5413084,
+    "lon": 8.5771627,
+    "tags": {
+      "name": "Humlum Fiskerleje - Launch",
+      "sport": "free_flying",
+      "ele": "9",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11486114566",
+    "lat": 56.5454414,
+    "lon": 8.5326352,
+    "tags": {
+      "name": "Toftum - Launch",
+      "sport": "free_flying",
+      "ele": "32",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11486114568",
+    "lat": 56.5616009,
+    "lon": 8.5547212,
+    "tags": {
+      "name": "Toftum Bjerge - Launch",
+      "sport": "free_flying",
+      "ele": "8",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n1162982579",
+    "lat": 51.314287,
+    "lon": 8.429607,
+    "tags": {
+      "name": "Startplatz Stüppel",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n1281900741",
+    "lat": 58.9241199,
+    "lon": 5.931702,
+    "tags": {
+      "name": "Vårlivarden",
+      "sport": "free_flying",
+      "ele": "387",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n13009881716",
+    "lat": 57.4230732,
+    "lon": 9.7540944,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n1446457794",
+    "lat": 50.7699312,
+    "lon": 7.9286853,
+    "tags": {
+      "name": "Startplatz Gleitschirmflieger Sassenroth NW",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n1787799832",
+    "lat": 50.3538672,
+    "lon": 4.8621685,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n1930476191",
+    "lat": 52.2703453,
+    "lon": 8.7398463,
+    "tags": {
+      "name": "Mühlenflieger - Drachenflieger-Startplatz",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n2494919170",
+    "lat": 52.0507321,
+    "lon": 8.4100848,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n2754339060",
+    "lat": 59.1751211,
+    "lon": 6.1455854,
+    "tags": {
+      "name": "Nicostarten",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W, NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n2760113383",
+    "lat": 58.8732432,
+    "lon": 5.9451655,
+    "tags": {
+      "name": "Veraland sør",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n2829889966",
+    "lat": 58.7611244,
+    "lon": 5.9808764,
+    "tags": {
+      "name": "Gjesdal, Øksnanuten",
+      "sport": "free_flying",
+      "ele": "385",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n2917229145",
+    "lat": 50.1069063,
+    "lon": 7.1148484,
+    "tags": {
+      "name": "Startpunkt Paraglider",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3090610344",
+    "lat": 58.6454002,
+    "lon": 5.8599075,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n3134692292",
+    "lat": 51.3031261,
+    "lon": 8.190867,
+    "tags": {
+      "name": "Gleitschirmstartplatz Wenholthausen Südwest",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n3729717008",
+    "lat": 50.7400306,
+    "lon": 0.2530797,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n414183805",
+    "lat": 51.9779045,
+    "lon": 9.5261282,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n416426883",
+    "lat": 51.9549706,
+    "lon": 9.4573008,
+    "tags": {
+      "name": "Startplatz Hohe Kugelberg",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n517469083",
+    "lat": 51.7474294,
+    "lon": 9.349775,
+    "tags": {
+      "name": "Paraglider Drachenflieger Startplatz",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5190363298",
+    "lat": 50.464824,
+    "lon": 7.2224337,
+    "tags": {
+      "name": "Startplatz Niederzissen - Bausenberg",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061968",
+    "lat": 59.4238889,
+    "lon": 9.9177778,
+    "tags": {
+      "name": "Svarstad,Vestfold, Liåsen",
+      "sport": "free_flying",
+      "ele": "425",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061969",
+    "lat": 59.3866667,
+    "lon": 9.9222222,
+    "tags": {
+      "name": "Svarstad, Askjemåsen",
+      "sport": "free_flying",
+      "ele": "420",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061970",
+    "lat": 59.3933333,
+    "lon": 9.9252778,
+    "tags": {
+      "name": "Svarstad Skisenter",
+      "sport": "free_flying",
+      "ele": "350",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061971",
+    "lat": 59.4338889,
+    "lon": 9.8991667,
+    "tags": {
+      "name": "Svarstad Liåsen .Vest",
+      "sport": "free_flying",
+      "ele": "425",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061973",
+    "lat": 58.9733333,
+    "lon": 9.9538889,
+    "tags": {
+      "name": "Stavern",
+      "sport": "free_flying",
+      "ele": "50",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061974",
+    "lat": 59.2922222,
+    "lon": 9.9208333,
+    "tags": {
+      "name": "Skaglemo PPG i Hvarnes",
+      "sport": "free_flying",
+      "ele": "55",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061985",
+    "lat": 59.2963889,
+    "lon": 9.9302778,
+    "tags": {
+      "name": "Haugskollen, Hvarnes",
+      "sport": "free_flying",
+      "ele": "215",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061986",
+    "lat": 59.3130556,
+    "lon": 9.9138889,
+    "tags": {
+      "name": "Gampedalsåsen,Hvarnes",
+      "sport": "free_flying",
+      "ele": "270",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061988",
+    "lat": 58.9208333,
+    "lon": 6.8541667,
+    "tags": {
+      "name": "Ålsheia, Sinnes i Sirdal",
+      "sport": "free_flying",
+      "ele": "750",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061989",
+    "lat": 59.0229917,
+    "lon": 6.8974917,
+    "tags": {
+      "name": "Ådneram Skitrekk, Sirdal",
+      "sport": "free_flying",
+      "ele": "840",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061990",
+    "lat": 58.6716667,
+    "lon": 6.6808333,
+    "tags": {
+      "name": "Vermeknuten, Tonstad",
+      "sport": "free_flying",
+      "ele": "525",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061991",
+    "lat": 58.2697222,
+    "lon": 7.9488889,
+    "tags": {
+      "name": "Rampa, Vennesla",
+      "sport": "free_flying",
+      "ele": "180",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061992",
+    "lat": 58.2344444,
+    "lon": 7.9447222,
+    "tags": {
+      "name": "Vennesla, Kvarstein",
+      "sport": "free_flying",
+      "ele": "150",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061993",
+    "lat": 58.2691667,
+    "lon": 7.9541667,
+    "tags": {
+      "name": "Vennesla Kristne Airport",
+      "sport": "free_flying",
+      "ele": "44",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061994",
+    "lat": 58.3036111,
+    "lon": 6.9705556,
+    "tags": {
+      "name": "Utsikten, Kvinesdal",
+      "sport": "free_flying",
+      "ele": "200",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061995",
+    "lat": 58.6733333,
+    "lon": 6.7655556,
+    "tags": {
+      "name": "Tonstad,Svodene",
+      "sport": "free_flying",
+      "ele": "600",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061996",
+    "lat": 58.6583333,
+    "lon": 6.7405556,
+    "tags": {
+      "name": "Tonstad, Toppen toppen",
+      "sport": "free_flying",
+      "ele": "590",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061997",
+    "lat": 58.6527778,
+    "lon": 6.7611111,
+    "tags": {
+      "name": "Tonstad, Stakkhom Fjellet",
+      "sport": "free_flying",
+      "ele": "680",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061998",
+    "lat": 58.7194444,
+    "lon": 6.625,
+    "tags": {
+      "name": "Tonstad, Kuli",
+      "sport": "free_flying",
+      "ele": "500",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408061999",
+    "lat": 58.6627778,
+    "lon": 6.7436111,
+    "tags": {
+      "name": "Tonstad, Hg rampa",
+      "sport": "free_flying",
+      "ele": "430",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062000",
+    "lat": 58.6552778,
+    "lon": 6.7352778,
+    "tags": {
+      "name": "Tonstad, pg-starten",
+      "sport": "free_flying",
+      "ele": "525",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062001",
+    "lat": 58.9086111,
+    "lon": 6.82,
+    "tags": {
+      "name": "Tjørhomfjellet, Sirdal",
+      "sport": "free_flying",
+      "ele": "870",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062002",
+    "lat": 58.265,
+    "lon": 7.2163889,
+    "tags": {
+      "name": "Svensli",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062003",
+    "lat": 59.0105556,
+    "lon": 6.9802778,
+    "tags": {
+      "name": "Suleskard, Sirdal",
+      "sport": "free_flying",
+      "ele": "1000",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062004",
+    "lat": 58.0152778,
+    "lon": 7.3441667,
+    "tags": {
+      "name": "Storåsen, Hille. Mandal",
+      "sport": "free_flying",
+      "ele": "68",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062005",
+    "lat": 58.9833333,
+    "lon": 6.9166667,
+    "tags": {
+      "name": "Siriklubben, Sirdal",
+      "sport": "free_flying",
+      "ele": "630",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062006",
+    "lat": 58.2875,
+    "lon": 6.725,
+    "tags": {
+      "name": "Simonskyrkja vest, Flekkefjord",
+      "sport": "free_flying",
+      "ele": "345",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062007",
+    "lat": 58.118475,
+    "lon": 7.0662944,
+    "tags": {
+      "name": "Rossfjord",
+      "sport": "free_flying",
+      "ele": "160",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062008",
+    "lat": 58.1322222,
+    "lon": 8.0036111,
+    "tags": {
+      "name": "Odderøya (Kristiansand)",
+      "sport": "free_flying",
+      "ele": "90",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062009",
+    "lat": 58.3161111,
+    "lon": 6.9308333,
+    "tags": {
+      "name": "Norskeknuten, Kvinesdal",
+      "sport": "free_flying",
+      "ele": "370",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062010",
+    "lat": 58.6922222,
+    "lon": 6.6830556,
+    "tags": {
+      "name": "Loftsteinsheii, Tjomli",
+      "sport": "free_flying",
+      "ele": "680",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062011",
+    "lat": 58.2894444,
+    "lon": 7.1805556,
+    "tags": {
+      "name": "Kvås, Bulia",
+      "sport": "free_flying",
+      "ele": "404",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062012",
+    "lat": 58.2902778,
+    "lon": 7.3522222,
+    "tags": {
+      "name": "Konsmo PPG",
+      "sport": "free_flying",
+      "ele": "86",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062013",
+    "lat": 58.1,
+    "lon": 7.8333333,
+    "tags": {
+      "name": "Hydrofjellet , Volleberg, Kristiansand",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062014",
+    "lat": 58.285,
+    "lon": 6.7383333,
+    "tags": {
+      "name": "Flekkefjord, Simonskyrkja",
+      "sport": "free_flying",
+      "ele": "415",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062015",
+    "lat": 58.2905556,
+    "lon": 6.845,
+    "tags": {
+      "name": "Flekkefjord, Frøytlandsveten",
+      "sport": "free_flying",
+      "ele": "500",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062016",
+    "lat": 58.2766667,
+    "lon": 7.3991667,
+    "tags": {
+      "name": "Espeland PPG",
+      "sport": "free_flying",
+      "ele": "229",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062017",
+    "lat": 58.5013889,
+    "lon": 7.1975,
+    "tags": {
+      "name": "Eiken , Hekkfjell",
+      "sport": "free_flying",
+      "ele": "700",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062018",
+    "lat": 58.4311111,
+    "lon": 7.3975,
+    "tags": {
+      "name": "Byremohei",
+      "sport": "free_flying",
+      "ele": "440",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062019",
+    "lat": 58.4991667,
+    "lon": 7.0227778,
+    "tags": {
+      "name": "Budalsheia, Kvinesdal",
+      "sport": "free_flying",
+      "ele": "492",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408062020",
+    "lat": 58.7363889,
+    "lon": 6.7266667,
+    "tags": {
+      "name": "Bjørndals-fjell, Sirdal",
+      "sport": "free_flying",
+      "ele": "450",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408063321",
+    "lat": 58.1,
+    "lon": 7.8,
+    "tags": {
+      "name": "Birkelid , Volleberg",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408063322",
+    "lat": 58.3986111,
+    "lon": 6.9858333,
+    "tags": {
+      "name": "Biktjørnsknuden , Kvinesdal",
+      "sport": "free_flying",
+      "ele": "454",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064691",
+    "lat": 59.0277778,
+    "lon": 9.6333333,
+    "tags": {
+      "name": "Wingerei PPG, Bamble",
+      "sport": "free_flying",
+      "ele": "104",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064692",
+    "lat": 59.7766667,
+    "lon": 7.3736111,
+    "tags": {
+      "name": "Vågslidnuten",
+      "sport": "free_flying",
+      "ele": "1142",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064693",
+    "lat": 59.2755556,
+    "lon": 8.5430556,
+    "tags": {
+      "name": "Vrådal, Fagerliheii",
+      "sport": "free_flying",
+      "ele": "850",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064694",
+    "lat": 59.3119444,
+    "lon": 8.4369444,
+    "tags": {
+      "name": "Vrådal skisenter",
+      "sport": "free_flying",
+      "ele": "625",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064695",
+    "lat": 59.6191667,
+    "lon": 8.0638889,
+    "tags": {
+      "name": "Vehuskjerringi, Vinje",
+      "sport": "free_flying",
+      "ele": "1350",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064696",
+    "lat": 59.1402778,
+    "lon": 9.6944444,
+    "tags": {
+      "name": "Valleråsen, Porsgrunn",
+      "sport": "free_flying",
+      "ele": "120",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064697",
+    "lat": 59.1397222,
+    "lon": 9.6766667,
+    "tags": {
+      "name": "Vallermyrene PPG, Porsgrunn",
+      "sport": "free_flying",
+      "ele": "6",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064698",
+    "lat": 59.7030556,
+    "lon": 8.0083333,
+    "tags": {
+      "name": "Totak Rauland",
+      "sport": "free_flying",
+      "ele": "687",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064699",
+    "lat": 59.3230556,
+    "lon": 9.6363889,
+    "tags": {
+      "name": "Skriva (Siljan, Grorud)",
+      "sport": "free_flying",
+      "ele": "395",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064700",
+    "lat": 59.2752778,
+    "lon": 9.5894444,
+    "tags": {
+      "name": "Skrehelle, Skien",
+      "sport": "free_flying",
+      "ele": "300",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064701",
+    "lat": 59.5616667,
+    "lon": 8.7147222,
+    "tags": {
+      "name": "Seljord/Hjartdal - Mælefjell",
+      "sport": "free_flying",
+      "ele": "1413",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064702",
+    "lat": 59.5022222,
+    "lon": 8.6980556,
+    "tags": {
+      "name": "Seljord - Venelinuten",
+      "sport": "free_flying",
+      "ele": "1006",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064703",
+    "lat": 59.5194444,
+    "lon": 8.5938889,
+    "tags": {
+      "name": "Seljord - Skorve",
+      "sport": "free_flying",
+      "ele": "1370",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064704",
+    "lat": 59.4683333,
+    "lon": 8.6208333,
+    "tags": {
+      "name": "Seljord - Raudkleiv",
+      "sport": "free_flying",
+      "ele": "395",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064705",
+    "lat": 59.4702778,
+    "lon": 8.5725,
+    "tags": {
+      "name": "Seljord - Loftsgarden",
+      "sport": "free_flying",
+      "ele": "320",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064706",
+    "lat": 59.4752778,
+    "lon": 8.5783333,
+    "tags": {
+      "name": "Seljord - Kødde",
+      "sport": "free_flying",
+      "ele": "340",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064707",
+    "lat": 59.4927778,
+    "lon": 8.5819444,
+    "tags": {
+      "name": "Seljord - Hattefjell",
+      "sport": "free_flying",
+      "ele": "830",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064708",
+    "lat": 59.5677778,
+    "lon": 8.5863889,
+    "tags": {
+      "name": "Seljord - Flatdal - Haugan",
+      "sport": "free_flying",
+      "ele": "530",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064709",
+    "lat": 59.4830556,
+    "lon": 8.5913889,
+    "tags": {
+      "name": "Seljord - Bråthen Øvre",
+      "sport": "free_flying",
+      "ele": "440",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064710",
+    "lat": 59.4822222,
+    "lon": 8.5994444,
+    "tags": {
+      "name": "Seljord - Bråthen Nedre",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064711",
+    "lat": 59.4925,
+    "lon": 8.6752778,
+    "tags": {
+      "name": "Seljord - Bjørgefjell",
+      "sport": "free_flying",
+      "ele": "860",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064712",
+    "lat": 59.3466667,
+    "lon": 8.4375,
+    "tags": {
+      "name": "Roholtfjellet, Vrådal",
+      "sport": "free_flying",
+      "ele": "1010",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064713",
+    "lat": 59.8686111,
+    "lon": 8.5838889,
+    "tags": {
+      "name": "Rjukan - Selstali Luftvernstilling",
+      "sport": "free_flying",
+      "ele": "931",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064714",
+    "lat": 59.8541667,
+    "lon": 8.6502778,
+    "tags": {
+      "name": "Rjukan - Gaustatoppen",
+      "sport": "free_flying",
+      "ele": "1883",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064715",
+    "lat": 59.1261111,
+    "lon": 8.4622222,
+    "tags": {
+      "name": "Raunåsen, Fjone, Nissedal",
+      "sport": "free_flying",
+      "ele": "550",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064716",
+    "lat": 59.7302778,
+    "lon": 8.1427778,
+    "tags": {
+      "name": "Rauland Skisenter",
+      "sport": "free_flying",
+      "ele": "1130",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064717",
+    "lat": 59.7227778,
+    "lon": 7.9686111,
+    "tags": {
+      "name": "Rauland Alpinsenter",
+      "sport": "free_flying",
+      "ele": "1100",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064718",
+    "lat": 59.7351111,
+    "lon": 7.9898056,
+    "tags": {
+      "name": "Numedølnibba, Raulandsfjell",
+      "sport": "free_flying",
+      "ele": "1249",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064719",
+    "lat": 59.5677778,
+    "lon": 9.2077778,
+    "tags": {
+      "name": "Notodden Flyplass",
+      "sport": "free_flying",
+      "ele": "24",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064720",
+    "lat": 59.2977778,
+    "lon": 9.1327778,
+    "tags": {
+      "name": "Nome Flyklubb - Lunde",
+      "sport": "free_flying",
+      "ele": "58",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065021",
+    "lat": 59.1503889,
+    "lon": 8.5734111,
+    "tags": {
+      "name": "Nissedal -> Skornetten Heimre",
+      "sport": "free_flying",
+      "ele": "850",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065023",
+    "lat": 59.3461111,
+    "lon": 8.1730556,
+    "tags": {
+      "name": "Nappernuten, Vråliosen",
+      "sport": "free_flying",
+      "ele": "750",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065024",
+    "lat": 59.6563889,
+    "lon": 8.2088889,
+    "tags": {
+      "name": "Mjøltenuten, Øyfjell.",
+      "sport": "free_flying",
+      "ele": "1119",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065025",
+    "lat": 59.5988889,
+    "lon": 9.1,
+    "tags": {
+      "name": "Løkka PPG , Notodden",
+      "sport": "free_flying",
+      "ele": "33",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065026",
+    "lat": 59.8920972,
+    "lon": 8.5761972,
+    "tags": {
+      "name": "Landsethovda - Rjukan sør",
+      "sport": "free_flying",
+      "ele": "1170",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065027",
+    "lat": 59.4166667,
+    "lon": 9.1569444,
+    "tags": {
+      "name": "Kise PPG, Hørte",
+      "sport": "free_flying",
+      "ele": "30",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065029",
+    "lat": 59.4883056,
+    "lon": 8.6394444,
+    "tags": {
+      "name": "Idrettsplassen i Seljord",
+      "sport": "free_flying",
+      "ele": "118",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065030",
+    "lat": 59.2627778,
+    "lon": 8.4063889,
+    "tags": {
+      "name": "Hægefjell, Nissedal",
+      "sport": "free_flying",
+      "ele": "950",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065031",
+    "lat": 59.6202778,
+    "lon": 8.7313889,
+    "tags": {
+      "name": "Hjartdal, Rennevassvarden",
+      "sport": "free_flying",
+      "ele": "1040",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065032",
+    "lat": 59.6247,
+    "lon": 8.7557833,
+    "tags": {
+      "name": "Hjartdal, Lonar",
+      "sport": "free_flying",
+      "ele": "885",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065033",
+    "lat": 59.5922222,
+    "lon": 8.7805556,
+    "tags": {
+      "name": "Hjartdal - Uvås",
+      "sport": "free_flying",
+      "ele": "888",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065034",
+    "lat": 59.5902778,
+    "lon": 8.6541667,
+    "tags": {
+      "name": "Hjartdal - Meddagsnuten (Nordstart)",
+      "sport": "free_flying",
+      "ele": "713",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065035",
+    "lat": 59.6221604,
+    "lon": 8.6954581,
+    "tags": {
+      "name": "Hjartdal",
+      "sport": "free_flying",
+      "ele": "760",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065036",
+    "lat": 59.8016667,
+    "lon": 8.7230556,
+    "tags": {
+      "name": "Hesjåbutindan, Tuddal",
+      "sport": "free_flying",
+      "ele": "1240",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065037",
+    "lat": 59.8277778,
+    "lon": 7.1919444,
+    "tags": {
+      "name": "Haukeliseter",
+      "sport": "free_flying",
+      "ele": "1080",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065038",
+    "lat": 59.4913889,
+    "lon": 8.9805556,
+    "tags": {
+      "name": "Glekse, Lifjell, Bø",
+      "sport": "free_flying",
+      "ele": "1120",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065039",
+    "lat": 59.8833333,
+    "lon": 8.7497222,
+    "tags": {
+      "name": "Gaustadblikk (Skisenter) Rjukan",
+      "sport": "free_flying",
+      "ele": "980",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065040",
+    "lat": 59.1680556,
+    "lon": 8.1066667,
+    "tags": {
+      "name": "Fyresdal Geitnetten",
+      "sport": "free_flying",
+      "ele": "760",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065041",
+    "lat": 59.7483333,
+    "lon": 8.8722222,
+    "tags": {
+      "name": "Flugonfjellet-Toppen, Tuddal",
+      "sport": "free_flying",
+      "ele": "980",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065042",
+    "lat": 59.7469444,
+    "lon": 8.8725,
+    "tags": {
+      "name": "Flugonfjellet-skibakken, Tuddal",
+      "sport": "free_flying",
+      "ele": "950",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065043",
+    "lat": 59.5763889,
+    "lon": 8.5547222,
+    "tags": {
+      "name": "Flatdal",
+      "sport": "free_flying",
+      "ele": "510",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065045",
+    "lat": 59.1916667,
+    "lon": 9.5125,
+    "tags": {
+      "name": "Elset (PPG)",
+      "sport": "free_flying",
+      "ele": "64",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065046",
+    "lat": 59.5527778,
+    "lon": 9.3025,
+    "tags": {
+      "name": "Eikeskardet i Notodden",
+      "sport": "free_flying",
+      "ele": "416",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065047",
+    "lat": 59.4436111,
+    "lon": 9.1505556,
+    "tags": {
+      "name": "Bø, Hørte",
+      "sport": "free_flying",
+      "ele": "545",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065048",
+    "lat": 59.4405556,
+    "lon": 8.9866667,
+    "tags": {
+      "name": "Bø, Bryggefjell",
+      "sport": "free_flying",
+      "ele": "520",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065049",
+    "lat": 59.6144444,
+    "lon": 8.3402778,
+    "tags": {
+      "name": "Brenderustfjell, Langlim",
+      "sport": "free_flying",
+      "ele": "1160",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065050",
+    "lat": 59.8080556,
+    "lon": 9.1480556,
+    "tags": {
+      "name": "Bletoppen, vest",
+      "sport": "free_flying",
+      "ele": "1315",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065051",
+    "lat": 59.8169444,
+    "lon": 9.1569444,
+    "tags": {
+      "name": "Bletoppen",
+      "sport": "free_flying",
+      "ele": "1200",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065052",
+    "lat": 59.7922222,
+    "lon": 9.1697222,
+    "tags": {
+      "name": "Blefjell, Sigridsfjell",
+      "sport": "free_flying",
+      "ele": "1194",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065053",
+    "lat": 59.79,
+    "lon": 9.1144444,
+    "tags": {
+      "name": "Blefjell",
+      "sport": "free_flying",
+      "ele": "560",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065054",
+    "lat": 59.0253103,
+    "lon": 8.0857271,
+    "tags": {
+      "name": "Birtedalen Nesvatn, PPG",
+      "sport": "free_flying",
+      "ele": "500",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065055",
+    "lat": 59.4963889,
+    "lon": 7.9077778,
+    "tags": {
+      "name": "Bessefjell, Dalen",
+      "sport": "free_flying",
+      "ele": "1050",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065864",
+    "lat": 59.1452778,
+    "lon": 6.3689722,
+    "tags": {
+      "name": "Åsegarden, Ryfylke",
+      "sport": "free_flying",
+      "ele": "320",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065865",
+    "lat": 58.8086111,
+    "lon": 6.0647222,
+    "tags": {
+      "name": "Vølstad Gjesdal",
+      "sport": "free_flying",
+      "ele": "630",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065867",
+    "lat": 59.3577778,
+    "lon": 5.2269444,
+    "tags": {
+      "name": "Visnesgarden, Karmøy",
+      "sport": "free_flying",
+      "ele": "26",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065868",
+    "lat": 59.5077778,
+    "lon": 6.4863889,
+    "tags": {
+      "name": "Vinjanuten, Suldalsosen, Ryfylke",
+      "sport": "free_flying",
+      "ele": "1105",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065869",
+    "lat": 58.6552778,
+    "lon": 6.1836111,
+    "tags": {
+      "name": "Vikeså. Hegelstad Veststart.",
+      "sport": "free_flying",
+      "ele": "425",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065870",
+    "lat": 58.6509722,
+    "lon": 6.1823889,
+    "tags": {
+      "name": "Vikeså. Hegelstad Nordstart",
+      "sport": "free_flying",
+      "ele": "510",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065871",
+    "lat": 58.6252778,
+    "lon": 6.0683333,
+    "tags": {
+      "name": "Vikeså, Sondrestarten (Råsafjellet)",
+      "sport": "free_flying",
+      "ele": "300",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065872",
+    "lat": 58.8733333,
+    "lon": 5.9377778,
+    "tags": {
+      "name": "Veraland Nord",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065873",
+    "lat": 58.825,
+    "lon": 5.9830556,
+    "tags": {
+      "name": "Vassfjellet, Søredalen, Seldal",
+      "sport": "free_flying",
+      "ele": "420",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065874",
+    "lat": 58.86075,
+    "lon": 5.7690556,
+    "tags": {
+      "name": "Ulvanuten, Sandnes, Jordet ved Åsveien.",
+      "sport": "free_flying",
+      "ele": "110",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065875",
+    "lat": 59.0166667,
+    "lon": 6.0525,
+    "tags": {
+      "name": "Tunglandsfjellet, Jørpeland, Ryfylke",
+      "sport": "free_flying",
+      "ele": "385",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065876",
+    "lat": 59.4175,
+    "lon": 5.3408333,
+    "tags": {
+      "name": "Trongjo, Tømmerdalen, Haugesund",
+      "sport": "free_flying",
+      "ele": "219",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065877",
+    "lat": 58.6886468,
+    "lon": 5.6344953,
+    "tags": {
+      "name": "Torland Airfield",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065878",
+    "lat": 58.6880556,
+    "lon": 5.6425,
+    "tags": {
+      "name": "Torland",
+      "sport": "free_flying",
+      "ele": "15",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065879",
+    "lat": 58.6382139,
+    "lon": 5.6164611,
+    "tags": {
+      "name": "Sør - Reime",
+      "sport": "free_flying",
+      "ele": "31",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065880",
+    "lat": 59.5213889,
+    "lon": 5.6138889,
+    "tags": {
+      "name": "Søljåsen, Skjold",
+      "sport": "free_flying",
+      "ele": "370",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065881",
+    "lat": 58.5305556,
+    "lon": 6.5638889,
+    "tags": {
+      "name": "Sætra, Lund",
+      "sport": "free_flying",
+      "ele": "380",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065882",
+    "lat": 58.8157698,
+    "lon": 5.8383204,
+    "tags": {
+      "name": "Sviland",
+      "sport": "free_flying",
+      "ele": "235",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065883",
+    "lat": 58.6502778,
+    "lon": 6.1113889,
+    "tags": {
+      "name": "Storafjellet, Vikeså i Bjerkreim, SØ exit",
+      "sport": "free_flying",
+      "ele": "460",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065884",
+    "lat": 58.6494444,
+    "lon": 6.1033333,
+    "tags": {
+      "name": "Storafjellet, Vikeså i Bjerkreim, SV exit",
+      "sport": "free_flying",
+      "ele": "470",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065885",
+    "lat": 58.6502778,
+    "lon": 6.1025,
+    "tags": {
+      "name": "Storafjellet, Vikeså i Bjerkreim, NV exit",
+      "sport": "free_flying",
+      "ele": "470",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065886",
+    "lat": 58.5619444,
+    "lon": 6.3333333,
+    "tags": {
+      "name": "Stokkafjellet Ualand",
+      "sport": "free_flying",
+      "ele": "600",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S"
+    }
+  },
+  {
+    "id": "n5408065887",
+    "lat": 58.5916667,
+    "lon": 5.9944444,
+    "tags": {
+      "name": "Steinsland i Bjerkreim",
+      "sport": "free_flying",
+      "ele": "120",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065888",
+    "lat": 58.6972222,
+    "lon": 6.3497222,
+    "tags": {
+      "name": "Stavtjørn, Skarkaknuten",
+      "sport": "free_flying",
+      "ele": "710",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065889",
+    "lat": 58.69,
+    "lon": 6.3622222,
+    "tags": {
+      "name": "Stavtjørn, Kaldrassheia",
+      "sport": "free_flying",
+      "ele": "580",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065890",
+    "lat": 58.6891667,
+    "lon": 6.3488889,
+    "tags": {
+      "name": "Stavtjørn - Vindheia -Bjerkreim",
+      "sport": "free_flying",
+      "ele": "600",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065891",
+    "lat": 58.7194444,
+    "lon": 6.3863889,
+    "tags": {
+      "name": "Stavtjørn - Hauaknuten - Bjerkreim",
+      "sport": "free_flying",
+      "ele": "690",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065892",
+    "lat": 58.8586111,
+    "lon": 5.5594444,
+    "tags": {
+      "name": "Sola, Vigdel. Er stengt for all flyving pga for nærme sola flyplass",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065893",
+    "lat": 59.0515833,
+    "lon": 5.6635833,
+    "tags": {
+      "name": "Sokn, Rennesøy",
+      "sport": "free_flying",
+      "ele": "10",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065894",
+    "lat": 59.5530556,
+    "lon": 5.7388889,
+    "tags": {
+      "name": "Sletthaug, Øvre Vats, Vindafjord",
+      "sport": "free_flying",
+      "ele": "480",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065895",
+    "lat": 59.0674861,
+    "lon": 6.0739472,
+    "tags": {
+      "name": "Skjørbu, Bjørheimsbygd - Ryfylke",
+      "sport": "free_flying",
+      "ele": "561",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065896",
+    "lat": 58.8372667,
+    "lon": 5.8783056,
+    "tags": {
+      "name": "Skjelbreihenget - Sandnes",
+      "sport": "free_flying",
+      "ele": "130",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065897",
+    "lat": 59.6352778,
+    "lon": 6.3883333,
+    "tags": {
+      "name": "Sauda, Tempreidnuten",
+      "sport": "free_flying",
+      "ele": "730",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065898",
+    "lat": 59.6144444,
+    "lon": 6.2252778,
+    "tags": {
+      "name": "Sauda, Svandalen, Smalanuten",
+      "sport": "free_flying",
+      "ele": "700",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065899",
+    "lat": 59.6125,
+    "lon": 6.2063889,
+    "tags": {
+      "name": "Sauda, Svandalen, Ravnafjell",
+      "sport": "free_flying",
+      "ele": "920",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065900",
+    "lat": 59.7341667,
+    "lon": 6.3622222,
+    "tags": {
+      "name": "Sauda, Buer, Nordheia",
+      "sport": "free_flying",
+      "ele": "700",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065901",
+    "lat": 58.8933333,
+    "lon": 5.7858333,
+    "tags": {
+      "name": "Sandnes, Dalsnuten",
+      "sport": "free_flying",
+      "ele": "323",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065902",
+    "lat": 59.0636111,
+    "lon": 6.0555556,
+    "tags": {
+      "name": "Rotabakken gard, Bjørheimsbygd, Strand, Ryfylke",
+      "sport": "free_flying",
+      "ele": "230",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065903",
+    "lat": 58.8480556,
+    "lon": 5.7833333,
+    "tags": {
+      "name": "Rogaland - Sandnes - Vatne Skolebakke",
+      "sport": "free_flying",
+      "ele": "40",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065904",
+    "lat": 58.6769444,
+    "lon": 5.7344444,
+    "tags": {
+      "name": "Risa/våland MPG flysted nær Nærbø",
+      "sport": "free_flying",
+      "ele": "144",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065905",
+    "lat": 58.7566667,
+    "lon": 5.4933333,
+    "tags": {
+      "name": "Revtangen",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065906",
+    "lat": 59.0966667,
+    "lon": 5.7075,
+    "tags": {
+      "name": "Rennesøy, Vikefjellet, Pilå",
+      "sport": "free_flying",
+      "ele": "217",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065907",
+    "lat": 59.0869444,
+    "lon": 5.7088889,
+    "tags": {
+      "name": "Rennesøy, Selsfjellet",
+      "sport": "free_flying",
+      "ele": "200",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065908",
+    "lat": 59.0733333,
+    "lon": 5.7505556,
+    "tags": {
+      "name": "Rennesøy - Hodnafjellet",
+      "sport": "free_flying",
+      "ele": "250",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065909",
+    "lat": 59.0180556,
+    "lon": 5.5977778,
+    "tags": {
+      "name": "Randabergfjellet",
+      "sport": "free_flying",
+      "ele": "50",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065910",
+    "lat": 59.0613889,
+    "lon": 6.6408333,
+    "tags": {
+      "name": "Ramnafjellet, Lysefjorden, Lysebotn, Ryfylke",
+      "sport": "free_flying",
+      "ele": "650",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065911",
+    "lat": 59.0516667,
+    "lon": 6.0325,
+    "tags": {
+      "name": "Racerbilen - Leite - Jørpeland - Ryfylke",
+      "sport": "free_flying",
+      "ele": "435",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065912",
+    "lat": 58.7388889,
+    "lon": 5.5133333,
+    "tags": {
+      "name": "Orrestranden",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065913",
+    "lat": 59.4416667,
+    "lon": 6.4936111,
+    "tags": {
+      "name": "Onglanuten, Suldal, Ryfylke",
+      "sport": "free_flying",
+      "ele": "600",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065914",
+    "lat": 58.83,
+    "lon": 6.0186111,
+    "tags": {
+      "name": "Oltedal Heltnanuten",
+      "sport": "free_flying",
+      "ele": "345",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065915",
+    "lat": 58.6536111,
+    "lon": 5.5638889,
+    "tags": {
+      "name": "Obrestad havn",
+      "sport": "free_flying",
+      "ele": "20",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065916",
+    "lat": 58.6575,
+    "lon": 5.5558333,
+    "tags": {
+      "name": "Obrestad fyr",
+      "sport": "free_flying",
+      "ele": "10",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065917",
+    "lat": 59.4477778,
+    "lon": 5.2805556,
+    "tags": {
+      "name": "Nuten-Haugesund",
+      "sport": "free_flying",
+      "ele": "140",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065918",
+    "lat": 59.1594444,
+    "lon": 6.2441667,
+    "tags": {
+      "name": "Nipen,Årdal,Ryfylke",
+      "sport": "free_flying",
+      "ele": "525",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065919",
+    "lat": 58.3986111,
+    "lon": 6.4388889,
+    "tags": {
+      "name": "Mydland i Sokndal",
+      "sport": "free_flying",
+      "ele": "275",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408065920",
+    "lat": 59.2019444,
+    "lon": 6.1077778,
+    "tags": {
+      "name": "Medheia, Hjelmeland, Ryfylke",
+      "sport": "free_flying",
+      "ele": "430",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066021",
+    "lat": 58.91615,
+    "lon": 5.8762667,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "235",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066022",
+    "lat": 59.5275,
+    "lon": 5.9041667,
+    "tags": {
+      "name": "Lysenuten",
+      "sport": "free_flying",
+      "ele": "812",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066023",
+    "lat": 59.0463889,
+    "lon": 6.6488889,
+    "tags": {
+      "name": "Lysefjorden, Lysebotn , Øygardstøl",
+      "sport": "free_flying",
+      "ele": "665",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066024",
+    "lat": 59.0344444,
+    "lon": 6.5838889,
+    "tags": {
+      "name": "Lysefjorden, Kjerag",
+      "sport": "free_flying",
+      "ele": "960",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066025",
+    "lat": 59.0533333,
+    "lon": 6.6472222,
+    "tags": {
+      "name": "Lysebotn OTP",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066026",
+    "lat": 58.7425,
+    "lon": 5.7338889,
+    "tags": {
+      "name": "Lyefjell",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066027",
+    "lat": 58.9194444,
+    "lon": 5.8061111,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "296",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066028",
+    "lat": 58.8522222,
+    "lon": 5.8725,
+    "tags": {
+      "name": "Levang, Sandnes, Rogaland",
+      "sport": "free_flying",
+      "ele": "295",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066029",
+    "lat": 59.1727778,
+    "lon": 6.1997222,
+    "tags": {
+      "name": "Lensmanstarten,Gjessfjell,Årdal, Ryfylke",
+      "sport": "free_flying",
+      "ele": "620",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066030",
+    "lat": 59.04,
+    "lon": 6.0322222,
+    "tags": {
+      "name": "Leite, Jørpeland, Ryfylke",
+      "sport": "free_flying",
+      "ele": "260",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066031",
+    "lat": 58.6165,
+    "lon": 6.2517167,
+    "tags": {
+      "name": "Lauperak, Bjerkreim, Ørsdalsvatn",
+      "sport": "free_flying",
+      "ele": "500",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066032",
+    "lat": 59.5355556,
+    "lon": 5.6788889,
+    "tags": {
+      "name": "Krakkanuten, Øvre Vats, Vindafjord",
+      "sport": "free_flying",
+      "ele": "450",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066033",
+    "lat": 59.5003667,
+    "lon": 6.12205,
+    "tags": {
+      "name": "Kragaheia, Skipavåg, Vindafjord",
+      "sport": "free_flying",
+      "ele": "510",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066034",
+    "lat": 58.7727107,
+    "lon": 5.5200647,
+    "tags": {
+      "name": "Klepp, Reve",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066035",
+    "lat": 59.4743889,
+    "lon": 5.3651667,
+    "tags": {
+      "name": "Klauv,Haugesund",
+      "sport": "free_flying",
+      "ele": "246",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066036",
+    "lat": 59.4813889,
+    "lon": 5.9347222,
+    "tags": {
+      "name": "Kjort, Nedre Vats",
+      "sport": "free_flying",
+      "ele": "500",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066037",
+    "lat": 59.1480556,
+    "lon": 6.1713889,
+    "tags": {
+      "name": "Kjell`s Airport , Årdal , Ryfylke",
+      "sport": "free_flying",
+      "ele": "2",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066038",
+    "lat": 59.6119444,
+    "lon": 5.8911111,
+    "tags": {
+      "name": "Keiserholi",
+      "sport": "free_flying",
+      "ele": "510",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066039",
+    "lat": 58.545,
+    "lon": 5.8597222,
+    "tags": {
+      "name": "Kartavoll/bue",
+      "sport": "free_flying",
+      "ele": "387",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066040",
+    "lat": 59.0941667,
+    "lon": 6.4422222,
+    "tags": {
+      "name": "Iglandsklubbafjellet",
+      "sport": "free_flying",
+      "ele": "800",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066041",
+    "lat": 59.4241667,
+    "lon": 5.6466667,
+    "tags": {
+      "name": "Håland, Skjoldastraumen",
+      "sport": "free_flying",
+      "ele": "250",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066042",
+    "lat": 58.6857028,
+    "lon": 5.5829417,
+    "tags": {
+      "name": "Hoyland Mikroflyplass",
+      "sport": "free_flying",
+      "ele": "12",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066043",
+    "lat": 59.5166667,
+    "lon": 5.75,
+    "tags": {
+      "name": "Hovda, Nedre Vats,Vindafjord",
+      "sport": "free_flying",
+      "ele": "531",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066044",
+    "lat": 58.9258333,
+    "lon": 5.8677778,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "195",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066045",
+    "lat": 58.9066581,
+    "lon": 5.873415,
+    "tags": {
+      "name": "Øygjafjellet",
+      "sport": "free_flying",
+      "ele": "275",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n5408066046",
+    "lat": 59.4636111,
+    "lon": 5.4908333,
+    "tags": {
+      "name": "Hodnafjell-Tysvær",
+      "sport": "free_flying",
+      "ele": "230",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066047",
+    "lat": 59.1902778,
+    "lon": 6.1722222,
+    "tags": {
+      "name": "Hjelmeland, Årdal (Gjessfjell/Måheia)",
+      "sport": "free_flying",
+      "ele": "595",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066048",
+    "lat": 59.3099,
+    "lon": 5.6633611,
+    "tags": {
+      "name": "Hest-Tysvær",
+      "sport": "free_flying",
+      "ele": "352",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066049",
+    "lat": 59.6591667,
+    "lon": 6.4086111,
+    "tags": {
+      "name": "Heimre Kvamen/ Birkeland/Sauda",
+      "sport": "free_flying",
+      "ele": "70",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066050",
+    "lat": 59.0598611,
+    "lon": 6.07,
+    "tags": {
+      "name": "Gramsfjell, Bjørheimsbygd, Ryfylke",
+      "sport": "free_flying",
+      "ele": "505",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066051",
+    "lat": 58.7547222,
+    "lon": 6.0252778,
+    "tags": {
+      "name": "Gjesdal-Smålifjellet beitemark",
+      "sport": "free_flying",
+      "ele": "311",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066052",
+    "lat": 58.7663889,
+    "lon": 6.0197222,
+    "tags": {
+      "name": "Gjesdal, Husafjell",
+      "sport": "free_flying",
+      "ele": "335",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066053",
+    "lat": 58.7697222,
+    "lon": 6.0002778,
+    "tags": {
+      "name": "Gjesdal, \"Vestfjellet\" Øst .",
+      "sport": "free_flying",
+      "ele": "425",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066054",
+    "lat": 59.0333333,
+    "lon": 6.0738889,
+    "tags": {
+      "name": "Førlandsåsen, Jørpeland, Ryfylke",
+      "sport": "free_flying",
+      "ele": "532",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066055",
+    "lat": 58.8333333,
+    "lon": 6.2719444,
+    "tags": {
+      "name": "Frafjord - Gilja",
+      "sport": "free_flying",
+      "ele": "550",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066056",
+    "lat": 58.9680556,
+    "lon": 6.2444444,
+    "tags": {
+      "name": "Fossmork, Moltehola, Lysefjorden",
+      "sport": "free_flying",
+      "ele": "457",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066057",
+    "lat": 58.9658333,
+    "lon": 6.2505556,
+    "tags": {
+      "name": "Fossmork Knuten",
+      "sport": "free_flying",
+      "ele": "684",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066058",
+    "lat": 58.7525,
+    "lon": 5.9358333,
+    "tags": {
+      "name": "Fitjanuten - Ålgård - Gjesdal",
+      "sport": "free_flying",
+      "ele": "476",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066059",
+    "lat": 58.7891667,
+    "lon": 5.7833333,
+    "tags": {
+      "name": "Figgjo",
+      "sport": "free_flying",
+      "ele": "234",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066060",
+    "lat": 59.1816667,
+    "lon": 6.1577778,
+    "tags": {
+      "name": "Eagle`s Exit , Ingvaldstadfjellet , Årdal , Ryfylke",
+      "sport": "free_flying",
+      "ele": "550",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066061",
+    "lat": 59.5495,
+    "lon": 5.5886667,
+    "tags": {
+      "name": "Bårefjellet, Vikebygd",
+      "sport": "free_flying",
+      "ele": "401",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066062",
+    "lat": 58.7744444,
+    "lon": 6.3308333,
+    "tags": {
+      "name": "Byrkjedal - Maudal - Gjesdal - Ålgård",
+      "sport": "free_flying",
+      "ele": "470",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066063",
+    "lat": 58.8788889,
+    "lon": 5.9916667,
+    "tags": {
+      "name": "Bukkaknuten/Høle",
+      "sport": "free_flying",
+      "ele": "440",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066064",
+    "lat": 58.7233079,
+    "lon": 5.7639666,
+    "tags": {
+      "name": "Brekka",
+      "sport": "free_flying",
+      "ele": "100",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066065",
+    "lat": 58.9494444,
+    "lon": 6.0183333,
+    "tags": {
+      "name": "Brekke PPG, Forsand",
+      "sport": "free_flying",
+      "ele": "5",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066066",
+    "lat": 59.7369444,
+    "lon": 6.6108333,
+    "tags": {
+      "name": "Breiborg, Breiborgsbotten",
+      "sport": "free_flying",
+      "ele": "1000",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066067",
+    "lat": 59.6322222,
+    "lon": 6.4625,
+    "tags": {
+      "name": "Botnane, Svartavassnuten",
+      "sport": "free_flying",
+      "ele": "850",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066068",
+    "lat": 59.3449,
+    "lon": 5.6451333,
+    "tags": {
+      "name": "Borgøy",
+      "sport": "free_flying",
+      "ele": "375",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066069",
+    "lat": 58.8001941,
+    "lon": 5.5499803,
+    "tags": {
+      "name": "Borestranden, Jæren",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066070",
+    "lat": 59.5272222,
+    "lon": 5.7569444,
+    "tags": {
+      "name": "Blikrabygd-Brennesteig, Vats, Vindafjord",
+      "sport": "free_flying",
+      "ele": "520",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066071",
+    "lat": 58.8688889,
+    "lon": 6.82,
+    "tags": {
+      "name": "Bjørndalsfjell",
+      "sport": "free_flying",
+      "ele": "310",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066072",
+    "lat": 59.0286111,
+    "lon": 5.9988889,
+    "tags": {
+      "name": "Barkafjellet,Jørpeland, Ryfylke",
+      "sport": "free_flying",
+      "ele": "407",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066073",
+    "lat": 59.2319444,
+    "lon": 5.4766667,
+    "tags": {
+      "name": "Austre Bokn, Bokn",
+      "sport": "free_flying",
+      "ele": "162",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066074",
+    "lat": 59.0658333,
+    "lon": 5.6805556,
+    "tags": {
+      "name": "Askje,Rennesøy",
+      "sport": "free_flying",
+      "ele": "70",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066075",
+    "lat": 59.4166667,
+    "lon": 5.4333333,
+    "tags": {
+      "name": "Alvanuten, Aksdal",
+      "sport": "free_flying",
+      "ele": "200",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066076",
+    "lat": 59.0590472,
+    "lon": 6.0401194,
+    "tags": {
+      "name": "Almåsen, Bjørheimsbygd, Ryfylke",
+      "sport": "free_flying",
+      "ele": "401",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066077",
+    "lat": 59.5527778,
+    "lon": 5.7444444,
+    "tags": {
+      "name": "Aksla - Vindafjord",
+      "sport": "free_flying",
+      "ele": "700",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408066078",
+    "lat": 58.6113889,
+    "lon": 5.9961111,
+    "tags": {
+      "name": "Klokkhusknuten, Laksesvela, Bjerkreim",
+      "sport": "free_flying",
+      "ele": "300",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076132",
+    "lat": 59.9119444,
+    "lon": 6.52,
+    "tags": {
+      "name": "Vintertun - Høgabergmyra",
+      "sport": "free_flying",
+      "ele": "522",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076144",
+    "lat": 59.5958333,
+    "lon": 5.8347222,
+    "tags": {
+      "name": "Tverrberg, Ølen",
+      "sport": "free_flying",
+      "ele": "420",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076149",
+    "lat": 59.8369444,
+    "lon": 7.0780556,
+    "tags": {
+      "name": "Sveigen Haukeli",
+      "sport": "free_flying",
+      "ele": "1500",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076150",
+    "lat": 59.6952778,
+    "lon": 5.9597222,
+    "tags": {
+      "name": "Stølehetta, Etne",
+      "sport": "free_flying",
+      "ele": "650",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076151",
+    "lat": 59.9922222,
+    "lon": 5.5058333,
+    "tags": {
+      "name": "Stølefjellet, Tysnes, Uggdal",
+      "sport": "free_flying",
+      "ele": "360",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076152",
+    "lat": 59.6794444,
+    "lon": 5.9697222,
+    "tags": {
+      "name": "Støle, Etne",
+      "sport": "free_flying",
+      "ele": "260",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076154",
+    "lat": 59.9491667,
+    "lon": 5.3416667,
+    "tags": {
+      "name": "Stord, Årskog",
+      "sport": "free_flying",
+      "ele": "240",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076155",
+    "lat": 59.8877778,
+    "lon": 5.3572222,
+    "tags": {
+      "name": "Stord, Tveitafjellet",
+      "sport": "free_flying",
+      "ele": "300",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076156",
+    "lat": 59.8527778,
+    "lon": 5.4688889,
+    "tags": {
+      "name": "Stord, Stovegolvet",
+      "sport": "free_flying",
+      "ele": "700",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076157",
+    "lat": 59.9119444,
+    "lon": 5.3291667,
+    "tags": {
+      "name": "Stord, Rimbareid",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076158",
+    "lat": 59.8375,
+    "lon": 5.4416667,
+    "tags": {
+      "name": "Stord, Olstjødno",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076159",
+    "lat": 59.9513889,
+    "lon": 5.3544444,
+    "tags": {
+      "name": "Stord, Levåg",
+      "sport": "free_flying",
+      "ele": "300",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076160",
+    "lat": 59.9030556,
+    "lon": 5.405,
+    "tags": {
+      "name": "Stord, Kinno",
+      "sport": "free_flying",
+      "ele": "370",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076161",
+    "lat": 59.8730556,
+    "lon": 5.4930556,
+    "tags": {
+      "name": "Stord, Kattnakken",
+      "sport": "free_flying",
+      "ele": "700",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076162",
+    "lat": 59.8622222,
+    "lon": 5.4788889,
+    "tags": {
+      "name": "Stord, Fossabrekko",
+      "sport": "free_flying",
+      "ele": "600",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076163",
+    "lat": 59.9222222,
+    "lon": 5.4611111,
+    "tags": {
+      "name": "Stord, Eide",
+      "sport": "free_flying",
+      "ele": "300",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076167",
+    "lat": 59.8836044,
+    "lon": 6.6721795,
+    "tags": {
+      "name": "Seljestad, Morberget",
+      "sport": "free_flying",
+      "ele": "900",
+      "free_flying:takeoff": "yes",
+      "direction": "SW-NW",
+      "direction:ideal": "W",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n5408076168",
+    "lat": 59.8563889,
+    "lon": 6.6644444,
+    "tags": {
+      "name": "Seljestad, Histeinsnuten",
+      "sport": "free_flying",
+      "ele": "1344",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076171",
+    "lat": 59.8273317,
+    "lon": 6.7533228,
+    "tags": {
+      "name": "Røldal, Reinstigen",
+      "sport": "free_flying",
+      "ele": "1130",
+      "free_flying:site": "takeoff",
+      "direction": "S",
+      "direction:ideal": "S"
+    }
+  },
+  {
+    "id": "n5408076172",
+    "lat": 59.8341133,
+    "lon": 6.8918679,
+    "tags": {
+      "name": "Røldal, Novle (Øvre start)",
+      "sport": "free_flying",
+      "ele": "1118",
+      "free_flying:takeoff": "yes",
+      "direction": "W;NW",
+      "direction:ideal": "W",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n5408076173",
+    "lat": 59.8427778,
+    "lon": 6.8897222,
+    "tags": {
+      "name": "Røldal, Novle (Nedre start)",
+      "sport": "free_flying",
+      "ele": "1028",
+      "free_flying:takeoff": "yes",
+      "direction": "W;SW",
+      "direction:ideal": "W",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n5408076174",
+    "lat": 59.8141667,
+    "lon": 6.8230556,
+    "tags": {
+      "name": "Røldal, Lauvås",
+      "sport": "free_flying",
+      "ele": "950",
+      "free_flying:takeoff": "yes",
+      "direction": "W"
+    }
+  },
+  {
+    "id": "n5408076175",
+    "lat": 59.8319444,
+    "lon": 6.7208333,
+    "tags": {
+      "name": "Røldal, Håradalen",
+      "sport": "free_flying",
+      "ele": "1000",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076176",
+    "lat": 59.8397222,
+    "lon": 6.7802778,
+    "tags": {
+      "name": "Røldal, Hundsnut",
+      "sport": "free_flying",
+      "ele": "1150",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076180",
+    "lat": 59.9438889,
+    "lon": 5.2733333,
+    "tags": {
+      "name": "Ramsberget, Fonno - Fitjar",
+      "sport": "free_flying",
+      "ele": "100",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076181",
+    "lat": 59.4916333,
+    "lon": 5.2978,
+    "tags": {
+      "name": "Paradis, Sveio",
+      "sport": "free_flying",
+      "ele": "20",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076198",
+    "lat": 59.8461111,
+    "lon": 5.7938889,
+    "tags": {
+      "name": "Nordfjellet, Husnes, Kvinnherad",
+      "sport": "free_flying",
+      "ele": "520",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076203",
+    "lat": 59.835,
+    "lon": 6.9872222,
+    "tags": {
+      "name": "Midtlæger, Haukeli",
+      "sport": "free_flying",
+      "ele": "1030",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076205",
+    "lat": 59.9184582,
+    "lon": 6.6230053,
+    "tags": {
+      "name": "Løyning",
+      "sport": "free_flying",
+      "ele": "950",
+      "free_flying:takeoff": "yes",
+      "direction": "S;SW",
+      "direction:ideal": "S",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n5408076212",
+    "lat": 59.6169444,
+    "lon": 5.7761111,
+    "tags": {
+      "name": "Kåtanuten, Ølensvåg",
+      "sport": "free_flying",
+      "ele": "534",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076214",
+    "lat": 59.8094444,
+    "lon": 5.9383333,
+    "tags": {
+      "name": "Kvinnherad, Tverrberg",
+      "sport": "free_flying",
+      "ele": "600",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076215",
+    "lat": 59.9144444,
+    "lon": 5.8611111,
+    "tags": {
+      "name": "Kvinnherad, Såta",
+      "sport": "free_flying",
+      "ele": "650",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076216",
+    "lat": 59.9022222,
+    "lon": 5.8355556,
+    "tags": {
+      "name": "Kvinnherad, Mannen",
+      "sport": "free_flying",
+      "ele": "1000",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076217",
+    "lat": 59.9436111,
+    "lon": 6.0261111,
+    "tags": {
+      "name": "Kvinnherad, Kvitegga",
+      "sport": "free_flying",
+      "ele": "580",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076218",
+    "lat": 59.8422222,
+    "lon": 5.7833333,
+    "tags": {
+      "name": "Kvinnherad, Kokkelberg",
+      "sport": "free_flying",
+      "ele": "450",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076219",
+    "lat": 59.8363889,
+    "lon": 5.8569444,
+    "tags": {
+      "name": "Kvinnherad, Horga, Valen",
+      "sport": "free_flying",
+      "ele": "880",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076220",
+    "lat": 59.8872222,
+    "lon": 5.9263889,
+    "tags": {
+      "name": "Kvinnherad, Geitadalstind - Ulvanosa",
+      "sport": "free_flying",
+      "ele": "1100",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076921",
+    "lat": 59.7266667,
+    "lon": 5.6738889,
+    "tags": {
+      "name": "Kvinnherad, Fjelberg, Borgundnuten",
+      "sport": "free_flying",
+      "ele": "436",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076922",
+    "lat": 59.9166667,
+    "lon": 5.9305556,
+    "tags": {
+      "name": "Kvinnherad - Uskedalen - Hauglandsfjellet",
+      "sport": "free_flying",
+      "ele": "540",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076934",
+    "lat": 59.6927778,
+    "lon": 5.4961111,
+    "tags": {
+      "name": "høgesnipen - valevåg",
+      "sport": "free_flying",
+      "ele": "290",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076944",
+    "lat": 59.4833333,
+    "lon": 5.2566667,
+    "tags": {
+      "name": "Hagland i Sveio",
+      "sport": "free_flying",
+      "ele": "40",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076953",
+    "lat": 59.9216667,
+    "lon": 5.3616667,
+    "tags": {
+      "name": "Fitjarsåta",
+      "sport": "free_flying",
+      "ele": "372",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076955",
+    "lat": 59.6836111,
+    "lon": 5.9033333,
+    "tags": {
+      "name": "Etne-Øvstebø-Fjøsna",
+      "sport": "free_flying",
+      "ele": "450",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076956",
+    "lat": 59.9216667,
+    "lon": 6.5013889,
+    "tags": {
+      "name": "Etne, Håkonuten",
+      "sport": "free_flying",
+      "ele": "1000",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076959",
+    "lat": 59.601,
+    "lon": 5.39445,
+    "tags": {
+      "name": "Emberlandsnipen, Buavåg, sveio",
+      "sport": "free_flying",
+      "ele": "271",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076964",
+    "lat": 59.9536111,
+    "lon": 5.9930556,
+    "tags": {
+      "name": "Dimmelsvik PPG",
+      "sport": "free_flying",
+      "ele": "1",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076965",
+    "lat": 59.7486111,
+    "lon": 5.2958333,
+    "tags": {
+      "name": "Bømlo, Siggjo",
+      "sport": "free_flying",
+      "ele": "470",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076987",
+    "lat": 59.6691667,
+    "lon": 6.0261111,
+    "tags": {
+      "name": "Berge, Etne",
+      "sport": "free_flying",
+      "ele": "450",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408076992",
+    "lat": 59.6219444,
+    "lon": 5.7711111,
+    "tags": {
+      "name": "(Ikke ibruk, benytt Kåtanuten, Ølensvåg)",
+      "sport": "free_flying",
+      "ele": "530",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078658",
+    "lat": 59.8572222,
+    "lon": 9.7588889,
+    "tags": {
+      "name": "Øvre Eiker, Vestbyvarden",
+      "sport": "free_flying",
+      "ele": "650",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078659",
+    "lat": 59.6528194,
+    "lon": 9.7288278,
+    "tags": {
+      "name": "Øvre Eiker, Ruud gård nær Krekling (M)",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078660",
+    "lat": 59.8555556,
+    "lon": 9.9358333,
+    "tags": {
+      "name": "Øvre Eiker, Knivefjell",
+      "sport": "free_flying",
+      "ele": "440",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079034",
+    "lat": 59.6066667,
+    "lon": 9.7305556,
+    "tags": {
+      "name": "Landemosletta PPG, Skollenborg",
+      "sport": "free_flying",
+      "ele": "70",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079035",
+    "lat": 59.6708333,
+    "lon": 9.5219444,
+    "tags": {
+      "name": "Kongsberg, Jonsknuten",
+      "sport": "free_flying",
+      "ele": "904",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079036",
+    "lat": 59.7130556,
+    "lon": 9.5344444,
+    "tags": {
+      "name": "Kongsberg, Jondalen - SØ start",
+      "sport": "free_flying",
+      "ele": "560",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079037",
+    "lat": 59.7138889,
+    "lon": 9.5280556,
+    "tags": {
+      "name": "Kongsberg, Jondalen",
+      "sport": "free_flying",
+      "ele": "454",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079038",
+    "lat": 59.6794444,
+    "lon": 9.6166667,
+    "tags": {
+      "name": "Barbrokollen",
+      "sport": "free_flying",
+      "ele": "358",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079044",
+    "lat": 59.6072222,
+    "lon": 9.8133333,
+    "tags": {
+      "name": "Hvittingfoss, Kongsberg, Næss-skauen, Ramsvart",
+      "sport": "free_flying",
+      "ele": "410",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079045",
+    "lat": 59.5048113,
+    "lon": 9.9980681,
+    "tags": {
+      "name": "Hvittingfoss, Grøtterud",
+      "sport": "free_flying",
+      "ele": "425",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079046",
+    "lat": 59.4936111,
+    "lon": 9.8183333,
+    "tags": {
+      "name": "Hvittingfoss Rudskollen",
+      "sport": "free_flying",
+      "ele": "590",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079047",
+    "lat": 59.5905556,
+    "lon": 9.8316667,
+    "tags": {
+      "name": "Hvittingfoss og Kongsberg, Bjerknes",
+      "sport": "free_flying",
+      "ele": "464",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079048",
+    "lat": 59.5452778,
+    "lon": 9.7686111,
+    "tags": {
+      "name": "Hvittingfoss Lindum",
+      "sport": "free_flying",
+      "ele": "460",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079049",
+    "lat": 59.4963889,
+    "lon": 9.9941667,
+    "tags": {
+      "name": "Hvittingfoss Kulen på Grøtterudlandingen",
+      "sport": "free_flying",
+      "ele": "100",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079050",
+    "lat": 59.5094444,
+    "lon": 9.9702778,
+    "tags": {
+      "name": "Hvittingfoss Hajeren",
+      "sport": "free_flying",
+      "ele": "450",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079051",
+    "lat": 59.4813889,
+    "lon": 9.9391667,
+    "tags": {
+      "name": "Hvittingfoss Føskekollen",
+      "sport": "free_flying",
+      "ele": "410",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079052",
+    "lat": 59.4947222,
+    "lon": 9.8244444,
+    "tags": {
+      "name": "Hvittingfoss Brudeberget",
+      "sport": "free_flying",
+      "ele": "560",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079054",
+    "lat": 59.5777778,
+    "lon": 9.7486111,
+    "tags": {
+      "name": "Hovdebøfjell, Hostvedt, Kongsberg kommune.",
+      "sport": "free_flying",
+      "ele": "543",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079079",
+    "lat": 59.6575,
+    "lon": 9.5991667,
+    "tags": {
+      "name": "Funkelia, Kongsberg",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079082",
+    "lat": 59.8566667,
+    "lon": 9.3619444,
+    "tags": {
+      "name": "Flesberg, Blåberg",
+      "sport": "free_flying",
+      "ele": "550",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079083",
+    "lat": 59.8761111,
+    "lon": 9.3408333,
+    "tags": {
+      "name": "Flesberg Juvnesveien",
+      "sport": "free_flying",
+      "ele": "500",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079086",
+    "lat": 59.8308333,
+    "lon": 9.3116667,
+    "tags": {
+      "name": "Fagerfjell skitrekk,Blefjell, Flesberg",
+      "sport": "free_flying",
+      "ele": "758",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079103",
+    "lat": 58.4088889,
+    "lon": 8.6461111,
+    "tags": {
+      "name": "Øyestad Gård, Rykene",
+      "sport": "free_flying",
+      "ele": "49",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079104",
+    "lat": 58.6730556,
+    "lon": 7.8352778,
+    "tags": {
+      "name": "Årdalsknaben, Byglandsfjord",
+      "sport": "free_flying",
+      "ele": "700",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079105",
+    "lat": 58.9141667,
+    "lon": 7.7472222,
+    "tags": {
+      "name": "Åraksbø",
+      "sport": "free_flying",
+      "ele": "425",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079106",
+    "lat": 58.8127778,
+    "lon": 8.4983333,
+    "tags": {
+      "name": "Åmli Gangseifjellet",
+      "sport": "free_flying",
+      "ele": "470",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079107",
+    "lat": 58.4091667,
+    "lon": 8.6330556,
+    "tags": {
+      "name": "Vestre Øyestad Gård, Rykene",
+      "sport": "free_flying",
+      "ele": "55",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079108",
+    "lat": 58.6841667,
+    "lon": 9.1,
+    "tags": {
+      "name": "Vestre Bråten Grimsland, Risør (PPG)",
+      "sport": "free_flying",
+      "ele": "45",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079109",
+    "lat": 59.2066667,
+    "lon": 7.5583333,
+    "tags": {
+      "name": "Valle veststart, Setesdalen",
+      "sport": "free_flying",
+      "ele": "650",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079110",
+    "lat": 59.2441667,
+    "lon": 7.5916667,
+    "tags": {
+      "name": "Valle Tveitebø heieveg",
+      "sport": "free_flying",
+      "ele": "1082",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079111",
+    "lat": 58.8972222,
+    "lon": 8.9605556,
+    "tags": {
+      "name": "Trydal, Gjerstad (PPG)",
+      "sport": "free_flying",
+      "ele": "90",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079113",
+    "lat": 58.7747222,
+    "lon": 8.4713889,
+    "tags": {
+      "name": "Trogefjell, Åmli",
+      "sport": "free_flying",
+      "ele": "400",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079114",
+    "lat": 58.8144444,
+    "lon": 8.1822222,
+    "tags": {
+      "name": "Tovdal, Storliheia",
+      "sport": "free_flying",
+      "ele": "600",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079115",
+    "lat": 58.84125,
+    "lon": 8.88225,
+    "tags": {
+      "name": "Tidligere Moe mikroflystripe -vegårshei",
+      "sport": "free_flying",
+      "ele": "210",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079116",
+    "lat": 58.3313889,
+    "lon": 8.4505556,
+    "tags": {
+      "name": "Reddal vest",
+      "sport": "free_flying",
+      "ele": "8",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079118",
+    "lat": 58.3477778,
+    "lon": 8.3675,
+    "tags": {
+      "name": "Nygrenda Grimstad (PPG)",
+      "sport": "free_flying",
+      "ele": "188",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079119",
+    "lat": 58.9030556,
+    "lon": 8.9480556,
+    "tags": {
+      "name": "Morkheia - Holmen Gård, Gjerstad",
+      "sport": "free_flying",
+      "ele": "325",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079120",
+    "lat": 58.3180556,
+    "lon": 8.5466667,
+    "tags": {
+      "name": "Molland i Grimstad",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079421",
+    "lat": 58.8844444,
+    "lon": 8.9972222,
+    "tags": {
+      "name": "Melås i Gjerstad",
+      "sport": "free_flying",
+      "ele": "280",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079422",
+    "lat": 58.3280556,
+    "lon": 8.5633333,
+    "tags": {
+      "name": "Lauvåsvollen, Grimstad (PPG)",
+      "sport": "free_flying",
+      "ele": "28",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079423",
+    "lat": 58.9088889,
+    "lon": 8.9763889,
+    "tags": {
+      "name": "Kongsfjell, Gjerstad",
+      "sport": "free_flying",
+      "ele": "310",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079424",
+    "lat": 58.9478611,
+    "lon": 8.2117778,
+    "tags": {
+      "name": "Kleivåsen ved Smedland",
+      "sport": "free_flying",
+      "ele": "520",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079425",
+    "lat": 59.5799722,
+    "lon": 7.33125,
+    "tags": {
+      "name": "Hovden i Sætesdalen",
+      "sport": "free_flying",
+      "ele": "1200",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079426",
+    "lat": 58.2766667,
+    "lon": 8.5088889,
+    "tags": {
+      "name": "homborsund airpark",
+      "sport": "free_flying",
+      "ele": "20",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079427",
+    "lat": 58.3313889,
+    "lon": 8.5063889,
+    "tags": {
+      "name": "Havstad ,Grimstad (PPG)",
+      "sport": "free_flying",
+      "ele": "15",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079428",
+    "lat": 58.5152778,
+    "lon": 8.6994444,
+    "tags": {
+      "name": "Gullknapp (Arendal) oppslep",
+      "sport": "free_flying",
+      "ele": "120",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079429",
+    "lat": 58.6791667,
+    "lon": 8.1258333,
+    "tags": {
+      "name": "Froland, Risdal, Vore",
+      "sport": "free_flying",
+      "ele": "550",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079430",
+    "lat": 58.5869444,
+    "lon": 7.7788889,
+    "tags": {
+      "name": "Fennefoss, Evje",
+      "sport": "free_flying",
+      "ele": "419",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079431",
+    "lat": 58.35,
+    "lon": 8.45,
+    "tags": {
+      "name": "Einerfjell Reddal - Grimstad",
+      "sport": "free_flying",
+      "ele": "210",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079432",
+    "lat": 58.80433,
+    "lon": 9.07749,
+    "tags": {
+      "name": "Dalsletta Airport Fiane",
+      "sport": "free_flying",
+      "ele": "82",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079433",
+    "lat": 58.8280556,
+    "lon": 7.795,
+    "tags": {
+      "name": "Bygland Museum (OTP) rett ved Brygga og Glashytta.",
+      "sport": "free_flying",
+      "ele": "206",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079434",
+    "lat": 58.4401944,
+    "lon": 8.7008056,
+    "tags": {
+      "name": "Bjorbekk PPG-start",
+      "sport": "free_flying",
+      "ele": "30",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408079435",
+    "lat": 59.4661111,
+    "lon": 7.3936111,
+    "tags": {
+      "name": "berdalsbru-hovden",
+      "sport": "free_flying",
+      "ele": "710",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5459978329",
+    "lat": 59.1170899,
+    "lon": 5.6765393,
+    "tags": {
+      "name": "Rennesøy Sørbø",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n5527813587",
+    "lat": 51.3161018,
+    "lon": 8.5487196,
+    "tags": {
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n5641818267",
+    "lat": 50.5025833,
+    "lon": 9.9400256,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n5641818268",
+    "lat": 50.4970897,
+    "lon": 9.931293,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n5641818269",
+    "lat": 50.4971069,
+    "lon": 9.9367576,
+    "tags": {
+      "name": "Flugplatz",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n5884471237",
+    "lat": 58.88694,
+    "lon": 5.86806,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n5885032527",
+    "lat": 50.1128916,
+    "lon": 5.010178,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n618800049",
+    "lat": 51.9401544,
+    "lon": 9.4915687,
+    "tags": {
+      "name": "Startplatz Pegestorf",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6388697252",
+    "lat": 58.5908329,
+    "lon": 6.1897227,
+    "tags": {
+      "name": "Stemmeheia",
+      "sport": "free_flying",
+      "ele": "512",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n6432534248",
+    "lat": 55.5494232,
+    "lon": 8.3161077,
+    "tags": {
+      "name": "Gulebjerg - Launch",
+      "sport": "free_flying",
+      "ele": "11",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n6432534249",
+    "lat": 55.8265572,
+    "lon": 8.1699858,
+    "tags": {
+      "name": "Bjerregaard - Launch",
+      "sport": "free_flying",
+      "ele": "6",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n6432537313",
+    "lat": 55.9496689,
+    "lon": 8.1426945,
+    "tags": {
+      "name": "Hvide Sande - Launch",
+      "sport": "free_flying",
+      "ele": "17",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n6538311087",
+    "lat": 51.3503346,
+    "lon": 5.6406212,
+    "tags": {
+      "name": "Lierveld Action Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "towing"
+    }
+  },
+  {
+    "id": "n6538311088",
+    "lat": 51.3434205,
+    "lon": 5.6335857,
+    "tags": {
+      "name": "Lierveld Action Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "towing"
+    }
+  },
+  {
+    "id": "n6811926692",
+    "lat": 58.7630556,
+    "lon": 6.1025,
+    "tags": {
+      "name": "Gjesdal, Gloppenuten",
+      "sport": "free_flying",
+      "ele": "624",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n7878705614",
+    "lat": 50.7809905,
+    "lon": 7.3767668,
+    "tags": {
+      "name": "Stachelberg",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SSW",
+      "free_flying:paragliding": "no",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n8381077024",
+    "lat": 50.1490644,
+    "lon": 7.2265049,
+    "tags": {
+      "name": "Drachenfliegerrampe",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9382435703",
+    "lat": 51.9581194,
+    "lon": 9.4966084,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1081531470",
+    "lat": 50.794734,
+    "lon": 7.6281741,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "SW-W"
+    }
+  },
+  {
+    "id": "w117912111",
+    "lat": 53.1637514,
+    "lon": 7.7951913,
+    "tags": {
+      "name": "Flugplatz Barßel",
+      "ele": "3",
+      "free_flying:site": "towing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1232779961",
+    "lat": 50.7991993,
+    "lon": 1.9480638,
+    "tags": {
+      "name": "Licques - haut-vigneau",
+      "sport": "free_flying",
+      "ele": "71",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE;S",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1232874831",
+    "lat": 50.4337838,
+    "lon": 2.5858972,
+    "tags": {
+      "name": "Olhain - parc-de-loisirs",
+      "sport": "free_flying",
+      "ele": "179",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233000927",
+    "lat": 50.5605417,
+    "lon": 1.6658218,
+    "tags": {
+      "name": "Frencq",
+      "sport": "free_flying",
+      "ele": "130",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233867030",
+    "lat": 50.4150805,
+    "lon": 2.5140065,
+    "tags": {
+      "name": "Mont de la comte",
+      "sport": "free_flying",
+      "ele": "159",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1235136830",
+    "lat": 50.0286931,
+    "lon": 1.3001045,
+    "tags": {
+      "name": "Criel - les-mouettes",
+      "sport": "free_flying",
+      "ele": "92",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N;W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1258765162",
+    "lat": 50.4021056,
+    "lon": 2.9259066,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "trowing"
+    }
+  },
+  {
+    "id": "w1258765171",
+    "lat": 50.4013979,
+    "lon": 2.9337544,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "trowing"
+    }
+  },
+  {
+    "id": "w1307736724",
+    "lat": 50.7139818,
+    "lon": 6.4503596,
+    "tags": {
+      "name": "Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1311509036",
+    "lat": 50.4417043,
+    "lon": 4.5409427,
+    "tags": {
+      "name": "Terril du Roton",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w131426145",
+    "lat": 50.7698963,
+    "lon": 7.9286326,
+    "tags": {
+      "name": "Startplatz 2 Gleitschirmflieger Sassenroth NW",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "NW"
+    }
+  },
+  {
+    "id": "w137927042",
+    "lat": 52.2468093,
+    "lon": 8.8839073,
+    "tags": {
+      "name": "Drachenstartrampe",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1586433572",
+    "lat": 51.326347,
+    "lon": 9.9477439,
+    "tags": {
+      "name": "Startplatz Lindewerrablick",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:official": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w183614464",
+    "lat": 51.4929674,
+    "lon": 3.4997216,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w238447533",
+    "lat": 51.3026559,
+    "lon": 8.1904524,
+    "tags": {
+      "name": "Wenholthausen Südwest",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w276166833",
+    "lat": 50.2173565,
+    "lon": 7.3844862,
+    "tags": {
+      "name": "Küppchen",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w497268552",
+    "lat": 53.1920396,
+    "lon": 7.2460878,
+    "tags": {
+      "name": "Schleppgelände Bunde-Charlottenpolder",
+      "sport": "free_flying",
+      "free_flying:site": "towing",
+      "free_flying:site_orientation": "NW,SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w515938059",
+    "lat": 56.0035516,
+    "lon": 9.0942204,
+    "tags": {
+      "name": "Fasterholt Hanggliding & Paragliding Center",
+      "sport": "free_flying",
+      "free_flying:site": "towing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:rigid": "yes"
+    }
+  },
+  {
+    "id": "w520756649",
+    "lat": 50.401742,
+    "lon": 2.9299018,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "trowing"
+    }
+  },
+  {
+    "id": "w534369723",
+    "lat": 51.1417662,
+    "lon": 6.6266188,
+    "tags": {
+      "name": "Schleppstrecke Neuss-Holzheim (Nord-Ost-Start)",
+      "sport": "free_flying",
+      "ele": "65",
+      "free_flying:site": "towing",
+      "free_flying:site_orientation": "NE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:rigid": "no",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w534369724",
+    "lat": 51.1481456,
+    "lon": 6.6371016,
+    "tags": {
+      "name": "Schleppstrecke Neuss-Holzheim (Süd-West-Start)",
+      "sport": "free_flying",
+      "ele": "65",
+      "free_flying:site": "towing",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:rigid": "no",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w641235282",
+    "lat": 52.0463979,
+    "lon": 9.4524912,
+    "tags": {
+      "name": "Startplatz Börry",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w73398111",
+    "lat": 53.255979,
+    "lon": 7.5656585,
+    "tags": {
+      "name": "Lange Straße",
+      "sport": "free_flying",
+      "free_flying:site": "towing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w781513122",
+    "lat": 51.3199734,
+    "lon": 8.5385723,
+    "tags": {
+      "name": "S3",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w781513123",
+    "lat": 51.3158193,
+    "lon": 8.5474464,
+    "tags": {
+      "name": "S2",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w781513126",
+    "lat": 51.3182733,
+    "lon": 8.5451622,
+    "tags": {
+      "free_flying:site": "takeoff",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w781513127",
+    "lat": 51.3180737,
+    "lon": 8.5449359,
+    "tags": {
+      "name": "S1",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w847176718",
+    "lat": 50.3178299,
+    "lon": 7.4614147,
+    "tags": {
+      "name": "Rosenberg",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w88402906",
+    "lat": 51.9225238,
+    "lon": 8.0094547,
+    "tags": {
+      "name": "Windenschleppgemeinschaft Skyrider",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff;landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w893921416",
+    "lat": 50.7701442,
+    "lon": 7.9302328,
+    "tags": {
+      "name": "Startplatz 2 Gleitschirmflieger Sassenroth NW",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "NW"
+    }
+  },
+  {
+    "id": "w969599419",
+    "lat": 50.026094,
+    "lon": 9.7976728,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w978187175",
+    "lat": 50.9411407,
+    "lon": 1.7375418,
+    "tags": {
+      "name": "Décollage: Sangatte",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w99900580",
+    "lat": 51.9810754,
+    "lon": 9.6262196,
+    "tags": {
+      "name": "Startplatz Dielmissen Deltaclub Ith",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW,W"
+    }
+  }
+]

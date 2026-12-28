@@ -1,0 +1,68 @@
+[
+  {
+    "id": "n11787152796",
+    "lat": 10.4161508,
+    "lon": -66.8492631,
+    "tags": {
+      "name": "Parapente El Topito",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n11942538210",
+    "lat": 10.3647082,
+    "lon": -67.1855421,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9013548213",
+    "lat": 10.1814688,
+    "lon": -67.272818,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1235461231",
+    "lat": 16.3565009,
+    "lon": -61.3923458,
+    "tags": {
+      "name": "Bois baron",
+      "sport": "free_flying",
+      "ele": "55",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1287730764",
+    "lat": 10.5999259,
+    "lon": -66.8411193,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w731875577",
+    "lat": 10.3452453,
+    "lon": -67.3194037,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "limited",
+      "free_flying:official": "yes"
+    }
+  }
+]

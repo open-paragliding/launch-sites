@@ -1,0 +1,29 @@
+[
+  {
+    "id": "n7918860882",
+    "lat": -17.6395691,
+    "lon": -149.5827175,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "550",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1237892607",
+    "lat": -17.6088248,
+    "lon": -149.5328173,
+    "tags": {
+      "name": "Zone ndt24 - mont marau",
+      "sport": "free_flying",
+      "ele": "1387",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  }
+]

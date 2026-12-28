@@ -1,0 +1,14 @@
+[
+  {
+    "id": "n11347550547",
+    "lat": 16.946671,
+    "lon": 101.1290145,
+    "tags": {
+      "name": "Phu Thap Boek Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  }
+]

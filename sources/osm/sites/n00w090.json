@@ -1,0 +1,21 @@
+[
+  {
+    "id": "n6211737573",
+    "lat": 9.6470821,
+    "lon": -84.6145485,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6211768452",
+    "lat": 9.6145792,
+    "lon": -84.6014132,
+    "tags": {
+      "name": "Jaco new takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

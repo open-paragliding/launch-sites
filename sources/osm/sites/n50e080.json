@@ -1,0 +1,32 @@
+[
+  {
+    "id": "n2299607151",
+    "lat": 51.973648,
+    "lon": 84.5913787,
+    "tags": {
+      "name:en": "paragliding Solonovka launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1430566773",
+    "lat": 51.972243,
+    "lon": 84.588374,
+    "tags": {
+      "name:en": "paragliding Solonovka NORTH launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1431606956",
+    "lat": 51.9762018,
+    "lon": 84.5824775,
+    "tags": {
+      "name:en": "Solonovka lower launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

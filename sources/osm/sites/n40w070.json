@@ -1,0 +1,32 @@
+[
+  {
+    "id": "n13019393038",
+    "lat": 49.2253464,
+    "lon": -65.7846509,
+    "tags": {
+      "name": "Vol libre",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n13019393039",
+    "lat": 49.2254682,
+    "lon": -65.7856849,
+    "tags": {
+      "name": "Vol libre",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9915285904",
+    "lat": 49.2259717,
+    "lon": -65.7862802,
+    "tags": {
+      "name": "Vol libre",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

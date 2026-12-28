@@ -1,0 +1,14 @@
+[
+  {
+    "id": "n7214275685",
+    "lat": -1.2857347,
+    "lon": -78.5440613,
+    "tags": {
+      "name": "Despegue Parapente FlyNiton",
+      "name:en": "FlyNiton Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

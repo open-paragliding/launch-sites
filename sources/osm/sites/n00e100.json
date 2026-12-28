@@ -1,0 +1,36 @@
+[
+  {
+    "id": "w1132499870",
+    "lat": 3.5590489,
+    "lon": 101.6782153,
+    "tags": {
+      "name": "KKB Paragliding Park",
+      "name:en": "KKB Paragliding Park",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1535796999",
+    "lat": 5.7900705,
+    "lon": 102.6174621,
+    "tags": {
+      "name": "Bukit Bubus Paragliding Takeoff",
+      "sport": "free_flying",
+      "ele": "83m",
+      "free_flying:takeoff": "yes",
+      "direction": "N-E",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w620212961",
+    "lat": 2.8353015,
+    "lon": 101.4175702,
+    "tags": {
+      "name": "Paragliding Take-Off",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

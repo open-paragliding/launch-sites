@@ -1,0 +1,64 @@
+[
+  {
+    "id": "n3871870903",
+    "lat": 32.6421133,
+    "lon": -16.9392611,
+    "tags": {
+      "name": "Pico da Cruz",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3871888670",
+    "lat": 32.707885,
+    "lon": -17.1407738,
+    "tags": {
+      "name": "Arco da Calheta",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n8321819520",
+    "lat": 32.7083395,
+    "lon": -17.1414698,
+    "tags": {
+      "name": "Arco da Calheta",
+      "sport": "paragliding",
+      "ele": "423",
+      "free_flying:site": "takeoff",
+      "access": "customers"
+    }
+  },
+  {
+    "id": "w388429786",
+    "lat": 32.7522752,
+    "lon": -17.1320787,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w388429788",
+    "lat": 32.8090012,
+    "lon": -17.1355775,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w388429790",
+    "lat": 32.7242571,
+    "lon": -17.1361926,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

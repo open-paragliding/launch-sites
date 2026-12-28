@@ -1,0 +1,33 @@
+{
+  "key": "osm",
+  "name": "OpenStreetMap",
+  "url": "https://www.openstreetmap.org/",
+  "language": "und",
+  "grants": [
+    {
+      "licence": "ODbL-1.0",
+      "scope": "all",
+      "basis": "public licence of the database",
+      "evidence": "https://www.openstreetmap.org/copyright",
+      "since": "2012-09-12"
+    }
+  ],
+  "attribution": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright",
+  "attributionShort": "© OpenStreetMap contributors, ODbL 1.0",
+  "changes": "Only launches are taken, with a list of tags; areas are reduced to their centre.",
+  "privacy": "No data about mappers, no contact data and no descriptions are imported.",
+  "fetch": {
+    "schedule": "weekly",
+    "minIntervalDays": 7,
+    "attempts": 3,
+    "timeoutSeconds": 600
+  },
+  "limits": {
+    "minSites": 4500,
+    "maxRemoved": 50,
+    "maxAdded": 200,
+    "maxChanged": 300,
+    "maxMovedOver1Km": 20,
+    "staleAfterDays": 21
+  }
+}

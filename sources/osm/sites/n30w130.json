@@ -1,0 +1,242 @@
+[
+  {
+    "id": "n11427480782",
+    "lat": 36.5545006,
+    "lon": -120.8160019,
+    "tags": {
+      "name": "Griswold Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11427736354",
+    "lat": 36.3563097,
+    "lon": -120.7445851,
+    "tags": {
+      "name": "Goat Horn PG Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11932373657",
+    "lat": 37.4611966,
+    "lon": -121.8605625,
+    "tags": {
+      "name": "Ed Levin 600 ft launch #1",
+      "sport": "free_flying",
+      "ele": "345",
+      "free_flying:takeoff": "yes",
+      "direction": "SW-W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n11932373658",
+    "lat": 37.4610207,
+    "lon": -121.8605005,
+    "tags": {
+      "name": "Ed Levin 600 ft launch #2",
+      "sport": "free_flying",
+      "ele": "340",
+      "free_flying:takeoff": "yes",
+      "direction": "S-SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n11932408844",
+    "lat": 37.474417,
+    "lon": -121.8595194,
+    "tags": {
+      "name": "Ed Levin 1750 ft launch #2",
+      "sport": "free_flying",
+      "ele": "705",
+      "free_flying:takeoff": "yes",
+      "direction": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n11932408845",
+    "lat": 37.4745337,
+    "lon": -121.8578894,
+    "tags": {
+      "name": "Ed Levin 1750 ft launch #3 (\"backside\")",
+      "sport": "free_flying",
+      "ele": "670",
+      "free_flying:takeoff": "yes",
+      "direction": "E",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n12540363929",
+    "lat": 37.7137629,
+    "lon": -122.5028759,
+    "tags": {
+      "name": "Fort Funston Launch Zone",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n13293470713",
+    "lat": 37.475375,
+    "lon": -121.8613527,
+    "tags": {
+      "name": "Ed Levin 1750 ft launch #1 (\"HG\")",
+      "sport": "free_flying",
+      "ele": "690",
+      "free_flying:takeoff": "yes",
+      "direction": "SW",
+      "free_flying:paragliding": "no",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n1422612941",
+    "lat": 37.4613143,
+    "lon": -121.859794,
+    "tags": {
+      "name": "Ed Levin 600 ft launch #3",
+      "sport": "free_flying",
+      "ele": "350",
+      "free_flying:takeoff": "yes",
+      "direction": "SSE-S",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n1422613214",
+    "lat": 37.4610624,
+    "lon": -121.8643101,
+    "tags": {
+      "name": "Ed Levin 300 ft launch",
+      "sport": "free_flying",
+      "ele": "265",
+      "free_flying:takeoff": "yes",
+      "direction": "S-W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n1422616033",
+    "lat": 37.4756331,
+    "lon": -121.8613816,
+    "tags": {
+      "name": "Ed Levin 1750 ft launch #1",
+      "sport": "free_flying",
+      "ele": "690",
+      "free_flying:takeoff": "yes",
+      "direction": "SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n1765734867",
+    "lat": 37.5176717,
+    "lon": -121.8921797,
+    "tags": {
+      "name": "Mission Ridge Hang Gliding and Paragliding Launch",
+      "sport": "free_flying",
+      "ele": "585",
+      "free_flying:site": "takeoff",
+      "direction": "SSW-NNW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n3565259446",
+    "lat": 37.6726994,
+    "lon": -122.4936723,
+    "tags": {
+      "name": "Walkers Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3565259447",
+    "lat": 37.6719797,
+    "lon": -122.4943199,
+    "tags": {
+      "name": "Lemmings Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3565259448",
+    "lat": 37.6679265,
+    "lon": -122.494869,
+    "tags": {
+      "name": "Tomcat Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9385176372",
+    "lat": 37.9085228,
+    "lon": -122.6205004,
+    "tags": {
+      "name": "Hang Glider Site #1",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9385176373",
+    "lat": 37.9079926,
+    "lon": -122.6181273,
+    "tags": {
+      "name": "Hang Glider Site #2",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9385176374",
+    "lat": 37.9206777,
+    "lon": -122.6323552,
+    "tags": {
+      "name": "Hang Glider Site #3",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w874809696",
+    "lat": 39.7801339,
+    "lon": -121.7606078,
+    "tags": {
+      "name": "Julian's Paragliding Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:rigid": "no"
+    }
+  }
+]
