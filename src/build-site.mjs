@@ -1,5 +1,5 @@
 // Builds the published site: the files of every set under /<format>/<set>/, the reports of the combined sets,
-// index.json with the list of sets and a page for people.
+// index.json with the list of sets and a page for people, with the static files of site/ beside them.
 //
 // Usage: node src/build-site.mjs <output folder>
 
@@ -12,10 +12,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildFiles, writeFiles } from "./build.mjs";
 import { buildCorrectionReport, buildReports } from "./formats/reports.mjs";
 import * as v2 from "./formats/v2.mjs";
+import { landingPage } from "./landing-page.mjs";
 import { makeSets, readSources } from "./sets.mjs";
 import { formatJson, readSource } from "./source.mjs";
 
-const REPOSITORY_URL = "https://github.com/CloudbasePredictor/launch-sites";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 /** The only set of format 1. The apps that read it show the attribution of ParaglidingEarth, so it gets no other data. */
@@ -50,49 +50,6 @@ function licenceTextV1({ dataset, licenceUrl, changes }) {
   return `${dataset.attribution}\n\nSource: ${dataset.url}\nLicence: ${dataset.license}, ${licenceUrl}\nChanges: ${changes}\n`;
 }
 
-function escapeHtml(text) {
-  return String(text).replace(/[&<>"]/gu, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
-}
-
-function indexPage(entries) {
-  const link = (address, text) => `<a href="${escapeHtml(address)}">${text}</a>`;
-  const sections = entries.map((entry) => {
-    const items = [
-      `${link(entry.files.geojson, "GeoJSON")} and ${link(entry.files.csv, "CSV")}: all launches in one file`,
-      `${link(entry.formats.v2, "Manifest")}: the list of the tiles with their hashes, for apps`,
-      `${link(`v2/${entry.id}/LICENSE.txt`, "Licence")} and ${link(`v2/${entry.id}/NOTICE.txt`, "sources and changes")}`,
-    ];
-    if (entry.formats.v1) items.push(`${link(entry.formats.v1, "Manifest of format 1")}: the fields as the source has them`);
-    if (entry.kind === "combined") items.push(`${link(`reports/${entry.id}/candidates.tsv`, "Launches that may be the same")}`);
-    if (entry.url) items.push(link(entry.url, "Website of the source"));
-    return `<h2>${escapeHtml(entry.title)}</h2>
-<p>${entry.siteCount.toLocaleString("en-US")} launches, changed on ${escapeHtml(entry.generatedAt.slice(0, 10))}, ${escapeHtml(entry.licence)}.</p>
-<p>${escapeHtml(entry.attribution)}</p>
-<ul>
-${items.map((item) => `<li>${item}</li>`).join("\n")}
-</ul>`;
-  });
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paragliding launch sites</title>
-<style>
-:root { color-scheme: light dark; }
-body { font: 1rem/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
-</style>
-</head>
-<body>
-<h1>Paragliding launch sites</h1>
-<p>Open data for apps and maps. <a href="index.json">index.json</a> lists the sets below for programs;
-the <a href="${REPOSITORY_URL}">repository</a> describes the fields and holds the readable data.</p>
-${sections.join("\n")}
-</body>
-</html>
-`;
-}
-
 /**
  * Builds all files of the site in memory.
  *
@@ -111,9 +68,17 @@ export function buildSite({ sets, sources = [], v1 = [], sourceCommit }) {
   folders.set("reports/corrections", buildCorrectionReport(sources));
   const pages = new Map([
     ["index.json", formatJson({ catalogVersion: 1, sets: entries })],
-    ["index.html", indexPage(entries)],
+    ["index.html", landingPage({ entries, sets, folders })],
   ]);
   return { folders, pages };
+}
+
+/**
+ * Copies the static files of the site, subfolders included, to the same paths in the output folder: styles, scripts,
+ * pictures and whole pages such as site/contribute/. The built files are written after them and win.
+ */
+export async function copyStatic(staticDir, outputDir) {
+  await cp(staticDir, outputDir, { recursive: true });
 }
 
 export async function writeSite(outputDir, { folders, pages }) {
@@ -148,8 +113,8 @@ async function main() {
   const input = await readSources(ROOT);
   const sets = makeSets({ ...input, changedAt: (paths) => commitTime(ROOT, paths) });
   const v1 = [{ ...V1, ...(await readSource(path.join(ROOT, V1.folder))) }];
+  await copyStatic(path.join(ROOT, "site"), outputDir);
   await writeSite(outputDir, buildSite({ sets, sources: input.sources, v1, sourceCommit: git(ROOT, "rev-parse", "HEAD") }));
-  await cp(path.join(ROOT, "site"), outputDir, { recursive: true });
   for (const { id, sites, report } of sets) {
     const details = report
       ? `: ${sites.filter((site) => site.members.length > 1).length} merged, ${report.candidates.length} candidates, ` +

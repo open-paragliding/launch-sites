@@ -20,7 +20,8 @@ which every launch names its sources.
 Every change on `master` is published at <https://cloudbasepredictor.github.io/launch-sites/>. The addresses have the
 form `/<format>/<set>/` and stay as they are; a new format gets a new address.
 [`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json) lists the sets with their licences,
-attributions and addresses.
+attributions and addresses. The page there shows the sets for people;
+[`src/landing-page.mjs`](src/landing-page.mjs) fills it from the built sets.
 
 | Set | Content | Licence |
 |---|---|---|
@@ -112,6 +113,7 @@ The open cases are published in `/reports/combined-by-sa/`: `candidates.tsv` (pe
 | `sources/own/`, `corrections/` | contributed launches and corrections, see [Contribute](#contribute) |
 | `site/` | pages, copied into the published site as they are |
 | `src/`, `test/` | scripts and their tests; `src/sources/` has one adapter for each source |
+| `site/` | static files of the published site, copied as they are: styles, script and pictures of the page |
 
 A new source needs a folder, an adapter and an entry in `sets.json`.
 
@@ -241,5 +243,6 @@ The map of the page is [Leaflet](https://leafletjs.com/) 1.9.4, unchanged from i
 ## Licence
 
 - Scripts: [MIT](LICENSE).
+- Pictures of the page: [CC0 1.0](site/images/LICENSE.md).
 - Data: each source has its own licence, see [LICENSE-DATA.md](LICENSE-DATA.md). When you use a set, name all its sources;
   the texts are in `NOTICE.txt` and in the manifest.
