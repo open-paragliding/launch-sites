@@ -1,10 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import { CONSENT, CONSENT_LABEL, FIELDS, issueUrl, readPosition, readValues } from "../site/contribute/form.js";
 import { planContribution } from "../src/contribution.mjs";
-import { answerIssue, answerText, proposeContribution } from "../src/contribution-pull-request.mjs";
+import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution } from "../src/contribution-pull-request.mjs";
 import { correctionsFileErrors } from "../src/corrections.mjs";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
@@ -370,6 +377,48 @@ test("a person has at most five open contributions; those of others and of forks
   assert.match((await propose({ pulls: five, missing: { "issues/4": 500 } }).catch((error) => error)).message, /missing/u);
   // An issue that has its pull request already can be edited.
   assert.equal((await propose({ pulls: [...five, pull(40, BRANCH)] })).sha, "abc");
+});
+
+test("contributions from the queue count for the contributor, not for the account that makes the issues", async () => {
+  const five = [1, 2, 3, 4, 5].map((issue) => pull(100 + issue, `contribution/${issue}`));
+  const bot = { id: 1, login: "github-actions[bot]" };
+  const open = await openPullsByPerson(async (method, path) => {
+    if (path.startsWith("pulls?")) return five;
+    const number = Number(path.slice(7));
+    return { user: bot, title: contributorTitle({ action: "add", kind: "launch" }, number < 4 ? 7 : 8, number) };
+  });
+  assert.deepEqual([...open], [["contributor 7", 3], ["contributor 8", 2]]);
+});
+
+test("a run that is started with a number reads this issue, if it is one that is open", async () => {
+  const issues = { 12: { number: 12, state: "open", body: bodyOf(ADD) }, 13: { number: 13, state: "closed", body: bodyOf(ADD) } };
+  const server = createServer(({ url }, response) => {
+    const issue = issues[url.split("/").at(-1)];
+    response.writeHead(issue ? 200 : 404);
+    response.end(JSON.stringify(issue ?? {}));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const folder = await mkdtemp(path.join(tmpdir(), "contribution-"));
+  const read = async (issue) => {
+    const event = path.join(folder, "event.json");
+    const output = path.join(folder, "output");
+    await writeFile(event, JSON.stringify({ inputs: { issue } }));
+    await writeFile(output, "");
+    const env = {
+      ...process.env, GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: output, GITHUB_REPOSITORY: "owner/name", GH_TOKEN: "token",
+      GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`,
+    };
+    const script = fileURLToPath(new URL("../src/contribution-pull-request.mjs", import.meta.url));
+    await promisify(execFile)(process.execPath, [script, "read"], { env });
+    return readFile(output, "utf8");
+  };
+  try {
+    assert.equal(await read("12"), "outcome=valid\n");
+    for (const issue of ["13", "14", "../pulls/12", ""]) await assert.rejects(read(issue), { code: 1 });
+  } finally {
+    server.close();
+    await rm(folder, { recursive: true });
+  }
 });
 
 test("the issue has one comment, which is updated; a comment of somebody else stays", async () => {

@@ -1,0 +1,573 @@
+// The worker of the queue with a repository in memory; with EMULATOR_JAR (see rules.test.mjs) on the emulator of Firestore,
+// else on a database in memory.
+
+import assert from "node:assert/strict";
+import { createVerify, generateKeyPairSync } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { after, before, beforeEach, test } from "node:test";
+
+import { FIREBASE } from "../site/contribute/firebase-config.js";
+import { CONSENT, readValues } from "../site/contribute/form.js";
+import { leaveQueue, openQueue, sendEntry } from "../site/contribute/queue.js";
+import { readIssue } from "../src/contribution.mjs";
+import { contributorOf, personOf } from "../src/contribution-pull-request.mjs";
+import { issueBody, MAX_PER_DAY, planEntry, readContent, runQueue, setBan, startChecker } from "../src/queue-worker.mjs";
+import { readKey, signedRequest, tokenOf } from "../src/service-account.mjs";
+import { JAR, memoryQueue, startEmulator } from "./queue-store.mjs";
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+const NOW = new Date();
+const TODAY = Math.floor(NOW.getTime() / DAY_MS);
+const BOT = "github-actions[bot]";
+const ADD = {
+  "change-type": "add", "place-kind": "launch", "site-name": "New hill", position: "48.5, 12.25", observed: "2026-08-15", basis: "I flew there",
+};
+const INPUT = { config: { sets: [] }, sources: [], decisions: [] };
+const later = (ms) => new Date(NOW.getTime() + ms);
+
+let emulator;
+let queue;
+before(async () => {
+  if (JAR) emulator = await startEmulator();
+});
+after(() => emulator?.stop());
+beforeEach(async () => {
+  await emulator?.clear();
+  queue = emulator?.queueOf() ?? memoryQueue();
+});
+
+/** Puts an entry into the queue; `order` makes the ones with a higher number newer. */
+async function put(uid, { slot = 1, values = ADD, order = slot, consent = CONSENT, content = JSON.stringify(values) } = {}) {
+  const path = `queue/${uid}-${TODAY}-${slot}`;
+  const sent = new Date(NOW.getTime() - HOUR_MS + order * 1000);
+  const data = { uid, day: TODAY, slot, state: "waiting", sent, key: "k", label: `Add a launch: ${uid} ${slot}`, consent, content };
+  await queue.commit([{ path, data }]);
+  return path;
+}
+const stateOf = async (path) => (await queue.read(path))?.data;
+
+/** A repository in memory. A started workflow makes the pull request when `finishWorkflows` is called. */
+function repository({ issues = [], pulls = [] } = {}) {
+  const starts = [];
+  const pullOf = (issue, state = "open") => ({
+    number: 1000 + issue, state, head: { ref: `contribution/${issue}`, repo: { id: 1 } }, base: { repo: { id: 1 } },
+  });
+  const api = async (method, path, body) => {
+    const { pathname, searchParams } = new URL(path, "https://example.org/");
+    const [, name, id] = pathname.split("/");
+    if (method === "GET" && name === "issues" && id) {
+      const issue = issues.find(({ number }) => number === Number(id));
+      if (!issue) throw Object.assign(new Error("gone"), { status: 410 });
+      return issue;
+    }
+    if (method === "GET" && name === "issues") return issues.filter((it) => it.updated_at >= searchParams.get("since"));
+    if (method === "GET" && name === "pulls") {
+      const head = searchParams.get("head");
+      return pulls.filter((it) => (head ? head === `owner:${it.head.ref}` : it.state === "open"));
+    }
+    if (method === "POST" && pathname === "/issues") {
+      const number = (issues.at(-1)?.number ?? 0) + 1;
+      const at = NOW.toISOString();
+      issues.push({ number, state: "open", user: { login: BOT }, created_at: at, updated_at: at, ...body });
+      return { number };
+    }
+    if (method === "POST" && name === "actions") {
+      assert.equal(pathname, "/actions/workflows/contribution.yml/dispatches");
+      assert.equal(body.ref, "master");
+      starts.push(Number(body.inputs.issue));
+      return null;
+    }
+    throw new Error(`Unexpected ${method} ${path}`);
+  };
+  const finishWorkflows = () => {
+    for (const issue of starts) if (!pulls.some(({ number }) => number === 1000 + issue)) pulls.push(pullOf(issue));
+  };
+  return { api, issues, pulls, starts, pullOf, finishWorkflows };
+}
+
+async function run(github, { now = NOW, queue: used = queue, check = async (entry) => planEntry(entry, { input: INPUT, now: NOW }), isFailing = false } = {}) {
+  const lines = [];
+  const running = runQueue({ queue: used, api: github.api, owner: "owner", check, now, log: (line) => lines.push(line) });
+  if (isFailing) await assert.rejects(running, /Not everything was done/u);
+  else await running.catch((error) => assert.fail(`${error.message}: ${lines.join(" | ")}`));
+  return lines.join("\n");
+}
+
+test("an entry becomes an issue, then a pull request, and is deleted at last", async () => {
+  const github = repository();
+  const path = await put("anna");
+  const log = await run(github);
+  assert.deepEqual(github.starts, [1]);
+  const [{ title, body }] = github.issues;
+  assert.equal(title, "Add a launch (contributor 1, contribution 1)");
+  assert.deepEqual(readIssue(body, NOW).contribution, readValues(ADD, NOW).contribution);
+  const taken = await stateOf(path);
+  assert.deepEqual([taken.state, taken.issue, taken.starts], ["taken", 1, 1]);
+  // The text is in the issue now and no more in the queue.
+  assert.ok(["content", "body", "consent"].every((name) => taken[name] === undefined));
+  assert.ok(!`${log}${JSON.stringify(github.issues)}`.includes("anna"));
+
+  await run(github);
+  assert.deepEqual(github.starts, [1]);
+  github.finishWorkflows();
+  await run(github, { now: later(HOUR_MS) });
+  const done = await stateOf(path);
+  assert.deepEqual([done.state, done.issue, done.pull, done.label], ["pull", 1, 1001, "Add a launch: anna 1"]);
+  await run(github, { now: later(29 * DAY_MS) });
+  assert.ok(await stateOf(path));
+  await run(github, { now: later(31 * DAY_MS) });
+  assert.equal(await stateOf(path), undefined);
+  assert.equal(github.issues.length, 1);
+});
+
+test("a run that stops at any place, or in which one call fails, is continued without a loss or a double", async () => {
+  /** Counts the calls and fails at the given one, before or after it has had its effect; `isEnd` lets all later ones fail too. */
+  const failing = (call, plan) => async (...args) => {
+    plan.left -= 1;
+    const isHit = plan.left === 0 || (plan.isEnd && plan.left < 0);
+    if (isHit && !(plan.isAfter && plan.left === 0)) throw new Error("stopped");
+    const result = await call(...args);
+    if (isHit) throw new Error("stopped");
+    return result;
+  };
+  let stops = 0;
+  for (const [isAfter, isEnd] of [[false, true], [true, true], [false, false], [true, false]]) {
+    for (let at = 1; ; at += 1) {
+      await emulator?.clear();
+      queue = emulator?.queueOf() ?? memoryQueue();
+      const github = repository();
+      const paths = [await put("anna"), await put("bert", { order: 2 }), await put("anna", { slot: 2, order: 3 })];
+      const plan = { left: at, isAfter, isEnd };
+      const wrapped = Object.fromEntries(Object.entries(queue).map(([name, call]) => [name, failing(call, plan)]));
+      await run({ api: failing(github.api, plan) }, { queue: wrapped }).catch(() => {});
+      if (plan.left > 0) break;
+      stops += 1;
+      await run(github, { now: later(HOUR_MS) });
+      github.finishWorkflows();
+      await run(github, { now: later(2 * HOUR_MS) });
+      const titles = github.issues.map(({ title }) => title);
+      // One person has two contributions and the other one; who comes first may differ.
+      const numbers = titles.map((title) => /contributor (\d), contribution (\d)/u.exec(title).slice(1).join()).sort().join(" ");
+      assert.ok(["1,1 1,2 2,1", "1,1 2,1 2,2"].includes(numbers), `${numbers} at ${at}`);
+      const issues = [];
+      for (const path of paths) {
+        const { state, issue } = await stateOf(path);
+        assert.equal(state, "pull");
+        issues.push(issue);
+      }
+      assert.deepEqual(issues.sort(), [1, 2, 3]);
+    }
+  }
+  assert.ok(stops > 60);
+});
+
+test("an entry that cannot be used is refused with our own words", async () => {
+  const github = repository();
+  const cases = [
+    [{ values: { ...ADD, position: "@somebody" } }, /“Position” cannot be read/u],
+    [{ values: { ...ADD, "change-type": "correct", "place-id": "pge:999" } }, /not the id/u],
+    [{ consent: "I agree to nothing" }, /licence has changed/u],
+    [{ content: "{" }, /cannot be read/u],
+    [{ content: '["add"]' }, /cannot be read/u],
+    [{ content: '{"unknown":"x"}' }, /cannot be read/u],
+    [{ content: '{"position":{"lat":1}}' }, /cannot be read/u],
+    [{ content: "null" }, /cannot be read/u],
+    [{ content: '{"__proto__":"x"}' }, /cannot be read/u],
+  ];
+  const paths = [];
+  for (const [index, [options]] of cases.entries()) paths.push(await put(`p${index}`, options));
+  await run(github);
+  for (const [index, path] of paths.entries()) {
+    const { state, reasons, content } = await stateOf(path);
+    assert.deepEqual([state, content], ["refused", undefined]);
+    assert.match(reasons.join(" "), cases[index][1]);
+    assert.ok(!reasons.join(" ").includes("somebody"));
+  }
+  assert.deepEqual(github.issues, []);
+  // Each account has a number now, by which it can be banned.
+  assert.equal((await stateOf("state/numbers")).last, cases.length);
+});
+
+test("a landing place goes the same way as a launch", async () => {
+  const github = repository();
+  const { "site-name": name, ...values } = { ...ADD, "place-kind": "landing", "place-description": "Large meadow" };
+  await put("anna", { values });
+  await run(github);
+  const [{ title, body }] = github.issues;
+  assert.equal(title, "Add a landing place (contributor 1, contribution 1)");
+  assert.deepEqual(readIssue(body, NOW).contribution, readValues(values, NOW).contribution);
+});
+
+test("a hostile text is checked in a short time", () => {
+  const inputs = [
+    "a@b.c" + "\u3316".repeat(19_700),
+    `${"Ｍr Ab＋１２３４５６７".repeat(100)} ${"\u3316".repeat(1650)}`,
+    `${"Ｍr Ab＋１２３４５６７".repeat(100)} ${"\u3316".repeat(18_000)}`,
+    "a".repeat(19_700),
+    // As long as the form allows, and the worst that passes.
+    "a".repeat(3000),
+    `${"Ｍr Ab＋１２３４５６７".repeat(100)} ${"\u3316".repeat(680)}`,
+    "Ｍr Ab＋１２３４５６７".repeat(230),
+    "a@".repeat(1500),
+  ];
+  for (const [index, text] of inputs.entries()) {
+    const values = { ...ADD, "place-description": text, "place-access": text.slice(0, 1500) };
+    const start = performance.now();
+    const { problems } = planEntry({ content: JSON.stringify(values), consent: CONSENT }, { input: INPUT, now: NOW });
+    assert.ok(performance.now() - start < 2000, `input ${index}`);
+    if (index < 4) assert.match(problems[0], /too long/u);
+  }
+});
+
+test("half a letter does not stop the queue", async () => {
+  const github = repository();
+  const path = await put("anna", { values: { ...ADD, "site-name": "Hill \ud800" } });
+  await run(github);
+  assert.equal((await stateOf(path)).state, "taken");
+  assert.ok(github.issues[0].body.isWellFormed());
+});
+
+test("a check that hangs or fails is stopped, tried again and then refused; the others go on", async (t) => {
+  for (const isHanging of [true, false]) {
+    await emulator?.clear();
+    queue = emulator?.queueOf() ?? memoryQueue();
+    // The thread does not end by itself for a text with "loop".
+    const script = `const { parentPort } = require("node:worker_threads");
+      parentPort.on("message", ({ content }) => {
+        if (content.includes("loop")) ${isHanging ? "/^(a+)+$/.test('a'.repeat(60) + 'b')" : "throw new Error('::warning::secret')"};
+        parentPort.postMessage({ problems: ["fine"] });
+      });
+      parentPort.postMessage("ready");`;
+    const checker = await startChecker({ script: new URL(`data:text/javascript,${encodeURIComponent(script.replace('require("node:worker_threads")', 'await import("node:worker_threads")'))}`), limit: 2000 });
+    t.after(() => checker.close());
+    const github = repository();
+    const bad = await put("mallory", { content: '"loop"' });
+    const paths = [];
+    for (let hour = 0; hour < 3; hour += 1) {
+      const path = await put(`p${hour}`, { order: 5 + hour });
+      paths.push(path);
+      const log = await run(github, { check: checker.check, now: later(hour * HOUR_MS), isFailing: true });
+      assert.match(log, /contributor 1 did not finish/u);
+      assert.doesNotMatch(log, /secret|mallory/u);
+    }
+    await run(github, { check: checker.check, now: later(3 * HOUR_MS) });
+    for (const path of paths) assert.deepEqual((await stateOf(path)).reasons, ["fine"]);
+    assert.match((await stateOf(bad)).reasons[0], /error on our side/u);
+    // The account has a number although nothing was ever taken from it.
+    await setBan(queue, "1", true);
+    assert.equal((await stateOf("people/mallory")).banned, true);
+  }
+});
+
+test("the check in its thread gives what planEntry gives", async (t) => {
+  const checker = await startChecker();
+  t.after(() => checker.close());
+  const plan = await checker.check({ content: JSON.stringify(ADD), consent: CONSENT, label: "x" });
+  assert.deepEqual([plan.problems, plan.action, plan.kind, plan.notes], [[], "add", "launch", []]);
+});
+
+test("a contribution sent again after a lost answer stays one, also when it is taken meanwhile", async () => {
+  const github = repository();
+  const key = "0b6cf1a1-5b43-4b52-9e0e-0d3c1f6e2a11";
+  const send = (used) => sendEntry(used, { uid: "anna", key, label: "Label", consent: CONSENT, values: ADD });
+  let isCut = false;
+  const lost = () => Promise.reject(Object.assign(new Error("lost"), { code: "UNREACHABLE" }));
+  const lossy = {
+    ...queue,
+    list: (...args) => (isCut ? lost() : queue.list(...args)),
+    async commit(writes) {
+      await queue.commit(writes);
+      isCut = true;
+      return lost();
+    },
+  };
+  await assert.rejects(send(lossy), { code: "UNREACHABLE" });
+  await run(github);
+  assert.equal(await send(queue), "sent");
+  github.finishWorkflows();
+  await run(github, { now: later(HOUR_MS) });
+  assert.equal(await send(queue), "sent");
+  assert.equal((await queue.list("queue", { limit: 10 })).documents.length, 1);
+  assert.equal(github.issues.length, 1);
+});
+
+test("an entry whose issue is deleted ends with a reason, and the next ones are taken", async () => {
+  const github = repository();
+  const first = await put("anna");
+  await run(github);
+  github.issues.length = 0;
+  const second = await put("bert");
+  await run(github, { now: later(HOUR_MS) });
+  const { state, reasons, issue } = await stateOf(first);
+  assert.deepEqual([state, reasons, issue], ["refused", ["A person has deleted it."], undefined]);
+  assert.equal((await stateOf(second)).state, "taken");
+});
+
+test("one entry that fails never holds up the others", async () => {
+  // Each kind fails for the first entry only, at every try.
+  const failure = (changes) => Object.assign(new Error("::error::x"), changes);
+  const kinds = {
+    "making the issue": { api: (method, path, body) => method === "POST" && path === "issues" && body.title.includes("contributor 1,") },
+    "starting the workflow": { api: (method, path, body) => path.endsWith("dispatches") && body.inputs.issue === "1" },
+    "looking for the pull request": { api: (method, path) => path.includes(encodeURIComponent("owner:contribution/1")) },
+    "reading the person": { queue: (name, path) => name === "read" && path === "people/anna" },
+    "taking the entry": { queue: (name, writes) => name === "commit" && writes[0].path.includes("anna") },
+  };
+  for (const [kind, fails] of Object.entries(kinds)) {
+    await emulator?.clear();
+    queue = emulator?.queueOf() ?? memoryQueue();
+    const github = repository();
+    const api = async (...args) => {
+      if (fails.api?.(...args)) throw failure({ status: 422 });
+      return github.api(...args);
+    };
+    const wrapped = Object.fromEntries(
+      Object.entries(queue).map(([name, call]) => [
+        name,
+        async (...args) => {
+          if (fails.queue?.(name, args[0])) throw failure({ code: "INVALID_ARGUMENT" });
+          return call(...args);
+        },
+      ]),
+    );
+    const bad = await put("anna");
+    for (let hour = 0; hour < 8; hour += 1) {
+      const path = await put(`p${hour}`, { order: 5 + hour });
+      const lines = [];
+      await runQueue({
+        queue: wrapped, api, owner: "owner", now: later(hour * HOUR_MS), log: (line) => lines.push(line),
+        check: async (entry) => planEntry(entry, { input: INPUT, now: NOW }),
+      }).catch(({ message }) => assert.match(message, /Not everything/u));
+      assert.equal((await stateOf(path)).state, "taken", kind);
+      assert.doesNotMatch(lines.join("\n"), /::|anna/u);
+    }
+    if (["making the issue", "starting the workflow"].includes(kind)) assert.equal((await stateOf(bad)).state, "refused", kind);
+  }
+});
+
+test("a person with too many open contributions does not hold up the queue", async () => {
+  const github = repository();
+  for (let issue = 1; issue <= 5; issue += 1) {
+    const at = later(-3 * DAY_MS).toISOString();
+    github.issues.push({ number: issue, title: `Add a launch (contributor 1, contribution ${issue})`, user: { login: BOT }, state: "open", created_at: at, updated_at: at });
+    github.pulls.push(github.pullOf(issue));
+  }
+  const full = Array.from({ length: 100 }, (_, index) => ({
+    path: `queue/full-${TODAY - 20 + Math.floor(index / 5)}-${(index % 5) + 1}`,
+    data: {
+      uid: "full", day: TODAY - 20 + Math.floor(index / 5), slot: (index % 5) + 1, state: "waiting", key: "k", label: "L", consent: CONSENT,
+      sent: later(-20 * DAY_MS + index * HOUR_MS), content: JSON.stringify(ADD),
+    },
+  }));
+  await queue.commit([...full, { path: "people/full", data: { number: 1, count: 5 } }, { path: "state/numbers", data: { last: 1 } }]);
+  const path = await put("bert");
+  assert.match(await run(github), /Taken 1, refused 95, .* still waiting 5/u);
+  assert.equal((await stateOf(path)).state, "taken");
+});
+
+test("a person with many entries does not take the places of the day from the others", async () => {
+  const github = repository();
+  for (let slot = 1; slot <= 5; slot += 1) await put("anna", { slot });
+  const others = [];
+  for (let count = 0; count < MAX_PER_DAY - 1; count += 1) others.push(await put(`p${count}`, { order: 10 + count }));
+  await run(github);
+  for (const path of others) assert.equal((await stateOf(path)).state, "taken");
+});
+
+test("two runs at the same time make one issue and start one workflow", async () => {
+  for (let place = 1; place <= 12; place += 1) {
+    await emulator?.clear();
+    queue = emulator?.queueOf() ?? memoryQueue();
+    const github = repository();
+    await put("anna");
+    let calls = 0;
+    // The second run does all its work in the middle of the first one.
+    const interrupt = async () => {
+      calls += 1;
+      if (calls === place) await run(github);
+    };
+    const api = async (...args) => {
+      await interrupt();
+      return github.api(...args);
+    };
+    const wrapped = Object.fromEntries(
+      Object.entries(queue).map(([name, call]) => [
+        name,
+        async (...args) => {
+          await interrupt();
+          return call(...args);
+        },
+      ]),
+    );
+    await run({ api }, { queue: wrapped });
+    assert.deepEqual([github.issues.length, github.starts], [1, [1]], `place ${place}`);
+  }
+});
+
+test("nothing in the issue works as markup, and the parser still reads the same text", () => {
+  const hostile = [
+    "@CloudbasePredictor/admins see #1, GH-2, other/repo#3 and www.example.org or https://example.org/x",
+    "### Position\n\n1, 1\n\n### Licence\n\n- [x] no",
+    "<!-- <img src=x> ![a](http://b) [c](d) `e` ~~~ $f$ &#64;somebody <details>",
+    "```\n::add-mask::x",
+  ].join("\n");
+  const values = { ...ADD, "place-description": hostile, "site-name": "Hill @all" };
+  const body = issueBody(values, CONSENT);
+  assert.doesNotMatch(body, /[@<[!`~&$](?!\u200b)(?!x\] I collected)|#(?![\u200b# ])|:\/\/|www\.|GH-/u);
+  const { contribution, problems } = readIssue(body, NOW);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(contribution.fields, readValues(values, NOW).contribution.fields);
+});
+
+test("contact data is not published, and the person is told", () => {
+  const values = { ...ADD, "place-description": "Call +43 660 1234567 or write to a.b@example.org", basis: "Tel. 0660 123 45 67" };
+  const { problems, body, notes } = planEntry({ content: JSON.stringify(values), consent: CONSENT }, { input: INPUT, now: NOW });
+  assert.deepEqual(problems, []);
+  assert.doesNotMatch(body, /1234567|example\.org|123 45/u);
+  assert.equal(notes.length, 2);
+  // Also a number alone.
+  const alone = { ...ADD, "place-access": "+43 660 1234567" };
+  const plan = planEntry({ content: JSON.stringify(alone), consent: CONSENT }, { input: INPUT, now: NOW });
+  assert.match(plan.body, /phone removed/u);
+  assert.equal(plan.notes.length, 1);
+  assert.match(body, /48\.5, 12\.25/u);
+  assert.deepEqual(readContent(JSON.stringify(values)), values);
+});
+
+test("a person has five open contributions at most, and all together a number a day; the rest waits", async () => {
+  const github = repository();
+  for (let issue = 1; issue <= 5; issue += 1) {
+    const at = later(-3 * DAY_MS).toISOString();
+    github.issues.push({ number: issue, title: `Add a launch (contributor 1, contribution ${issue})`, body: "", user: { login: BOT }, state: "open", created_at: at, updated_at: at });
+    github.pulls.push(github.pullOf(issue));
+  }
+  await queue.commit([{ path: "people/anna", data: { number: 1, count: 5 } }, { path: "state/numbers", data: { last: 1 } }]);
+  const waiting = await put("anna");
+  for (let count = 0; count < MAX_PER_DAY + 2; count += 1) await put(`p${count}`, { order: 10 + count });
+  assert.match(await run(github), new RegExp(`Taken ${MAX_PER_DAY}, .* still waiting 3`, "u"));
+  assert.equal((await stateOf(waiting)).state, "waiting");
+  assert.equal((await stateOf(`queue/p0-${TODAY}-1`)).state, "taken");
+  assert.equal((await stateOf(`queue/p${MAX_PER_DAY}-${TODAY}-1`)).state, "waiting");
+  github.pulls[0].state = "closed";
+  await run(github, { now: later(HOUR_MS) });
+  assert.equal((await stateOf(waiting)).state, "waiting");
+  await run(github, { now: later(25 * HOUR_MS) });
+  assert.equal((await stateOf(waiting)).state, "taken");
+  assert.ok(github.issues.some(({ title }) => title.includes("(contributor 1, contribution 6)")));
+});
+
+test("a ban refuses what waits and what comes, and can be taken back", async () => {
+  const github = repository();
+  await put("anna");
+  await run(github);
+  const path = await put("anna", { slot: 2 });
+  await setBan(queue, "1", true);
+  await run(github);
+  const { state, reasons } = await stateOf(path);
+  assert.deepEqual([state, reasons], ["refused", ["This account cannot send contributions."]]);
+  await setBan(queue, "1", false);
+  const next = await put("anna", { slot: 3 });
+  await run(github);
+  assert.equal((await stateOf(next)).state, "taken");
+  assert.equal(github.issues.at(-1).title, "Add a launch (contributor 1, contribution 2)");
+  for (const number of ["", "0", "x", undefined, "99"]) await assert.rejects(setBan(queue, number, true), /number/u);
+});
+
+test("an entry that the person withdraws meanwhile is not taken", async () => {
+  const github = repository();
+  const path = await put("anna");
+  const racing = {
+    ...queue,
+    async read(name) {
+      const document = await queue.read(name);
+      if (name === "people/anna") await queue.commit([{ path, data: { uid: "anna", day: TODAY, slot: 1, state: "withdrawn", finished: NOW } }]);
+      return document;
+    },
+  };
+  await run(github, { queue: racing });
+  assert.deepEqual(github.issues, []);
+  assert.equal((await stateOf(path)).state, "withdrawn");
+});
+
+test("who has left is deleted on the next day, but not a ban", async () => {
+  const github = repository();
+  const paths = [await put("anna"), await put("bert")];
+  await run(github);
+  const waiting = await put("anna", { slot: 2 });
+  await setBan(queue, "2", true);
+  for (const uid of ["anna", "bert"]) await leaveQueue(queue, uid);
+  assert.equal((await stateOf(waiting)).content, undefined);
+  await run(github);
+  assert.ok(await stateOf(waiting));
+  // The entries in an issue are finished first.
+  await run(github, { now: later(DAY_MS) });
+  assert.equal(await stateOf(waiting), undefined);
+  assert.ok(await stateOf(paths[0]));
+  github.finishWorkflows();
+  await run(github, { now: later(DAY_MS + HOUR_MS) });
+  await run(github, { now: later(DAY_MS + 2 * HOUR_MS) });
+  for (const path of [...paths, "people/anna", "leaving/anna", "leaving/bert"]) assert.equal(await stateOf(path), undefined);
+  assert.equal((await stateOf("people/bert")).banned, true);
+  const again = await put("anna");
+  await run(github, { now: later(2 * DAY_MS) });
+  assert.match((await stateOf(again)).title, /contributor 3, contribution 1/u);
+});
+
+test("the workflow is started again when it has made nothing, but not for ever or for a closed issue", async () => {
+  const github = repository();
+  const [first, second] = [await put("anna"), await put("bert", { order: 2 })];
+  await run(github);
+  github.issues[1].state = "closed";
+  for (let hour = 1; hour <= 6; hour += 1) await run(github, { now: later(hour * HOUR_MS) });
+  assert.deepEqual(github.starts, [1, 2, 1, 1, 1, 1]);
+  assert.match((await stateOf(first)).reasons[0], /error on our side/u);
+  assert.match((await stateOf(second)).reasons[0], /person has closed it/u);
+});
+
+test("the number of a contributor counts only in issues of the workflow", () => {
+  const title = "Add a launch (contributor 7, contribution 2)";
+  assert.equal(contributorOf({ title, user: { login: BOT } }), "7");
+  assert.equal(contributorOf({ title, user: { login: "somebody" } }), undefined);
+  assert.equal(personOf({ title, user: { login: "somebody", id: 5 } }), 5);
+});
+
+test("the page may reach Firebase only for the project of its configuration", async () => {
+  const page = await readFile(new URL("../site/contribute/index.html", import.meta.url), "utf8");
+  const [, policy] = /Content-Security-Policy" content="([^"]+)"/u.exec(page);
+  const { projectId, authDomain } = FIREBASE;
+  assert.ok(policy.includes(` https://firestore.googleapis.com/v1/projects/${projectId}/;`));
+  assert.ok(policy.includes(`frame-src https://${authDomain}/__/auth/;`));
+  assert.doesNotMatch(policy.replace("https://*.tile.opentopomap.org", ""), /unsafe|\*/u);
+});
+
+test("the key signs a request for Firestore only, and no error repeats a part of it or an account", async () => {
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" });
+  const key = readKey(JSON.stringify({ project_id: "p", client_email: "worker@example.org", private_key: pem, private_key_id: "1" }));
+  const [head, claims, signature] = signedRequest(key, NOW).split(".");
+  assert.ok(createVerify("RSA-SHA256").update(`${head}.${claims}`).verify(publicKey, signature, "base64url"));
+  assert.equal(JSON.parse(Buffer.from(claims, "base64url")).scope, "https://www.googleapis.com/auth/datastore");
+
+  let asked = 0;
+  const token = tokenOf(key, { now: NOW, fetch: async () => ({ ok: true, json: async () => ({ access_token: `t${(asked += 1)}` }) }) });
+  assert.deepEqual([await token(), await token()], ["t1", "t1"]);
+  await assert.rejects(tokenOf(key, { fetch: async () => ({ ok: false, status: 400 }) })(), { message: "The service account got no token: HTTP 400" });
+  const messageOf = (action) => {
+    try {
+      action();
+    } catch ({ message }) {
+      return message;
+    }
+    throw new Error("No error");
+  };
+  assert.equal(messageOf(() => readKey('{"private_key": "SECRET')), "The key is not JSON");
+  assert.equal(messageOf(() => readKey('{"private_key": "SECRET"}')), "The key is not that of a service account");
+  assert.doesNotMatch(messageOf(() => signedRequest({ ...key, private_key: "SECRET" }, NOW)), /SECRET/u);
+
+  const answer = { ok: false, status: 403, json: async () => [{ error: { status: "PERMISSION_DENIED", message: "queue/anna-1-1" } }] };
+  const refused = openQueue({ projectId: "p", token: async () => "t", fetch: async () => answer });
+  await assert.rejects(refused.read("people/anna"), { code: "PERMISSION_DENIED", message: "Firestore batchGet: PERMISSION_DENIED" });
+  const silent = openQueue({ projectId: "p", token: async () => "t", fetch: async () => Promise.reject(new TypeError("anna")) });
+  await assert.rejects(silent.read("people/anna"), { code: "UNREACHABLE", message: "Firestore batchGet: no answer" });
+});

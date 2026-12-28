@@ -6,17 +6,27 @@ name: Contribution
 on:
   issues:
     types: [opened, edited]
+  # The workflow “Queue” starts it for an issue that it has made. By hand it repeats the work for any open issue.
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Number of the issue
+        required: true
+        type: string
 
 permissions: {}
 
 jobs:
   read:
     name: Read the issue
-    if: github.event.issue.state == 'open' && startsWith(github.event.issue.body, '### What to do')
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+      (github.event.issue.state == 'open' && startsWith(github.event.issue.body, '### What to do'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
+      issues: read
     outputs:
       outcome: ${{ steps.read.outputs.outcome }}
       answer: ${{ steps.read.outputs.answer }}
@@ -34,6 +44,8 @@ jobs:
           package-manager-cache: false
       - name: Read the issue
         id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node src/contribution-pull-request.mjs read
 
   propose:
@@ -42,9 +54,10 @@ jobs:
     if: needs.read.outputs.outcome == 'valid'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # One after another for each person, so the limit of open contributions counts and two edits do not mix.
+    # One after another for each person, so the limit of open contributions counts and two edits do not mix. The issues of
+    # the queue all belong to the account 41898282, github-actions[bot].
     concurrency:
-      group: contribution-${{ github.event.issue.user.id }}
+      group: contribution-${{ github.event.issue.user.id || 41898282 }}
       cancel-in-progress: false
       queue: max
     permissions:
@@ -81,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
-      group: contribution-answer-${{ github.event.issue.number }}
+      group: contribution-answer-${{ github.event.issue.number || inputs.issue }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -110,7 +123,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
-      group: contribution-check-${{ github.event.issue.number }}
+      group: contribution-check-${{ github.event.issue.number || inputs.issue }}
       cancel-in-progress: true
     permissions:
       contents: read

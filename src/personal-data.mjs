@@ -7,7 +7,8 @@ import { withoutInvisible } from "../site/contribute/form.js";
 const NAME_NOTE = "[name removed]";
 
 const PATTERNS = [
-  [/[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/giu, "[e-mail removed]"],
+  // It starts only where a word does, else a long word would be read once more from each of its letters.
+  [/(?<![\p{L}\p{N}_.+-])[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/giu, "[e-mail removed]"],
   // An address without its ending, not in an address of a page.
   [/(?<![\w./+-])\p{L}[\w.+-]*@\p{L}[\p{L}-]{2,}(?![\w./])/gu, "[e-mail removed]"],
   // An international number, a national one of ten digits, and a short one after the word for telephone.

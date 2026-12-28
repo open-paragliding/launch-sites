@@ -30,6 +30,9 @@ const TEXT_SOURCES = {
   basis: "basis",
 };
 
+/** The ids of the fields with free text, in which contact data is looked for. All others allow only a few characters. */
+export const TEXT_FIELDS = Object.values(TEXT_SOURCES);
+
 /**
  * Reads the body of an issue. It must have the headings of the form, each once and in their order; a heading inside a
  * text makes the issue invalid, it cannot fill another field.

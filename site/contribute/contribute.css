@@ -149,3 +149,19 @@ blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid va
 .key.landings { border-radius: 0; background: var(--landing); }
 .key.launch-osm { background: var(--launch-osm); }
 .leaflet-control-layers label { font-weight: 400; margin: 0; }
+
+/* The account and the queue, see account.js. */
+h3 { font-size: 1.1rem; margin: 1.25rem 0 0.5rem; }
+h3:focus { outline: none; }
+#account { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 0.25rem; }
+#send-here #account { border-top: 0; margin-top: 0; padding-top: 0; }
+#account summary { color: var(--ink-soft); }
+#account details p { font-size: 0.9rem; margin-top: 0.5rem; }
+#account-result:empty { display: none; }
+#account-name { overflow-wrap: anywhere; }
+.entries { list-style: none; margin: 0 0 0.75rem; padding: 0; }
+.entries li { border-top: 1px solid var(--rule); padding: 0.5rem 0; overflow-wrap: anywhere; }
+.entries p { margin: 0; }
+.entries .state { color: var(--ink-soft); font-size: 0.9rem; }
+.entries button { min-height: 2.75rem; margin-top: 0.35rem; }
+button:disabled { opacity: 0.55; cursor: default; }
