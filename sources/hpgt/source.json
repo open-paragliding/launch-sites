@@ -1,0 +1,33 @@
+{
+  "key": "hpgt",
+  "name": "HPGT flysteder",
+  "url": "https://flysteder.hpgt.com/",
+  "language": "no",
+  "grants": [
+    {
+      "licence": "CC-BY-4.0",
+      "scope": "all",
+      "basis": "licence statement of the club on its website, in the file and in LICENSE_DATA.md of its repository",
+      "evidence": "https://github.com/hpgt-com/flying-sites/blob/main/LICENSE_DATA.md",
+      "since": "2026-12-28"
+    }
+  ],
+  "attribution": "Flysteder: HPGT flysteder (https://flysteder.hpgt.com), CC BY 4.0",
+  "attributionShort": "© HPGT flysteder, CC BY 4.0",
+  "changes": "Launches, landing and parking places whose position comes from a database without an open licence (flightlog) are left out. The landing and parking places of a site are in the record of each launch.",
+  "privacy": "The file has no personal data; only the fields in the list of the adapter are kept.",
+  "fetch": {
+    "schedule": "weekly",
+    "minIntervalDays": 7,
+    "attempts": 1,
+    "timeoutSeconds": 90
+  },
+  "limits": {
+    "minSites": 12,
+    "maxRemoved": 5,
+    "maxAdded": 40,
+    "maxChanged": 20,
+    "maxMovedOver1Km": 3,
+    "staleAfterDays": 60
+  }
+}

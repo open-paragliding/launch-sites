@@ -1,0 +1,33 @@
+{
+  "key": "ffvl",
+  "name": "FFVL",
+  "url": "https://www.data.gouv.fr/datasets/terrains-de-pratique-de-la-ffvl-federation-francaise-de-vol-libre",
+  "language": "fr",
+  "grants": [
+    {
+      "licence": "etalab-2.0",
+      "scope": "all",
+      "basis": "licence \"lov2\" (Licence Ouverte 2.0) of the dataset, stated by the federation on data.gouv.fr",
+      "evidence": "https://www.data.gouv.fr/api/1/datasets/terrains-de-pratique-de-la-ffvl-federation-francaise-de-vol-libre/",
+      "since": "2026-12-28"
+    }
+  ],
+  "attribution": "Fédération Française de Vol Libre (FFVL), Terrains de pratique, data of {dataDate}, Licence Ouverte 2.0.",
+  "attributionShort": "© FFVL, {dataDate}, Licence Ouverte 2.0",
+  "changes": "Only sites for paragliding and hang gliding are kept. Sites that the federation took from other databases (marked {CREDITS} in their texts) are left out. Phone numbers, e-mail addresses and names of persons to contact are removed from the texts; some texts that name a person are left out, and names of sites that hold one are shortened to the place.",
+  "privacy": "The field terrain_coordonnes_referent (contact person) and all other fields that are not in the list of the adapter are dropped. Phone numbers, e-mail addresses, and names after a title, \"contacter\" or \"disait\" in free texts are replaced by a note. Texts that name a person in another way were found by reading the import of December 2026 and are left out by a list in the adapter. A pattern cannot find every name: a new or changed text can bring one.",
+  "fetch": {
+    "schedule": "weekly",
+    "minIntervalDays": 7,
+    "attempts": 1,
+    "timeoutSeconds": 90
+  },
+  "limits": {
+    "minSites": 1800,
+    "maxRemoved": 50,
+    "maxAdded": 200,
+    "maxChanged": 300,
+    "maxMovedOver1Km": 20,
+    "staleAfterDays": 21
+  }
+}

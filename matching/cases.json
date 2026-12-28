@@ -1,0 +1,499 @@
+{
+  "pairs": [
+    {
+      "note": "one launch in two databases",
+      "a": { "name": "Mont Test", "lat": 45, "lon": 6, "elevation": 1200, "wind": { "good": ["W", "NW"] } },
+      "b": { "name": "MONT-TEST - DÉCOLLAGE OUEST", "lat": 45.0005, "lon": 6, "elevation": 1210, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "at one place the names may differ when the winds agree, whatever the altitudes say",
+      "a": { "name": "Upper meadow", "lat": 45, "lon": 6, "elevation": 1574, "wind": { "good": ["SW"] } },
+      "b": { "name": "Testville", "lat": 45.0001, "lon": 6, "elevation": 1481, "wind": { "good": ["W", "SW"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "north and south launch of one summit: the winds are opposed",
+      "a": { "name": "Mont Test", "lat": 45, "lon": 6, "elevation": 1200, "wind": { "good": ["N"] } },
+      "b": { "name": "Mont Test", "lat": 45.0003, "lon": 6, "elevation": 1200, "wind": { "good": ["S"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "north and south in the names",
+      "a": { "name": "Mont Test Nord", "lat": 45, "lon": 6 },
+      "b": { "name": "Mont Test Sud", "lat": 45.0003, "lon": 6 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "other numbers in the names",
+      "a": { "name": "Testberg 1", "lat": 45, "lon": 6 },
+      "b": { "name": "Testberg 2", "lat": 45.0003, "lon": 6 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "equal names, winds and altitudes are enough at 500 m",
+      "a": { "name": "Teststein", "lat": 45, "lon": 6, "elevation": 533, "wind": { "good": ["SW", "W"] } },
+      "b": { "name": "Teststein", "lat": 45.0045, "lon": 6, "elevation": 526, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "at 500 m an unknown wind leaves it open",
+      "a": { "name": "Teststein", "lat": 45, "lon": 6, "elevation": 533 },
+      "b": { "name": "Teststein", "lat": 45.0045, "lon": 6, "elevation": 526, "wind": { "good": ["W"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "equal names further apart than 1000 m",
+      "a": { "name": "Teststein", "lat": 45, "lon": 6 },
+      "b": { "name": "Teststein", "lat": 45.01, "lon": 6 },
+      "verdict": "different"
+    },
+    {
+      "note": "a name of one place inside a longer one, 200 m apart",
+      "a": { "name": "Saint-Testin", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["S"] } },
+      "b": { "name": "ST TESTIN - LA CROIX", "lat": 45.0018, "lon": 6, "elevation": 830, "wind": { "good": ["S", "SE"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "common words such as mont and saint do not relate two names",
+      "a": { "name": "Mont Saint Alpha", "lat": 45, "lon": 6 },
+      "b": { "name": "Mont Saint Omega", "lat": 45.0018, "lon": 6 },
+      "verdict": "different"
+    },
+    {
+      "note": "one letter differs in a long word",
+      "a": { "name": "Vergission", "lat": 45, "lon": 6, "elevation": 455 },
+      "b": { "name": "Roche de Vergisson", "lat": 45.0009, "lon": 6, "elevation": 470 },
+      "verdict": "same"
+    },
+    {
+      "note": "other names and unknown winds at 60 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6 },
+      "b": { "name": "Omega", "lat": 45.00054, "lon": 6 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "without a name and with fitting altitude next to each other",
+      "a": { "lat": 45, "lon": 6, "elevation": 700 },
+      "b": { "name": "Omega", "lat": 45.0004, "lon": 6, "elevation": 710 },
+      "verdict": "same"
+    },
+    {
+      "note": "across the antimeridian",
+      "a": { "name": "Island hill", "lat": 0, "lon": 179.9999, "wind": { "good": ["E"] } },
+      "b": { "name": "Island hill", "lat": 0, "lon": -179.9999, "wind": { "good": ["NE"], "possible": ["E"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "other names, unknown winds: 23 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6 },
+      "b": { "name": "Omega", "lat": 45.000207, "lon": 6 },
+      "verdict": "same"
+    },
+    {
+      "note": "other names, unknown winds: 27 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6 },
+      "b": { "name": "Omega", "lat": 45.000243, "lon": 6 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "other names, equal winds and altitudes: 47 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Omega", "lat": 45.000423, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "other names, equal winds and altitudes: 53 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Omega", "lat": 45.000477, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "other names: 95 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6 },
+      "b": { "name": "Omega", "lat": 45.000854, "lon": 6 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "other names: 105 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6 },
+      "b": { "name": "Omega", "lat": 45.000944, "lon": 6 },
+      "verdict": "different"
+    },
+    {
+      "note": "names that share a word: 145 m",
+      "a": { "name": "Testval Alpha", "lat": 45, "lon": 6, "elevation": 800 },
+      "b": { "name": "Testval Omega", "lat": 45.001304, "lon": 6, "elevation": 800 },
+      "verdict": "same"
+    },
+    {
+      "note": "names that share a word: 155 m",
+      "a": { "name": "Testval Alpha", "lat": 45, "lon": 6, "elevation": 800 },
+      "b": { "name": "Testval Omega", "lat": 45.001394, "lon": 6, "elevation": 800 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "names that share a word, other altitudes: 290 m",
+      "a": { "name": "Testval Alpha", "lat": 45, "lon": 6, "elevation": 800 },
+      "b": { "name": "Testval Omega", "lat": 45.002608, "lon": 6, "elevation": 900 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "names that share a word, other altitudes: 310 m",
+      "a": { "name": "Testval Alpha", "lat": 45, "lon": 6, "elevation": 800 },
+      "b": { "name": "Testval Omega", "lat": 45.002788, "lon": 6, "elevation": 900 },
+      "verdict": "different"
+    },
+    {
+      "note": "contained name and equal wind, whatever the altitudes say: 145 m",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval Omega", "lat": 45.001304, "lon": 6, "elevation": 900, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "contained name and equal wind, whatever the altitudes say: 155 m",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval Omega", "lat": 45.001394, "lon": 6, "elevation": 900, "wind": { "good": ["W"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "equal names and altitudes, unknown winds: 290 m",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800 },
+      "b": { "name": "Testval", "lat": 45.002608, "lon": 6, "elevation": 800 },
+      "verdict": "same"
+    },
+    {
+      "note": "equal names and altitudes, unknown winds: 310 m",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800 },
+      "b": { "name": "Testval", "lat": 45.002788, "lon": 6, "elevation": 800 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "equal names, winds and altitudes: 590 m",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval", "lat": 45.005306, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "equal names, winds and altitudes: 610 m",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval", "lat": 45.005486, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "equal names alone: 980 m",
+      "a": { "name": "Testval", "lat": 45, "lon": 6 },
+      "b": { "name": "Testval", "lat": 45.008813, "lon": 6 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "equal names alone: 1020 m",
+      "a": { "name": "Testval", "lat": 45, "lon": 6 },
+      "b": { "name": "Testval", "lat": 45.009173, "lon": 6 },
+      "verdict": "different"
+    },
+    {
+      "note": "other names, unknown winds, 15 m apart: 48 m higher",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6, "elevation": 800 },
+      "b": { "name": "Omega", "lat": 45.000135, "lon": 6, "elevation": 848 },
+      "verdict": "same"
+    },
+    {
+      "note": "other names, unknown winds, 15 m apart: 52 m higher",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6, "elevation": 800 },
+      "b": { "name": "Omega", "lat": 45.000135, "lon": 6, "elevation": 852 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "other names, equal winds, 40 m apart: 48 m higher",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Omega", "lat": 45.00036, "lon": 6, "elevation": 848, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "other names, equal winds, 40 m apart: 52 m higher",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Omega", "lat": 45.00036, "lon": 6, "elevation": 852, "wind": { "good": ["W"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "names that share a word, 130 m apart: 48 m higher",
+      "a": { "name": "Testval Alpha", "lat": 45, "lon": 6, "elevation": 800 },
+      "b": { "name": "Testval Omega", "lat": 45.001169, "lon": 6, "elevation": 848 },
+      "verdict": "same"
+    },
+    {
+      "note": "names that share a word, 130 m apart: 52 m higher",
+      "a": { "name": "Testval Alpha", "lat": 45, "lon": 6, "elevation": 800 },
+      "b": { "name": "Testval Omega", "lat": 45.001169, "lon": 6, "elevation": 852 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "equal names and winds, 280 m apart: 95 m higher",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval", "lat": 45.002518, "lon": 6, "elevation": 895, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "equal names and winds, 280 m apart: 105 m higher",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval", "lat": 45.002518, "lon": 6, "elevation": 905, "wind": { "good": ["W"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "contained name, equal winds, 280 m apart: 48 m higher",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval Omega", "lat": 45.002518, "lon": 6, "elevation": 848, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "contained name, equal winds, 280 m apart: 52 m higher",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval Omega", "lat": 45.002518, "lon": 6, "elevation": 852, "wind": { "good": ["W"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "equal names and winds, 500 m apart: 48 m higher",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval", "lat": 45.004497, "lon": 6, "elevation": 848, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "equal names and winds, 500 m apart: 52 m higher",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval", "lat": 45.004497, "lon": 6, "elevation": 852, "wind": { "good": ["W"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "contained name, equal winds, 500 m apart: 28 m higher",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval Omega", "lat": 45.004497, "lon": 6, "elevation": 828, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "contained name, equal winds, 500 m apart: 32 m higher",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval Omega", "lat": 45.004497, "lon": 6, "elevation": 832, "wind": { "good": ["W"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "accents and letters of other alphabets do not count: these names are equal",
+      "a": { "name": "Høgås Straße", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "HOGAS STRASSE", "lat": 45.002518, "lon": 6, "elevation": 895, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "words such as takeoff and de do not count: these names are equal",
+      "a": { "name": "Décollage de Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval takeoff", "lat": 45.002518, "lon": 6, "elevation": 895, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "a plural s does not count: these names are equal",
+      "a": { "name": "Testa", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testas", "lat": 45.002518, "lon": 6, "elevation": 895, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "a short form is equal to the word",
+      "a": { "name": "Mt Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Mont Testval", "lat": 45.002518, "lon": 6, "elevation": 895, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "a long word that begins with the other is equal to it",
+      "a": { "name": "Testenried", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testenriedkopf", "lat": 45.002518, "lon": 6, "elevation": 895, "wind": { "good": ["W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "one letter differs in a short word: these names are not equal",
+      "a": { "name": "Tasta", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testa", "lat": 45.002518, "lon": 6, "elevation": 895, "wind": { "good": ["W"] } },
+      "verdict": "different"
+    },
+    {
+      "note": "a good direction of one is possible at the other: the winds agree",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval", "lat": 45.004497, "lon": 6, "elevation": 800, "wind": { "good": ["S"], "possible": ["SW", "W"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "winds next to each other are close, which is not enough at 200 m",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["W"] } },
+      "b": { "name": "Testval", "lat": 45.001799, "lon": 6, "elevation": 800, "wind": { "good": ["NW"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "close winds do not matter at 100 m when name and altitude agree",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["N"] } },
+      "b": { "name": "Testval", "lat": 45.000899, "lon": 6, "elevation": 800, "wind": { "good": ["NW"] } },
+      "verdict": "same"
+    },
+    {
+      "note": "winds at a right angle are opposed",
+      "a": { "name": "Testval", "lat": 45, "lon": 6, "elevation": 800, "wind": { "good": ["N"] } },
+      "b": { "name": "Testval", "lat": 45.00009, "lon": 6, "elevation": 800, "wind": { "good": ["E"] } },
+      "verdict": "candidate"
+    },
+    {
+      "note": "to the east at 60 degrees north: 290 m",
+      "a": { "name": "Testval", "lat": 60, "lon": 6 },
+      "b": { "name": "Testval", "lat": 60, "lon": 6.005216 },
+      "verdict": "same"
+    },
+    {
+      "note": "to the east at 60 degrees north: 310 m",
+      "a": { "name": "Testval", "lat": 60, "lon": 6 },
+      "b": { "name": "Testval", "lat": 60, "lon": 6.005576 },
+      "verdict": "candidate"
+    }
+  ],
+  "groups": [
+    {
+      "note": "launches of three sources become one",
+      "sites": [
+        { "id": "a:1", "name": "Test hill", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Test hill", "lat": 45.00018, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "c:1", "name": "Test hill", "lat": 45.00036, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "a:2", "name": "Test hill", "lat": 45.044966, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "groups": [["a:1", "b:1", "c:1"], ["a:2"]],
+      "candidates": []
+    },
+    {
+      "note": "two launches of one source stay two: the nearest is merged, the other pairs are candidates",
+      "sites": [
+        { "id": "a:1", "name": "Test hill", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "a:2", "name": "Test hill", "lat": 45.00027, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Test hill", "lat": 45.000045, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "groups": [["a:1", "b:1"], ["a:2"]],
+      "candidates": [["a:1", "a:2"], ["a:2", "b:1"]]
+    },
+    {
+      "note": "in one source only pairs that are the same are candidates",
+      "sites": [
+        { "id": "a:1", "name": "Test hill", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "a:2", "name": "Test hill", "lat": 45.00018, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "a:3", "name": "Test hill", "lat": 45.008094, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "groups": [["a:1"], ["a:2"], ["a:3"]],
+      "candidates": [["a:1", "a:2"]]
+    },
+    {
+      "note": "the launch with the equal name is taken, not a nearer one with a similar name",
+      "sites": [
+        { "id": "a:1", "name": "Plomb du Test", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Crete du Plomb", "lat": 45.000405, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:2", "name": "Plomb du Test", "lat": 44.998471, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "groups": [["a:1", "b:2"], ["b:1"]],
+      "candidates": [["a:1", "b:1"]]
+    },
+    {
+      "note": "the launch with the same wind is taken, not one that is a little nearer",
+      "sites": [
+        { "id": "a:1", "name": "Test hill", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Test hill", "lat": 45.00036, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:2", "name": "Test hill", "lat": 44.99973, "lon": 6, "wind": { "good": ["NW"] } }
+      ],
+      "groups": [["a:1", "b:1"], ["b:2"]],
+      "candidates": [["a:1", "b:2"], ["b:1", "b:2"]]
+    },
+    {
+      "note": "an equal name is taken, not a longer one that contains it and is 20 m nearer",
+      "sites": [
+        { "id": "a:1", "name": "Testval", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Testval Omega", "lat": 45.000899, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:2", "name": "Testval", "lat": 44.998921, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "groups": [["a:1", "b:2"], ["b:1"]],
+      "candidates": [["a:1", "b:1"], ["b:1", "b:2"]]
+    },
+    {
+      "note": "a longer name that is 40 m nearer is taken, not the equal one",
+      "sites": [
+        { "id": "a:1", "name": "Testval", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Testval Omega", "lat": 45.000899, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:2", "name": "Testval", "lat": 44.998741, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "groups": [["a:1", "b:1"], ["b:2"]],
+      "candidates": [["a:1", "b:2"], ["b:1", "b:2"]]
+    },
+    {
+      "note": "a contained name is taken, not a similar one that is 100 m nearer",
+      "sites": [
+        { "id": "a:1", "name": "Testval Alpha", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Testval Omega", "lat": 45.00018, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:2", "name": "Testval", "lat": 44.998921, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "groups": [["a:1", "b:2"], ["b:1"]],
+      "candidates": [["a:1", "b:1"], ["b:1", "b:2"]]
+    },
+    {
+      "note": "a launch without a name is taken, not one with another name that is 37 m nearer",
+      "sites": [
+        { "id": "a:1", "name": "Alpha", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Omega", "lat": 45.000045, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:2", "lat": 44.999622, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "groups": [["a:1", "b:2"], ["b:1"]],
+      "candidates": [["a:1", "b:1"], ["b:1", "b:2"]]
+    },
+    {
+      "note": "a person joins launches at any distance, of one source too",
+      "sites": [
+        { "id": "a:1", "name": "Test hill", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "a:2", "name": "Test hill", "lat": 45.00027, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Other", "lat": 45.080939, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "decisions": [{ "same": ["a:1", "a:2", "b:1"] }],
+      "groups": [["a:1", "a:2", "b:1"]],
+      "candidates": []
+    },
+    {
+      "note": "a person keeps two launches apart",
+      "sites": [
+        { "id": "a:1", "name": "Test hill", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Test hill", "lat": 45.00018, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "decisions": [{ "different": ["a:1", "b:1"] }],
+      "groups": [["a:1"], ["b:1"]],
+      "candidates": []
+    },
+    {
+      "note": "when a third launch connects two that a person keeps apart, the whole group is undone",
+      "sites": [
+        { "id": "a:1", "name": "Test hill", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Test hill", "lat": 45.00018, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "c:1", "name": "Test hill", "lat": 45.00036, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "decisions": [{ "different": ["a:1", "c:1"] }],
+      "groups": [["a:1"], ["b:1"], ["c:1"]],
+      "candidates": [["a:1", "b:1"], ["b:1", "c:1"]],
+      "vetoed": [["a:1", "b:1", "c:1"]]
+    },
+    {
+      "note": "of a group that is undone the decisions stay",
+      "sites": [
+        { "id": "a:1", "name": "Test hill", "lat": 45, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "b:1", "name": "Test hill", "lat": 45.00018, "lon": 6, "wind": { "good": ["W"] } },
+        { "id": "c:1", "name": "Test hill", "lat": 45.00036, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "decisions": [{ "different": ["a:1", "c:1"] }, { "same": ["b:1", "c:1"] }],
+      "groups": [["a:1"], ["b:1", "c:1"]],
+      "candidates": [["a:1", "b:1"]],
+      "vetoed": [["a:1", "b:1", "c:1"]]
+    },
+    {
+      "note": "a decision about a record that is gone has no effect",
+      "sites": [
+        { "id": "a:1", "name": "Test hill", "lat": 45, "lon": 6, "wind": { "good": ["W"] } }
+      ],
+      "decisions": [{ "same": ["a:1", "b:9"] }, { "different": ["b:9", "a:1"] }],
+      "groups": [["a:1"]],
+      "candidates": []
+    }
+  ]
+}

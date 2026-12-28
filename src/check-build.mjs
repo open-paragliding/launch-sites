@@ -1,17 +1,24 @@
-// Checks the built files: the manifest, the size, hash and number of sites of every tile, coordinates inside the
-// tile, unique site ids, and the name index against the one rebuilt from the tiles.
+// Checks the built site. In each set: the manifest, the size, hash and number of sites of every tile, coordinates inside
+// the tile, unique site ids, and the name index against the one rebuilt from the tiles. In format 2 also the fields of
+// the launches and the licences of the sources.
 //
-// Usage: node src/check-build.mjs <output folder> <minimum number of sites>
+// Usage: node src/check-build.mjs <folder of the site>
 
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import process from "node:process";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 
+import { buildSiteNames, SCHEMA_VERSION } from "./formats/v2.mjs";
+import { siteErrors } from "./model.mjs";
 import { buildNameIndex, NAME_INDEX_PATH } from "./name-index.mjs";
+import { sourceOf } from "./sets.mjs";
 
+const SETS_FILE = new URL("../sets.json", import.meta.url);
+/** GitHub Pages takes a site of 1 GB. */
+const MAX_SITE_BYTES = 700_000_000;
 const MAX_TILE_BYTES = 5_000_000;
 // About 40 bytes a site; 11,500 sites take 0.46 MB. The ceiling leaves room for growth, not for a format slip.
 const MAX_NAME_INDEX_BYTES = 1_500_000;
@@ -22,12 +29,27 @@ function isWithinTile([lon, lat], tile) {
   return latOk && lonOk;
 }
 
-/** Checks a folder of built files. Returns `{ errors, manifest }`. */
-export async function checkBuild(dir, minSites) {
+/** How the formats differ: where the sites of a tile are, and where their coordinates. */
+const FORMATS = {
+  1: {
+    sitesOf: (tile) => tile.features,
+    positionOf: (feature) => feature.geometry.coordinates,
+    namesOf: buildNameIndex,
+  },
+  [SCHEMA_VERSION]: {
+    sitesOf: (tile) => tile.sites,
+    positionOf: (site) => [site.lon, site.lat],
+    namesOf: buildSiteNames,
+  },
+};
+
+/** Checks the folder of a set. Returns `{ errors, manifest, sites }`. */
+export async function checkBuild(dir, minSites, version = 1) {
+  const { sitesOf, positionOf, namesOf } = FORMATS[version];
   const errors = [];
   const manifest = JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8"));
 
-  if (manifest.schemaVersion !== 1) errors.push(`schemaVersion must be 1, got ${manifest.schemaVersion}`);
+  if (manifest.schemaVersion !== version) errors.push(`schemaVersion must be ${version}, got ${manifest.schemaVersion}`);
   if (!manifest.datasetId) errors.push("datasetId is required");
   if (!manifest.source?.name) errors.push("source.name is required");
   if (!manifest.source?.license) errors.push("source.license is required");
@@ -43,7 +65,7 @@ export async function checkBuild(dir, minSites) {
     let features;
     try {
       bytes = await readFile(path.join(dir, tile.path));
-      ({ features } = JSON.parse(bytes.toString("utf8")));
+      features = sitesOf(JSON.parse(bytes.toString("utf8")));
     } catch (error) {
       errors.push(`${tile.path} is missing or unreadable: ${error.message}`);
       continue;
@@ -57,7 +79,7 @@ export async function checkBuild(dir, minSites) {
       errors.push(`${tile.path} has ${features.length} sites, the manifest says ${tile.siteCount}`);
     }
     for (const feature of features) {
-      if (!isWithinTile(feature.geometry.coordinates, tile)) errors.push(`${tile.path}: site ${feature.id} lies outside the tile`);
+      if (!isWithinTile(positionOf(feature), tile)) errors.push(`${tile.path}: site ${feature.id} lies outside the tile`);
       if (tileById.has(feature.id)) errors.push(`${tile.path}: site ${feature.id} is also in ${tileById.get(feature.id)}`);
       tileById.set(feature.id, tile.path);
       allFeatures.push(feature);
@@ -74,7 +96,7 @@ export async function checkBuild(dir, minSites) {
     if (!listed.has(file)) errors.push(`${file} is not in the manifest`);
   }
 
-  const nameIndex = buildNameIndex(allFeatures, manifest.source ?? {});
+  const nameIndex = namesOf(allFeatures, manifest.source ?? {});
   const names = await readFile(path.join(dir, NAME_INDEX_PATH), "utf8").catch(() => null);
   if (names !== nameIndex.text) errors.push(`${NAME_INDEX_PATH} differs from the index built from the tiles`);
   if (!isDeepStrictEqual(manifest.nameIndex, nameIndex.entry)) {
@@ -83,22 +105,78 @@ export async function checkBuild(dir, minSites) {
   if (nameIndex.entry.bytes > MAX_NAME_INDEX_BYTES) {
     errors.push(`${NAME_INDEX_PATH} is larger than ${MAX_NAME_INDEX_BYTES} bytes`);
   }
-  return { errors, manifest };
+  return { errors, manifest, sites: allFeatures };
+}
+
+/** Checks what only format 2 has. `accepts` lists the licences a source of a combined set may have. */
+export function checkFormat2({ manifest, sites }, accepts) {
+  const errors = sites.flatMap((site) => siteErrors(site).map((error) => `site ${site.id} ${error}`));
+  const keys = new Set(manifest.sources.map((source) => source.key));
+  for (const { id, members = [id] } of sites) {
+    for (const member of members) {
+      if (!keys.has(sourceOf({ id: member }))) errors.push(`site ${id} has ${member} of a source that is not in the manifest`);
+    }
+  }
+  for (const { key, licences } of manifest.sources) {
+    if (accepts && !licences.every((licence) => accepts.includes(licence.id))) {
+      errors.push(`The licence of ${key} is not accepted in this set`);
+    }
+  }
+  const all = sites.flatMap((site) => site.members ?? []);
+  if (new Set(all).size !== all.length) errors.push("A record is in two launches");
+  return errors;
+}
+
+async function folderBytes(dir) {
+  let bytes = 0;
+  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (entry.isFile()) bytes += (await stat(path.join(entry.parentPath, entry.name))).size;
+  }
+  return bytes;
+}
+
+/** Checks all sets of a site against sets.json. Returns `{ errors, lines }`. */
+export async function checkSite(dir, config) {
+  const errors = [];
+  const lines = [];
+  const catalog = JSON.parse(await readFile(path.join(dir, "index.json"), "utf8"));
+  const expected = [
+    ...config.sources.map(({ key, minSites }) => ({ id: key, minSites })),
+    ...config.sets.map(({ id, minSites, accepts }) => ({ id, minSites, accepts })),
+  ];
+  for (const { id, minSites, accepts } of expected) {
+    const entry = catalog.sets.find((set) => set.id === id);
+    if (!entry) {
+      errors.push(`index.json does not list the set ${id}`);
+      continue;
+    }
+    for (const [format, file] of Object.entries(entry.formats)) {
+      const folder = path.join(dir, path.dirname(file));
+      const version = Number(format.slice(1));
+      const result = await checkBuild(folder, minSites, version);
+      const found = [...result.errors];
+      if (version === SCHEMA_VERSION) found.push(...checkFormat2(result, accepts));
+      errors.push(...found.map((error) => `${format}/${id}: ${error}`));
+      const { siteCount, tiles, datasetId } = result.manifest;
+      lines.push(`${format}/${id}: ${siteCount} sites in ${tiles.length} tiles, dataset ${datasetId}`);
+    }
+  }
+  const bytes = await folderBytes(dir);
+  if (bytes > MAX_SITE_BYTES) errors.push(`The site is larger than ${MAX_SITE_BYTES} bytes`);
+  lines.push(`The site has ${(bytes / 1e6).toFixed(1)} MB`);
+  return { errors, lines };
 }
 
 async function main() {
-  const [dir, minSites] = process.argv.slice(2);
-  if (!dir || !/^\d+$/u.test(minSites ?? "")) {
-    throw new Error("Usage: node src/check-build.mjs <output folder> <minimum number of sites>");
-  }
-  const { errors, manifest } = await checkBuild(dir, Number(minSites));
+  const [dir] = process.argv.slice(2);
+  if (!dir) throw new Error("Usage: node src/check-build.mjs <folder of the site>");
+  const { errors, lines } = await checkSite(dir, JSON.parse(await readFile(SETS_FILE, "utf8")));
+  for (const line of lines) console.log(line);
   if (errors.length > 0) {
     console.error(`${dir} has ${errors.length} errors:`);
     for (const error of errors.slice(0, 50)) console.error(`  - ${error}`);
     process.exitCode = 1;
-    return;
   }
-  console.log(`${dir} is fine: ${manifest.siteCount} sites in ${manifest.tiles.length} tiles, dataset ${manifest.datasetId}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
