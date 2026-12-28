@@ -134,7 +134,7 @@ test("corrections count in every set of format 2, are named in its notice, and a
   for (const set of ["pge", "all"]) {
     assert.equal(sitesOf(set)[0].properties.name, "Right hill");
     assert.equal(sitesOf(set)[0].properties.elevation, 1220);
-    assert.match(text(`v2/${set}`, "NOTICE.txt"), /Some values are corrected/u);
+    assert.match(text(`v2/${set}`, "NOTICE.txt"), /Some values are corrected[^]+released under the licence of the set/u);
   }
   assert.doesNotMatch(text("v2/own", "NOTICE.txt"), /Some values are corrected/u);
   assert.equal(

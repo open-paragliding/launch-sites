@@ -5,7 +5,7 @@
 //   propose   writes the files, pushes the branch contribution/<issue> and creates or updates the pull request; the output
 //             `sha` is its commit
 //   check     runs the checks on SHA and reports them on the commit
-//   answer    creates or updates the one comment in the issue from ANSWER
+//   answer    creates or updates the one comment in the issue from ANSWER; without it a job has failed
 // The first two give the output `answer`: JSON with the text of the comment, made of our own sentences only.
 
 import { appendFile, mkdir, rm, writeFile } from "node:fs/promises";
@@ -34,13 +34,29 @@ export function problemsAnswer(problems) {
   return `Please edit the issue:\n\n${listOf(problems)}\n\nUntil then nothing changes. The checks run again after each edit.`;
 }
 
+const FAILED_ANSWER =
+  "The pull request could not be made or updated because of an error on our side. Edit the issue to try again.";
+
+/** The text of the comment: the output of an earlier job, or without one the sentence for a job that failed. */
+export const answerText = (output) => (output ? JSON.parse(output) : FAILED_ANSWER);
+
+/** An issue; null when it is deleted or in another repository now. */
+async function readIssue(api, number) {
+  try {
+    return await api("GET", `issues/${number}`);
+  } catch (error) {
+    if (error.status === 404 || error.status === 410) return null;
+    throw error;
+  }
+}
+
 /**
  * Whether the issue is open and still has the text of the event. If not, the run of the newer edit does the work; an old
  * run that is repeated must not bring back an old text.
  */
 async function isCurrent(api, { number, body }) {
-  const current = await api("GET", `issues/${number}`);
-  return current.state === "open" && sameText(current.body, body);
+  const current = await readIssue(api, number);
+  return current?.state === "open" && sameText(current.body, body);
 }
 
 /** How many contributions of a person are open. The issue behind a pull request tells whose it is. */
@@ -49,7 +65,7 @@ async function countOpenPulls(api, userId) {
     .map(({ head }) => new RegExp(`^${BRANCH_PREFIX}(\\d+)$`, "u").exec(head.ref)?.[1])
     .filter(Boolean);
   let count = 0;
-  for (const number of issues) if ((await api("GET", `issues/${number}`)).user?.id === userId) count += 1;
+  for (const number of issues) if ((await readIssue(api, number))?.user?.id === userId) count += 1;
   return count;
 }
 
@@ -148,7 +164,7 @@ async function main() {
       if (!(await check(repositoryApi(), { branch, sha, wait: sleep }))) throw new Error("The checks failed");
     },
     async answer() {
-      await answerIssue({ api: repositoryApi(), issue, text: JSON.parse(process.env.ANSWER) });
+      await answerIssue({ api: repositoryApi(), issue, text: answerText(process.env.ANSWER) });
     },
   };
   if (!Object.hasOwn(steps, step)) throw new Error("Usage: node src/contribution-pull-request.mjs read|propose|check|answer");

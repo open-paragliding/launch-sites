@@ -1,7 +1,7 @@
 // The page for contributions: choose a launch or a place on the map, fill in the form, open the filled issue form of GitHub.
 // Everything that comes from the data files gets into the page as text, never as markup.
 
-import { ACTIONS, asText, CONSENT, COUNTRIES, DIRECTIONS, FIELDS, issueUrl, labelOf, NONE, readPosition, readValues } from "./form.js";
+import { ACTIONS, asText, CONSENT, COUNTRIES, DIRECTIONS, FIELDS, issueUrl, labelOf, NONE, POSITION_HINT, readPosition, readValues } from "./form.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -31,6 +31,9 @@ const cssColor = (name) => getComputedStyle(document.documentElement).getPropert
 const positionText = ({ lat, lon }) => `${Number(lat.toFixed(6))}, ${Number(lon.toFixed(6))}`;
 const distanceText = (metres) => (metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`);
 const nameOf = (site) => site.name ?? "Launch without a name";
+const isOfOsm = (site) => site.id.startsWith("osm:");
+/** In a list a launch of OpenStreetMap is named as such: it is in a set of its own. */
+const listedName = (site) => (isOfOsm(site) ? `${nameOf(site)} (OpenStreetMap)` : nameOf(site));
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
 // --- The map and the launches ---
@@ -52,9 +55,13 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 L.control.scale({ imperial: false }).addTo(map);
 
+/** On a small screen the list of the layers would cover the map. */
+const isSmall = matchMedia("(max-width: 59.99rem)").matches;
+
 /** The sets on the map: `{ id, color, folder, tiles, group, sites, markers }`. */
 const layers = [];
-let failedFiles = 0;
+/** Whether launches are missing on the map because a file could not be loaded. */
+let isIncomplete = false;
 
 async function readJson(url) {
   const response = await fetch(url);
@@ -62,23 +69,32 @@ async function readJson(url) {
   return response.json();
 }
 
+/** Loads the lists of the tiles. Returns whether all of them are there. */
 async function loadCatalog() {
+  let isComplete = true;
   const { sets } = await readJson(new URL("index.json", ROOT));
   const credits = [];
   for (const { id, title, color } of LAYERS) {
     const entry = sets.find((set) => set.id === id);
     if (!entry) continue;
     const manifestUrl = new URL(entry.formats.v2, ROOT);
-    const { tiles } = await readJson(manifestUrl);
+    const manifest = await readJson(manifestUrl).catch(() => null);
+    if (!manifest) {
+      isComplete = false;
+      continue;
+    }
+    const { tiles } = manifest;
     const layer = { id, title, color, manifestUrl, tiles, loads: new Map(), group: L.layerGroup().addTo(map), sites: new Map(), markers: [] };
     layers.push(layer);
     credits.push(entry.attributionShort);
   }
   byId("credits").textContent = `Launches: ${credits.join("; ")}`;
   if (layers.length > 1) {
-    L.control.layers(null, Object.fromEntries(layers.map(({ title, group }) => [title, group])), { collapsed: false, position: "bottomleft" }).addTo(map);
+    L.control.layers(null, Object.fromEntries(layers.map(({ title, group }) => [title, group])), { collapsed: isSmall, position: "bottomleft" }).addTo(map);
   }
+  return isComplete;
 }
+const catalog = loadCatalog().catch(() => false);
 
 const launchStyle = ({ color }) => ({ radius: 7, weight: 2, color: cssColor("--launch-line"), fillColor: cssColor(color), fillOpacity: 1 });
 
@@ -96,23 +112,27 @@ async function loadTile(layer, tile) {
   }
 }
 
-/** Loads the launches of an area. Resolves when all of them are there; a file that fails is tried again the next time. */
+/** Loads the launches of an area. Returns whether all of them are there; a file that fails is tried again the next time. */
 async function loadArea({ south, west, north, east }) {
+  const hasCatalog = await catalog;
   const loads = layers.flatMap((layer) =>
     layer.tiles
       .filter((tile) => tile.south <= north && tile.north >= south && tile.west <= east && tile.east >= west)
       .map((tile) => {
         if (!layer.loads.has(tile.path)) {
-          const load = loadTile(layer, tile).catch(() => {
-            failedFiles += 1;
-            layer.loads.delete(tile.path);
-          });
+          const load = loadTile(layer, tile).then(
+            () => true,
+            () => {
+              layer.loads.delete(tile.path);
+              return false;
+            },
+          );
           layer.loads.set(tile.path, load);
         }
         return layer.loads.get(tile.path);
       }),
   );
-  await Promise.all(loads);
+  return (await Promise.all(loads)).every(Boolean) && hasCatalog;
 }
 
 /** The loaded launches with their distance from a place, the nearest first; also those of a hidden layer. */
@@ -126,7 +146,7 @@ function launchesNear({ lat, lon }, limit = Infinity) {
 
 function launchList(entries) {
   return entries.map(({ site, distance }) => {
-    const button = make("button", { type: "button" }, make("span", {}, nameOf(site)), make("span", { className: "distance" }, distanceText(distance)));
+    const button = make("button", { type: "button" }, make("span", {}, listedName(site)), make("span", { className: "distance" }, distanceText(distance)));
     button.addEventListener("click", () => {
       map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
       showLaunch(site);
@@ -138,21 +158,22 @@ function launchList(entries) {
 function showHint() {
   let text = "";
   if (picksLanding) text = "Tap the landing place";
+  else if (isIncomplete) text = "Some launches could not be loaded. Move the map or reload the page to try again.";
   else if (current && current.action !== "gone") text = "Drag the marker to move the launch";
   else if (map.getZoom() < LAUNCH_ZOOM) text = "Zoom in to see the launches";
-  else if (failedFiles > 0) text = "Some launches could not be loaded. Move the map to try again.";
   byId("map-hint").textContent = text;
 }
 
 async function updateMap() {
   showHint();
+  if (!(await catalog)) isIncomplete = true;
   const isNear = map.getZoom() >= LAUNCH_ZOOM;
   if (isNear) {
     const bounds = map.getBounds();
-    failedFiles = 0;
-    await loadArea({ south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() });
-    showHint();
+    const area = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
+    isIncomplete = !(await loadArea(area));
   }
+  showHint();
   const { lat, lng } = map.getCenter().wrap();
   const nearest = isNear ? launchesNear({ lat, lon: lng }).slice(0, CENTRE_COUNT) : [];
   byId("centre-list").replaceChildren(...launchList(nearest));
@@ -258,10 +279,10 @@ async function showPlace(place) {
   });
   const marker = placeMarker;
   const update = async () => {
-    await loadAround(place);
+    const isChecked = await loadAround(place);
     if (placeMarker !== marker || current) return;
     const near = launchesNear(place, NEAR_METRES);
-    byId("place-details").replaceChildren(...nearNotice(near));
+    byId("place-details").replaceChildren(...nearNotice(near, isChecked));
     byId("place-actions").replaceChildren(actionButton("Add a launch here", () => openForm("add", { place }), "primary"), actionButton("Back", showStart));
   };
   marker.on("dragend", update);
@@ -272,9 +293,17 @@ async function showPlace(place) {
   await update();
 }
 
-function nearNotice(near) {
-  if (near.length === 0) return [make("p", {}, `No launch is known within ${NEAR_METRES} m.`)];
-  return [make("p", {}, "These launches are close to it. Is it one of them?"), make("ul", { className: "launches" }, ...launchList(near))];
+/** Not all launches could be loaded, so nothing is said about how many are close. */
+const uncheckedNotice = () => make("p", { className: "problem" }, "The launches close to it could not be checked. Reload the page to try again.");
+
+function nearNotice(near, isChecked) {
+  const notice = isChecked ? [] : [uncheckedNotice()];
+  if (near.length > 0) {
+    notice.push(make("p", {}, "These launches are close to it. Is it one of them?"), make("ul", { className: "launches" }, ...launchList(near)));
+  } else if (isChecked) {
+    notice.push(make("p", {}, `No launch is known within ${NEAR_METRES} m.`));
+  }
+  return notice;
 }
 
 /** Loads the launches around a place, wide enough for the country as well. */
@@ -298,7 +327,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
 byId("go").addEventListener("submit", (event) => {
   event.preventDefault();
   const place = readPosition(byId("go-position").value);
-  byId("go-problem").textContent = place ? "" : "Write latitude and longitude in degrees, for example: 47.12345, 11.12345";
+  byId("go-problem").textContent = place ? "" : POSITION_HINT;
   byId("go-position").setAttribute("aria-invalid", String(!place));
   if (place) showPlace(place);
 });
@@ -405,7 +434,7 @@ function openForm(action, { site, place }) {
   current = { action, site, initial: {} };
   if (action === "add") {
     // The nearest launch tells the country, close to a border perhaps the wrong one: the person sees it in the form.
-    const [neighbour] = launchesNear(place, COUNTRY_METRES).filter((entry) => entry.site.country);
+    const [neighbour] = launchesNear(place, COUNTRY_METRES).filter((entry) => entry.site.country && !isOfOsm(entry.site));
     control("country").value = neighbour?.site.country ?? "";
   } else {
     current.initial = formValues();
@@ -418,8 +447,8 @@ function openForm(action, { site, place }) {
   }[action];
   form.dataset.action = action;
   byId("data-fields").hidden = action === "gone";
-  byId("near").hidden = action !== "add";
-  if (action === "add") byId("near").replaceChildren();
+  byId("near").hidden = action === "correct";
+  byId("near").replaceChildren();
   showProblems([]);
   if (action !== "gone") {
     if (site) map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
@@ -434,15 +463,39 @@ function openForm(action, { site, place }) {
   show("form", byId("form-title"));
 }
 
-/** Shows again which launches are close when the place of a new one has moved. */
+/** The launches close to the one of the form, without itself: `{ near, isChecked }`. */
+async function launchesNearForm(place, id) {
+  const isChecked = await loadAround(place);
+  return { near: launchesNear(place, NEAR_METRES).filter(({ site }) => site.id !== id), isChecked };
+}
+
+/** Shows which launches are close to a new one, again when it has moved, or to one that is gone. */
 async function updateNear() {
-  const place = readPosition(control("position").value);
-  if (current?.action !== "add" || !place) return;
-  await loadAround(place);
-  const near = launchesNear(place, NEAR_METRES);
-  const texts = near.map(({ site, distance }) => make("li", {}, `${nameOf(site)}, ${distanceText(distance)}`));
+  const about = current;
+  const place = about?.action === "gone" ? about.site : readPosition(control("position").value);
+  if (!about || about.action === "correct" || !place) return;
+  const { near, isChecked } = await launchesNearForm(place, about.site?.id);
+  if (current !== about) return;
+  const intro = {
+    add: "Close to it are these launches. Add only a different one.",
+    gone: "Close to it are these launches. They stay; report each one that is gone as well.",
+  }[about.action];
+  const texts = near.map(({ site, distance }) => make("li", {}, `${listedName(site)}, ${distanceText(distance)}`));
   byId("near").replaceChildren(
-    ...(near.length > 0 ? [make("p", {}, "Close to it are these launches. Add only a different one."), make("ul", {}, ...texts)] : []),
+    ...(isChecked ? [] : [uncheckedNotice()]),
+    ...(near.length > 0 ? [make("p", {}, intro), make("ul", {}, ...texts)] : []),
+  );
+}
+
+/** After a report about a launch that is gone: the others close to it, to report them next. */
+async function showNext(about) {
+  byId("send-near").replaceChildren();
+  if (about.action !== "gone") return;
+  const { near } = await launchesNearForm(about.site, about.site.id);
+  if (current !== about || near.length === 0) return;
+  byId("send-near").replaceChildren(
+    make("p", {}, "Is one of these gone as well? Send this report first, then choose it:"),
+    make("ul", { className: "launches" }, ...launchList(near)),
   );
 }
 
@@ -475,7 +528,7 @@ byId("pick-landing").addEventListener("click", () => {
 function valuesToSend() {
   const { action, site, initial } = current;
   const all = formValues();
-  const values = { action, launch: site?.id, observed: all.observed, basis: all.basis };
+  const values = { "change-type": action, launch: site?.id, observed: all.observed, basis: all.basis };
   if (action === "gone") return values;
   for (const { id } of FIELDS) if (!(id in values) && all[id] && all[id] !== initial[id]) values[id] = all[id];
   const isWindChanged = ["wind-good", "wind-possible"].some((id) => all[id] !== (initial[id] ?? ""));
@@ -531,6 +584,7 @@ form.addEventListener("submit", (event) => {
       make("p", {}, `“${labelOf(id)}” is too long for the address. Copy it and paste it into this field on GitHub. `, actionButton(`Copy “${labelOf(id)}”`, () => copy(values[id]))),
     ),
   );
+  showNext(current);
   show("send", byId("send-title"));
 });
 
@@ -557,8 +611,4 @@ control("country").append(
     .map(({ code, name }) => make("option", { value: code }, name)),
 );
 control("observed").max = new Date().toLocaleDateString("sv");
-loadCatalog()
-  .then(updateMap)
-  .catch(() => {
-    byId("map-hint").textContent = "The launches could not be loaded. Reload the page.";
-  });
+updateMap();

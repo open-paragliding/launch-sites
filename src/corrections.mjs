@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { count, day, fieldErrors, filledText, isObject, optional, text } from "./fields.mjs";
 import { TEXT_NAMES, siteErrors, textValues } from "./model.mjs";
-import { hasPersonalData } from "./personal-data.mjs";
+import { hasHiddenPersonalData } from "./personal-data.mjs";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
 
 export const CORRECTIONS_FOLDER = "corrections";
@@ -42,12 +42,12 @@ export function correctionErrors(entry, key) {
   const errors = fieldErrors(entry, Object.hasOwn(entry, "gone") ? REMOVAL : ENTRY);
   if (errors.length > 0) return errors;
   if (!entry.id.startsWith(`${key}:`)) errors.push(`is not of the source ${key}`);
-  if (entry.gone) return hasPersonalData(entry.reason) ? [...errors, "has contact data"] : errors;
+  if (entry.gone) return hasHiddenPersonalData(entry.reason) ? [...errors, "has contact data"] : errors;
   const { field, value } = entry;
   if (field === "position" && (!isObject(value) || Object.keys(value).join() !== "lat,lon")) return [...errors, "has an invalid position"];
   const site = withValue({ id: entry.id, kind: "takeoff", lat: 0, lon: 0 }, field, value);
   errors.push(...siteErrors(site));
-  if ([entry.reason, ...textValues(site)].some(hasPersonalData)) errors.push("has contact data");
+  if ([entry.reason, ...textValues(site)].some(hasHiddenPersonalData)) errors.push("has contact data");
   return errors;
 }
 

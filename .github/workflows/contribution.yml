@@ -74,7 +74,10 @@ jobs:
   answer:
     name: Answer in the issue
     needs: [read, propose]
-    if: ${{ !cancelled() && (needs.propose.outputs.answer || needs.read.outputs.answer) }}
+    # Also when a job has failed, so the person hears of it.
+    if: >-
+      ${{ !cancelled() && (needs.propose.outputs.answer || needs.read.outputs.answer ||
+      needs.read.result == 'failure' || needs.propose.result == 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:

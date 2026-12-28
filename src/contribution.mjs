@@ -10,7 +10,7 @@ import { CONSENT, CONSENT_LABEL, FIELDS, labelOf, readValues } from "../site/con
 import { compareCorrections, correctionErrors, correctionsFile, valueOf, withValue } from "./corrections.mjs";
 import { distanceOf } from "./match.mjs";
 import { withoutEmpty } from "./model.mjs";
-import { withoutPersonalData } from "./personal-data.mjs";
+import { withoutHiddenPersonalData } from "./personal-data.mjs";
 import { makeSets, sourceOf } from "./sets.mjs";
 import { formatJson } from "./source.mjs";
 import * as own from "./sources/own.mjs";
@@ -62,7 +62,7 @@ function cleanContribution(contribution) {
   const notes = [];
   const clean = (holder, name, id) => {
     if (holder?.[name] === undefined) return;
-    const text = withoutPersonalData(holder[name]);
+    const text = withoutHiddenPersonalData(holder[name]);
     if (text !== holder[name]) notes.push(`Contact data or a name was removed from “${labelOf(id)}”.`);
     holder[name] = text;
   };
@@ -102,18 +102,19 @@ function addLaunch({ contribution, issue, sets }) {
   };
 }
 
-/** The launches of the combined sets, and of the sources that are in none. */
+/** The launches of the combined sets as `{ site }`, and those of the sources that are in none as `{ site, set }`. */
 function publishedLaunches(sets) {
   const combined = sets.filter((set) => set.kind === "combined").flatMap((set) => set.sites);
   const members = new Set(combined.flatMap((site) => site.members));
-  const others = sets.filter((set) => set.kind === "source").flatMap((set) => set.sites);
-  return [...combined, ...others.filter((site) => !members.has(site.id))];
+  const others = sets.filter((set) => set.kind === "source").flatMap((set) => set.sites.map((site) => ({ site, set })));
+  return [...combined.map((site) => ({ site })), ...others.filter(({ site }) => !members.has(site.id))];
 }
 
-function nearLaunches(sets, place) {
+/** The launches close to a place, without the one that has the id. */
+function nearLaunches(sets, place, id) {
   return publishedLaunches(sets)
-    .map((site) => ({ site, distance: distanceOf(site, place) }))
-    .filter(({ distance }) => distance <= NEAR_METRES)
+    .map(({ site, set }) => ({ site, set, distance: distanceOf(site, place) }))
+    .filter(({ site, distance }) => distance <= NEAR_METRES && site.id !== id)
     .sort((a, b) => a.distance - b.distance);
 }
 
@@ -130,6 +131,16 @@ function correctedValue(name, value, site) {
   const { elevation, ...kept } = main;
   const landing = withoutEmpty({ ...kept, elevation: value.lat === undefined ? elevation : undefined, ...value });
   return landing.lat === undefined ? undefined : [landing, ...others];
+}
+
+/**
+ * The value of the form for one record. The page fills the text about the landing place with the published one, so an
+ * edited text belongs to the source of that one: `origin` is its record. The others get only the new position.
+ */
+function valueFor(name, value, site, origin) {
+  if (name !== "landing" || site === origin) return value;
+  const { description, ...position } = value;
+  return position;
 }
 
 /** The corrections of a source with the given ones in place of those for the same record and field. */
@@ -151,7 +162,7 @@ function correctionFiles(changes, sources) {
 
 function changeLaunch({ contribution, issue, sources, sets }) {
   const { action, launch: id, fields, observed, basis } = contribution;
-  const launch = publishedLaunches(sets).find((site) => site.id === id || site.members?.includes(id));
+  const launch = publishedLaunches(sets).find(({ site }) => site.id === id || site.members?.includes(id))?.site;
   if (!launch) return { problems: ["“Launch” is not the id of a published launch."] };
   const siteIn = (list) => (member) => sources.find(({ key }) => key === sourceOf({ id: member }))[list].find((site) => site.id === member);
   const members = (launch.members ?? [launch.id]).map(siteIn("sites"));
@@ -163,6 +174,8 @@ function changeLaunch({ contribution, issue, sources, sets }) {
   if (action === "gone") {
     const changes = members.map((site) => ({ entry: { id: site.id, gone: true, ...origin }, isNeeded: true }));
     const lines = [...head, `reason: ${valueText(basis)}`, `observed: ${observed}`];
+    result.near = nearLaunches(sets, launch, launch.id);
+    result.nearIntro = "They stay published. Each one that is gone needs a report of its own";
     return { ...result, files: correctionFiles(changes, sources), title: `Remove a launch that is gone, from issue ${issue}`, lines };
   }
 
@@ -172,8 +185,11 @@ function changeLaunch({ contribution, issue, sources, sets }) {
     const field = CORRECTION_FIELDS[name] ?? name;
     // Every record that has the field, else the first one gets it.
     const holders = members.filter((site) => valueOf(site, field) !== undefined);
-    for (const site of holders.length > 0 ? holders : members.slice(0, 1)) {
-      const corrected = correctedValue(name, value, site);
+    const receivers = holders.length > 0 ? holders : members.slice(0, 1);
+    const shown = launch.from?.[field] ?? launch.from?.["*"];
+    const source = receivers.find((site) => sourceOf(site) === shown) ?? receivers[0];
+    for (const site of receivers) {
+      const corrected = correctedValue(name, valueFor(name, value, site, source), site);
       if (corrected === undefined) return { problems: [`“${labelOf("landing-position")}” is missing.`] };
       const published = valueOf(site, field);
       if (isDeepStrictEqual(published, corrected)) continue;
@@ -188,7 +204,7 @@ function changeLaunch({ contribution, issue, sources, sets }) {
     const moved = withValue(launch, "position", fields.position);
     lines.push("", `moved by ${Math.round(distanceOf(launch, moved))} m`);
     result.places = [["Old position", launch], ["New position", moved]];
-    result.near = nearLaunches(sets, moved).filter(({ site }) => site.id !== launch.id);
+    result.near = nearLaunches(sets, moved, launch.id);
   }
   lines.push("", `reason: ${valueText(basis)}`, `observed: ${observed}`);
   return { ...result, files: correctionFiles(changes, sources), title: `Correct a launch from issue ${issue}`, lines };
@@ -203,12 +219,13 @@ function valueText(value) {
 }
 
 /**
- * Text for a code block of a pull request. GitHub reads neither markup nor mentions there. The signs that mention
- * people and issues are replaced as well: a merge can copy the description into the commit message.
+ * Text for a code block of a pull request. GitHub reads neither markup nor mentions there. What mentions people and
+ * issues or makes a link is replaced as well: a merge can copy the description into the commit message.
  */
 export function displayText(lines) {
-  const signs = { "@": "＠", "#": "＃", "`": "ˋ", "\n": " ⏎ " };
-  return `\`\`\`text\n${lines.map((line) => line.replace(/[@#`\n]/gu, (sign) => signs[sign])).join("\n")}\n\`\`\``;
+  const signs = { "@": "＠", "#": "＃", "`": "ˋ", "\n": " ⏎ ", "://": "：//" };
+  const plain = lines.map((line) => line.replace(/[@#`\n]|:\/\//gu, (sign) => signs[sign]).replace(/(GH)-/giu, "$1‑"));
+  return `\`\`\`text\n${plain.join("\n")}\n\`\`\``;
 }
 
 function mapLinks({ lat, lon }) {
@@ -219,18 +236,20 @@ function mapLinks({ lat, lon }) {
   );
 }
 
-function nearText(near) {
+function nearText(near, intro = "Perhaps one of them is the same launch") {
   if (near.length === 0) return `No other published launch is within ${NEAR_METRES} m.`;
-  const lines = near.map(({ site, distance }) => `${Math.round(distance)} m  ${site.id}  ${valueText(site.name)}`);
-  return `**Published launches within ${NEAR_METRES} m, perhaps the same one:**\n\n${displayText(lines)}`;
+  const lines = near.map(
+    ({ site, set, distance }) => `${Math.round(distance)} m  ${site.id}  ${valueText(site.name)}${set ? `  (set ${set.id}: ${set.title})` : ""}`,
+  );
+  return `**Other published launches within ${NEAR_METRES} m.** ${intro}.\n\n${displayText(lines)}`;
 }
 
-function summaryOf({ issue, lines, places, near, notes }) {
+function summaryOf({ issue, lines, places, near, nearIntro, notes }) {
   const parts = [
     `Closes #${issue}`,
     displayText(lines),
     places.map(([label, place]) => `- ${label}: ${mapLinks(place)}`).join("\n"),
-    ...(near ? [nearText(near)] : []),
+    ...(near ? [nearText(near, nearIntro)] : []),
     ...notes,
     "An edit of the issue replaces this branch and takes back every approval. If the branch has conflicts, run the last run " +
       "of the workflow “Contribution” for this issue again.",

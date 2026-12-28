@@ -2,14 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-import { CONSENT, CONSENT_LABEL, FIELDS, issueUrl, readValues } from "../site/contribute/form.js";
+import { CONSENT, CONSENT_LABEL, FIELDS, issueUrl, readPosition, readValues } from "../site/contribute/form.js";
 import { planContribution } from "../src/contribution.mjs";
-import { answerIssue, proposeContribution } from "../src/contribution-pull-request.mjs";
+import { answerIssue, answerText, proposeContribution } from "../src/contribution-pull-request.mjs";
 import { correctionsFileErrors } from "../src/corrections.mjs";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
 const KNOWN = { observed: "2026-08-15", basis: "I flew there" };
-const ADD = { action: "add", "site-name": "New hill", position: "48.5, 12.25", ...KNOWN };
+const ADD = { "change-type": "add", "site-name": "New hill", position: "48.5, 12.25", ...KNOWN };
 
 /** The body that GitHub makes from the form. */
 function bodyOf(values, consent = `- [X] ${CONSENT}`) {
@@ -90,7 +90,7 @@ test("a new launch becomes a record of own, and launches close to it are listed,
   ]);
   assert.equal(title, "Add a launch from issue 12");
   assert.match(summary, /^Closes #12\n/u);
-  assert.match(summary, /111 m {2}osm:n5/u);
+  assert.match(summary, /111 m {2}osm:n5 .+\(set osm: osm\)/u);
   assert.match(summary, /mlat=48\.500000&mlon=12\.250000/u);
 });
 
@@ -110,6 +110,7 @@ test("wrong issues are refused with our own words", () => {
   const cases = [
     [{ position: "91, 0" }, /“Position” cannot be read/u],
     [{ position: "0, 0" }, /“Position” cannot be read/u],
+    [{ position: "47,123" }, /“Position” cannot be read\. .+ decimal point, and a comma and a space/u],
     [{ "site-name": "x".repeat(101) }, /too long/u],
     [{ altitude: "1e3" }, /“Altitude in metres” cannot/u],
     [{ country: "XX" }, /“Country” cannot/u],
@@ -117,10 +118,10 @@ test("wrong issues are refused with our own words", () => {
     [{ observed: "2027-01-15" }, /not in the future/u],
     [{ observed: "2026-02-30" }, /“Date of the observation” cannot/u],
     [{ launch: "pge:1" }, /Leave “Launch” empty/u],
-    [{ action: "__proto__" }, /Use add, correct or gone/u],
-    [{ action: "correct", launch: "../../etc" }, /“Launch” cannot be read/u],
-    [{ action: "correct", launch: "pge:999" }, /not the id of a published launch/u],
-    [{ action: "gone", launch: "pge:1" }, /Leave “Name” empty/u],
+    [{ "change-type": "__proto__" }, /Use add, correct or gone/u],
+    [{ "change-type": "correct", launch: "../../etc" }, /“Launch” cannot be read/u],
+    [{ "change-type": "correct", launch: "pge:999" }, /not the id of a published launch/u],
+    [{ "change-type": "gone", launch: "pge:1" }, /Leave “Name” empty/u],
     [{ "launch-description": "a\n### Position\n\n1, 1" }, /headings of the form/u],
   ];
   for (const [changes, expected] of cases) {
@@ -139,9 +140,34 @@ test("contact data and invisible characters are removed, and the contributor is 
   assert.deepEqual(notes, ["Contact data or a name was removed from “Description”."]);
 });
 
+test("contact data written with other characters to hide it is removed as well", () => {
+  const descriptionOf = (text) => {
+    const { files } = plan({ ...ADD, "launch-description": text });
+    return JSON.parse(files.get("sources/own/sites/12.json"))[0].texts.description[0].text;
+  };
+  for (const hidden of ["\u200c", "\u200d", "\u034f", "\u3164", "\ufe0f", "\u{e0100}", "\u{e01ef}"]) {
+    assert.equal(descriptionOf(`fly${hidden}@exam${hidden}ple.org`), "[e-mail removed]");
+  }
+  assert.equal(descriptionOf("Ask fly＠example．org"), "Ask [e-mail removed]");
+  assert.equal(descriptionOf("Call +４３ ６６０ ０１００１００"), "Call [phone removed]");
+  // Without contact data the characters stay as they are written.
+  assert.equal(descriptionOf("Größe ５０ m²"), "Größe ５０ m²");
+});
+
+test("a decimal comma is no position, a comma between two numbers is", () => {
+  for (const text of ["47,123", "-47,12", "47,123 11,456"]) assert.equal(readPosition(text), undefined, text);
+  for (const text of ["47, 12", "47 12", "47.0,12"]) assert.deepEqual(readPosition(text), { lat: 47, lon: 12 }, text);
+});
+
+test("a copied description makes no link and no reference in a commit message", () => {
+  const { summary } = plan({ ...ADD, "launch-description": "fixes GH-1, closes gh-2, https://example.org/a" });
+  assert.match(summary, /example\.org/u);
+  assert.doesNotMatch(summary, /GH-\d|https:\/\/example/iu);
+});
+
 test("a correction covers each record that has the field, else the first one, with the value of the source", () => {
   const files = correctionsOf(
-    plan({ action: "correct", launch: "ffvl:7", altitude: "950", "wind-good": "SW", "landing-description": "Mown", "launch-access": "By bus", ...KNOWN }),
+    plan({ "change-type": "correct", launch: "ffvl:7", altitude: "950", "wind-good": "SW", "landing-description": "Mown", "launch-access": "By bus", ...KNOWN }),
   );
   const short = (entries) => entries.map(({ id, field, was, value }) => [id, field, was, value]);
   const text = [{ source: "own", lang: "und", text: "By bus" }];
@@ -159,18 +185,39 @@ test("a correction covers each record that has the field, else the first one, wi
   assert.equal(files["corrections/pge.json"][0].issue, 12);
 });
 
+test("an edited text about the landing place goes only to the record that is shown, a new position to all", () => {
+  const landing = { lat: 47.02, lon: 11 };
+  const input = inputOf({ sites: [{ ...PGE[0], landings: [{ ...landing, description: "Text of pge" }] }, PGE[1]] });
+  input.sources[0].originalSites = input.sources[0].sites;
+  const correct = (values) => correctionsOf(plan({ "change-type": "correct", launch: "pge:1", ...values, ...KNOWN }, { input }));
+  const edited = correct({ "landing-description": "Text of pge, mown" });
+  assert.deepEqual(Object.keys(edited), ["corrections/pge.json"]);
+  const moved = correct({ "landing-description": "Text of pge, mown", "landing-position": "47.03, 11" });
+  assert.equal(moved["corrections/pge.json"][0].value[0].description, "Text of pge, mown");
+  assert.deepEqual(moved["corrections/ffvl.json"][0].value, [{ lat: 47.03, lon: 11, name: "Meadow" }]);
+});
+
 test("a second correction replaces the first, and one back to the source deletes it", () => {
   const old = { id: "pge:2", field: "name", was: "Test hill", value: "Wrong hill", reason: "x", date: "2026-01-01", issue: 3 };
   const input = inputOf({ sites: [PGE[0], { ...PGE[1], name: "Wrong hill" }], corrections: [old] });
-  const correct = (name) => plan({ action: "correct", launch: "pge:2", "site-name": name, ...KNOWN }, { input });
+  const correct = (name) => plan({ "change-type": "correct", launch: "pge:2", "site-name": name, ...KNOWN }, { input });
   const [entry, ...others] = correctionsOf(correct("Right hill"))["corrections/pge.json"];
   assert.deepEqual([entry.was, entry.value, entry.issue, others.length], ["Test hill", "Right hill", 12, 0]);
   assert.equal(correct("Test hill").files.get("corrections/pge.json"), null);
   assert.match(correct("Wrong hill").problems.join(), /these values already/u);
 });
 
+test("a report about a launch that is gone names the launches close to it in other sets, which stay", () => {
+  const input = inputOf();
+  const near = launch("osm:n6", { lat: 47.0005, name: "Neighbour" });
+  input.sources[2] = source("osm", "ODbL-1.0", [near]);
+  const { files, summary } = plan({ "change-type": "gone", launch: "ffvl:7", ...KNOWN }, { input });
+  assert.match(summary, /report of its own\.\n\n```text\n56 m {2}osm:n6 {2}Neighbour {2}\(set osm: osm\)\n```/u);
+  assert.ok(!files.has("corrections/osm.json"));
+});
+
 test("a launch that is gone is removed with all its records", () => {
-  const files = correctionsOf(plan({ action: "gone", launch: "pge:1", ...KNOWN }));
+  const files = correctionsOf(plan({ "change-type": "gone", launch: "pge:1", ...KNOWN }));
   const removal = { gone: true, reason: "I flew there", date: "2026-08-15", issue: 12 };
   assert.deepEqual(files, {
     "corrections/pge.json": [{ id: "pge:1", ...removal }],
@@ -204,12 +251,13 @@ const pull = (number, ref, changes = {}) => ({
 });
 
 /** Runs proposeContribution on a repository with these pull requests, issues and reviews. */
-async function propose({ pulls = [], current = {}, owners = {}, reviews = [] } = {}) {
+async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {} } = {}) {
   const issue = { number: 12, state: "open", body: bodyOf(ADD), user: USER };
   const calls = [];
   const api = async (method, path, body) => {
     calls.push([`${method} ${path}`, body]);
     const [name, query = ""] = path.split("?");
+    if (method === "GET" && missing[name]) throw Object.assign(new Error("missing"), { status: missing[name] });
     if (method === "GET" && name === "issues/12") return { ...issue, ...current };
     if (method === "GET" && name.startsWith("issues/")) return { user: { id: owners[name.slice(7)] ?? USER.id } };
     if (method === "GET" && name === "pulls") {
@@ -266,6 +314,7 @@ test("nothing is pushed for an old text, a closed pull request, or one that merg
   const quiet = [
     [{ current: { body: "newer" } }, undefined],
     [{ current: { state: "closed" } }, undefined],
+    [{ missing: { "issues/12": 410 } }, undefined],
     [{ pulls: [pull(40, BRANCH, { state: "closed" })] }, /#40, is closed/u],
     [{ pulls: [pull(40, BRANCH, { auto_merge: {} })] }, /#40 is about to be merged/u],
   ];
@@ -285,6 +334,10 @@ test("a person has at most five open contributions; those of others and of forks
   assert.equal((await propose({ pulls: five, owners: { 3: 78 } })).sha, "abc");
   const fork = pull(103, "contribution/3", { head: { ref: "contribution/3", repo: { id: 2 } } });
   assert.equal((await propose({ pulls: [...five.slice(0, 2), fork, ...five.slice(3)] })).sha, "abc");
+  // Deleted and transferred issues count for nobody and stop nobody.
+  assert.equal((await propose({ pulls: five, missing: { "issues/2": 410 } })).sha, "abc");
+  assert.equal((await propose({ pulls: five, missing: { "issues/4": 404 } })).sha, "abc");
+  assert.match((await propose({ pulls: five, missing: { "issues/4": 500 } }).catch((error) => error)).message, /missing/u);
   // An issue that has its pull request already can be edited.
   assert.equal((await propose({ pulls: [...five, pull(40, BRANCH)] })).sha, "abc");
 });
@@ -307,4 +360,7 @@ test("the issue has one comment, which is updated; a comment of somebody else st
   assert.deepEqual(await run([mine]), [["PATCH issues/comments/2", text]]);
   assert.deepEqual(await run([{ ...mine, body: text }]), []);
   assert.deepEqual(await run([], { ...issue, body: "newer" }), []);
+  // A job that failed gives no text.
+  assert.equal(answerText('"Fix it"'), "Fix it");
+  assert.match(answerText(""), /error on our side/u);
 });

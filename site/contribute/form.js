@@ -12,7 +12,7 @@ export const CONSENT_LABEL = "Licence";
 
 /** In the order of the issue form. `id` is also the name of the field in the address that fills the form. */
 export const FIELDS = [
-  { id: "action", label: "What to do", max: 10 },
+  { id: "change-type", label: "What to do", max: 10 },
   { id: "launch", label: "Launch", max: 80 },
   { id: "site-name", label: "Name", max: 100 },
   { id: "position", label: "Position", max: 40 },
@@ -48,11 +48,16 @@ export const COUNTRIES = (
 export const NONE = "none";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FIRST_DAY = "1970-01-01";
-/** Control characters without the line feed, and the invisible ones that change the direction of a text or hide in it. */
-const INVISIBLE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/gu;
+/** Control characters without the line feed, and all that are not visible: they hide something or turn the direction. */
+const INVISIBLE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\ufff9-\ufffb\p{Default_Ignorable_Code_Point}]/gu;
+export const withoutInvisible = (text) => text.replace(INVISIBLE, "");
 
-/** Position from a text such as "47.12345, 11.5"; undefined when it is none. */
+export const POSITION_HINT =
+  "Write latitude and longitude in degrees with a decimal point, and a comma and a space between them, for example: 47.12345, 11.12345";
+
+/** Position from a text such as "47.12345, 11.5"; undefined when it is none. "47,123" is one number with a decimal comma. */
 export function readPosition(text) {
+  if (/^-?\d+,\d+$/u.test(text.trim())) return undefined;
   const [, latitude, longitude] = /^(-?\d{1,2}(?:\.\d{1,15})?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d{1,15})?)$/u.exec(text.trim()) ?? [];
   if (latitude === undefined) return undefined;
   const [lat, lon] = [latitude, longitude].map((value) => Number(Number(value).toFixed(6)) + 0);
@@ -90,7 +95,7 @@ export function readValues(values, now = new Date()) {
   };
   const given = new Map();
   for (const { id, label, max, isLong } of FIELDS) {
-    const raw = String(values[id] ?? "").replace(/\r\n?/gu, "\n").replace(INVISIBLE, "");
+    const raw = withoutInvisible(String(values[id] ?? "").replace(/\r\n?/gu, "\n"));
     const text = (isLong ? raw : raw.replace(/\s+/gu, " ")).trim();
     if (text.length > max) problem(id, `“${label}” is too long: ${text.length} characters, at most ${max} are possible.`);
     else if (text !== "") given.set(id, text);
@@ -103,21 +108,20 @@ export function readValues(values, now = new Date()) {
   };
   const readText = (id) => read(id, (text) => (/[\p{L}\p{N}]/u.test(text) ? text : undefined), "Write it with letters or digits.");
   const directions = `Use ${DIRECTIONS.join(", ")}, for example: S, SW`;
-  const degrees = "Write latitude and longitude in degrees, for example: 47.12345, 11.12345";
 
-  const action = read("action", (text) => (Object.hasOwn(ACTIONS, text) ? text : undefined), "Use add, correct or gone.");
+  const action = read("change-type", (text) => (Object.hasOwn(ACTIONS, text) ? text : undefined), "Use add, correct or gone.");
   const launch = read("launch", (text) => (/^[a-z][a-z0-9]{0,15}:[\w.-]{1,60}$/u.test(text) ? text : undefined), "Use an id such as pge:11216.");
   const good = read("wind-good", (text) => readList(text, DIRECTIONS), directions);
   const possible = read("wind-possible", (text) => readList(text, DIRECTIONS), directions);
   if (good?.some((direction) => possible?.includes(direction))) problem("wind-possible", "A wind direction is both good and possible.");
   if (good?.concat(possible ?? []).length === 0) problem("wind-good", "Choose at least one wind direction.");
   const landing = {
-    ...read("landing-position", readPosition, degrees),
+    ...read("landing-position", readPosition, POSITION_HINT),
     description: readText("landing-description"),
   };
   const fields = {
     name: readText("site-name"),
-    position: read("position", readPosition, degrees),
+    position: read("position", readPosition, POSITION_HINT),
     elevation: read("altitude", readAltitude, "Write whole metres above sea level, for example: 1250"),
     country: read("country", (text) => COUNTRIES.find((code) => code === text), "Use the code of two letters, for example: AT"),
     sports: read("sports", (text) => (text === NONE ? undefined : readList(text, SPORTS)), `Use ${SPORTS.join(", ")}.`),
@@ -136,8 +140,8 @@ export function readValues(values, now = new Date()) {
 
   const wasGiven = (id) => given.has(id) || problems.some((entry) => entry.field === id);
   const required = { add: ["site-name", "position"], correct: ["launch"], gone: ["launch"] }[action] ?? [];
-  for (const id of ["action", ...required, "observed", "basis"]) if (!wasGiven(id)) problem(id, `“${labelOf(id)}” is missing.`);
-  const isOther = ({ id }) => !["action", "launch", "observed", "basis"].includes(id) && given.has(id);
+  for (const id of ["change-type", ...required, "observed", "basis"]) if (!wasGiven(id)) problem(id, `“${labelOf(id)}” is missing.`);
+  const isOther = ({ id }) => !["change-type", "launch", "observed", "basis"].includes(id) && given.has(id);
   if (action === "add" && given.has("launch")) problem("launch", "Leave “Launch” empty for a launch that is missing.");
   if (action === "add" && given.has("landing-description") && !wasGiven("landing-position")) {
     problem("landing-position", `“${labelOf("landing-position")}” is missing.`);

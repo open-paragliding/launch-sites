@@ -3,7 +3,7 @@
 
 import { count, day, isObject } from "../fields.mjs";
 import { SITE_FIELD_NAMES, siteErrors, textValues } from "../model.mjs";
-import { hasPersonalData } from "../personal-data.mjs";
+import { hasHiddenPersonalData } from "../personal-data.mjs";
 
 export const key = "own";
 export const folder = "own";
@@ -43,7 +43,7 @@ export function checkRecord(record) {
   if (!day(record.observed)) errors.push(`has an invalid observed: ${JSON.stringify(record.observed)}`);
   if (record.texts !== undefined && !isObject(record.texts)) return [...errors, "has invalid texts"];
   errors.push(...siteErrors(normalize(record)));
-  if (textValues(record).some(hasPersonalData)) errors.push("has contact data in a text");
+  if (textValues(record).some(hasHiddenPersonalData)) errors.push("has contact data in a text");
   return errors;
 }
 

@@ -11,7 +11,7 @@ body:
         <https://cloudbasepredictor.github.io/launch-sites/contribute/>. A pull request is made from this issue, and a
         person looks at it. Everybody can read this issue: write no phone numbers, e-mail addresses or names of persons.
   - type: input
-    id: action
+    id: change-type
     attributes:
       label: What to do
       description: "`add`, `correct` or `gone`."
@@ -31,7 +31,7 @@ body:
     id: position
     attributes:
       label: Position
-      description: "Latitude and longitude in degrees, for example `47.12345, 11.12345`."
+      description: "Latitude and longitude in degrees, for example `47.12345, 11.12345`. A position measured there with your GPS or track is best."
   - type: input
     id: altitude
     attributes:

@@ -2,6 +2,8 @@
 // a title or after "contacter" and "disait". Other names cannot be told from places by a pattern; an adapter lists the
 // texts that hold one.
 
+import { withoutInvisible } from "../site/contribute/form.js";
+
 const PATTERNS = [
   [/[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/giu, "[e-mail removed]"],
   // An address without its ending, not in an address of a page.
@@ -58,4 +60,17 @@ export function withoutPersonalData(text) {
 
 export function hasPersonalData(text) {
   return withoutPersonalData(text) !== text;
+}
+
+/** The text as it looks: without invisible characters, and with plain letters for full-width and similar ones. */
+const plainText = (text) => withoutInvisible(text).normalize("NFKC");
+
+/** For texts that anybody can send: finds contact data also when it is written with other characters to hide it. */
+export function hasHiddenPersonalData(text) {
+  return hasPersonalData(text) || hasPersonalData(plainText(text));
+}
+
+export function withoutHiddenPersonalData(text) {
+  const result = withoutPersonalData(text);
+  return hasHiddenPersonalData(result) ? withoutPersonalData(plainText(result)) : result;
 }
