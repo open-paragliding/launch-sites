@@ -1,0 +1,17 @@
+{
+  "name": "launch-sites",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Launch site data of CloudbasePredictor and the scripts that build its published files",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node src/check-data.mjs sources/paraglidingearth",
+    "build": "node src/build.mjs sources/paraglidingearth build/launch-sites",
+    "check-build": "node src/check-build.mjs build/launch-sites 8000"
+  }
+}
