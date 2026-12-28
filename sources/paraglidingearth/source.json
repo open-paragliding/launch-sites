@@ -1,0 +1,33 @@
+{
+  "key": "pge",
+  "name": "ParaglidingEarth",
+  "url": "https://paragliding.earth/",
+  "language": "und",
+  "grants": [
+    {
+      "licence": "CC-BY-SA-3.0",
+      "scope": "all",
+      "basis": "public statement of the owner",
+      "evidence": "LICENSE.md",
+      "since": "2026-10-19"
+    }
+  ],
+  "attribution": "Paragliding launch site data is provided by ParaglidingEarth and licensed under Creative Commons Attribution-ShareAlike 3.0.",
+  "attributionShort": "© ParaglidingEarth, CC BY-SA 3.0",
+  "changes": "Broken letters in some texts are repaired.",
+  "privacy": "No field with personal data is imported.",
+  "fetch": {
+    "schedule": "paused",
+    "minIntervalDays": 7,
+    "attempts": 1,
+    "timeoutSeconds": 90
+  },
+  "limits": {
+    "minSites": 8000,
+    "maxRemoved": 50,
+    "maxAdded": 500,
+    "maxChanged": 300,
+    "maxMovedOver1Km": 20,
+    "staleAfterDays": 21
+  }
+}
