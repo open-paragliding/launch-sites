@@ -269,7 +269,8 @@ ${licenceNote(combined, alone)}
 <section id="data" class="band" aria-labelledby="data-title">
   <h2 id="data-title">One combined database, and each source on its own</h2>
   <p class="intro">Sources whose licences fit together are combined into one database without duplicates. Every source
-    is also there on its own, under its own licence.</p>
+    is also there on its own, under its own licence.
+    <a href="${REPOSITORY_URL}/tree/master/sources">See the source data on GitHub</a>.</p>
   ${combined.map((entry) => combinedCard(entry, sources))}
   <ul class="sources">
     ${sources.map((entry) => sourceCard(entry, combined))}
