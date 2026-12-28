@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { siteErrors } from "../src/model.mjs";
+import { digestOf, isOrganisationIn } from "../src/organisation-contacts.mjs";
 import { withoutPersonalData } from "../src/personal-data.mjs";
 import * as ffvl from "../src/sources/ffvl.mjs";
 import * as hpgt from "../src/sources/hpgt.mjs";
@@ -101,6 +102,28 @@ test("contact data is found in unusual groupings and right after a word, other n
   ]) {
     assert.equal(withoutPersonalData(text), text);
   }
+});
+
+test("a contact on the list of organisations stays; a changed one, one of another field and a private one are hidden", () => {
+  const known = new Set([`pge:5 weather ${digestOf("pge:5", "weather", "0555 010 012")}`]);
+  const publicIn = (field, text) => withoutPersonalData(text, isOrganisationIn("pge:5", field, known));
+  const text = "Tower: 0555 010 012, Mr Example: 0555 010 099";
+  assert.equal(publicIn("weather", text), "Tower: 0555 010 012, [name removed]: [phone removed]");
+  assert.equal(publicIn("weather", "Tower: 0555-010-012"), "Tower: 0555-010-012");
+  assert.equal(publicIn("weather", "Tower: 0555 010 013"), "Tower: [phone removed]");
+  assert.equal(publicIn("comments", "Tower: 0555 010 012"), "Tower: [phone removed]");
+});
+
+test("both adapters publish the listed contacts only", () => {
+  const launchText = (id, text) => pge.normalize(site(id, 47, 11, { takeoff_description: text })).texts.description[0].text;
+  const guide = "See the site guide @ www.centeroflift.org or ask jo@example.org";
+  assert.equal(launchText("16152", guide), "See the site guide @ www.centeroflift.org or ask [e-mail removed]");
+  assert.equal(launchText("16153", guide), "See the site [e-mail removed] or ask [e-mail removed]");
+
+  const [record] = parseTerrains(terrain(1285, { restrictions: "Mairie sport@ville-cilaos.fr, Jo 06 12 34 56 78" }));
+  assert.equal(record.restrictions, "Mairie sport@ville-cilaos.fr, Jo [phone removed]");
+  assert.deepEqual(ffvl.checkRecord(record), []);
+  assert.equal(ffvl.checkRecord({ ...record, restrictions: "Mairie sports@ville-cilaos.fr" }).length, 1);
 });
 
 test("FFVL: no contact person, phone number, e-mail address or titled name is stored", () => {
