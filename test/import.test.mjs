@@ -74,27 +74,33 @@ test("a change within the limits is written with its date and counts", async (t)
   const result = await importSites(dir, [...sites, site("13", 47, 13)]);
 
   assert.equal(result.outcome, "within-limits");
+  assert.match(result.summary, /4 launches and 0 landing places in 4 records/u);
   assert.match(result.summary, /\| Added \| 1 \| 13 \|\n\| Removed \| 1 \| 11 \|\n\| Changed \| 1 \| 9 \|/u);
   assert.doesNotMatch(result.summary, /New name/u);
   const files = await contentOf(dir);
   assert.deepEqual([...files.keys()], ["dataset.json", "import.json", "sites/at.json", "source.json"]);
   const dataDate = daysLater(7).toISOString();
-  assert.deepEqual(JSON.parse(files.get("import.json")), { dataDate, siteCount: 4, added: 1, changed: 1, removed: 1 });
+  assert.deepEqual(JSON.parse(files.get("import.json")), {
+    dataDate,
+    recordCount: 4,
+    launches: { count: 4, added: 1, changed: 1, removed: 1 },
+    landings: { count: 0, added: 0, changed: 0, removed: 0 },
+  });
   assert.equal(files.get("dataset.json"), formatJson({ ...DATASET, generatedAt: dataDate }));
   assert.deepEqual(JSON.parse(files.get("sites/at.json")).map(({ id }) => id), ["9", "10", "12", "13"]);
 });
 
 for (const [limit, sites, reason] of [
-  ["minSites", SITES.slice(0, 2), /^2 sites, the minimum is 3$/u],
-  ["maxRemoved", SITES.slice(0, 2), /^2 sites removed, the limit is 1$/u],
-  ["maxAdded", [...SITES, site("13", 47, 13), site("14", 47, 13)], /^2 sites added, the limit is 1$/u],
-  ["maxChanged", changedSites({ 9: { N: "2" }, 10: { N: "2" }, 11: { N: "2" } }), /^3 sites changed, the limit is 2$/u],
+  ["min", SITES.slice(0, 2), /^2 launches, the minimum is 3$/u],
+  ["maxRemoved", SITES.slice(0, 2), /^2 launches removed, the limit is 1$/u],
+  ["maxAdded", [...SITES, site("13", 47, 13), site("14", 47, 13)], /^2 launches added, the limit is 1$/u],
+  ["maxChanged", changedSites({ 9: { N: "2" }, 10: { N: "2" }, 11: { N: "2" } }), /^3 launches changed, the limit is 2$/u],
   [
     "maxMovedOver1Km",
     changedSites({ 9: { latitude: 47 + degrees(1.1) }, 10: { latitude: 47.5 + degrees(1.1) } }),
-    /^2 sites moved more than 1 km, the limit is 1$/u,
+    /^2 launches moved more than 1 km, the limit is 1$/u,
   ],
-  ["a move over 5 km", changedSites({ 9: { latitude: 47 + degrees(5.1) } }), /^1 sites moved more than 5 km/u],
+  ["a move over 5 km", changedSites({ 9: { latitude: 47 + degrees(5.1) } }), /^1 launches moved more than 5 km/u],
 ]) {
   test(`outside the limits: ${limit}`, async (t) => {
     const dir = await sourceDir(t);
@@ -103,9 +109,21 @@ for (const [limit, sites, reason] of [
     const reached = reasons.filter((it) => reason.test(it));
     assert.equal(reached.length, 1, reasons.join("; "));
     assert.ok(summary.includes(reached[0]));
-    assert.equal(JSON.parse(await readFile(path.join(dir, "import.json"), "utf8")).siteCount, sites.length);
+    assert.equal(JSON.parse(await readFile(path.join(dir, "import.json"), "utf8")).recordCount, sites.length);
   });
 }
+
+test("launches and landing places in the same records are counted and limited apart", async (t) => {
+  const dir = await sourceDir(t);
+  const { summary, reasons } = await importSites(dir, changedSites({ 9: { landing: LANDING }, 10: { landing: LANDING } }));
+  assert.deepEqual(reasons, ["2 landing places added, the limit is 1"]);
+  assert.match(summary, /\| Added \| 2 \| landing-10, landing-9 \|/u);
+
+  const moved = { ...LANDING, landing_lat: "47.2" };
+  const next = await importSites(dir, changedSites({ 9: { landing: moved }, 10: { landing: LANDING } }), 14);
+  assert.deepEqual(next.reasons, ["1 landing places moved more than 5 km: the source may have reused a number"]);
+  assert.equal(JSON.parse(await readFile(path.join(dir, "import.json"), "utf8")).launches.changed, 0);
+});
 
 test("a change up to each limit is within the limits", async (t) => {
   const dir = await sourceDir(t);
@@ -115,7 +133,7 @@ test("a change up to each limit is within the limits", async (t) => {
 
 test("the first import waits for a person", async (t) => {
   const dir = await temporaryDir(t);
-  await writeFile(path.join(dir, "source.json"), formatJson({ ...SOURCE, limits: { ...SOURCE.limits, maxAdded: 99 } }));
+  await writeFile(path.join(dir, "source.json"), formatJson({ ...SOURCE, limits: { ...SOURCE.limits, launches: { ...SOURCE.limits.launches, maxAdded: 99 } } }));
   const { outcome, reasons } = await importSites(dir, SITES);
   assert.equal(outcome, "outside-limits");
   assert.deepEqual(reasons, ["the first import of this source"]);

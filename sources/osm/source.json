@@ -14,7 +14,7 @@
   ],
   "attribution": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright",
   "attributionShort": "© OpenStreetMap contributors, ODbL 1.0",
-  "changes": "Only launches are taken, with a list of tags; areas are reduced to their centre.",
+  "changes": "Only launches and landing places are taken, with a list of tags; areas are reduced to their centre.",
   "privacy": "No data about mappers, no contact data and no descriptions are imported.",
   "fetch": {
     "schedule": "weekly",
@@ -23,11 +23,20 @@
     "timeoutSeconds": 240
   },
   "limits": {
-    "minSites": 4500,
-    "maxRemoved": 20,
-    "maxAdded": 50,
-    "maxChanged": 50,
-    "maxMovedOver1Km": 20,
+    "launches": {
+      "min": 4500,
+      "maxRemoved": 20,
+      "maxAdded": 50,
+      "maxChanged": 50,
+      "maxMovedOver1Km": 20
+    },
+    "landings": {
+      "min": 1250,
+      "maxRemoved": 20,
+      "maxAdded": 50,
+      "maxChanged": 50,
+      "maxMovedOver1Km": 20
+    },
     "staleAfterDays": 21
   }
 }

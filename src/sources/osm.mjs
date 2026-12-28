@@ -1,4 +1,4 @@
-// OpenStreetMap: the launches of the world from one Overpass query. The tags are described at
+// OpenStreetMap: the launches and landing places of the world from one Overpass query. The tags are described at
 // https://wiki.openstreetmap.org/wiki/Tag:sport=free_flying
 //
 // The instance of private.coffee may be used by any project: https://overpass.private.coffee/. An import sends one
@@ -7,7 +7,7 @@
 const ENDPOINT = "https://overpass.private.coffee/api/interpreter";
 // `out tags center` gives no metadata: neither users nor change sets.
 const QUERY = `[out:json][timeout:180];
-(nwr["free_flying:site"];nwr["free_flying:takeoff"];nwr["free_flying:towing"];);
+(nwr["free_flying:site"];nwr["free_flying:takeoff"];nwr["free_flying:towing"];nwr["free_flying:landing"];);
 out tags center;`;
 /** Some servers behind the address lag by a week. Taking turns with them would undo changes and bring them back. */
 const MAX_LAG_MS = 2 * 24 * 60 * 60 * 1000;
@@ -37,6 +37,8 @@ const TAGS = [
   "access",
   "status",
 ];
+/** Objects whose name is that of a person, not of a place: it is not stored. Found by reading the import of December 2026. */
+const NAMED_AFTER_PERSONS = new Set(["n14481671719"]);
 const FIELDS = ["id", "lat", "lon", "tags"];
 const CELL_DEGREES = 10;
 const POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -76,14 +78,21 @@ export async function download({ fetch, userAgent, timeoutMs }) {
 const isYes = (value) => /^(yes|discouraged)/iu.test(value ?? "");
 const isNo = (value) => /^no$/iu.test(value ?? "");
 
-/** "takeoff", "winch" or null for an object that is no launch. A landing that is also a launch is a launch. */
-function kindOf(tags) {
+/** Whether the object has a use: by a tag of its own, or by one of the uses in `free_flying:site`. */
+function isUsedAs(tags, tag, pattern) {
   const uses = (tags["free_flying:site"] ?? "").split(/[;,]/u).map((use) => use.trim());
-  const has = (tag, pattern) => !isNo(tags[tag]) && (isYes(tags[tag]) || uses.some((use) => pattern.test(use)));
-  if (has("free_flying:takeoff", /^(take?[ _-]?off|launch)/iu)) return "takeoff";
-  if (has("free_flying:towing", /^(tr?ow|winch)/iu)) return "winch";
+  return !isNo(tags[tag]) && (isYes(tags[tag]) || uses.some((use) => pattern.test(use)));
+}
+
+/** "takeoff", "winch" or null for an object that is no launch. */
+function kindOf(tags) {
+  if (isUsedAs(tags, "free_flying:takeoff", /^(take?[ _-]?off|launch)/iu)) return "takeoff";
+  if (isUsedAs(tags, "free_flying:towing", /^(tr?ow|winch)/iu)) return "winch";
   return null;
 }
+
+/** Whether the object is a landing place, also one on top. It can be a launch too. */
+const isLanding = (tags) => isUsedAs(tags, "free_flying:landing", /^(top[ _-]?)?landing/iu);
 
 /** Whether the object is tagged as closed or as one that no longer exists, for example with `disused:sport`. */
 function isGone(tags) {
@@ -95,17 +104,19 @@ function isGone(tags) {
   );
 }
 
-/** The launches of the answer. An object without a position is no use on a map. */
+/** The launches and landing places of the answer. An object without a position is no use on a map. */
 export function parse(raw) {
   const records = [];
   for (const { type, id, lat, lon, center, tags = {} } of readAnswer(raw).elements) {
     const place = center ?? { lat, lon };
-    if (kindOf(tags) === null || isGone(tags) || place.lat === undefined || place.lon === undefined) continue;
+    if (dropReason({ tags }) !== null || isGone(tags) || place.lat === undefined || place.lon === undefined) continue;
+    const recordId = `${type[0]}${id}`;
+    const stored = TAGS.filter((tag) => Object.hasOwn(tags, tag) && !(tag === "name" && NAMED_AFTER_PERSONS.has(recordId)));
     records.push({
-      id: `${type[0]}${id}`,
+      id: recordId,
       lat: place.lat,
       lon: place.lon,
-      tags: Object.fromEntries(TAGS.filter((tag) => Object.hasOwn(tags, tag)).map((tag) => [tag, tags[tag]])),
+      tags: Object.fromEntries(stored.map((tag) => [tag, tags[tag]])),
     });
   }
   return records.sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -137,7 +148,7 @@ export function checkRecord(record) {
   if (unknown.length > 0) errors.push(`has unknown tags: ${unknown.join(", ")}`);
   else if (names.join() !== TAGS.filter((name) => names.includes(name)).join()) errors.push("has its tags in another order");
   if (names.some((name) => typeof tags[name] !== "string")) errors.push("has a tag that is no text");
-  if (kindOf(tags) === null) errors.push("is no launch");
+  if (dropReason({ tags }) !== null) errors.push("is neither a launch nor a landing place");
   return errors;
 }
 
@@ -234,36 +245,53 @@ function sportsOf(tags) {
   return result;
 }
 
-/** Nothing in OpenStreetMap says for certain that a launch is open now, so this is never told. */
-function statusOf(tags) {
+/**
+ * Nothing in OpenStreetMap says for certain that a place is open now, so this is never told. `uses` are the tags of the
+ * uses that count.
+ */
+function statusOf(tags, uses) {
   if (isNo(tags.access)) return "closed";
-  const isDiscouraged = ["free_flying:takeoff", "free_flying:towing"].some((tag) => /^discouraged$/iu.test(tags[tag] ?? ""));
+  const isDiscouraged = uses.some((tag) => /^discouraged$/iu.test(tags[tag] ?? ""));
   if (isDiscouraged || isYes(tags["free_flying:unsafe"])) return "restricted";
   // The months without flights, for example "01.04-30.09", or "no" when there are none.
   if (!isNo(tags["free_flying:no-flight-time"] ?? "no")) return "restricted";
   return /^(private|permit|customers)$/u.test(tags.access ?? "") ? "restricted" : undefined;
 }
 
-/** Why a record is no launch; null when it is one. */
+/** Why a record is neither a launch nor a landing place; null when it is one. */
 export function dropReason({ tags }) {
-  return kindOf(tags) === null ? "not tagged as a launch" : null;
+  return kindOf(tags) === null && !isLanding(tags) ? "not tagged as a launch or landing place" : null;
 }
 
-/** The site in the common model, without the fields that OpenStreetMap does not tell; null when it is no launch. */
-export function normalize(record) {
-  if (dropReason(record) !== null) return null;
-  const { id, lat, lon, tags } = record;
+/** What the tags say about the place, as a launch and as a landing place. */
+function placeOf({ id, lat, lon, tags }, uses) {
   const type = { n: "node", w: "way", r: "relation" }[id[0]];
-  return withoutEmpty({
-    id: `${key}:${id}`,
-    kind: kindOf(tags),
+  return {
     name: tags.name ?? tags["name:en"],
     lat,
     lon,
     elevation: firstReadable(tags, ["ele", "free_flying:ele", "free_flying:altitude"], readElevation),
     sports: sportsOf(tags),
     wind: windOf(tags),
-    status: statusOf(tags),
+    status: statusOf(tags, uses),
     links: [{ source: key, url: `https://www.openstreetmap.org/${type}/${id.slice(1)}` }],
+  };
+}
+
+/** The launch in the common model, without the fields that OpenStreetMap does not tell; null when the record is none. */
+export function normalize(record) {
+  const kind = kindOf(record.tags);
+  if (kind === null) return null;
+  return withoutEmpty({
+    id: `${key}:${record.id}`,
+    kind,
+    ...placeOf(record, ["free_flying:takeoff", "free_flying:towing"]),
+    landings: landingsOf(record).map((landing) => landing.id),
   });
+}
+
+/** The landing place. OpenStreetMap does not say to which launches it belongs, unless the object is one itself. */
+export function landingsOf(record) {
+  if (!isLanding(record.tags)) return [];
+  return [withoutEmpty({ id: `${key}:landing-${record.id}`, ...placeOf(record, ["free_flying:landing"]) })];
 }

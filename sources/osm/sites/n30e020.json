@@ -20,6 +20,16 @@
     }
   },
   {
+    "id": "n5476202398",
+    "lat": 39.4530799,
+    "lon": 20.5441678,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "610",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n5632912121",
     "lat": 38.7581152,
     "lon": 20.616609,
@@ -47,6 +57,17 @@
       "name": "Πεδίο Απογείωσης Παραπέντε",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1059192100",
+    "lat": 38.044928,
+    "lon": 23.4065276,
+    "tags": {
+      "name": "Kandili paragliding and paramotor landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
     }
   },
   {
@@ -757,6 +778,29 @@
     }
   },
   {
+    "id": "w1266782155",
+    "lat": 36.5435482,
+    "lon": 29.1250593,
+    "tags": {
+      "name": "Speedfly landing Oludeniz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "direction": "315",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1266788465",
+    "lat": 36.5459078,
+    "lon": 29.1232419,
+    "tags": {
+      "name": "Paragliding landing Oludeniz",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w1309924028",
     "lat": 38.6430157,
     "lon": 21.5710052,
@@ -766,6 +810,39 @@
       "sport": "paragliding",
       "free_flying:site": "takeoff",
       "access": "yes"
+    }
+  },
+  {
+    "id": "w1319802074",
+    "lat": 36.5455111,
+    "lon": 29.1238362,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1383232194",
+    "lat": 39.01076,
+    "lon": 21.3126608,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1455409234",
+    "lat": 38.189988,
+    "lon": 21.767056,
+    "tags": {
+      "name": "Χώρος Προσγείωσης Αλεξίπτωτων Πλαγιάς",
+      "sport": "paragliding",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
     }
   },
   {

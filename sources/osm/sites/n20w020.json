@@ -1,11 +1,46 @@
 [
   {
+    "id": "n13423422811",
+    "lat": 28.1249574,
+    "lon": -16.7528385,
+    "tags": {
+      "name": "Landingplace Armenime",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n14324090987",
+    "lat": 28.5845669,
+    "lon": -17.9086754,
+    "tags": {
+      "name": "Puerto Naos",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "n3001813519",
     "lat": 29.0801899,
     "lon": -13.5578759,
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n3001813520",
+    "lat": 29.0849515,
+    "lon": -13.5722792,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:site_orientation": "NW",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes"
@@ -24,12 +59,45 @@
     }
   },
   {
+    "id": "n3001819770",
+    "lat": 29.0895242,
+    "lon": -13.6532812,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "n3001934722",
     "lat": 29.2200612,
     "lon": -13.4717202,
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n3001934723",
+    "lat": 29.2174915,
+    "lon": -13.4539529,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n3001948187",
+    "lat": 28.9385747,
+    "lon": -13.7043054,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes"
     }
@@ -46,6 +114,16 @@
     }
   },
   {
+    "id": "n3481809661",
+    "lat": 28.0976473,
+    "lon": -16.7516773,
+    "tags": {
+      "name": "Caleta beach landing place",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n3481809663",
     "lat": 28.1221409,
     "lon": -16.6900197,
@@ -55,6 +133,87 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "W",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n3481809665",
+    "lat": 28.1013387,
+    "lon": -16.7273418,
+    "tags": {
+      "name": "Landingplace Adeje 1 Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n3481809666",
+    "lat": 28.1195092,
+    "lon": -16.7411527,
+    "tags": {
+      "name": "Landingplace Adeje 2 Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n3481809667",
+    "lat": 28.113085,
+    "lon": -16.7332594,
+    "tags": {
+      "name": "Landingplace Adeje 3 Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n3481809668",
+    "lat": 28.3521827,
+    "lon": -16.3693634,
+    "tags": {
+      "name": "Landingplace Candelaria Beach",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n3481809669",
+    "lat": 28.326529,
+    "lon": -16.3629382,
+    "tags": {
+      "name": "Landingplace Entrada Beach",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n3481809670",
+    "lat": 28.2985832,
+    "lon": -16.4170528,
+    "tags": {
+      "name": "Landingplace Guimar Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n3481809671",
+    "lat": 28.2905633,
+    "lon": -16.3779741,
+    "tags": {
+      "name": "Playa El Cabezo",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n3481809672",
+    "lat": 28.4120614,
+    "lon": -16.5614442,
+    "tags": {
+      "name": "Landingplace Pto Cruz Beach",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -121,12 +280,41 @@
     }
   },
   {
+    "id": "n3987786220",
+    "lat": 28.0976511,
+    "lon": -16.6535019,
+    "tags": {
+      "name": "San Lorenzo",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n7288781878",
+    "lat": 28.1246541,
+    "lon": -16.7304075,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n8260216302",
     "lat": 28.3608271,
     "lon": -16.7944138,
     "tags": {
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n8260216304",
+    "lat": 28.3810589,
+    "lon": -16.8154498,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -139,6 +327,15 @@
     }
   },
   {
+    "id": "w1107763117",
+    "lat": 28.1175692,
+    "lon": -16.7719334,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1379045943",
     "lat": 28.5053213,
     "lon": -17.8539918,
@@ -147,6 +344,17 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "access": "yes"
+    }
+  },
+  {
+    "id": "w1463412755",
+    "lat": 28.1249646,
+    "lon": -16.7523721,
+    "tags": {
+      "name": "Landingplace Armenime",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:official": "no"
     }
   },
   {
@@ -184,6 +392,17 @@
     }
   },
   {
+    "id": "w393279604",
+    "lat": 28.1035971,
+    "lon": -16.7288516,
+    "tags": {
+      "name": "Paragliding Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w393280683",
     "lat": 28.2490295,
     "lon": -16.8178712,
@@ -203,6 +422,17 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "NO",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w393281710",
+    "lat": 28.3025264,
+    "lon": -16.4119777,
+    "tags": {
+      "name": "Paragliding Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes"
     }
   },
@@ -227,6 +457,26 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w813098428",
+    "lat": 27.7811459,
+    "lon": -18.0104816,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w813098429",
+    "lat": 27.7550083,
+    "lon": -18.0116699,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes"
     }
   },

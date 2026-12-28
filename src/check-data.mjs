@@ -46,15 +46,17 @@ const FETCH_FIELDS = {
   attempts: positiveCount,
   timeoutSeconds: positiveCount,
 };
-const LIMIT_FIELDS = {
-  minSites: count,
+const LIMIT_FIELDS = { launches: isObject, landings: isObject, staleAfterDays: positiveCount };
+/** The limits of the launches and those of the landing places. */
+const KIND_LIMIT_FIELDS = {
+  min: count,
   maxRemoved: count,
   maxAdded: count,
   maxChanged: count,
   maxMovedOver1Km: count,
-  staleAfterDays: positiveCount,
 };
-const IMPORT_FIELDS = { dataDate: timestamp, siteCount: count, added: count, changed: count, removed: count };
+const hasNumbers = (value) => fieldErrors(value, { count, added: count, changed: count, removed: count }).length === 0;
+const IMPORT_FIELDS = { dataDate: timestamp, recordCount: count, launches: hasNumbers, landings: hasNumbers };
 const DATASET_FIELDS = {
   name: filledText,
   url: webAddress,
@@ -71,6 +73,9 @@ export function sourceErrors(source, adapter) {
   for (const grant of source.grants) errors.push(...valueErrors(grant, GRANT_FIELDS).map((error) => `grant ${error}`));
   errors.push(...valueErrors(source.fetch, FETCH_FIELDS).map((error) => `fetch ${error}`));
   errors.push(...valueErrors(source.limits, LIMIT_FIELDS).map((error) => `limits ${error}`));
+  for (const kind of ["launches", "landings"]) {
+    errors.push(...valueErrors(source.limits[kind], KIND_LIMIT_FIELDS).map((error) => `limits of ${kind} ${error}`));
+  }
   return errors;
 }
 
@@ -147,8 +152,8 @@ export async function checkData(dir, adapter) {
     });
   }
   if (files.size === 0 && isImported(adapter)) errors.push(`${SITES_FOLDER}/ has no files`);
-  if (lastImport && lastImport.siteCount !== fileById.size) {
-    errors.push(`${IMPORT_FILE} says ${lastImport.siteCount} sites, but there are ${fileById.size}`);
+  if (lastImport && lastImport.recordCount !== fileById.size) {
+    errors.push(`${IMPORT_FILE} says ${lastImport.recordCount} records, but there are ${fileById.size}`);
   }
   if (lastImport && dataset && lastImport.dataDate !== dataset.generatedAt) {
     errors.push(`${IMPORT_FILE} and ${DATASET_FILE} have different dates`);

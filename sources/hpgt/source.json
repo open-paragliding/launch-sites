@@ -14,7 +14,7 @@
   ],
   "attribution": "Flysteder: HPGT flysteder (https://flysteder.hpgt.com), CC BY 4.0",
   "attributionShort": "© HPGT flysteder, CC BY 4.0",
-  "changes": "Launches, landing and parking places whose position comes from a database without an open licence (flightlog) are left out. The landing and parking places of a site are in the record of each launch.",
+  "changes": "Launches, landing and parking places whose position comes from a database without an open licence (flightlog) are left out. Each landing place of a site is named by all launches of the site.",
   "privacy": "The file has no personal data; only the fields in the list of the adapter are kept.",
   "fetch": {
     "schedule": "weekly",
@@ -23,11 +23,20 @@
     "timeoutSeconds": 90
   },
   "limits": {
-    "minSites": 12,
-    "maxRemoved": 5,
-    "maxAdded": 40,
-    "maxChanged": 20,
-    "maxMovedOver1Km": 3,
+    "launches": {
+      "min": 12,
+      "maxRemoved": 5,
+      "maxAdded": 40,
+      "maxChanged": 20,
+      "maxMovedOver1Km": 3
+    },
+    "landings": {
+      "min": 10,
+      "maxRemoved": 8,
+      "maxAdded": 40,
+      "maxChanged": 20,
+      "maxMovedOver1Km": 3
+    },
     "staleAfterDays": 60
   }
 }

@@ -71,7 +71,8 @@ test("the site gets the map of the combined set only, and the page gives the scr
     licences: [{ id: "CC0-1.0", name: "CC0 1.0", url: "https://example.org/cc0" }],
     sources: [{ key: "in", name: "In", url: "https://example.org", licences: [], attribution: "In", attributionShort: "In", changes: "None.", dataDate: "2026-01-01T00:00:00.000Z" }],
     generatedAt: "2026-01-01T00:00:00.000Z",
-    sites,
+    launches: sites,
+    landings: [{ id: `${id}:landing-1`, lat: 0, lon: 0, ...(kind === "combined" && { members: ["in:landing-1"] }) }],
   });
   const inside = [site("in:1", 46.7, 7.85)];
   const outside = [site("out:1", -44.92, 168.74)];

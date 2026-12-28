@@ -1,4 +1,4 @@
-// Turns a stored record of ParaglidingEarth into a launch of the common model.
+// Turns a stored record of ParaglidingEarth into a launch and its landing place in the common model.
 
 import { cleanText, DIRECTIONS, positionOf, textsOf, withoutEmpty } from "../model.mjs";
 import { isOrganisationIn } from "../organisation-contacts.mjs";
@@ -25,6 +25,8 @@ const NAMES_IN_TEXTS = {
     /\w+(?= can give you directions)/gu,
     /(?<=however, )\w+(?= has an air-band)/gu,
   ],
+  11558: [/'[^'\n]+'(?=,? (?:the land owner|dueño))/gu],
+  14513: [/(?<=You can call )\w+/gu, /\d[\d ]+eleven \d+/gu],
   14870: [/(?<=The owner )\w+ \w+/gu],
   15164: [/\w+(?= \[phone removed\])/gu, /(?<=His name is )\w+/gu],
   15912: [/\p{L}+ \p{L}+(?= \[phone removed\])/gu],
@@ -71,64 +73,108 @@ const namePatternsOf = (id) => [
   ...(RECORDS_WITH_CONTACTS.has(Number(id)) ? CONTACT_NAMES : []),
 ];
 
-/** The stored texts have contact data of clubs and persons; only that of listed organisations is published. */
-function publicText(id, field, value, namePatterns = []) {
-  const { text, restore } = hideContacts(String(value ?? ""), isOrganisationIn(`pge:${id}`, field));
-  const named = namePatterns.reduce((result, name) => result?.replace(name, "[name removed]"), cleanText(text));
+/** A text of the record without names of persons and contact data; only the contacts of listed organisations stay. */
+function textOf(record, field, value = record[field]) {
+  const { text, restore } = hideContacts(String(value ?? ""), isOrganisationIn(`pge:${record.id}`, field));
+  const named = namePatternsOf(record.id).reduce((result, name) => result?.replace(name, "[name removed]"), cleanText(text));
   return named === undefined ? undefined : restore(named);
 }
 
-function publicTextsOf({ id, ...record }) {
-  const textOf = (field) => publicText(id, field, record[field], namePatternsOf(id));
-  return {
-    description: textOf("takeoff_description"),
-    access: textOf("going_there"),
-    rules: textOf("flight_rules"),
-    weather: textOf("weather"),
-    comments: textOf("comments"),
-  };
+/** The texts that do not belong to the landing place of the record. */
+function publicTextsOf(record) {
+  return textsOf("pge", "und", {
+    description: textOf(record, "takeoff_description"),
+    access: textOf(record, "going_there"),
+    rules: textOf(record, "flight_rules"),
+    weather: textOf(record, "weather"),
+    comments: textOf(record, "comments"),
+  });
 }
 
-function landingsOf({ id, landing }) {
+const nameOf = ({ id, name }) => cleanText(PLACES[id] ?? name)?.replace(/\s+/gu, " ");
+
+function parkingOf(record, place) {
+  const position = positionOf(record[`${place}_parking_lat`], record[`${place}_parking_lng`]);
+  return position ? [position] : [];
+}
+
+/** Without a landing place in the record its parking place stays with the launch. */
+const landingParkingOf = (record) => parkingOf(record, "landing").map((place) => ({ ...place, for: "landing" }));
+
+const countryOf = ({ countryCode }) => (/^[a-z]{2}$/iu.test(countryCode) ? countryCode.toUpperCase() : undefined);
+const sportsOf = (record) => ["paragliding", "hanggliding"].filter((sport) => record[sport] === "1");
+const linksOf = (record) => [{ source: "pge", url: record.pge_link }];
+
+/** Whether the record is a landing place that was entered as a launch. */
+const isLanding = ({ name, ...record }) =>
+  LANDING_NAME.test(name.trim()) || (LANDING_WORD.test(name) && !TAKEOFF_WORD.test(name) && !hasWind(record));
+
+/** Landing places more than 25 km from their launch that the record itself explains: one "near Caspian sea", at -23 m. */
+export const farLandings = new Set(["pge:landing-10463"]);
+
+/** The source has no numbers for landing places. A record has at most one, so it gets the number of the record. */
+const landingIdOf = ({ id }) => `pge:landing-${id}`;
+
+/** The landing place of a launch, or the record itself when it is one. */
+export function landingsOf(record) {
+  if (isLanding(record)) {
+    return [
+      withoutEmpty({
+        id: landingIdOf(record),
+        name: nameOf(record),
+        lat: record.latitude,
+        lon: record.longitude,
+        elevation: elevationOf(record.takeoff_altitude),
+        country: countryOf(record),
+        sports: sportsOf(record),
+        wind: windOf(record),
+        parking: [...parkingOf(record, "takeoff"), ...parkingOf(record, "landing")],
+        texts: publicTextsOf(record),
+        links: linksOf(record),
+        updated: record.last_edit || undefined,
+      }),
+    ];
+  }
+  const { landing } = record;
   const position = landing && positionOf(landing.landing_lat, landing.landing_lng);
   if (!position) return [];
+  // Some empty fields of a landing hold the word "null".
+  const filled = (field) => (landing[field] === "null" ? undefined : textOf(record, field, landing[field]));
   return [
     withoutEmpty({
-      name: cleanText(landing.landing_name),
+      id: landingIdOf(record),
+      name: filled("landing_name")?.replace(/\s+/gu, " "),
       ...position,
       elevation: elevationOf(landing.landing_altitude),
-      description: publicText(id, "landing_description", landing.landing_description),
+      country: countryOf(record),
+      sports: sportsOf(record),
+      parking: parkingOf(record, "landing"),
+      texts: textsOf("pge", "und", { description: filled("landing_description") }),
+      links: linksOf(record),
+      updated: record.last_edit || undefined,
     }),
   ];
 }
 
-/** Why a record is no launch; null when it is one. */
-export function dropReason({ name, ...record }) {
-  const isLanding = LANDING_NAME.test(name.trim()) || (LANDING_WORD.test(name) && !TAKEOFF_WORD.test(name) && !hasWind(record));
-  return isLanding ? "landing place by its name" : null;
-}
-
+/** The launch; null when the record is a landing place. */
 export function normalize(record) {
-  if (dropReason(record) !== null) return null;
-  const parking = ["takeoff", "landing"].flatMap((place) => {
-    const position = positionOf(record[`${place}_parking_lat`], record[`${place}_parking_lng`]);
-    return position ? [{ ...position, for: place }] : [];
-  });
+  if (isLanding(record)) return null;
+  const landings = landingsOf(record);
   return withoutEmpty({
     id: `pge:${record.id}`,
     kind: record.winch === "1" ? "winch" : "takeoff",
-    name: cleanText(PLACES[record.id] ?? record.name)?.replace(/\s+/gu, " "),
+    name: nameOf(record),
     lat: record.latitude,
     lon: record.longitude,
     elevation: elevationOf(record.takeoff_altitude),
-    country: /^[a-z]{2}$/iu.test(record.countryCode) ? record.countryCode.toUpperCase() : undefined,
-    sports: ["paragliding", "hanggliding"].filter((sport) => record[sport] === "1"),
+    country: countryOf(record),
+    sports: sportsOf(record),
     flying: Object.keys(FLYING).filter((field) => record[field] === "1").map((field) => FLYING[field]),
     wind: windOf(record),
-    landings: landingsOf(record),
-    parking,
-    texts: textsOf("pge", "und", publicTextsOf(record)),
-    links: [{ source: "pge", url: record.pge_link }],
+    landings: landings.map(({ id }) => id),
+    parking: [...parkingOf(record, "takeoff"), ...(landings.length > 0 ? [] : landingParkingOf(record))],
+    texts: publicTextsOf(record),
+    links: linksOf(record),
     updated: record.last_edit || undefined,
   });
 }

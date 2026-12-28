@@ -31,6 +31,17 @@
     }
   },
   {
+    "id": "n3390369971",
+    "lat": -18.8585353,
+    "lon": -41.9416835,
+    "tags": {
+      "name": "Pista de Pouso Oficial Voo Livre",
+      "name:en": "Official fee-flight landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n9428170893",
     "lat": -18.9014216,
     "lon": -40.2965933,
@@ -94,6 +105,47 @@
       "name": "Rampa de Vôo Livre de Formosa",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w478622289",
+    "lat": -18.8587825,
+    "lon": -41.9414802,
+    "tags": {
+      "name": "Área da Feira da Paz Lílis De Carvalho Gomes",
+      "sport": "free_flying;paragliding",
+      "free_flying:site": "landing",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w478622290",
+    "lat": -18.8660686,
+    "lon": -41.9321537,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w741778256",
+    "lat": -19.2748976,
+    "lon": -44.8680648,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "936",
+      "free_flying:site": "toplanding"
+    }
+  },
+  {
+    "id": "w742255203",
+    "lat": -19.4441143,
+    "lon": -44.2691755,
+    "tags": {
+      "name": "Rampa Voo Livre",
+      "sport": "free_flying",
+      "ele": "1068",
+      "free_flying:site": "toplanding"
     }
   },
   {

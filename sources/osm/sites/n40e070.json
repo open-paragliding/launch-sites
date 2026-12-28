@@ -44,6 +44,17 @@
     }
   },
   {
+    "id": "n12679936559",
+    "lat": 43.1591179,
+    "lon": 76.5179393,
+    "tags": {
+      "name": "Место посадки",
+      "name:en": "A landing site",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
     "id": "n13159751394",
     "lat": 43.1333254,
     "lon": 76.4933427,
@@ -80,6 +91,17 @@
       "free_flying:takeoff": "yes",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1393158444",
+    "lat": 42.729749,
+    "lon": 74.5978879,
+    "tags": {
+      "name": "Чон-Таш landing",
+      "name:en": "Chon-Tash landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {

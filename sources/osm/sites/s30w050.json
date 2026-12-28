@@ -70,6 +70,18 @@
     }
   },
   {
+    "id": "w259455063",
+    "lat": -26.4879734,
+    "lon": -49.0617866,
+    "tags": {
+      "name": "Campo de Pouso para Voo Livre Jaraguá Clube",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
     "id": "w333171696",
     "lat": -22.9881112,
     "lon": -43.278908,
@@ -89,6 +101,16 @@
     }
   },
   {
+    "id": "w399108368",
+    "lat": -23.9697023,
+    "lon": -46.3623368,
+    "tags": {
+      "name": "Área de pouso de Asa Delta e Paraglider",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w431068059",
     "lat": -26.5156661,
     "lon": -49.0530831,
@@ -97,6 +119,17 @@
       "sport": "free_flying",
       "ele": "857",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w741778286",
+    "lat": -20.4005155,
+    "lon": -43.3897131,
+    "tags": {
+      "name": "Rampa de vôo livre",
+      "sport": "free_flying",
+      "ele": "1324",
+      "free_flying:site": "toplanding"
     }
   },
   {

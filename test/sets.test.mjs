@@ -24,7 +24,11 @@ const launch = (id, changes = {}) => {
     ...changes,
   };
 };
-const source = (key, licences, sites, dataDate = "2026-01-02T03:04:05.678Z") => ({
+const landing = (id, changes = {}) => {
+  const { kind: _kind, name: _name, ...rest } = launch(id);
+  return { ...rest, lat: 45.1, elevation: 400, ...changes };
+};
+const source = (key, licences, launches, dataDate = "2026-01-02T03:04:05.678Z", landings = []) => ({
   key,
   name: `Source ${key}`,
   url: "https://example.org/",
@@ -32,10 +36,12 @@ const source = (key, licences, sites, dataDate = "2026-01-02T03:04:05.678Z") => 
   attribution: `Data of ${key}, {dataDate}.`,
   attributionShort: `© ${key}`,
   changes: "None.",
-  minSites: 1,
+  minLaunches: 1,
+  minLandings: 0,
   folder: `sources/${key}`,
   dataDate,
-  sites,
+  launches,
+  landings,
   dropped: [],
 });
 
@@ -48,8 +54,8 @@ const SOURCES = [
 const input = (sources = SOURCES, decisions = []) => ({
   config: {
     ...CONFIG,
-    sources: sources.map(({ key, minSites }) => ({ key, minSites })),
-    sets: CONFIG.sets.map((set) => ({ ...set, minSites: 1 })),
+    sources: sources.map(({ key, minLaunches, minLandings }) => ({ key, minLaunches, minLandings })),
+    sets: CONFIG.sets.map((set) => ({ ...set, minLaunches: 1, minLandings: 0 })),
   },
   sources,
   decisions,
@@ -69,7 +75,7 @@ test("a source enters a combined set only with a licence that the set accepts", 
 
 test("each source has a set of its own, with all licences it offers", () => {
   assert.deepEqual(setOf("own").licences.map(({ name }) => name), ["ODbL 1.0", "CC BY-SA 4.0"]);
-  assert.deepEqual(setOf("osm").sites.map(({ id }) => id), ["osm:n5"]);
+  assert.deepEqual(setOf("osm").launches.map(({ id }) => id), ["osm:n5"]);
 });
 
 test("an unknown licence and a grant for some fields only stop the build", () => {
@@ -79,7 +85,7 @@ test("an unknown licence and a grant for some fields only stop the build", () =>
 });
 
 test("a merged launch takes each value from one source and names it", () => {
-  const [merged] = setOf("combined-by-sa").sites.filter((site) => site.id === "pge:1");
+  const [merged] = setOf("combined-by-sa").launches.filter((site) => site.id === "pge:1");
   assert.deepEqual(merged.members, ["pge:1", "ffvl:7"]);
   assert.equal(merged.elevation, 900);
   assert.deepEqual(merged.wind, { good: ["NW", "W"] });
@@ -106,10 +112,71 @@ test("texts of all members stay, and the strictest status wins", () => {
 });
 
 test("the id is that of the senior source, stays when a source joins or leaves, and splits into the old ids", () => {
-  const ids = (...args) => setOf("combined-by-sa", ...args).sites.map((site) => site.id);
+  const ids = (...args) => setOf("combined-by-sa", ...args).launches.map((site) => site.id);
   assert.deepEqual(ids(), ["own:1", "pge:1", "pge:2"]);
   assert.deepEqual(ids(SOURCES.filter(({ key }) => key !== "ffvl")), ["own:1", "pge:1", "pge:2"]);
   assert.deepEqual(ids(SOURCES, [{ different: ["pge:1", "ffvl:7"] }]), ["ffvl:7", "own:1", "pge:1", "pge:2"]);
+});
+
+const text = (source, words) => ({ description: [{ source, lang: "und", text: words }] });
+const WITH_LANDINGS = [
+  source(
+    "pge",
+    ["CC-BY-SA-3.0"],
+    [
+      launch("pge:1", { landings: ["pge:landing-1"] }),
+      launch("pge:2", { name: "Other hill", lat: 45.05, landings: ["pge:landing-2"] }),
+      launch("pge:3", { name: "Far hill", lat: 46, landings: ["pge:landing-3"] }),
+    ],
+    undefined,
+    [
+      landing("pge:landing-1", { texts: text("pge", "Meadow") }),
+      landing("pge:landing-2", { lat: 45.1002, texts: text("pge", "Meadow") }),
+      landing("pge:landing-3", { lat: 46.1 }),
+    ],
+  ),
+  source("ffvl", ["etalab-2.0"], [launch("ffvl:7", { lat: 48 })], undefined, [
+    landing("ffvl:landing-7", { name: "TEST HILL - LES PRES", lat: 45.1005, status: "closed", texts: text("ffvl", "Pré") }),
+  ]),
+  source("osm", ["ODbL-1.0"], [launch("osm:n5")], undefined, [landing("osm:landing-n5")]),
+];
+
+test("a landing place that launches and sources share appears once, and the launches lead to it", () => {
+  const { launches, landings } = setOf("combined-by-sa", WITH_LANDINGS);
+  assert.deepEqual(landings.map(({ id, members }) => [id, members]), [
+    ["pge:landing-1", ["pge:landing-1", "pge:landing-2", "ffvl:landing-7"]],
+    ["pge:landing-3", ["pge:landing-3"]],
+  ]);
+  const [shared] = landings;
+  assert.deepEqual([shared.name, shared.status, shared.lat], ["TEST HILL - LES PRES", "closed", 45.1]);
+  assert.deepEqual(shared.from, { "*": "pge", name: "ffvl", status: "ffvl" });
+  assert.deepEqual(shared.texts.description.map((entry) => entry.text), ["Meadow", "Pré"]);
+  assert.deepEqual(launches.map((it) => [it.id, it.landings]), [
+    ["ffvl:7", undefined],
+    ["pge:1", ["pge:landing-1"]],
+    ["pge:2", ["pge:landing-1"]],
+    ["pge:3", ["pge:landing-3"]],
+  ]);
+  assert.equal(setOf("pge", WITH_LANDINGS).landings.length, 3);
+});
+
+test("launches and landing places are published apart, and a link to nowhere is found", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-landings-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const { config } = input(WITH_LANDINGS);
+  const site = buildSite({ sets: makeSets(input(WITH_LANDINGS)) });
+  await writeSite(dir, site);
+  assert.deepEqual((await checkSite(dir, config)).errors, []);
+  for (const [file, content] of site.folders.get("v2/combined-by-sa")) {
+    if (file.startsWith("launches")) assert.doesNotMatch(content, /Meadow|LES PRES/u);
+  }
+
+  const broken = structuredClone(WITH_LANDINGS);
+  broken[0].landings.pop();
+  await writeSite(dir, buildSite({ sets: makeSets({ ...input(broken), config: { ...config, sets: [] } }) }));
+  assert.deepEqual((await checkSite(dir, { ...config, sets: [] })).errors, [
+    "v2/pge: pge:3 names the unknown landing place pge:landing-3",
+  ]);
 });
 
 test("the date of a set is the time of the last commit that changed its inputs", () => {
@@ -157,12 +224,12 @@ test("the built site passes its check, is the same for another order of the site
   const { config } = input();
   assert.deepEqual((await checkSite(dir, config)).errors, []);
 
-  const reversed = SOURCES.map((entry) => ({ ...entry, sites: entry.sites.toReversed() }));
+  const reversed = SOURCES.map((entry) => ({ ...entry, launches: entry.launches.toReversed() }));
   assert.deepEqual(buildSite({ sets: makeSets(input(reversed)) }), site);
 
   const files = site.folders.get("v2/combined-by-sa");
-  assert.equal(files.get("ids.tsv"), "member\tid\nffvl:7\tpge:1\nown:1\town:1\npge:1\tpge:1\npge:2\tpge:2\n");
-  assert.equal(JSON.parse(files.get("sites.geojson")).features.length, 3);
+  assert.equal(files.get("launches/ids.tsv"), "member\tid\nffvl:7\tpge:1\nown:1\town:1\npge:1\tpge:1\npge:2\tpge:2\n");
+  assert.equal(JSON.parse(files.get("launches.geojson")).features.length, 3);
   for (const text of ["Data of pge, 2026-01-02.", "Data of ffvl, 2026-03-01.", "Data of own"]) {
     assert.ok(files.get("NOTICE.txt").includes(text));
   }

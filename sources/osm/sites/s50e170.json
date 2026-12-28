@@ -8,5 +8,21 @@
       "ele": "604",
       "free_flying:site": "takeoff"
     }
+  },
+  {
+    "id": "n7488203328",
+    "lat": -41.3433282,
+    "lon": 173.2534156,
+    "tags": {
+      "free_flying:site": "toplanding"
+    }
+  },
+  {
+    "id": "n7488203330",
+    "lat": -41.331869,
+    "lon": 173.2430167,
+    "tags": {
+      "free_flying:site": "landing"
+    }
   }
 ]

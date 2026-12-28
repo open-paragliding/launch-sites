@@ -4,7 +4,7 @@
 // Usage: node src/build-site.mjs <output folder>
 
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -41,9 +41,12 @@ function catalogEntry(set, hasV1) {
     attributionShort: set.sources.map((source) => source.attributionShort).join("; "),
     sources: set.sources.map((source) => source.key),
     generatedAt: set.generatedAt,
-    siteCount: set.sites.length,
+    launchCount: set.launches.length,
+    landingCount: set.landings.length,
     formats: { ...(hasV1 && { v1: `v1/${set.id}/manifest.json` }), v2: `v2/${set.id}/manifest.json` },
-    files: { geojson: `v2/${set.id}/sites.geojson`, csv: `v2/${set.id}/sites.csv` },
+    files: Object.fromEntries(
+      v2.KINDS.map((kind) => [kind, { geojson: `v2/${set.id}/${kind}.geojson`, csv: `v2/${set.id}/${kind}.csv` }]),
+    ),
   };
 }
 
@@ -72,7 +75,7 @@ export function buildSite({ sets, sources = [], v1 = [], sourceCommit }) {
   ]);
   // The map shows the combined database only: no launch of a source outside it gets into the picture.
   const mapped = sets.find((set) => set.kind === "combined");
-  if (mapped) pages.set(MAP_FILE, launchMap(mapped.sites));
+  if (mapped) pages.set(MAP_FILE, launchMap(mapped.launches));
   pages.set("index.html", landingPage({ entries, sets, folders, hasMap: Boolean(mapped) }));
   return { folders, pages };
 }
@@ -86,7 +89,11 @@ export async function copyStatic(staticDir, outputDir) {
 }
 
 export async function writeSite(outputDir, { folders, pages }) {
-  for (const [folder, files] of folders) await writeFiles(path.join(outputDir, folder), files);
+  for (const [folder, files] of folders) {
+    // Nothing of an earlier build stays.
+    await rm(path.join(outputDir, folder), { recursive: true, force: true });
+    await writeFiles(path.join(outputDir, folder), files);
+  }
   await mkdir(outputDir, { recursive: true });
   for (const [file, text] of pages) await writeFile(path.join(outputDir, file), text, "utf8");
 }
@@ -119,13 +126,16 @@ async function main() {
   const v1 = [{ ...V1, ...(await readSource(path.join(ROOT, V1.folder))) }];
   await copyStatic(path.join(ROOT, "site"), outputDir);
   await writeSite(outputDir, buildSite({ sets, sources: input.sources, v1, sourceCommit: git(ROOT, "rev-parse", "HEAD") }));
-  for (const { id, sites, report } of sets) {
-    const details = report
-      ? `: ${sites.filter((site) => site.members.length > 1).length} merged, ${report.candidates.length} candidates, ` +
-        `${report.conflicts.length} conflicts, ${report.vetoed.length} groups undone by a decision, ` +
-        `${report.dropped.length} records are no launch`
-      : "";
-    console.log(`${id}: ${sites.length} launches${details}`);
+  for (const { id, report, ...set } of sets) {
+    for (const kind of v2.KINDS) {
+      const { candidates, conflicts, vetoed } = report?.[kind] ?? {};
+      const details = report
+        ? `: ${set[kind].filter(({ members }) => members.length > 1).length} merged, ${candidates.length} candidates, ` +
+          `${conflicts.length} conflicts, ${vetoed.length} groups undone by a decision`
+        : "";
+      console.log(`${id}: ${set[kind].length} ${kind}${details}`);
+    }
+    if (report) console.log(`${id}: ${report.dropped.length} records are neither`);
   }
   const sum = (countOf) => input.sources.reduce((total, source) => total + countOf(source), 0);
   console.log(`corrections: ${sum(({ corrected }) => corrected)} applied, ${sum(({ outdated }) => outdated.length)} outdated`);

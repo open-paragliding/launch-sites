@@ -13,7 +13,8 @@ export const CONSENT_LABEL = "Licence";
 /** In the order of the issue form. `id` is also the name of the field in the address that fills the form. */
 export const FIELDS = [
   { id: "change-type", label: "What to do", max: 10 },
-  { id: "launch", label: "Launch", max: 80 },
+  { id: "place-kind", label: "Kind of place", max: 10 },
+  { id: "place-id", label: "Id", max: 80 },
   { id: "site-name", label: "Name", max: 100 },
   { id: "position", label: "Position", max: 40 },
   { id: "altitude", label: "Altitude in metres", max: 10 },
@@ -21,16 +22,21 @@ export const FIELDS = [
   { id: "sports", label: "Sports", max: 40 },
   { id: "wind-good", label: "Good wind directions", max: 40 },
   { id: "wind-possible", label: "Possible wind directions", max: 40 },
-  { id: "landing-position", label: "Position of the landing place", max: 40 },
-  { id: "landing-description", label: "Description of the landing place", max: 500, isLong: true },
-  { id: "launch-description", label: "Description", max: 3000, isLong: true },
-  { id: "launch-access", label: "Access", max: 1500, isLong: true },
+  { id: "place-description", label: "Description", max: 3000, isLong: true },
+  { id: "place-access", label: "Access", max: 1500, isLong: true },
   { id: "observed", label: "Date of the observation", max: 10 },
   { id: "basis", label: "How do you know it", max: 300, isLong: true },
 ];
 export const labelOf = (id) => FIELDS.find((field) => field.id === id).label;
 
-export const ACTIONS = { add: "Add a launch", correct: "Correct a launch", gone: "Report that a launch is gone" };
+export const KINDS = { launch: "launch", landing: "landing place" };
+export const ACTIONS = {
+  add: (kind) => `Add a ${KINDS[kind]}`,
+  correct: (kind) => `Correct a ${KINDS[kind]}`,
+  gone: (kind) => `Report that a ${KINDS[kind]} is gone`,
+};
+/** Whether an id is that of a landing place, such as pge:landing-123. */
+export const isLandingId = (id) => /^[a-z][a-z0-9]*:landing-/u.test(id);
 export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 export const SPORTS = ["paragliding", "hanggliding"];
 /** The codes of ISO 3166-1, and XK, which is in use for Kosovo. */
@@ -117,15 +123,12 @@ export function readValues(values, now = new Date()) {
   const directions = `Use ${DIRECTIONS.join(", ")}, for example: S, SW`;
 
   const action = read("change-type", (text) => (Object.hasOwn(ACTIONS, text) ? text : undefined), "Use add, correct or gone.");
-  const launch = read("launch", (text) => (/^[a-z][a-z0-9]{0,15}:[\w.-]{1,60}$/u.test(text) ? text : undefined), "Use an id such as pge:11216.");
+  const kind = read("place-kind", (text) => (Object.hasOwn(KINDS, text) ? text : undefined), "Use launch or landing.");
+  const id = read("place-id", (text) => (/^[a-z][a-z0-9]{0,15}:[\w.-]{1,60}$/u.test(text) ? text : undefined), "Use an id such as pge:11216 or pge:landing-11216.");
   const good = read("wind-good", (text) => readList(text, DIRECTIONS), directions);
   const possible = read("wind-possible", (text) => readList(text, DIRECTIONS), directions);
   if (good?.some((direction) => possible?.includes(direction))) problem("wind-possible", "A wind direction is both good and possible.");
   if (good?.concat(possible ?? []).length === 0) problem("wind-good", "Choose at least one wind direction.");
-  const landing = {
-    ...read("landing-position", readPosition, POSITION_HINT),
-    description: readText("landing-description"),
-  };
   const fields = {
     name: readText("site-name"),
     position: read("position", readPosition, POSITION_HINT),
@@ -133,29 +136,36 @@ export function readValues(values, now = new Date()) {
     country: read("country", (text) => COUNTRIES.find((code) => code === text), "Use the code of two letters, for example: AT"),
     sports: read("sports", (text) => (text === NONE ? undefined : readList(text, SPORTS)), `Use ${SPORTS.join(", ")}.`),
     wind: good || possible ? { good: good ?? [], possible: possible ?? [] } : undefined,
-    landing: landing.lat !== undefined || landing.description !== undefined ? landing : undefined,
-    description: readText("launch-description"),
-    access: readText("launch-access"),
+    description: readText("place-description"),
+    access: readText("place-access"),
   };
   const contribution = {
     action,
-    launch,
+    kind,
+    id,
     fields: Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)),
     observed: read("observed", (text) => readDay(text, now), "Write a day that is not in the future, for example: 2026-08-15"),
     basis: readText("basis"),
   };
 
   const wasGiven = (id) => given.has(id) || problems.some((entry) => entry.field === id);
-  const required = { add: ["site-name", "position"], correct: ["launch"], gone: ["launch"] }[action] ?? [];
-  for (const id of ["change-type", ...required, "observed", "basis"]) if (!wasGiven(id)) problem(id, `“${labelOf(id)}” is missing.`);
-  const isOther = ({ id }) => !["change-type", "launch", "observed", "basis"].includes(id) && given.has(id);
-  if (action === "add" && given.has("launch")) problem("launch", "Leave “Launch” empty for a launch that is missing.");
-  if (action === "add" && given.has("landing-description") && !wasGiven("landing-position")) {
-    problem("landing-position", `“${labelOf("landing-position")}” is missing.`);
+  // Most landing places have no name.
+  const forNew = kind === "landing" ? ["position"] : ["site-name", "position"];
+  const required = { add: forNew, correct: ["place-id"], gone: ["place-id"] }[action] ?? [];
+  for (const field of ["change-type", "place-kind", ...required, "observed", "basis"]) {
+    if (!wasGiven(field)) problem(field, `“${labelOf(field)}” is missing.`);
   }
+  if (action === "add" && given.has("place-id")) problem("place-id", "Leave “Id” empty for a place that is missing.");
+  else if (kind && id && isLandingId(id) !== (kind === "landing")) problem("place-kind", "“Kind of place” and “Id” do not fit together.");
+  if (kind === "landing") {
+    for (const field of ["wind-good", "wind-possible"]) {
+      if (given.has(field)) problem(field, `Leave “${labelOf(field)}” empty for a landing place.`);
+    }
+  }
+  const isOther = (field) => !["change-type", "place-kind", "place-id", "observed", "basis"].includes(field.id) && given.has(field.id);
   if (action === "correct" && !FIELDS.some(isOther) && problems.length === 0) problem("site-name", "Nothing is changed yet.");
   if (action === "gone") {
-    for (const { id, label } of FIELDS.filter(isOther)) problem(id, `Leave “${label}” empty for a launch that is gone.`);
+    for (const field of FIELDS.filter(isOther)) problem(field.id, `Leave “${field.label}” empty for a place that is gone.`);
   }
   return { contribution, problems };
 }

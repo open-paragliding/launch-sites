@@ -44,6 +44,28 @@
     }
   },
   {
+    "id": "n12531256933",
+    "lat": 4.4117556,
+    "lon": -76.149813,
+    "tags": {
+      "name": "Roldanillo Estadio LZ",
+      "sport": "free_flying",
+      "free_flying:landing": "discouraged",
+      "free_flying:paragliding": "discouraged"
+    }
+  },
+  {
+    "id": "n12569477527",
+    "lat": 4.4134024,
+    "lon": -76.1401751,
+    "tags": {
+      "name": "Roldanillo East Meadow LZ",
+      "sport": "free_flying",
+      "free_flying:landing": "discouraged",
+      "free_flying:paragliding": "discouraged"
+    }
+  },
+  {
     "id": "n12601479858",
     "lat": 4.4070018,
     "lon": -76.1956759,
@@ -70,6 +92,26 @@
     }
   },
   {
+    "id": "n12618980894",
+    "lat": 3.6657105,
+    "lon": -76.243539,
+    "tags": {
+      "name": "N Field LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n12618998698",
+    "lat": 3.6561253,
+    "lon": -76.2347672,
+    "tags": {
+      "name": "East Meadow LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n13502832368",
     "lat": 4.3928998,
     "lon": -76.213676,
@@ -80,6 +122,16 @@
       "free_flying:takeoff": "yes",
       "direction": "E",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n13520767121",
+    "lat": 4.4247353,
+    "lon": -76.1486217,
+    "tags": {
+      "name": "North LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -107,6 +159,18 @@
     }
   },
   {
+    "id": "n3429755864",
+    "lat": 7.0497,
+    "lon": -73.09911,
+    "tags": {
+      "name": "Aterrizaje de Parapente No Oficial",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n3429784182",
     "lat": 6.6494095,
     "lon": -73.0973666,
@@ -115,6 +179,18 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n3429789602",
+    "lat": 6.6545608,
+    "lon": -73.0981078,
+    "tags": {
+      "name": "Aterrizaje oficial de parapente de Curiti",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:official": "yes"
     }
@@ -196,6 +272,29 @@
       "name:en": "Piedechinche Main Paragliding Takeoff",
       "sport": "free_flying",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1354129974",
+    "lat": 4.4060487,
+    "lon": -76.1544312,
+    "tags": {
+      "name": "Roldanillo LZ",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w756757875",
+    "lat": 3.624102,
+    "lon": -76.1955345,
+    "tags": {
+      "name": "Aterridadero de Parapentistas",
+      "name:en": "Piedechinche Paragliding Landing Zone",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes"
     }
   }

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "w1573531546",
+    "lat": 2.8934447,
+    "lon": 98.5217978,
+    "tags": {
+      "name": "Karo Paragliding Landing Zone",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  }
+]

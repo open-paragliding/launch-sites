@@ -43,6 +43,16 @@
     }
   },
   {
+    "id": "n11417634071",
+    "lat": 34.4468978,
+    "lon": -119.6855176,
+    "tags": {
+      "name": "Parma LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n11417645345",
     "lat": 34.4943413,
     "lon": -119.7029285,
@@ -60,6 +70,36 @@
       "name": "VOR",
       "sport": "free_flying",
       "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11419169651",
+    "lat": 34.4599634,
+    "lon": -119.7676195,
+    "tags": {
+      "name": "The T LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n11420203733",
+    "lat": 34.4573019,
+    "lon": -119.7545706,
+    "tags": {
+      "name": "Cocopah LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n11420211497",
+    "lat": 34.4653335,
+    "lon": -119.7283679,
+    "tags": {
+      "name": "Robins LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -174,6 +214,16 @@
     }
   },
   {
+    "id": "n11467354332",
+    "lat": 34.7216988,
+    "lon": -112.0554962,
+    "tags": {
+      "name": "Mingus LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n11467553732",
     "lat": 34.7029692,
     "lon": -112.1159065,
@@ -223,6 +273,16 @@
       "sport": "free_flying",
       "ele": "2115",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1319725822",
+    "lat": 38.619358,
+    "lon": -112.1165233,
+    "tags": {
+      "name": "Monroe Canyon View Landing Zone",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
     }
   },
   {
@@ -326,6 +386,16 @@
     }
   },
   {
+    "id": "w1319736175",
+    "lat": 37.5131449,
+    "lon": -118.3498534,
+    "tags": {
+      "name": "Paiute Landing Zone",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1319736893",
     "lat": 37.5893104,
     "lon": -118.8175369,
@@ -358,6 +428,29 @@
       "ele": "1798",
       "free_flying:takeoff": "yes",
       "direction": "NE-SE",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1380447943",
+    "lat": 38.5782411,
+    "lon": -112.128034,
+    "tags": {
+      "name": "Monroe Training Hill LZ",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1384449806",
+    "lat": 32.9896447,
+    "lon": -117.1255785,
+    "tags": {
+      "name": "Landing zone",
+      "sport": "free_flying",
+      "ele": "229",
+      "free_flying:landing": "yes",
       "access": "yes"
     }
   },
@@ -407,6 +500,16 @@
     }
   },
   {
+    "id": "w1388647558",
+    "lat": 37.136636,
+    "lon": -113.3014594,
+    "tags": {
+      "name": "Main Landing Zone",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
     "id": "w810360843",
     "lat": 34.209715,
     "lon": -117.3029377,
@@ -424,6 +527,16 @@
       "name": "Crestline",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w810361107",
+    "lat": 34.1931504,
+    "lon": -117.3232085,
+    "tags": {
+      "name": "Andy Jackson Landing Zone",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   }
 ]

@@ -6899,7 +6899,7 @@
     "wind_orientations_nok": "N;NE;SO;O;NO",
     "description": "Le terrain d'atterrissage situé derrière le cimetière peut se révéler technique suivant les heures et les conditions du moment. Il est conseillé d'aller le voir avant de monter.\r\n\r\nL'atterrissage du camping est atteignable \"en fléchette\", avec du matériel ressent. bien repérer les lieux avant !",
     "access_description": "Carte N° 2447 OT",
-    "hike_and_fly_description": "le lien vers la trace igc  dispo sur STL :\r\nhttps://www.sportstracklive.com/fr/track/informations/YannickLaMechanic/14/sarrat-redoun-tuchan-occitania/1121248",
+    "hike_and_fly_description": "le lien vers la trace igc  dispo sur STL :\r\nhttps://www.sportstracklive.com/fr/track/informations/[name removed]/14/sarrat-redoun-tuchan-occitania/1121248",
     "ideal_conditions_description": "E SE ",
     "warnings": "Site cerné par des Espaces Aériens Controlés (TMA / CTR) : y voler nécessite une parfaite connaissance des espaces aériens qui l’entourent.\r\n\r\nAérologie thermique forte aux heures chaudes en été.",
     "flying_rules_description": "Site cerné par des Espaces Aériens Controlés (TMA / CTR) : y voler nécessite une parfaite connaissance des espaces aériens qui l’entourent.\r\nLe déco est principalement dans la TMA MPT 16 (4 000 ft AMSL, environ 1220 m) .Un découpage à été demandé spécialement pour le départ en cross vers l'ouest .\r\n\r\nQuasi vertical déco(au sud) ,et vers l'ouest classe E FL115 (environ 3510m) \r\nLa plaine au SE (après le village et le camping)  se trouve dans la TMA MPT 15 (1 000 ft ASFC, environ 300 m/sol)."
@@ -6917,7 +6917,7 @@
     "description": "Atterrissage délicat en conditions thermiques.",
     "restrictions": "VIGILANCE ACCRUE quant au INCENDIES .\r\n\r\ndes troupeaux peuvent etre parqué ponctuellement , il est impératif de reonnaitre les lieux avant de monter :))\r\n\r\n",
     "access_description": "Chemin d'accès carrossable , roulez au pas, priorités aux agriculteurs .\r\n\r\nUtiliser le parking juste avant , 50m a gauche , il y a une table couverte .",
-    "hike_and_fly_description": "La trace IGC dispo sur STL : \r\n\r\nhttps://www.sportstracklive.com/fr/track/informations/YannickLaMechanic/14/sarrat-redoun-tuchan-occitania/1121248",
+    "hike_and_fly_description": "La trace IGC dispo sur STL : \r\n\r\nhttps://www.sportstracklive.com/fr/track/informations/[name removed]/14/sarrat-redoun-tuchan-occitania/1121248",
     "ideal_conditions_description": "Les conditions Aérologiques idéales sont plutôt le matin et le soir (l'été), attention aux déclenchement thermique aux heures les plus chaudes (meme l'hiver) ",
     "warnings": "le terrain est aménagé en terrasse , il \"tombe\" en fin de piste (a l'est et au sud ) , et déclenche en thermique en plein milieu ...\r\n\r\nLa combe au nord de la pente école a tendance a \"dégrader\" , attention a l'approche .\r\nil est donc conseillé de faire la perte d'altitude a l'ouest .",
     "flying_rules_description": "TMA de MONTPELLIER 300M/sol dans toute la plaine \r\nla CTR de PERPIGNAN commence a la fin de la plaine au sud "
@@ -18867,7 +18867,7 @@
     "longitude": 5.40166998,
     "altitude": 460,
     "status": "actif",
-    "description": "Pendant la période des foins (de mai à septembre), ne pas utiliser l'atterrissage \"Chez Perraudet\", il faudra utiliser l'atterrissage de secours de Breydevent"
+    "description": "Pendant la période des foins (de mai à septembre), ne pas utiliser l'atterrissage [name removed], il faudra utiliser l'atterrissage de secours de Breydevent"
   },
   {
     "id": "1953",
@@ -19080,7 +19080,7 @@
     "wind_orientations_ok": "N;NE;E;SE;S;SO;O;NO",
     "description": "Éventualité de présence de troupeaux en pâturage à l'atterrissage\r\n\r\nLigne téléphonique le long de la route ",
     "access_description": "accès par voie carrossable , Départementale , puis chemin agricole bitumé\r\n\r\nStationnement au Nord du terrain\r\n\r\n",
-    "hike_and_fly_description": "Trace igc dispo sur Sportstracklive :\r\n\r\nhttps://www.sportstracklive.com/fr/track/informations/YannickLaMechanic/14/cucugnan-occitania/1119412",
+    "hike_and_fly_description": "Trace igc dispo sur Sportstracklive :\r\n\r\nhttps://www.sportstracklive.com/fr/track/informations/[name removed]/14/cucugnan-occitania/1119412",
     "ideal_conditions_description": "ce terrain est vaste et dégagé , de nombreux vachages sont possible sur les terrains adjacents",
     "warnings": ".Gradient possible par brise de vallée",
     "flying_rules_description": "FL 115"
@@ -22612,7 +22612,7 @@
     "access_description": "le stationnement se fera au bord de la route en bout du terrain d’atterrissage ou sur le parking de l'usine en respectant les emplacements pour PL.\r\nPour un nombre important de véhicules (rassemblement manif....) privilégier le parking du champs de foire à 300m de l'atterissage, à l’entrée du village de La Chambre.",
     "ideal_conditions_description": "Vent nul à calme et petite brise de vallée",
     "warnings": "- Brise de vallée très forte l’après midi d' Avril à Octobre. rendant l’atterrissage Impraticable\r\n- Attention à la ligne électrique qui longe la route d’accès à l'usine.\r\n- Attention particulière au vent de sud à Sud ouest : risque de vent de FOËN. \r\n- Aéroclub à 2 km bonne cohabitation, mais rester vigilant quand même",
-    "flying_rules_description": "Aérodrome de St Rémy-De-Maurienne, consulter la carte VAC : \r\nfile:///C:/Users/cypri/Downloads/AD-2.LFKR%20(1).pdf"
+    "flying_rules_description": "Aérodrome de St Rémy-De-Maurienne, consulter la carte VAC : \r\n[name removed]"
   },
   {
     "id": "13189",
@@ -23930,7 +23930,7 @@
     "description": "L'attero \"DU CAMPING\" est situé sur le terrain de l'établissement, merci de respecter leur règlement, activité et les usagers . \r\n\r\nRENSEIGNEMENT COMPLET SUR la fiche FFVL ",
     "restrictions": "L'attero \"DU CAMPING\" est situé sur le terrain de l'établissement, merci de respecter leur règlement et les usagers .",
     "access_description": "parking du camping de la Peirière, accès direct en véhicule réservé écoles et secours.   ",
-    "hike_and_fly_description": "trace igc dispo sur STL :\r\n\r\nhttps://www.sportstracklive.com/fr/track/informations/YannickLaMechanic/14/tuchan-occitania/1121650",
+    "hike_and_fly_description": "trace igc dispo sur STL :\r\n\r\nhttps://www.sportstracklive.com/fr/track/informations/[name removed]/14/tuchan-occitania/1121650",
     "ideal_conditions_description": "E SE S ",
     "warnings": "Attention au vent travers E qui peut conduire à dériver vers les vignes qui ont des piquets métalliques.\r\nLa brise peut etre soutenue , attention au gradient , en période estivale + toute cette zone est sujette au déclenchement thermique .\r\nNe pas survoler le camping ,et préparer son étape de base en préférant la PTU .\r\nIl est possible que des animaux (troupeaux de moutons , ou autres chevaux) soit parqués a proximité , voir sur le terrain a certaines périodes , REPERER les lieux avant de monter ;) ",
     "flying_rules_description": "TMA DE MONTPELLIER 300M SOL"
@@ -30872,7 +30872,7 @@
     "wind_orientations_ok": "N;NE;E;SE;S",
     "wind_orientations_nok": "SO;O;NO",
     "description": "L'atterrissage est au Faudé, au bout d'une prairie exploitée par un agriculteur.\r\nUne manche à air est installée dans un arbre, au bout du terrain.\r\n\r\nAttention aérologie souvent turbulente dans l'après midi. Déclenchement de thermiques en approche du terrain. \r\n=>À éviter lors de périodes de fortes chaleurs : fortes brises de vallée, déclenchements de thermiques amplifiés, phénomènes de \"dust\" observés. Privilégier dans ce cas, un atterrissage au col de Bermont ou si possible, dans le pré sous le chemin d'accès du décollage (voir fiche terrain FFVL https://intranet.ffvl.fr/terrain/272\r\n\r\nAprès atterrissage, pliage de l'aile au bout du pré, près de l'arbre avec manche à air. Merci.\r\n",
-    "restrictions": "Conformément à la convention signée entre le propriétaire, le locataire (exploitant agricole) et notre club Évolution Vol Libre :\r\n\r\nLes consignes précisées ci-après compromettent la pérennité du site, si elles ne sont pas respectées :\r\n\r\n- Le site n'est pas adapté à l'enseignement professionnel. Le locataire (exploitant agricole) refuse cette activité.\r\n- Le site est classé en Zone naturelle stricte à protéger (pas de déchets laissés sur place, pas de feu, pas de nuisances sonores)\r\n- Le locataire (exploitant agricole) refuse toute hausse de fréquentation du site.\r\n- Respect des prairies, particulièrement avant fauche\r\n\r\n- Pour des raisons de sécurité liée à l'activité d'élevage de l'exploitant : \r\nA l'approche du terrain d'atterrissage du Faudé, survol interdit à - de 100m sol de la ferme Écrin d’Ousia (ex. Claudepierre). \r\nIl s’agit du secteur situé à droite de la route en descendant du Surcenord, en arrivant sur Bermont. Voir photo sur fiche terrain.\r\n=>Rond de longe (parc circulaire pour travail des chevaux) Visible de loin. \r\nLes chevaux s’effraient à la vue des parapentistes. Risque d’accident pour les personnes (souvent des enfants) qui montent à cheval.\r\n\r\nMerci pour votre compréhension !\r\n",
+    "restrictions": "Conformément à la convention signée entre le propriétaire, le locataire (exploitant agricole) et notre club Évolution Vol Libre :\r\n\r\nLes consignes précisées ci-après compromettent la pérennité du site, si elles ne sont pas respectées :\r\n\r\n- Le site n'est pas adapté à l'enseignement professionnel. Le locataire (exploitant agricole) refuse cette activité.\r\n- Le site est classé en Zone naturelle stricte à protéger (pas de déchets laissés sur place, pas de feu, pas de nuisances sonores)\r\n- Le locataire (exploitant agricole) refuse toute hausse de fréquentation du site.\r\n- Respect des prairies, particulièrement avant fauche\r\n\r\n- Pour des raisons de sécurité liée à l'activité d'élevage de l'exploitant : \r\nA l'approche du terrain d'atterrissage du Faudé, survol interdit à - de 100m sol de la ferme Écrin d’Ousia ([name removed]). \r\nIl s’agit du secteur situé à droite de la route en descendant du Surcenord, en arrivant sur Bermont. Voir photo sur fiche terrain.\r\n=>Rond de longe (parc circulaire pour travail des chevaux) Visible de loin. \r\nLes chevaux s’effraient à la vue des parapentistes. Risque d’accident pour les personnes (souvent des enfants) qui montent à cheval.\r\n\r\nMerci pour votre compréhension !\r\n",
     "access_description": "Parking à proximité du terrain d'atterrissage, juste avant le Faudé.",
     "ideal_conditions_description": "Le matin ou en fin de journée, par vent faible",
     "warnings": "Attention aérologie souvent turbulente dans l'après midi. Déclenchement de thermiques en approche du terrain."

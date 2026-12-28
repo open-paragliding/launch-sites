@@ -1,0 +1,114 @@
+{
+  "pairs": [
+    {
+      "note": "the landing place has no name in one database, but its launch has that of the place",
+      "a": { "launches": ["Mont Test - south"], "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "MONT-TEST - LES PRES", "lat": 45.0009, "lon": 6, "elevation": 430 },
+      "verdict": "same"
+    },
+    {
+      "note": "a word such as landing is no name",
+      "a": { "name": "Official landing", "launches": ["Testville"], "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "TESTVILLE - ATTERRISSAGE", "lat": 45.0009, "lon": 6, "elevation": 430 },
+      "verdict": "same"
+    },
+    {
+      "note": "one place whatever names and altitudes say: 9 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "Omega", "lat": 45.000081, "lon": 6, "elevation": 700 },
+      "verdict": "same"
+    },
+    {
+      "note": "other names, equal altitudes: 47 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "Omega", "lat": 45.000423, "lon": 6, "elevation": 420 },
+      "verdict": "same"
+    },
+    {
+      "note": "other names, equal altitudes: 53 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "Omega", "lat": 45.000477, "lon": 6, "elevation": 420 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "other names and altitudes: 47 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "Omega", "lat": 45.000423, "lon": 6, "elevation": 500 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "other numbers in the names: 33 m",
+      "a": { "name": "Testville 1", "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "Testville 2", "lat": 45.0003, "lon": 6, "elevation": 420 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "equal names and altitudes: 145 m",
+      "a": { "name": "Testville", "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "Testville", "lat": 45.001304, "lon": 6, "elevation": 420 },
+      "verdict": "same"
+    },
+    {
+      "note": "equal names and altitudes: 155 m",
+      "a": { "name": "Testville", "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "Testville", "lat": 45.001394, "lon": 6, "elevation": 420 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "equal names, other altitudes: 100 m",
+      "a": { "name": "Testville", "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "Testville", "lat": 45.0009, "lon": 6, "elevation": 480 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "two meadows of one flying site: the launch fits, their own names do not",
+      "a": { "name": "Alpha", "launches": ["Testville"], "lat": 45, "lon": 6, "elevation": 420 },
+      "b": { "name": "TESTVILLE - OMEGA", "lat": 45.0009, "lon": 6, "elevation": 420 },
+      "verdict": "candidate"
+    },
+    {
+      "note": "other names: 105 m",
+      "a": { "name": "Alpha", "lat": 45, "lon": 6 },
+      "b": { "name": "Omega", "lat": 45.000944, "lon": 6 },
+      "verdict": "different"
+    },
+    {
+      "note": "equal names: 510 m",
+      "a": { "name": "Testville", "lat": 45, "lon": 6 },
+      "b": { "name": "Testville", "lat": 45.004587, "lon": 6 },
+      "verdict": "different"
+    }
+  ],
+  "groups": [
+    {
+      "note": "a place that several launches of one source name, and its record in another source",
+      "sites": [
+        { "id": "a:landing-1", "launches": ["Alpha"], "lat": 45, "lon": 6, "elevation": 420 },
+        { "id": "a:landing-2", "launches": ["Omega"], "lat": 45.0002, "lon": 6, "elevation": 421 },
+        { "id": "b:landing-7", "name": "ALPHA - LES PRES", "launches": [], "lat": 45.0005, "lon": 6, "elevation": 425 }
+      ],
+      "groups": [["a:landing-1", "a:landing-2", "b:landing-7"]],
+      "candidates": []
+    },
+    {
+      "note": "a source with records of landing places keeps two near ones apart",
+      "sites": [
+        { "id": "b:landing-1", "name": "Alpha", "launches": [], "lat": 45, "lon": 6, "elevation": 420 },
+        { "id": "b:landing-2", "name": "Alpha", "launches": [], "lat": 45.0002, "lon": 6, "elevation": 421 }
+      ],
+      "groups": [["b:landing-1"], ["b:landing-2"]],
+      "candidates": [["b:landing-1", "b:landing-2"]]
+    },
+    {
+      "note": "people decide with the ids of the landing places",
+      "sites": [
+        { "id": "a:landing-1", "launches": ["Alpha"], "lat": 45, "lon": 6, "elevation": 420 },
+        { "id": "b:landing-1", "name": "Omega", "launches": [], "lat": 45.0002, "lon": 6, "elevation": 420 },
+        { "id": "b:landing-2", "name": "Alpha", "launches": [], "lat": 45.0027, "lon": 6, "elevation": 420 }
+      ],
+      "decisions": [{ "different": ["a:landing-1", "b:landing-1"] }, { "same": ["a:landing-1", "b:landing-2"] }],
+      "groups": [["a:landing-1", "b:landing-2"], ["b:landing-1"]],
+      "candidates": []
+    }
+  ]
+}

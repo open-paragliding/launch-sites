@@ -1,6 +1,6 @@
 // Checks the built site. In each set: the manifest, the size, hash and number of sites of every tile, coordinates inside
-// the tile, unique site ids, and the name index against the one rebuilt from the tiles. In format 2 also the fields of
-// the launches and the licences of the sources.
+// the tile, unique ids, and the name index against the one rebuilt from the tiles. In format 2 also the fields of the
+// launches and landing places, the links between them and the licences of the sources.
 //
 // Usage: node src/check-build.mjs <folder of the site>
 
@@ -11,9 +11,9 @@ import process from "node:process";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 
-import { buildSiteNames, SCHEMA_VERSION } from "./formats/v2.mjs";
-import { siteErrors } from "./model.mjs";
-import { buildNameIndex, NAME_INDEX_PATH } from "./name-index.mjs";
+import { buildNames, KINDS, SCHEMA_VERSION } from "./formats/v2.mjs";
+import { landingErrors, launchErrors } from "./model.mjs";
+import { buildNameIndex } from "./name-index.mjs";
 import { sourceOf } from "./sets.mjs";
 import { isMissing } from "./source.mjs";
 
@@ -30,69 +30,62 @@ function isWithinTile([lon, lat], tile) {
   return latOk && lonOk;
 }
 
-/** How the formats differ: where the sites of a tile are, and where their coordinates. */
-const FORMATS = {
-  1: {
-    sitesOf: (tile) => tile.features,
-    positionOf: (feature) => feature.geometry.coordinates,
-    namesOf: buildNameIndex,
-  },
-  [SCHEMA_VERSION]: {
-    sitesOf: (tile) => tile.sites,
-    positionOf: (site) => [site.lon, site.lat],
-    namesOf: buildSiteNames,
-  },
-};
-
-/** Checks the folder of a set. Returns `{ errors, manifest, sites }`. */
-export async function checkBuild(dir, minSites, version = 1) {
-  const { sitesOf, positionOf, namesOf } = FORMATS[version];
-  const errors = [];
-  const manifest = JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8"));
-
-  if (manifest.schemaVersion !== version) errors.push(`schemaVersion must be ${version}, got ${manifest.schemaVersion}`);
-  if (!manifest.datasetId) errors.push("datasetId is required");
-  if (!manifest.source?.name) errors.push("source.name is required");
-  if (!manifest.source?.license) errors.push("source.license is required");
-  if (Number.isNaN(Date.parse(manifest.generatedAt))) errors.push("generatedAt must be a date");
-  if (!(manifest.siteCount >= minSites)) {
-    errors.push(`siteCount ${manifest.siteCount} is below the minimum of ${minSites}`);
+/** Reads a file and checks its size and hash. Returns its text; undefined when it is missing. */
+async function readListed(dir, { path: file, bytes, sha256 }, errors) {
+  const content = await readFile(path.join(dir, file)).catch(() => undefined);
+  if (content === undefined) {
+    errors.push(`${file} is missing or unreadable`);
+    return undefined;
   }
+  if (content.length !== bytes) errors.push(`${file} has ${content.length} bytes, the manifest says ${bytes}`);
+  if (crypto.createHash("sha256").update(content).digest("hex") !== sha256) {
+    errors.push(`${file} has another sha256 than the manifest says`);
+  }
+  return content.toString("utf8");
+}
 
-  const allFeatures = [];
+/**
+ * Checks tiles and their name index against their entries in the manifest.
+ *
+ * @param part `{ datasetId, count, tiles, names }` of the manifest
+ * @param form how the format has it: the `folder` of the tiles, `countOf` a tile entry, `sitesOf` a tile, `positionOf`
+ *   a site, and `namesOf` to build the name index
+ * @returns the sites of all tiles
+ */
+async function checkTiles(dir, part, { minimum, folder, countOf, sitesOf, positionOf, namesOf }, errors) {
+  if (!part.datasetId) errors.push(`${folder}: datasetId is required`);
+  if (!(part.count >= minimum)) errors.push(`${folder}: the count ${part.count} is below the minimum of ${minimum}`);
+
+  const allSites = [];
   const tileById = new Map();
-  for (const tile of manifest.tiles) {
-    let bytes;
-    let features;
+  for (const tile of part.tiles) {
+    const text = await readListed(dir, tile, errors);
+    if (text === undefined) continue;
+    if (tile.bytes > MAX_TILE_BYTES) errors.push(`${tile.path} is larger than ${MAX_TILE_BYTES} bytes`);
+    let sites;
     try {
-      bytes = await readFile(path.join(dir, tile.path));
-      features = sitesOf(JSON.parse(bytes.toString("utf8")));
+      sites = sitesOf(JSON.parse(text));
     } catch (error) {
-      errors.push(`${tile.path} is missing or unreadable: ${error.message}`);
+      errors.push(`${tile.path} is unreadable: ${error.message}`);
       continue;
     }
-    if (bytes.length !== tile.bytes) errors.push(`${tile.path} has ${bytes.length} bytes, the manifest says ${tile.bytes}`);
-    if (bytes.length > MAX_TILE_BYTES) errors.push(`${tile.path} is larger than ${MAX_TILE_BYTES} bytes`);
-    if (crypto.createHash("sha256").update(bytes).digest("hex") !== tile.sha256) {
-      errors.push(`${tile.path} has another sha256 than the manifest says`);
+    if (sites.length !== countOf(tile)) {
+      errors.push(`${tile.path} has ${sites.length} sites, the manifest says ${countOf(tile)}`);
     }
-    if (features.length !== tile.siteCount) {
-      errors.push(`${tile.path} has ${features.length} sites, the manifest says ${tile.siteCount}`);
-    }
-    for (const feature of features) {
-      if (!isWithinTile(positionOf(feature), tile)) errors.push(`${tile.path}: site ${feature.id} lies outside the tile`);
-      if (tileById.has(feature.id)) errors.push(`${tile.path}: site ${feature.id} is also in ${tileById.get(feature.id)}`);
-      tileById.set(feature.id, tile.path);
-      allFeatures.push(feature);
+    for (const site of sites) {
+      if (!isWithinTile(positionOf(site), tile)) errors.push(`${tile.path}: site ${site.id} lies outside the tile`);
+      if (tileById.has(site.id)) errors.push(`${tile.path}: site ${site.id} is also in ${tileById.get(site.id)}`);
+      tileById.set(site.id, tile.path);
+      allSites.push(site);
     }
   }
-  if (allFeatures.length !== manifest.siteCount) {
-    errors.push(`The tiles have ${allFeatures.length} sites, the manifest says ${manifest.siteCount}`);
+  if (allSites.length !== part.count) {
+    errors.push(`The tiles in ${folder} have ${allSites.length} sites, the manifest says ${part.count}`);
   }
 
-  const listed = new Set(manifest.tiles.map((tile) => tile.path));
-  // A set without launches has no tiles.
-  const written = await readdir(path.join(dir, "tiles"), { recursive: true, withFileTypes: true }).catch((error) => {
+  const listed = new Set([...part.tiles, part.names, ...(part.ids ? [part.ids] : [])].map((entry) => entry?.path));
+  // Without launches or landing places there is no tile.
+  const written = await readdir(path.join(dir, folder), { recursive: true, withFileTypes: true }).catch((error) => {
     if (isMissing(error)) return [];
     throw error;
   });
@@ -102,35 +95,104 @@ export async function checkBuild(dir, minSites, version = 1) {
     if (!listed.has(file)) errors.push(`${file} is not in the manifest`);
   }
 
-  const nameIndex = namesOf(allFeatures, manifest.source ?? {});
-  const names = await readFile(path.join(dir, NAME_INDEX_PATH), "utf8").catch(() => null);
-  if (names !== nameIndex.text) errors.push(`${NAME_INDEX_PATH} differs from the index built from the tiles`);
-  if (!isDeepStrictEqual(manifest.nameIndex, nameIndex.entry)) {
-    errors.push(`nameIndex of the manifest does not describe ${NAME_INDEX_PATH}`);
+  const names = namesOf(allSites);
+  const namesText = await readFile(path.join(dir, names.entry.path), "utf8").catch(() => null);
+  if (namesText !== names.text) errors.push(`${names.entry.path} differs from the index built from the tiles`);
+  if (!isDeepStrictEqual(part.names, names.entry)) errors.push(`The manifest does not describe ${names.entry.path}`);
+  if (names.entry.bytes > MAX_NAME_INDEX_BYTES) {
+    errors.push(`${names.entry.path} is larger than ${MAX_NAME_INDEX_BYTES} bytes`);
   }
-  if (nameIndex.entry.bytes > MAX_NAME_INDEX_BYTES) {
-    errors.push(`${NAME_INDEX_PATH} is larger than ${MAX_NAME_INDEX_BYTES} bytes`);
-  }
-  return { errors, manifest, sites: allFeatures };
+  return allSites;
 }
 
-/** Checks what only format 2 has. `accepts` lists the licences a source of a combined set may have. */
-export function checkFormat2({ manifest, sites }, accepts) {
-  const errors = sites.flatMap((site) => siteErrors(site).map((error) => `site ${site.id} ${error}`));
-  const keys = new Set(manifest.sources.map((source) => source.key));
-  for (const { id, members = [id] } of sites) {
+/** Reads the manifest of a set and checks what both formats have. */
+async function readManifest(dir, version, errors) {
+  const manifest = JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8"));
+  if (manifest.schemaVersion !== version) errors.push(`schemaVersion must be ${version}, got ${manifest.schemaVersion}`);
+  if (!manifest.source?.name) errors.push("source.name is required");
+  if (!manifest.source?.license) errors.push("source.license is required");
+  if (Number.isNaN(Date.parse(manifest.generatedAt))) errors.push("generatedAt must be a date");
+  return manifest;
+}
+
+/** Checks the folder of a set in format 1. Returns `{ errors, lines }`. */
+export async function checkFormat1(dir, minLaunches) {
+  const errors = [];
+  const manifest = await readManifest(dir, 1, errors);
+  const { siteCount: count, nameIndex: names, tiles, datasetId } = manifest;
+  await checkTiles(
+    dir,
+    { count, names, tiles, datasetId },
+    {
+      minimum: minLaunches,
+      folder: "tiles",
+      countOf: (tile) => tile.siteCount,
+      sitesOf: (tile) => tile.features,
+      positionOf: (feature) => feature.geometry.coordinates,
+      namesOf: (features) => buildNameIndex(features, manifest.source ?? {}),
+    },
+    errors,
+  );
+  return { errors, lines: [`${count} sites in ${tiles.length} tiles, dataset ${datasetId}`] };
+}
+
+const ERRORS_OF = { launches: launchErrors, landings: landingErrors };
+
+/** Checks the launches or landing places of a set by themselves. */
+function objectErrors(kind, objects, sourceKeys) {
+  const errors = objects.flatMap((object) => ERRORS_OF[kind](object).map((error) => `${object.id} ${error}`));
+  for (const { id, members = [id] } of objects) {
     for (const member of members) {
-      if (!keys.has(sourceOf({ id: member }))) errors.push(`site ${id} has ${member} of a source that is not in the manifest`);
+      if (!sourceKeys.has(sourceOf({ id: member }))) errors.push(`${id} has ${member} of a source that is not in the manifest`);
     }
+  }
+  const all = objects.flatMap((object) => object.members ?? []);
+  if (new Set(all).size !== all.length) errors.push(`A record is twice in the ${kind}`);
+  return errors;
+}
+
+/**
+ * Checks the folder of a set in format 2. `accepts` lists the licences a source of a combined set may have. Returns
+ * `{ errors, lines }`.
+ */
+export async function checkFormat2(dir, { minLaunches, minLandings, accepts }) {
+  const errors = [];
+  const manifest = await readManifest(dir, SCHEMA_VERSION, errors);
+  const sourceKeys = new Set(manifest.sources.map((source) => source.key));
+  const minimums = { launches: minLaunches, landings: minLandings };
+  const objects = {};
+  const lines = [];
+  for (const kind of KINDS) {
+    const part = manifest[kind];
+    objects[kind] = await checkTiles(
+      dir,
+      part,
+      {
+        minimum: minimums[kind],
+        folder: kind,
+        countOf: (tile) => tile.count,
+        sitesOf: (tile) => tile[kind],
+        positionOf: ({ lat, lon }) => [lon, lat],
+        namesOf: (sites) => buildNames(kind, sites, manifest.source ?? {}),
+      },
+      errors,
+    );
+    for (const file of [part.geojson, part.csv, part.ids].filter(Boolean)) await readListed(dir, file, errors);
+    errors.push(...objectErrors(kind, objects[kind], sourceKeys));
+    lines.push(`${part.count} ${kind} in ${part.tiles.length} tiles, dataset ${part.datasetId}`);
+  }
+
+  const landingIds = new Set(objects.landings.map(({ id }) => id));
+  for (const { id, landings = [] } of objects.launches) {
+    if (landingIds.has(id)) errors.push(`${id} is a launch and a landing place`);
+    for (const landing of landings) if (!landingIds.has(landing)) errors.push(`${id} names the unknown landing place ${landing}`);
   }
   for (const { key, licences } of manifest.sources) {
     if (accepts && !licences.every((licence) => accepts.includes(licence.id))) {
       errors.push(`The licence of ${key} is not accepted in this set`);
     }
   }
-  const all = sites.flatMap((site) => site.members ?? []);
-  if (new Set(all).size !== all.length) errors.push("A record is in two launches");
-  return errors;
+  return { errors, lines };
 }
 
 async function folderBytes(dir) {
@@ -146,11 +208,7 @@ export async function checkSite(dir, config) {
   const errors = [];
   const lines = [];
   const catalog = JSON.parse(await readFile(path.join(dir, "index.json"), "utf8"));
-  const expected = [
-    ...config.sources.map(({ key, minSites }) => ({ id: key, minSites })),
-    ...config.sets.map(({ id, minSites, accepts }) => ({ id, minSites, accepts })),
-  ];
-  for (const { id, minSites, accepts } of expected) {
+  for (const { id, ...rules } of [...config.sources.map(({ key, ...rest }) => ({ id: key, ...rest })), ...config.sets]) {
     const entry = catalog.sets.find((set) => set.id === id);
     if (!entry) {
       errors.push(`index.json does not list the set ${id}`);
@@ -158,13 +216,10 @@ export async function checkSite(dir, config) {
     }
     for (const [format, file] of Object.entries(entry.formats)) {
       const folder = path.join(dir, path.dirname(file));
-      const version = Number(format.slice(1));
-      const result = await checkBuild(folder, minSites, version);
-      const found = [...result.errors];
-      if (version === SCHEMA_VERSION) found.push(...checkFormat2(result, accepts));
-      errors.push(...found.map((error) => `${format}/${id}: ${error}`));
-      const { siteCount, tiles, datasetId } = result.manifest;
-      lines.push(`${format}/${id}: ${siteCount} sites in ${tiles.length} tiles, dataset ${datasetId}`);
+      const isFirst = format === "v1";
+      const result = isFirst ? await checkFormat1(folder, rules.minLaunches) : await checkFormat2(folder, rules);
+      errors.push(...result.errors.map((error) => `${format}/${id}: ${error}`));
+      lines.push(...result.lines.map((line) => `${format}/${id}: ${line}`));
     }
   }
   const bytes = await folderBytes(dir);

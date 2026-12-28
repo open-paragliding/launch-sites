@@ -10,6 +10,16 @@
     }
   },
   {
+    "id": "w1430554239",
+    "lat": 51.9838274,
+    "lon": 84.5838138,
+    "tags": {
+      "name:en": "Paragliding Solonovka landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1430566773",
     "lat": 51.972243,
     "lon": 84.588374,

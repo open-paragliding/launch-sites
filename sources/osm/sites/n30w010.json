@@ -54,6 +54,17 @@
     }
   },
   {
+    "id": "n1481525848",
+    "lat": 37.8525081,
+    "lon": -1.4363533,
+    "tags": {
+      "name": "Aterrizaje de Alhama",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "n364682321",
     "lat": 36.8337002,
     "lon": -3.702145,
@@ -62,6 +73,36 @@
       "name:en": "Takeoff Otívar",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n364683383",
+    "lat": 36.8210933,
+    "lon": -3.6955274,
+    "tags": {
+      "name": "Aterrizaje Otívar",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n364683592",
+    "lat": 36.7480214,
+    "lon": -3.658749,
+    "tags": {
+      "name": "Aterrizaje de emergencia Loma",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n364683940",
+    "lat": 36.6965613,
+    "lon": -3.4581369,
+    "tags": {
+      "name": "Aterrizaje Carchuna",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -81,6 +122,36 @@
     "tags": {
       "name": "Paragliding Launch Pad Cenes de la Vega",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n364687532",
+    "lat": 37.154232,
+    "lon": -3.5350069,
+    "tags": {
+      "name": "Aterrizaje Cenes de la Vega",
+      "name:en": "Paragliding landing field Cenes de la Vega",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n364688234",
+    "lat": 37.3237143,
+    "lon": -3.7875465,
+    "tags": {
+      "name": "Aterrizaje Moclín",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n364689094",
+    "lat": 37.3292222,
+    "lon": -3.8164457,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -139,6 +210,30 @@
     }
   },
   {
+    "id": "w1159899912",
+    "lat": 36.8929472,
+    "lon": -5.3663231,
+    "tags": {
+      "name": "Levante",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1159899913",
+    "lat": 36.8934749,
+    "lon": -5.3686485,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "w1380616108",
     "lat": 36.8385141,
     "lon": -5.2384233,
@@ -160,6 +255,27 @@
       "name:en": "Agergour takeoff",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w205642426",
+    "lat": 31.3016482,
+    "lon": -8.0918068,
+    "tags": {
+      "name": "Atterrissage chez Ahmed",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w252257637",
+    "lat": 36.9172522,
+    "lon": -5.4211134,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -255,6 +371,16 @@
     }
   },
   {
+    "id": "w924737164",
+    "lat": 39.7275498,
+    "lon": -0.8421939,
+    "tags": {
+      "name": "Aterrizaje Parapente Villar del Arzobispo",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w924737165",
     "lat": 39.7263523,
     "lon": -0.8513255,
@@ -273,6 +399,17 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w927043971",
+    "lat": 39.6834163,
+    "lon": -0.3069523,
+    "tags": {
+      "name": "Zona d'Aterratge de Parapent de Petrés",
+      "name:en": "Paragliding landing Petrés",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   }
 ]

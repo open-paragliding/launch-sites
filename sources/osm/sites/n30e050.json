@@ -20,6 +20,16 @@
     }
   },
   {
+    "id": "n11300307004",
+    "lat": 32.3275525,
+    "lon": 51.039002,
+    "tags": {
+      "name:en": "Paragliding launch Gürsu 2",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n7022154687",
     "lat": 36.7434858,
     "lon": 50.8624739,
@@ -32,6 +42,18 @@
     }
   },
   {
+    "id": "n7149374114",
+    "lat": 34.7556505,
+    "lon": 50.7025213,
+    "tags": {
+      "name": "سایت پروازی پاراگلایدر",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "w1267500237",
     "lat": 36.9413794,
     "lon": 55.1340615,
@@ -39,6 +61,26 @@
       "name:en": "Flyland Ramian Paragliding",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1267501405",
+    "lat": 36.9345883,
+    "lon": 55.1225862,
+    "tags": {
+      "name:en": "Paragliding landing Ramian Flyland",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1268054050",
+    "lat": 36.1465644,
+    "lon": 59.1080308,
+    "tags": {
+      "name:en": "Darrud paragliding landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {

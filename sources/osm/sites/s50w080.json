@@ -1,5 +1,17 @@
 [
   {
+    "id": "n14481671719",
+    "lat": -41.1283873,
+    "lon": -71.368545,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "825",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "access": "yes"
+    }
+  },
+  {
     "id": "w1575871542",
     "lat": -41.1440281,
     "lon": -71.376616,

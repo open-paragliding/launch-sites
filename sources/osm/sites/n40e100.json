@@ -1,5 +1,16 @@
 [
   {
+    "id": "n13280063284",
+    "lat": 47.8766856,
+    "lon": 107.1288517,
+    "tags": {
+      "name": "Paragliding landing Bayanzurkh Khairkhan",
+      "name:en": "Paragliding landing Bayanzurkh Khairkhan",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n13280063285",
     "lat": 47.8969448,
     "lon": 107.1397601,

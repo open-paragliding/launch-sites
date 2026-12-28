@@ -11,6 +11,16 @@
     }
   },
   {
+    "id": "n10814731008",
+    "lat": 28.0943019,
+    "lon": 84.5204508,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w1156893063",
     "lat": 28.269719,
     "lon": 83.9200797,
@@ -19,6 +29,17 @@
       "name:en": "Paragliding Takeoff @ Mandredhunga",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1161561224",
+    "lat": 28.0059098,
+    "lon": 83.7754702,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -65,6 +86,15 @@
       "name:en": "Old Paragliding Takeoff @ Sarangkot",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w462561782",
+    "lat": 27.3441405,
+    "lon": 88.5949039,
+    "tags": {
+      "name": "Paragliding landing zone (unverified)",
+      "free_flying:site": "landing"
     }
   },
   {

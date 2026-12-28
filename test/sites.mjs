@@ -67,7 +67,11 @@ export const SOURCE = {
   grants: [{ licence: "CC-BY-SA-3.0", scope: "all" }],
   attribution: "Data by the test source.",
   fetch: { schedule: "weekly", minIntervalDays: 7, attempts: 1, timeoutSeconds: 5 },
-  limits: { minSites: 3, maxRemoved: 1, maxAdded: 1, maxChanged: 2, maxMovedOver1Km: 1, staleAfterDays: 20 },
+  limits: {
+    launches: { min: 3, maxRemoved: 1, maxAdded: 1, maxChanged: 2, maxMovedOver1Km: 1 },
+    landings: { min: 0, maxRemoved: 1, maxAdded: 1, maxChanged: 1, maxMovedOver1Km: 1 },
+    staleAfterDays: 20,
+  },
 };
 
 /** The answer of ParaglidingEarth with the given sites. */

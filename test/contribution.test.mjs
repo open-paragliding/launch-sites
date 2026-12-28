@@ -9,7 +9,10 @@ import { correctionsFileErrors } from "../src/corrections.mjs";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
 const KNOWN = { observed: "2026-08-15", basis: "I flew there" };
-const ADD = { "change-type": "add", "site-name": "New hill", position: "48.5, 12.25", ...KNOWN };
+const ADD = { "change-type": "add", "place-kind": "launch", "site-name": "New hill", position: "48.5, 12.25", ...KNOWN };
+
+const CORRECT = { "change-type": "correct", "place-kind": "launch", ...KNOWN };
+const GONE = { ...CORRECT, "change-type": "gone" };
 
 /** The body that GitHub makes from the form. */
 function bodyOf(values, consent = `- [X] ${CONSENT}`) {
@@ -18,7 +21,8 @@ function bodyOf(values, consent = `- [X] ${CONSENT}`) {
 }
 
 const launch = (id, changes = {}) => ({ id, kind: "takeoff", name: "Test hill", lat: 47, lon: 11, ...changes });
-const source = (key, licence, sites, changes = {}) => ({
+const landing = (id, changes = {}) => ({ id: id.replace(":", ":landing-"), lat: 47.02, lon: 11, ...changes });
+const source = (key, licence, { launches = [], landings = [] }, changes = {}) => ({
   key,
   name: key,
   url: "https://example.org/",
@@ -28,21 +32,34 @@ const source = (key, licence, sites, changes = {}) => ({
   changes: "None.",
   folder: `sources/${key}`,
   dataDate: "2026-01-02T03:04:05.678Z",
-  sites,
-  originalSites: sites,
+  launches,
+  landings,
+  originals: { launches, landings },
   corrections: [],
   dropped: [],
   ...changes,
 });
-const PGE = [launch("pge:1", { elevation: 900, wind: { good: ["W"], bad: ["E", "SW"] } }), launch("pge:2", { lat: 47.5 })];
-const FFVL = [launch("ffvl:7", { elevation: 910, wind: { good: ["W"] }, landings: [{ lat: 47.01, lon: 11, elevation: 500, name: "Meadow" }] })];
+const PGE = {
+  launches: [
+    launch("pge:1", { elevation: 900, wind: { good: ["W"], bad: ["E", "SW"] }, landings: ["pge:landing-1"] }),
+    launch("pge:2", { lat: 47.5 }),
+  ],
+  landings: [landing("pge:1", { elevation: 500 })],
+};
+const FFVL = {
+  launches: [launch("ffvl:7", { elevation: 910, wind: { good: ["W"] } })],
+  landings: [landing("ffvl:8", { elevation: 505, name: "Meadow" })],
+};
 const CONFIG = JSON.parse(await readFile(new URL("../sets.json", import.meta.url), "utf8"));
 const inputOf = (pge = {}) => ({
   config: CONFIG,
   sources: [
     source("pge", "CC-BY-SA-3.0", PGE, pge),
     source("ffvl", "etalab-2.0", FFVL),
-    source("osm", "ODbL-1.0", [launch("osm:n5", { lat: 48.501, lon: 12.25, name: "Hill @all #3 ``` <img>" })]),
+    source("osm", "ODbL-1.0", {
+      launches: [launch("osm:n5", { lat: 48.501, lon: 12.25, name: "Hill @all #3 ``` <img>" })],
+      landings: [landing("osm:n9", { lat: 48.502, lon: 12.25, name: "Field" })],
+    }),
   ],
   decisions: [],
 });
@@ -68,7 +85,7 @@ test("the issue form has the fields and the consent of the page, in the same ord
 });
 
 test("a new launch becomes a record of own, and launches close to it are listed, also those of OpenStreetMap", () => {
-  const values = { ...ADD, altitude: "1250", country: "AT", sports: "paragliding", "wind-good": "SW, S", "launch-access": "By bus\nor on foot" };
+  const values = { ...ADD, altitude: "1250", country: "AT", sports: "paragliding", "wind-good": "SW, S", "place-access": "By bus\nor on foot" };
   const { files, title, summary } = plan(values);
   const [[file, text]] = files;
   assert.equal(file, "sources/own/sites/12.json");
@@ -90,13 +107,14 @@ test("a new launch becomes a record of own, and launches close to it are listed,
   ]);
   assert.equal(title, "Add a launch from issue 12");
   assert.match(summary, /^Closes #12\n/u);
+  assert.doesNotMatch(summary, /landing-n9/u);
   assert.match(summary, /111 m {2}osm:n5 .+\(set osm: osm\)/u);
   assert.match(summary, /mlat=48\.500000&mlon=12\.250000/u);
 });
 
 test("no text of an issue mentions somebody, names an issue or leaves its code block in the pull request", () => {
   const hostile = "@everyone fixes #1 ```\n```\n# Title <script> [x](javascript:1) $(id) `id`";
-  const { title, summary, files } = plan({ ...ADD, "site-name": "@all fixes #2 ```", "launch-description": hostile, basis: hostile });
+  const { title, summary, files } = plan({ ...ADD, "site-name": "@all fixes #2 ```", "place-description": hostile, basis: hostile });
   const outside = summary.replace(/```text\n[^`]*\n```/gu, "");
   assert.equal(outside.match(/#\d+/gu).filter((it) => it !== "#12" && it !== "#16").length, 0);
   assert.doesNotMatch(outside, /@|script|everyone|id\)|`/u);
@@ -117,12 +135,17 @@ test("wrong issues are refused with our own words", () => {
     [{ "wind-good": "S", "wind-possible": "S" }, /both good and possible/u],
     [{ observed: "2027-01-15" }, /not in the future/u],
     [{ observed: "2026-02-30" }, /“Date of the observation” cannot/u],
-    [{ launch: "pge:1" }, /Leave “Launch” empty/u],
+    [{ "place-id": "pge:1" }, /Leave “Id” empty/u],
+    [{ "place-kind": "" }, /“Kind of place” is missing/u],
+    [{ "place-kind": "toString" }, /Use launch or landing/u],
+    [{ "place-kind": "landing", "wind-good": "S" }, /Leave “Good wind directions” empty for a landing/u],
+    [{ "change-type": "correct", "place-id": "pge:landing-1" }, /do not fit together/u],
+    [{ "change-type": "gone", "site-name": "", position: "", "place-kind": "landing", "place-id": "pge:landing-2" }, /not the id of a published landing place/u],
     [{ "change-type": "__proto__" }, /Use add, correct or gone/u],
-    [{ "change-type": "correct", launch: "../../etc" }, /“Launch” cannot be read/u],
-    [{ "change-type": "correct", launch: "pge:999" }, /not the id of a published launch/u],
-    [{ "change-type": "gone", launch: "pge:1" }, /Leave “Name” empty/u],
-    [{ "launch-description": "a\n### Position\n\n1, 1" }, /headings of the form/u],
+    [{ "change-type": "correct", "place-id": "../../etc" }, /“Id” cannot be read/u],
+    [{ "change-type": "correct", "place-id": "pge:999" }, /not the id of a published launch/u],
+    [{ "change-type": "gone", "place-id": "pge:1" }, /Leave “Name” empty/u],
+    [{ "place-description": "a\n### Position\n\n1, 1" }, /headings of the form/u],
   ];
   for (const [changes, expected] of cases) {
     const problems = problemsOf(changes);
@@ -134,7 +157,7 @@ test("wrong issues are refused with our own words", () => {
 });
 
 test("contact data and invisible characters are removed, and the contributor is told", () => {
-  const { files, notes } = plan({ ...ADD, "launch-description": "Call +43 660 0100100\u202e or fly@example.org" });
+  const { files, notes } = plan({ ...ADD, "place-description": "Call +43 660 0100100\u202e or fly@example.org" });
   const [{ texts }] = JSON.parse(files.get("sources/own/sites/12.json"));
   assert.equal(texts.description[0].text, "Call [phone removed] or [e-mail removed]");
   assert.deepEqual(notes, ["Contact data or a name was removed from “Description”."]);
@@ -142,7 +165,7 @@ test("contact data and invisible characters are removed, and the contributor is 
 
 test("contact data written with other characters to hide it is removed as well", () => {
   const descriptionOf = (text) => {
-    const { files } = plan({ ...ADD, "launch-description": text });
+    const { files } = plan({ ...ADD, "place-description": text });
     return JSON.parse(files.get("sources/own/sites/12.json"))[0].texts.description[0].text;
   };
   for (const hidden of ["\u200c", "\u200d", "\u034f", "\u3164", "\ufe0f", "\u{e0100}", "\u{e01ef}"]) {
@@ -161,15 +184,13 @@ test("a decimal comma is no position, a comma between two numbers is", () => {
 });
 
 test("a copied description makes no link and no reference in a commit message", () => {
-  const { summary } = plan({ ...ADD, "launch-description": "fixes GH-1, closes gh-2, https://example.org/a" });
+  const { summary } = plan({ ...ADD, "place-description": "fixes GH-1, closes gh-2, https://example.org/a" });
   assert.match(summary, /example\.org/u);
   assert.doesNotMatch(summary, /GH-\d|https:\/\/example/iu);
 });
 
 test("a correction covers each record that has the field, else the first one, with the value of the source", () => {
-  const files = correctionsOf(
-    plan({ "change-type": "correct", launch: "ffvl:7", altitude: "950", "wind-good": "SW", "landing-description": "Mown", "launch-access": "By bus", ...KNOWN }),
-  );
+  const files = correctionsOf(plan({ ...CORRECT, "place-id": "ffvl:7", altitude: "950", "wind-good": "SW", "place-access": "By bus" }));
   const short = (entries) => entries.map(({ id, field, was, value }) => [id, field, was, value]);
   const text = [{ source: "own", lang: "und", text: "By bus" }];
   assert.deepEqual(short(files["corrections/pge.json"]), [
@@ -177,31 +198,39 @@ test("a correction covers each record that has the field, else the first one, wi
     ["pge:1", "wind", { good: ["W"], bad: ["E", "SW"] }, { good: ["SW"], bad: ["E"] }],
     ["pge:1", "texts.access", null, text],
   ]);
-  const [meadow] = FFVL[0].landings;
   assert.deepEqual(short(files["corrections/ffvl.json"]), [
     ["ffvl:7", "elevation", 910, 950],
     ["ffvl:7", "wind", { good: ["W"] }, { good: ["SW"] }],
-    ["ffvl:7", "landings", [meadow], [{ ...meadow, description: "Mown" }]],
   ]);
   assert.equal(files["corrections/pge.json"][0].issue, 12);
 });
 
-test("an edited text about the landing place goes only to the record that is shown, a new position to all", () => {
-  const landing = { lat: 47.02, lon: 11 };
-  const input = inputOf({ sites: [{ ...PGE[0], landings: [{ ...landing, description: "Text of pge" }] }, PGE[1]] });
-  input.sources[0].originalSites = input.sources[0].sites;
-  const correct = (values) => correctionsOf(plan({ "change-type": "correct", launch: "pge:1", ...values, ...KNOWN }, { input }));
-  const edited = correct({ "landing-description": "Text of pge, mown" });
-  assert.deepEqual(Object.keys(edited), ["corrections/pge.json"]);
-  const moved = correct({ "landing-description": "Text of pge, mown", "landing-position": "47.03, 11" });
-  assert.equal(moved["corrections/pge.json"][0].value[0].description, "Text of pge, mown");
-  assert.deepEqual(moved["corrections/ffvl.json"][0].value, [{ lat: 47.03, lon: 11, name: "Meadow" }]);
+test("a landing place is added, corrected and reported as gone like a launch, with ids of its own", () => {
+  const added = plan({ ...ADD, "place-kind": "landing", "site-name": "", altitude: "480", "place-description": "Mown" });
+  assert.deepEqual(added.problems, []);
+  const [record] = JSON.parse(added.files.get("sources/own/sites/12.json"));
+  assert.deepEqual([record.kind, record.name, record.elevation], ["landing", undefined, 480]);
+  assert.equal(added.title, "Add a landing place from issue 12");
+  assert.match(added.summary, /222 m {2}osm:landing-n9 {2}Field/u);
+  assert.doesNotMatch(added.summary, /osm:n5/u);
+
+  const about = { "place-kind": "landing", "place-id": "pge:landing-1", ...KNOWN };
+  const corrected = correctionsOf(plan({ "change-type": "correct", ...about, altitude: "490", position: "47.03, 11" }));
+  const short = (entries) => entries.map(({ id, field, value }) => [id, field, value]);
+  for (const [key, id] of [["pge", "pge:landing-1"], ["ffvl", "ffvl:landing-8"]]) {
+    const expected = [[id, "position", { lat: 47.03, lon: 11 }], [id, "elevation", 490]];
+    assert.deepEqual(short(corrected[`corrections/${key}.json`]), expected);
+  }
+
+  const gone = plan({ "change-type": "gone", ...about });
+  assert.equal(gone.title, "Remove a landing place that is gone, from issue 12");
+  assert.deepEqual(Object.values(correctionsOf(gone)).map(([{ id }]) => id), ["pge:landing-1", "ffvl:landing-8"]);
 });
 
 test("a second correction replaces the first, and one back to the source deletes it", () => {
   const old = { id: "pge:2", field: "name", was: "Test hill", value: "Wrong hill", reason: "x", date: "2026-01-01", issue: 3 };
-  const input = inputOf({ sites: [PGE[0], { ...PGE[1], name: "Wrong hill" }], corrections: [old] });
-  const correct = (name) => plan({ "change-type": "correct", launch: "pge:2", "site-name": name, ...KNOWN }, { input });
+  const input = inputOf({ launches: [PGE.launches[0], { ...PGE.launches[1], name: "Wrong hill" }], corrections: [old] });
+  const correct = (name) => plan({ ...CORRECT, "place-id": "pge:2", "site-name": name }, { input });
   const [entry, ...others] = correctionsOf(correct("Right hill"))["corrections/pge.json"];
   assert.deepEqual([entry.was, entry.value, entry.issue, others.length], ["Test hill", "Right hill", 12, 0]);
   assert.equal(correct("Test hill").files.get("corrections/pge.json"), null);
@@ -211,14 +240,14 @@ test("a second correction replaces the first, and one back to the source deletes
 test("a report about a launch that is gone names the launches close to it in other sets, which stay", () => {
   const input = inputOf();
   const near = launch("osm:n6", { lat: 47.0005, name: "Neighbour" });
-  input.sources[2] = source("osm", "ODbL-1.0", [near]);
-  const { files, summary } = plan({ "change-type": "gone", launch: "ffvl:7", ...KNOWN }, { input });
+  input.sources[2] = source("osm", "ODbL-1.0", { launches: [near] });
+  const { files, summary } = plan({ ...GONE, "place-id": "ffvl:7" }, { input });
   assert.match(summary, /report of its own\.\n\n```text\n56 m {2}osm:n6 {2}Neighbour {2}\(set osm: osm\)\n```/u);
   assert.ok(!files.has("corrections/osm.json"));
 });
 
 test("a launch that is gone is removed with all its records", () => {
-  const files = correctionsOf(plan({ "change-type": "gone", launch: "pge:1", ...KNOWN }));
+  const files = correctionsOf(plan({ ...GONE, "place-id": "pge:1" }));
   const removal = { gone: true, reason: "I flew there", date: "2026-08-15", issue: 12 };
   assert.deepEqual(files, {
     "corrections/pge.json": [{ id: "pge:1", ...removal }],
@@ -227,15 +256,15 @@ test("a launch that is gone is removed with all its records", () => {
 });
 
 test("the address fills the form; a text that does not fit is left out for the person to paste", () => {
-  const { url, omitted } = issueUrl({ ...ADD, "launch-access": "a & b" }, "Title");
+  const { url, omitted } = issueUrl({ ...ADD, "place-access": "a & b" }, "Title");
   const query = Object.fromEntries(new URL(url).searchParams);
   assert.deepEqual(omitted, []);
   assert.deepEqual(readValues(query, NOW).problems, []);
-  assert.equal(query["launch-access"], "a & b");
-  const long = issueUrl({ ...ADD, "launch-description": "ж".repeat(3000), "launch-access": "short" }, "Title");
-  assert.deepEqual(long.omitted, ["launch-description"]);
+  assert.equal(query["place-access"], "a & b");
+  const long = issueUrl({ ...ADD, "place-description": "ж".repeat(3000), "place-access": "short" }, "Title");
+  assert.deepEqual(long.omitted, ["place-description"]);
   assert.ok(encodeURIComponent(long.url).length < 7500);
-  assert.equal(new URL(long.url).searchParams.get("launch-access"), "short");
+  assert.equal(new URL(long.url).searchParams.get("place-access"), "short");
 });
 
 // --- The pull request, with a fake API ---

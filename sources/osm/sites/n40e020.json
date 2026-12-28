@@ -29,6 +29,17 @@
     }
   },
   {
+    "id": "n10967746583",
+    "lat": 42.7073695,
+    "lon": 22.9912669,
+    "tags": {
+      "name": "Расник (зона за кацане)",
+      "name:en": "Rasnik Landing Spot",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n10967746584",
     "lat": 42.2237147,
     "lon": 23.1376878,
@@ -36,6 +47,16 @@
       "name": "Paragliding Takeoff Spot",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n10967746586",
+    "lat": 42.2447713,
+    "lon": 23.1444427,
+    "tags": {
+      "name": "Paragliding Landing Spot",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -69,6 +90,18 @@
     }
   },
   {
+    "id": "n13098770081",
+    "lat": 40.3049063,
+    "lon": 21.5033932,
+    "tags": {
+      "name:en": "Galatini- landing",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
     "id": "n13098771959",
     "lat": 40.2871825,
     "lon": 21.5871224,
@@ -77,6 +110,18 @@
       "sport": "free_flying",
       "free_flying:takeoff": "yes",
       "direction": "N;NE;E",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n13098793652",
+    "lat": 41.3443079,
+    "lon": 21.2992666,
+    "tags": {
+      "name": "Krusevo - unofficial landing",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
       "free_flying:paragliding": "yes",
       "free_flying:official": "no"
     }
@@ -109,6 +154,16 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n3470093853",
+    "lat": 47.925495,
+    "lon": 20.398715,
+    "tags": {
+      "name": "Siklóernyős leszálló",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -187,6 +242,61 @@
     }
   },
   {
+    "id": "n4875775483",
+    "lat": 48.0239599,
+    "lon": 20.1734519,
+    "tags": {
+      "name": "PG leszálló, Fedémes",
+      "sport": "free_flying",
+      "ele": "210",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n4875775484",
+    "lat": 48.0241967,
+    "lon": 20.1702386,
+    "tags": {
+      "name": "PG leszálló, Fedémes",
+      "sport": "free_flying",
+      "ele": "210",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n4875775485",
+    "lat": 48.0301306,
+    "lon": 20.1696539,
+    "tags": {
+      "name": "PG leszálló, Fedémes",
+      "sport": "free_flying",
+      "ele": "210",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n4875775486",
+    "lat": 48.028918,
+    "lon": 20.177325,
+    "tags": {
+      "name": "PG leszálló, Fedémes",
+      "sport": "free_flying",
+      "ele": "210",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "n4875775487",
+    "lat": 48.0251367,
+    "lon": 20.1649278,
+    "tags": {
+      "name": "PG leszálló, Fedémes",
+      "sport": "free_flying",
+      "ele": "210",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n569045233",
     "lat": 45.717188,
     "lon": 25.6533995,
@@ -234,6 +344,16 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "SW"
+    }
+  },
+  {
+    "id": "n8566604322",
+    "lat": 47.7108213,
+    "lon": 23.6736804,
+    "tags": {
+      "name": "Aterizare Groape",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -640,6 +760,19 @@
       "free_flying:hanggliding": "no",
       "free_flying:official": "yes",
       "access": "yes"
+    }
+  },
+  {
+    "id": "w495700805",
+    "lat": 48.0275969,
+    "lon": 20.16708,
+    "tags": {
+      "name": "Fedémesi Siklóernyős Park",
+      "sport": "free_flying",
+      "ele": "260",
+      "free_flying:site": "toplanding",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   }
 ]

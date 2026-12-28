@@ -20,6 +20,16 @@
     }
   },
   {
+    "id": "n11427750572",
+    "lat": 36.3582099,
+    "lon": -120.7836485,
+    "tags": {
+      "name": "Goat Mountain LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n11932373657",
     "lat": 37.4611966,
     "lon": -121.8605625,
@@ -80,6 +90,32 @@
     }
   },
   {
+    "id": "n11933781200",
+    "lat": 37.5177586,
+    "lon": -121.8919233,
+    "tags": {
+      "name": "Mission Ridge Paragliding Top Landing",
+      "sport": "free_flying",
+      "ele": "585",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n11933781201",
+    "lat": 37.5168619,
+    "lon": -121.8897397,
+    "tags": {
+      "name": "Mission Ridge Hang Gliding Top Landing",
+      "sport": "free_flying",
+      "ele": "590",
+      "free_flying:site": "landing",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
     "id": "n12540363929",
     "lat": 37.7137629,
     "lon": -122.5028759,
@@ -87,6 +123,18 @@
       "name": "Fort Funston Launch Zone",
       "sport": "free_flying",
       "free_flying:site": "takeoff",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n12540363931",
+    "lat": 37.7137378,
+    "lon": -122.5015236,
+    "tags": {
+      "name": "Fort Funston Landing Zone",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes"
     }
@@ -167,6 +215,17 @@
     }
   },
   {
+    "id": "n1765736392",
+    "lat": 37.5059476,
+    "lon": -121.904381,
+    "tags": {
+      "name": "Mission Landing Zone",
+      "sport": "free_flying",
+      "ele": "150",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n3565259446",
     "lat": 37.6726994,
     "lon": -122.4936723,
@@ -194,6 +253,20 @@
       "name": "Tomcat Launch",
       "sport": "free_flying",
       "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3771528869",
+    "lat": 37.4581562,
+    "lon": -121.8667553,
+    "tags": {
+      "name": "Ed Levin Paragliding and Hang gliding LZ",
+      "sport": "free_flying",
+      "ele": "170",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
     }
   },
   {
@@ -234,6 +307,18 @@
       "name": "Julian's Paragliding Launch",
       "sport": "free_flying",
       "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:rigid": "no"
+    }
+  },
+  {
+    "id": "w874809697",
+    "lat": 39.7781398,
+    "lon": -121.7512294,
+    "tags": {
+      "name": "Paragliding Landing Zone",
+      "free_flying:site": "landing",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "no",
       "free_flying:rigid": "no"

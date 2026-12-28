@@ -18,5 +18,24 @@
       "free_flying:site": "takeoff",
       "free_flying:official": "yes"
     }
+  },
+  {
+    "id": "n6760973835",
+    "lat": 13.0380533,
+    "lon": 99.8062054,
+    "tags": {
+      "name": "Khao Dan LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w306284626",
+    "lat": 10.5815928,
+    "lon": 99.1311848,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
   }
 ]

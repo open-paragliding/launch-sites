@@ -10,6 +10,19 @@
     }
   },
   {
+    "id": "n10836241893",
+    "lat": 39.9313184,
+    "lon": 44.6832695,
+    "tags": {
+      "name:en": "Aygrzard Red Mountain (Vedi) Paragliding launch",
+      "sport": "free_flying",
+      "ele": "980",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "access": "yes"
+    }
+  },
+  {
     "id": "n11041841051",
     "lat": 34.2812525,
     "lon": 46.2568342,
@@ -39,6 +52,18 @@
       "free_flying:paragliding": "yes",
       "free_flying:rigid": "yes",
       "access": "yes"
+    }
+  },
+  {
+    "id": "w515449154",
+    "lat": 34.0579731,
+    "lon": 49.6855408,
+    "tags": {
+      "name": "سایت فرود پاراگلایدر",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   }
 ]

@@ -111,6 +111,16 @@
     }
   },
   {
+    "id": "n12184507955",
+    "lat": 48.5949249,
+    "lon": -120.4018569,
+    "tags": {
+      "name": "Goat Mountain LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n12184577446",
     "lat": 47.6019341,
     "lon": -120.6994462,
@@ -164,6 +174,16 @@
     }
   },
   {
+    "id": "r17413994",
+    "lat": 48.5973745,
+    "lon": -122.4240973,
+    "tags": {
+      "name": "Blanchard Bailout LZ",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
     "id": "w1064461127",
     "lat": 49.2434877,
     "lon": -121.8875514,
@@ -174,6 +194,15 @@
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1082264528",
+    "lat": 49.2279312,
+    "lon": -121.896295,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -212,6 +241,16 @@
     }
   },
   {
+    "id": "w1229145703",
+    "lat": 46.3066647,
+    "lon": -120.3221219,
+    "tags": {
+      "name": "Toppenish LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "w1291140279",
     "lat": 49.1929339,
     "lon": -122.1713817,
@@ -226,6 +265,45 @@
       "free_flying:rigid": "no",
       "free_flying:official": "no",
       "access": "yes"
+    }
+  },
+  {
+    "id": "w1316470121",
+    "lat": 47.6015887,
+    "lon": -120.6710231,
+    "tags": {
+      "name": "Leavenworth PG LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1317214990",
+    "lat": 48.8207167,
+    "lon": -122.128671,
+    "tags": {
+      "name": "PG Bailout LZ South",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
+    "id": "w1365033920",
+    "lat": 49.2664866,
+    "lon": -122.2236656,
+    "tags": {
+      "name": "Benny Main LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w1365033921",
+    "lat": 49.213639,
+    "lon": -122.2350544,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -270,6 +348,26 @@
     }
   },
   {
+    "id": "w1385122622",
+    "lat": 48.8603337,
+    "lon": -122.1444458,
+    "tags": {
+      "name": "Big Johnson Paragliding LZ",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
+    "id": "w1424251170",
+    "lat": 48.4056027,
+    "lon": -123.3507331,
+    "tags": {
+      "name": "Primary LZ",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
     "id": "w1424251171",
     "lat": 48.4058499,
     "lon": -123.3516757,
@@ -278,6 +376,35 @@
       "sport": "free_flying",
       "free_flying:takeoff": "yes",
       "direction": "SSE-WSW"
+    }
+  },
+  {
+    "id": "w389304857",
+    "lat": 49.2514125,
+    "lon": -122.2188325,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w479818326",
+    "lat": 48.5898995,
+    "lon": -122.4236329,
+    "tags": {
+      "name": "Blanchard LZ",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w52524735",
+    "lat": 47.5002071,
+    "lon": -122.0215341,
+    "tags": {
+      "name": "Tiger Mountain Paragliding Landing Area",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
     }
   },
   {
@@ -313,6 +440,36 @@
       "sport": "free_flying",
       "free_flying:site": "takeoff",
       "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w947943229",
+    "lat": 49.1825942,
+    "lon": -121.7543215,
+    "tags": {
+      "name": "Bridal Falls PG Landing Zone",
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
+    "id": "w975313268",
+    "lat": 48.8493757,
+    "lon": -122.1557486,
+    "tags": {
+      "name": "Hangglider LZ",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
+    "id": "w975313274",
+    "lat": 48.8401615,
+    "lon": -122.147812,
+    "tags": {
+      "name": "BJ Bailout LZ",
+      "sport": "free_flying",
+      "free_flying:landing": "yes"
     }
   }
 ]

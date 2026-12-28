@@ -11,6 +11,17 @@
     }
   },
   {
+    "id": "w1036483474",
+    "lat": 31.0276328,
+    "lon": 77.1955768,
+    "tags": {
+      "name": "Junga Paragliding Landing",
+      "sport": "free_flying",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
     "id": "w1328544290",
     "lat": 32.0578293,
     "lon": 76.7437681,
@@ -78,6 +89,30 @@
       "sport": "free_flying",
       "free_flying:takeoff": "yes",
       "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1459951216",
+    "lat": 30.4430833,
+    "lon": 78.076442,
+    "tags": {
+      "name": "Mussoorie Lake Paragliding Landing",
+      "sport": "free_flying",
+      "free_flying:landing": "yes",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w493669071",
+    "lat": 32.0422742,
+    "lon": 76.7085342,
+    "tags": {
+      "name": "Bir Paragliding Landing Zone",
+      "sport": "free_flying",
+      "ele": "1400",
+      "free_flying:site": "landing",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
     }
   }
 ]

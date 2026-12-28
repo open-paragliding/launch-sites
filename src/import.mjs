@@ -23,7 +23,7 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 
 import { recordErrors, sourceErrors } from "./check-data.mjs";
-import { compareRecords, limitReasons } from "./limits.mjs";
+import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges } from "./limits.mjs";
 import {
   compareIds,
   DATASET_FILE,
@@ -92,26 +92,34 @@ function siteFiles(records, adapter) {
   return new Map(sorted);
 }
 
-function summaryOf({ source, dataDate, siteCount, comparison, reasons }) {
+function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons }) {
   const row = (label, ids) => {
+    // Without the key of the source: all ids are of this one.
+    const listed = ids.slice(0, MAX_LISTED_IDS).map((id) => id.slice(id.indexOf(":") + 1));
     const more = ids.length > MAX_LISTED_IDS ? ` and ${ids.length - MAX_LISTED_IDS} more` : "";
-    return `| ${label} | ${ids.length} | ${ids.slice(0, MAX_LISTED_IDS).join(", ")}${more} |`;
+    return `| ${label} | ${ids.length} | ${listed.join(", ")}${more} |`;
   };
   const verdict =
     reasons.length === 0
       ? "The changes are within the limits of `source.json`."
       : `**The changes need a look by a person:**\n\n${reasons.map((reason) => `- ${reason}`).join("\n")}`;
-  return `Data of ${source.name}, fetched on ${dataDate.slice(0, 10)}: ${siteCount} sites.
-
-${verdict}
-
-| Sites | Count | Ids |
+  const counts = Object.entries(comparisons).map(([kind, { count }]) => `${count} ${KINDS[kind]}`);
+  const tables = Object.entries(comparisons).map(
+    ([kind, comparison]) => `| ${KINDS[kind][0].toUpperCase()}${KINDS[kind].slice(1)} | Count | Ids |
 |---|---|---|
 ${row("Added", comparison.added)}
 ${row("Removed", comparison.removed)}
 ${row("Changed", comparison.changed)}
 ${row("Moved more than 1 km", comparison.movedOver1Km)}
 ${row("Moved more than 5 km", comparison.movedOver5Km)}
+`,
+  );
+  return `Data of ${source.name}, fetched on ${dataDate.slice(0, 10)}: ${counts.join(" and ")} in ${recordCount} records.
+
+${verdict}
+
+${tables.join("\n")}
+Records with other changes, which touch none of them: ${others.length}
 `;
 }
 
@@ -154,24 +162,37 @@ export async function importSource({ dir, adapter, answer, fetch = globalThis.fe
   }
 
   const storedRecords = [...stored.values()].flatMap((text) => JSON.parse(text));
-  const comparison = compareRecords(storedRecords, records, adapter.position);
-  const reasons = limitReasons(comparison, records.length, source.limits);
+  const [before, after] = [storedRecords, records].map((list) => objectsOf(list, adapter));
+  const comparisons = Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, compareObjects(before[kind], after[kind])]));
+  const reasons = Object.entries(comparisons).flatMap(([kind, comparison]) =>
+    limitReasons(kind, comparison, source.limits[kind]),
+  );
   if (!previousImport || stored.size === 0) reasons.unshift("the first import of this source");
 
   const dataDate = date.toISOString();
-  const { added, changed, removed } = comparison;
-  const lastImport = {
-    dataDate,
-    siteCount: records.length,
+  const numbersOf = ({ count, added, changed, removed }) => ({
+    count,
     added: added.length,
     changed: changed.length,
     removed: removed.length,
+  });
+  const lastImport = {
+    dataDate,
+    recordCount: records.length,
+    ...Object.fromEntries(Object.entries(comparisons).map(([kind, comparison]) => [kind, numbersOf(comparison)])),
   };
   await writeImport(dir, { files, stored, lastImport, dataset: await readJsonIfExists(path.join(dir, DATASET_FILE)) });
   return {
     outcome: reasons.length === 0 ? "within-limits" : "outside-limits",
     reasons,
-    summary: summaryOf({ source, dataDate, siteCount: records.length, comparison, reasons }),
+    summary: summaryOf({
+      source,
+      dataDate,
+      recordCount: records.length,
+      comparisons,
+      others: otherChanges(storedRecords, records, adapter),
+      reasons,
+    }),
   };
 }
 

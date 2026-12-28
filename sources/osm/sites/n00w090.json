@@ -1,5 +1,14 @@
 [
   {
+    "id": "n6211737572",
+    "lat": 9.6405531,
+    "lon": -84.6163535,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "landing"
+    }
+  },
+  {
     "id": "n6211737573",
     "lat": 9.6470821,
     "lon": -84.6145485,
