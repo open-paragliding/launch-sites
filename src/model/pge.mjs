@@ -14,6 +14,39 @@ const TAKEOFF_WORD = /\btake-?\s?off\b/iu;
 /** Names of sites that hold the full name of a person, by the id of their record: only the place is published. */
 const PLACES = { 23304: "Arbas Herran" };
 
+/** Names of persons in the texts of these records, found by the words around them. */
+const NAMES_IN_TEXTS = {
+  10128: [/\w+ \w+(?= runs the weather station)/gu, /(?<=site manager )\w+ \w+/gu],
+  11348: [
+    /(?<=administrators:\s+)\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+(?:\s*\n\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+(?=\s*\n))*/gu,
+    /\w+ \w+(?= is the site administrator)/gu,
+    /(?<=Contact )\w+(?= \(cell| ahead)/gu,
+    /\w+(?= can give you directions)/gu,
+    /(?<=however, )\w+(?= has an air-band)/gu,
+  ],
+  14870: [/(?<=The owner )\w+ \w+/gu],
+  15164: [/\w+(?= \[phone removed\])/gu, /(?<=His name is )\w+/gu],
+  15912: [/\p{L}+ \p{L}+(?= \[phone removed\])/gu],
+  15915: [/\p{L}+ \p{L}+(?= \[phone removed\])/gu],
+  19651: [/(?<=(?:Colonel|General|Principal) )\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+)*/gu, /\w+(?= is head at police)/gu],
+  23788: [/(?<=explored by pilot )\w+ \w+/gu],
+};
+
+/** Records whose texts name persons to contact. Other texts have places and offices there, so the pattern is not for all. */
+const RECORDS_WITH_CONTACTS = new Set([
+  4635, 6118, 6120, 6627, 6668, 6830, 7082, 7089, 7197, 7606, 9200, 9293, 9896, 10154, 10212, 10960, 11293, 11571, 12909,
+  13229, 15627, 17238, 18113, 18855, 19303, 19618, 19619, 19737, 19800, 21405, 21409, 22209, 22210, 22228, 22272,
+]);
+/** Words with a capital in these texts that begin no name of a person. */
+const NO_PERSON =
+  "Contact|Call|Ask|On|Site|Office|Hotel|Rio|Club|Flying|Franklin|Mountains|State|Park|Nepal|Pokhara|George|Grappa|Foic|Trichur";
+const PERSON = String.raw`(?!(?:${NO_PERSON})(?!\p{L}))\p{Lu}\p{L}*(?:(?:\. ?| )\p{Lu}\p{L}*){0,3}`;
+const CONTACT_NAMES = [
+  new RegExp(String.raw`(?<!\p{L})${PERSON}(?=(?:,\s+\p{Ll}+)?(?:\sWapp)?[\s(:,<-]*(?:(?:at|on)\s)?\[(?:phone|e-mail) removed\])`, "gu"),
+  new RegExp(String.raw`(?<=(?<!\p{L})(?:[Cc]ontact|[Aa]sk|[Cc]all|owner|with|to|capt\.)\s)${PERSON}(?=\s(?:before|after|at|on|in|the ranger)(?!\p{L})|,\sPresident)`, "gu"),
+  /(?<!\p{L})\p{Lu}\p{Ll}+(?= will help you find it)/gu,
+];
+
 /** Altitude in metres. The source writes 0, -1 and -32768 where it knows none. */
 function elevationOf(value) {
   const metres = Number(value);
@@ -34,6 +67,23 @@ function windOf(record) {
 
 /** The stored texts have contact data of clubs and persons; it is not published in the common model. */
 const publicText = (value) => cleanText(withoutPersonalData(String(value ?? "")));
+
+const namePatternsOf = (id) => [
+  ...(NAMES_IN_TEXTS[id] ?? []),
+  ...(RECORDS_WITH_CONTACTS.has(Number(id)) ? CONTACT_NAMES : []),
+];
+
+function publicTextsOf({ id, ...record }) {
+  const textOf = (field) =>
+    namePatternsOf(id).reduce((text, name) => text?.replace(name, "[name removed]"), publicText(record[field]));
+  return {
+    description: textOf("takeoff_description"),
+    access: textOf("going_there"),
+    rules: textOf("flight_rules"),
+    weather: textOf("weather"),
+    comments: textOf("comments"),
+  };
+}
 
 function landingsOf({ landing }) {
   const position = landing && positionOf(landing.landing_lat, landing.landing_lng);
@@ -73,13 +123,7 @@ export function normalize(record) {
     wind: windOf(record),
     landings: landingsOf(record),
     parking,
-    texts: textsOf("pge", "und", {
-      description: publicText(record.takeoff_description),
-      access: publicText(record.going_there),
-      rules: publicText(record.flight_rules),
-      weather: publicText(record.weather),
-      comments: publicText(record.comments),
-    }),
+    texts: textsOf("pge", "und", publicTextsOf(record)),
     links: [{ source: "pge", url: record.pge_link }],
     updated: record.last_edit || undefined,
   });
