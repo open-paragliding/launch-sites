@@ -63,6 +63,7 @@ footer p { margin: 0 0 0.25rem; }
 #map-hint {
   position: absolute; z-index: 1; top: 10px; left: 56px; right: 10px; margin: 0; width: fit-content; padding: 0.35rem 0.7rem;
   background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); font-size: 0.9rem; pointer-events: none;
+  white-space: pre-line;
 }
 #map-hint:empty { display: none; }
 #panel { padding: 1rem; }

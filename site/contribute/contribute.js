@@ -62,6 +62,8 @@ const isSmall = matchMedia("(max-width: 59.99rem)").matches;
 const layers = [];
 /** Whether launches are missing on the map because a file could not be loaded. */
 let isIncomplete = false;
+let isLoading = false;
+let lastUpdate = 0;
 
 async function readJson(url) {
   const response = await fetch(url);
@@ -156,15 +158,19 @@ function launchList(entries) {
 }
 
 function showHint() {
-  let text = "";
-  if (picksLanding) text = "Tap the landing place";
-  else if (isIncomplete) text = "Some launches could not be loaded. Move the map or reload the page to try again.";
-  else if (current && current.action !== "gone") text = "Drag the marker to move the launch";
-  else if (map.getZoom() < LAUNCH_ZOOM) text = "Zoom in to see the launches";
-  byId("map-hint").textContent = text;
+  const lines = [];
+  if (picksLanding) lines.push("Tap the landing place");
+  else if (current && current.action !== "gone") lines.push("Drag the marker to move the launch");
+  // Whenever launches of this view are missing on the map, the map says so.
+  if (map.getZoom() < LAUNCH_ZOOM) lines.push("Zoom in to see the launches");
+  else if (isLoading) lines.push("Loading the launches …");
+  else if (isIncomplete) lines.push("Some launches could not be loaded. Move the map or reload the page to try again.");
+  byId("map-hint").textContent = lines.join("\n");
 }
 
 async function updateMap() {
+  const update = ++lastUpdate;
+  isLoading = true;
   showHint();
   if (!(await catalog)) isIncomplete = true;
   const isNear = map.getZoom() >= LAUNCH_ZOOM;
@@ -173,6 +179,9 @@ async function updateMap() {
     const area = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
     isIncomplete = !(await loadArea(area));
   }
+  // The map has moved on: the newer update shows its own state.
+  if (update !== lastUpdate) return;
+  isLoading = false;
   showHint();
   const { lat, lng } = map.getCenter().wrap();
   const nearest = isNear ? launchesNear({ lat, lon: lng }).slice(0, CENTRE_COUNT) : [];
