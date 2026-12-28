@@ -3,6 +3,7 @@
 
 import { fieldErrors, filledFields, filledText, optional, text, within } from "../fields.mjs";
 import { cleanText, sortDirections, textsOf, withoutEmpty } from "../model.mjs";
+import { isOrganisationIn } from "../organisation-contacts.mjs";
 import { hasPersonalData, withoutPersonalData } from "../personal-data.mjs";
 
 export const key = "ffvl";
@@ -89,7 +90,7 @@ const FIELDS = {
   status: (value) => Object.hasOwn(STATUS, value),
   wind_orientations_ok: optional(isDirections),
   wind_orientations_nok: optional(isDirections),
-  ...Object.fromEntries(TEXT_FIELDS.map((name) => [name, optional((value) => text(value) && !hasPersonalData(value))])),
+  ...Object.fromEntries(TEXT_FIELDS.map((name) => [name, optional(text)])),
 };
 
 const sportsOf = ({ possible_usages_text: usages }) =>
@@ -110,7 +111,7 @@ export function parse(raw) {
       if (Object.hasOwn(PLACES, record.id)) record.toponym = PLACES[record.id];
       for (const name of TEXTS_WITH_NAMES[record.id] ?? []) delete record[name];
       for (const name of TEXT_FIELDS) {
-        if (Object.hasOwn(record, name)) record[name] = withoutPersonalData(record[name]);
+        if (Object.hasOwn(record, name)) record[name] = withoutPersonalData(record[name], isOrganisationIn(`ffvl:${record.id}`, name));
       }
       return record;
     });
@@ -132,7 +133,11 @@ export function fileOf(record) {
 }
 
 export function checkRecord(record) {
-  return fieldErrors(record, FIELDS);
+  const errors = fieldErrors(record, FIELDS);
+  if (errors.length > 0) return errors;
+  return TEXT_FIELDS.filter(
+    (name) => Object.hasOwn(record, name) && hasPersonalData(record[name], isOrganisationIn(`ffvl:${record.id}`, name)),
+  ).map((name) => `has contact data or a name in ${name}`);
 }
 
 /** Why a record is no launch; null when it is one. */

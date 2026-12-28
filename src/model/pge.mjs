@@ -1,7 +1,8 @@
 // Turns a stored record of ParaglidingEarth into a launch of the common model.
 
 import { cleanText, DIRECTIONS, positionOf, textsOf, withoutEmpty } from "../model.mjs";
-import { withoutPersonalData } from "../personal-data.mjs";
+import { isOrganisationIn } from "../organisation-contacts.mjs";
+import { hideContacts } from "../personal-data.mjs";
 
 const FLYING = { thermals: "thermal", soaring: "soaring", xc: "xc", flatland: "flatland" };
 const RATINGS = { good: "2", possible: "1", bad: "0" };
@@ -65,17 +66,20 @@ function windOf(record) {
   );
 }
 
-/** The stored texts have contact data of clubs and persons; it is not published in the common model. */
-const publicText = (value) => cleanText(withoutPersonalData(String(value ?? "")));
-
 const namePatternsOf = (id) => [
   ...(NAMES_IN_TEXTS[id] ?? []),
   ...(RECORDS_WITH_CONTACTS.has(Number(id)) ? CONTACT_NAMES : []),
 ];
 
+/** The stored texts have contact data of clubs and persons; only that of listed organisations is published. */
+function publicText(id, field, value, namePatterns = []) {
+  const { text, restore } = hideContacts(String(value ?? ""), isOrganisationIn(`pge:${id}`, field));
+  const named = namePatterns.reduce((result, name) => result?.replace(name, "[name removed]"), cleanText(text));
+  return named === undefined ? undefined : restore(named);
+}
+
 function publicTextsOf({ id, ...record }) {
-  const textOf = (field) =>
-    namePatternsOf(id).reduce((text, name) => text?.replace(name, "[name removed]"), publicText(record[field]));
+  const textOf = (field) => publicText(id, field, record[field], namePatternsOf(id));
   return {
     description: textOf("takeoff_description"),
     access: textOf("going_there"),
@@ -85,7 +89,7 @@ function publicTextsOf({ id, ...record }) {
   };
 }
 
-function landingsOf({ landing }) {
+function landingsOf({ id, landing }) {
   const position = landing && positionOf(landing.landing_lat, landing.landing_lng);
   if (!position) return [];
   return [
@@ -93,7 +97,7 @@ function landingsOf({ landing }) {
       name: cleanText(landing.landing_name),
       ...position,
       elevation: elevationOf(landing.landing_altitude),
-      description: publicText(landing.landing_description),
+      description: publicText(id, "landing_description", landing.landing_description),
     }),
   ];
 }

@@ -58,7 +58,7 @@ its data. A field without a value is missing. Readers ignore fields they do not 
 | `status` | `open`, `restricted` (ask or look at the rules first), `closed`, also for a time |
 | `landings` | landing places: `lat`, `lon`, `name`, `elevation`, `description` |
 | `parking` | parking places: `lat`, `lon`, `for` (`takeoff` or `landing`) |
-| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ source, lang, text }`, without contact data |
+| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ source, lang, text }`; contact data only of the organisations in [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs) |
 | `links` | pages of the launch: `{ source, url }` |
 | `updated` | date of the last change in the source |
 | `members` | combined set: the records this launch is made of |

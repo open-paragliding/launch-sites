@@ -4,6 +4,8 @@
 
 import { withoutInvisible } from "../site/contribute/form.js";
 
+const NAME_NOTE = "[name removed]";
+
 const PATTERNS = [
   [/[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/giu, "[e-mail removed]"],
   // An address without its ending, not in an address of a page.
@@ -42,24 +44,51 @@ const PATTERNS = [
   [/(?<=(?:call|contact|message)\s(?:us|me)\s(?:on|at|via)\s)@[\w.]*\w/giu, "[contact removed]"],
   [
     /(?<![\p{L}\p{N}.])(?:M\.|(?<=\p{Ll}\s)M|(?:[Mm]r|MR|[Mm]rs|[Mm]me|MME|[Mm]lle|MLLE|[Mm]onsieur|MONSIEUR|[Mm]adame|MADAME))\.?[^\S\r\n]+\p{Lu}[\p{L}'’-]+(?:[^\S\r\n]+\p{Lu}[\p{L}'’-]+)?/gu,
-    "[name removed]",
+    NAME_NOTE,
   ],
-  [/(?<=\bdisait\s)\p{Lu}[\p{Ll}-]+(?:\s\p{Lu}[\p{L}-]+)?/gu, "[name removed]"],
+  [/(?<=\bdisait\s)\p{Lu}[\p{Ll}-]+(?:\s\p{Lu}[\p{L}-]+)?/gu, NAME_NOTE],
   // A first name and a surname in capitals, or both in capitals.
   [
     /(?<=\b(?:[Cc]ontacte|CONTACTE)[rzRZ]\s)(?!(?:LA|LE|LES|UN|UNE)\s)\p{Lu}(?:[\p{Ll}-]+|[\p{Lu}-]+)\s\p{Lu}{2}[\p{Lu}'’-]*(?!\p{Ll})/gu,
-    "[name removed]",
+    NAME_NOTE,
   ],
 ];
 
-/** Replaces until nothing is left: a replacement can uncover the next match. */
-export function withoutPersonalData(text) {
-  const result = PATTERNS.reduce((current, [pattern, replacement]) => current.replace(pattern, replacement), text);
-  return result === text ? text : withoutPersonalData(result);
+/** Private characters that number the contacts to keep behind their notes, until the text is finished. */
+const FIRST_MARK = 0xe000;
+const KEPT_NOTE = /\[[a-z-]+ removed\]([\uE000-\uF8FF])/gu;
+
+/**
+ * Replaces contact data and names by notes. `isPublic` says which contacts stay: they become notes as well, so that
+ * nothing beside them is read in another way, and `restore` puts them back into the finished text.
+ */
+export function hideContacts(text, isPublic = () => false) {
+  const kept = [];
+  const replaceAll = (current) => {
+    const result = PATTERNS.reduce(
+      (previous, [pattern, note]) =>
+        previous.replace(pattern, (contact) => {
+          if (note === NAME_NOTE || !isPublic(contact)) return note;
+          return note + String.fromCharCode(FIRST_MARK + kept.push(contact) - 1);
+        }),
+      current,
+    );
+    // Until nothing is left: a replacement can uncover the next match.
+    return result === current ? current : replaceAll(result);
+  };
+  return {
+    text: replaceAll(text),
+    restore: (finished) => finished.replace(KEPT_NOTE, (note, mark) => kept[mark.charCodeAt(0) - FIRST_MARK] ?? note),
+  };
 }
 
-export function hasPersonalData(text) {
-  return withoutPersonalData(text) !== text;
+export function withoutPersonalData(text, isPublic) {
+  const hidden = hideContacts(text, isPublic);
+  return hidden.restore(hidden.text);
+}
+
+export function hasPersonalData(text, isPublic) {
+  return withoutPersonalData(text, isPublic) !== text;
 }
 
 /** The text as it looks: without invisible characters, and with plain letters for full-width and similar ones. */
