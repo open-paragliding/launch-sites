@@ -58,3 +58,25 @@ export function site(id, latitude, longitude, changes = {}) {
   const link = `http://example.org/?site=${id}`;
   return { id, latitude, longitude, ...PROPERTIES, pge_site_id: id, pge_link: link, ...changes };
 }
+
+/** A source.json with narrow limits. */
+export const SOURCE = {
+  key: "pge",
+  name: "Test source",
+  url: "https://example.org/",
+  grants: [{ licence: "CC-BY-SA-3.0", scope: "all" }],
+  attribution: "Data by the test source.",
+  fetch: { schedule: "weekly", minIntervalDays: 7, attempts: 1, timeoutSeconds: 5 },
+  limits: { minSites: 3, maxRemoved: 1, maxAdded: 1, maxChanged: 2, maxMovedOver1Km: 1, staleAfterDays: 20 },
+};
+
+/** The answer of ParaglidingEarth with the given sites. */
+export function geoJson(sites) {
+  const features = sites.map(({ id, latitude, longitude, ...properties }) => ({
+    type: "Feature",
+    id,
+    geometry: { type: "Point", coordinates: [longitude, latitude] },
+    properties,
+  }));
+  return JSON.stringify({ type: "FeatureCollection", features });
+}

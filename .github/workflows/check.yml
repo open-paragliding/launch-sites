@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - master
+  # The import starts the checks of its pull requests like this.
+  workflow_dispatch:
 
 permissions:
   contents: read

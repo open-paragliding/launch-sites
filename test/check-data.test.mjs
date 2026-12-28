@@ -6,18 +6,29 @@ import path from "node:path";
 
 import { checkData } from "../src/check-data.mjs";
 import { countryFile, formatJson } from "../src/source.mjs";
-import { DATASET, LANDING, site } from "./sites.mjs";
+import * as pge from "../src/sources/pge.mjs";
+import { DATASET, LANDING, site, SOURCE } from "./sites.mjs";
 
-/** Checks a source folder with the given files in sites/; a text is written as it is. */
-async function errorsOf(t, files, dataset = DATASET) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-data-"));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  await mkdir(path.join(dir, "sites"));
-  await writeFile(path.join(dir, "dataset.json"), formatJson(dataset));
+/** The number of different ids in the files that are given as lists. */
+function countOf(files) {
+  const sites = Object.values(files).filter(Array.isArray).flat();
+  return new Set(sites.map(({ id }) => id)).size;
+}
+
+/** Checks a source folder with the given files in sites/; a text or bytes are written as they are. */
+async function errorsOf(t, files, { dataset = DATASET, source = SOURCE, lastImport = {}, adapter = pge } = {}) {
+  const parent = await mkdtemp(path.join(os.tmpdir(), "launch-sites-data-"));
+  t.after(() => rm(parent, { recursive: true, force: true }));
+  const dir = path.join(parent, adapter.folder);
+  await mkdir(path.join(dir, "sites"), { recursive: true });
+  const importJson = { dataDate: DATASET.generatedAt, siteCount: countOf(files), added: 0, changed: 0, removed: 0, ...lastImport };
+  await writeFile(path.join(dir, "source.json"), formatJson(source));
+  await writeFile(path.join(dir, "import.json"), formatJson(importJson));
+  if (dataset) await writeFile(path.join(dir, "dataset.json"), formatJson(dataset));
   for (const [name, content] of Object.entries(files)) {
-    await writeFile(path.join(dir, "sites", name), typeof content === "string" ? content : formatJson(content));
+    await writeFile(path.join(dir, "sites", name), Array.isArray(content) ? formatJson(content) : content);
   }
-  return (await checkData(dir)).errors;
+  return (await checkData(dir, adapter)).errors;
 }
 
 test("the country code names the file, in lower case, and a code that is not two letters gives no-country.json", () => {
@@ -67,25 +78,58 @@ test("a wrong file, a repeated number and a wrong order are found", async (t) =>
     "de.json": [site("10", 47, 11, { countryCode: "de" }), site("11", 47, 11)],
   });
   assert.deepEqual(errors, [
-    "sites/at.json: site 9 is not in the order of the site numbers",
+    "sites/at.json: site 9 is not in the order of the ids",
     "sites/de.json: site 10 is also in sites/at.json",
     "sites/de.json: site 11 belongs in at.json",
   ]);
 });
 
 test("another formatting, broken JSON and an empty file are found", async (t) => {
-  const errors = await errorsOf(t, {
-    "at.json": JSON.stringify([site("1", 47, 11)]),
-    "de.json": "[",
-    "fr.json": [],
-  });
+  const files = { "at.json": JSON.stringify([site("1", 47, 11)]), "de.json": "[", "fr.json": [] };
+  const errors = await errorsOf(t, files, { lastImport: { siteCount: 1 } });
   assert.equal(errors.length, 3);
   assert.equal(errors[0], "sites/at.json is not in the canonical formatting");
   assert.match(errors[1], /^sites\/de\.json is not valid JSON/u);
   assert.equal(errors[2], "sites/fr.json is not a list of sites");
 });
 
-test("dataset.json is checked", async (t) => {
-  const errors = await errorsOf(t, { "at.json": [site("1", 47, 11)] }, { ...DATASET, license: "", generatedAt: "today" });
-  assert.deepEqual(errors, ['dataset.json has an invalid license: ""', 'dataset.json has an invalid generatedAt: "today"']);
+test("invalid UTF-8 is found", async (t) => {
+  const bytes = Buffer.from(formatJson([site("1", 47, 11, { name: "#" })]));
+  bytes[bytes.indexOf("#")] = 0xfc;
+  const errors = await errorsOf(t, { "at.json": bytes }, { lastImport: { siteCount: 1 } });
+  assert.deepEqual(errors, ["sites/at.json is not in the canonical formatting"]);
+});
+
+test("the metadata files are checked", async (t) => {
+  const files = { "at.json": [site("1", 47, 11)] };
+  assert.deepEqual(await errorsOf(t, files, { dataset: { ...DATASET, license: "", generatedAt: "today" } }), [
+    'dataset.json has an invalid license: ""',
+    'dataset.json has an invalid generatedAt: "today"',
+    "import.json and dataset.json have different dates",
+  ]);
+  const { maxRemoved: _maxRemoved, ...limits } = SOURCE.limits;
+  const source = { ...SOURCE, limits, fetch: { ...SOURCE.fetch, schedule: "daily" } };
+  assert.deepEqual(await errorsOf(t, files, { source, lastImport: { siteCount: 2 } }), [
+    'source.json fetch has an invalid schedule: "daily"',
+    "source.json limits misses maxRemoved",
+    "import.json says 2 sites, but there are 1",
+  ]);
+});
+
+test("a source of another form is checked by its adapter", async (t) => {
+  const adapter = {
+    key: "test",
+    folder: "test",
+    fileOf: ({ area }) => `${area}.json`,
+    position: ({ lat, lon }) => ({ latitude: lat, longitude: lon }),
+    checkRecord: ({ name }) => (name === "" ? ["has no name"] : []),
+  };
+  const place = (id, changes) => ({ id, area: "n40", lat: 47, lon: 11, name: "Hill", ...changes });
+  const files = { "n40.json": [place("n1"), place("n2", { name: "" }), place("n3", { lat: 91 }), place("w 4")] };
+  const errors = await errorsOf(t, files, { adapter, dataset: null, source: { ...SOURCE, key: "test" } });
+  assert.deepEqual(errors, [
+    "sites/n40.json: site n2 has no name",
+    "sites/n40.json: site n3 has no valid position",
+    "sites/n40.json: site w 4 has an id with other signs than letters, digits, _ . -",
+  ]);
 });

@@ -1,130 +1,99 @@
-// Checks the data files of a source folder: fields and their values, unique site numbers, the right country file,
-// the order of the sites and the canonical formatting.
+// Checks the folders of the sources: source.json, import.json, the fields of every site by the adapter of the source,
+// unique ids, the right file, the order of the sites and the canonical formatting.
 //
-// Usage: node src/check-data.mjs <source folder>
+// Usage: node src/check-data.mjs [<source folder> ...]     without a folder all in sources/
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-import { countryFile, DATASET_FILE, formatJson, SITES_FOLDER } from "./source.mjs";
+import { count, fieldErrors, filledText, isObject, matches, text, timestamp, valueErrors } from "./fields.mjs";
+import {
+  compareIds,
+  DATASET_FILE,
+  formatJson,
+  IMPORT_FILE,
+  isMissing,
+  loadAdapter,
+  readJson,
+  readSiteFiles,
+  SITES_FOLDER,
+  SOURCE_FILE,
+  SOURCES_DIR,
+} from "./source.mjs";
 
 const MAX_PRINTED_ERRORS = 50;
 
-const matches = (pattern) => (value) => typeof value === "string" && pattern.test(value);
-const within = (limit) => (value) => typeof value === "number" && Math.abs(value) <= limit;
-const text = (value) => typeof value === "string";
-const filledText = matches(/\S/u);
-const textOrNull = (value) => value === null || text(value);
-const siteNumber = matches(/^[1-9]\d*$/u);
-const wholeNumber = matches(/^-?\d+$/u);
-// Only the form: the source holds a parking place with an impossible longitude, which is kept as it is.
-const positionOrEmpty = matches(/^(-?\d+(\.\d+)?)?$/u);
-const ratingOrEmpty = matches(/^[012]?$/u);
-const flagOrEmpty = matches(/^[01]?$/u);
-const dateOrEmpty = matches(/^(\d{4}-\d{2}-\d{2})?$/u);
-const timestamp = (value) => text(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString() === value;
+const webAddress = matches(/^https:\/\/\S+$/u);
+const positiveCount = (value) => count(value) && value > 0;
 
+const SOURCE_FIELDS = {
+  key: text,
+  name: filledText,
+  url: webAddress,
+  grants: (value) => Array.isArray(value) && value.length > 0,
+  attribution: filledText,
+  fetch: isObject,
+  limits: isObject,
+};
+const GRANT_FIELDS = { licence: filledText, scope: filledText };
+const FETCH_FIELDS = {
+  schedule: (value) => value === "weekly" || value === "paused",
+  minIntervalDays: positiveCount,
+  attempts: positiveCount,
+  timeoutSeconds: positiveCount,
+};
+const LIMIT_FIELDS = {
+  minSites: count,
+  maxRemoved: count,
+  maxAdded: count,
+  maxChanged: count,
+  maxMovedOver1Km: count,
+  staleAfterDays: positiveCount,
+};
+const IMPORT_FIELDS = { dataDate: timestamp, siteCount: count, added: count, changed: count, removed: count };
 const DATASET_FIELDS = {
   name: filledText,
-  url: matches(/^https:\/\/\S+$/u),
+  url: webAddress,
   license: filledText,
   attribution: filledText,
   generatedAt: timestamp,
 };
 
-const LANDING_FIELDS = {
-  site: text,
-  landing_name: text,
-  landing_lat: positionOrEmpty,
-  landing_lng: positionOrEmpty,
-  landing_altitude: wholeNumber,
-  landing_description: text,
-};
-
-/** The fields of a site in their order. */
-const SITE_FIELDS = {
-  id: siteNumber,
-  latitude: within(90),
-  longitude: within(180),
-  name: text,
-  place: text,
-  countryCode: text,
-  takeoff_altitude: wholeNumber,
-  takeoff_description: text,
-  landing_lat: positionOrEmpty,
-  landing_lng: positionOrEmpty,
-  takeoff_parking_lat: positionOrEmpty,
-  takeoff_parking_lng: positionOrEmpty,
-  landing_parking_lat: positionOrEmpty,
-  landing_parking_lng: positionOrEmpty,
-  N: ratingOrEmpty,
-  NE: ratingOrEmpty,
-  E: ratingOrEmpty,
-  SE: ratingOrEmpty,
-  S: ratingOrEmpty,
-  SW: ratingOrEmpty,
-  W: ratingOrEmpty,
-  NW: ratingOrEmpty,
-  paragliding: flagOrEmpty,
-  hanggliding: flagOrEmpty,
-  thermals: flagOrEmpty,
-  soaring: flagOrEmpty,
-  winch: flagOrEmpty,
-  xc: flagOrEmpty,
-  flatland: flagOrEmpty,
-  pge_site_id: siteNumber,
-  last_edit: dateOrEmpty,
-  pge_link: matches(/^https?:\/\/\S+$/u),
-  ffvl_site_id: matches(/^\d+$/u),
-  flight_rules: textOrNull,
-  going_there: textOrNull,
-  comments: textOrNull,
-  weather: textOrNull,
-};
-
-function isObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** Checks that an object has exactly the given fields, in their order and with valid values. */
-function fieldErrors(value, fields) {
-  if (!isObject(value)) return ["is not an object"];
-  const errors = [];
-  const names = Object.keys(fields);
-  const missing = names.filter((name) => !Object.hasOwn(value, name));
-  const unknown = Object.keys(value).filter((name) => !Object.hasOwn(fields, name));
-  if (missing.length > 0) errors.push(`misses ${missing.join(", ")}`);
-  if (unknown.length > 0) errors.push(`has unknown fields: ${unknown.join(", ")}`);
-  if (errors.length === 0 && Object.keys(value).join() !== names.join()) errors.push("has its fields in another order");
-  for (const name of names) {
-    if (Object.hasOwn(value, name) && !fields[name](value[name])) {
-      errors.push(`has an invalid ${name}: ${JSON.stringify(value[name])}`);
-    }
-  }
+/** Checks the content of source.json. */
+export function sourceErrors(source, adapter) {
+  const errors = valueErrors(source, SOURCE_FIELDS);
+  if (errors.length > 0) return errors;
+  if (source.key !== adapter.key) errors.push(`has the key ${source.key}, but the adapter has ${adapter.key}`);
+  for (const grant of source.grants) errors.push(...valueErrors(grant, GRANT_FIELDS).map((error) => `grant ${error}`));
+  errors.push(...valueErrors(source.fetch, FETCH_FIELDS).map((error) => `fetch ${error}`));
+  errors.push(...valueErrors(source.limits, LIMIT_FIELDS).map((error) => `limits ${error}`));
   return errors;
 }
 
-function siteErrors(site) {
-  if (!isObject(site)) return ["is not an object"];
-  // Only a site with a landing place has the field `landing`, as its last one.
-  const fields = Object.hasOwn(site, "landing") ? { ...SITE_FIELDS, landing: isObject } : SITE_FIELDS;
-  const errors = fieldErrors(site, fields);
-  if (isObject(site.landing)) errors.push(...fieldErrors(site.landing, LANDING_FIELDS).map((error) => `landing ${error}`));
-  if (site.id !== site.pge_site_id) errors.push("has an id that differs from pge_site_id");
+/** Checks a stored site by itself. */
+export function recordErrors(record, adapter) {
+  if (!isObject(record)) return ["is not an object"];
+  const errors = adapter.checkRecord(record);
+  if (errors.length > 0) return errors;
+  // The ids go into pull requests, the file names into paths.
+  if (!matches(/^[\w.-]+$/u)(record.id)) errors.push("has an id with other signs than letters, digits, _ . -");
+  if (!matches(/^[\w-]+\.json$/u)(adapter.fileOf(record))) errors.push("has no valid file name");
+  const { latitude, longitude } = adapter.position(record);
+  if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) errors.push("has no valid position");
   return errors;
 }
 
-/** Checks a source folder. Returns `{ errors, siteCount, fileCount }`. */
-export async function checkData(dir) {
+/** Checks the folder of a source. Returns `{ errors, siteCount, fileCount }`. */
+export async function checkData(dir, adapter) {
   const errors = [];
 
-  /** Reads a file and checks its formatting; undefined when it is not JSON. */
-  async function readJson(file) {
-    const bytes = await readFile(path.join(dir, file));
+  /** Checks the formatting of a file and returns its content; undefined when it is not JSON. */
+  function parse(file, bytes) {
     try {
       const value = JSON.parse(bytes.toString("utf8"));
+      // The bytes, not the texts: decoding hides invalid UTF-8.
       if (!Buffer.from(formatJson(value)).equals(bytes)) errors.push(`${file} is not in the canonical formatting`);
       return value;
     } catch (error) {
@@ -133,45 +102,71 @@ export async function checkData(dir) {
     }
   }
 
-  const dataset = await readJson(DATASET_FILE);
-  if (dataset !== undefined) errors.push(...fieldErrors(dataset, DATASET_FIELDS).map((error) => `${DATASET_FILE} ${error}`));
+  /** Reads a file beside sites/ and checks it with `errorsOf`. */
+  async function readMetadata(file, errorsOf, { isOptional = false } = {}) {
+    try {
+      const value = parse(file, await readFile(path.join(dir, file)));
+      if (value !== undefined) errors.push(...errorsOf(value).map((error) => `${file} ${error}`));
+      return value;
+    } catch (error) {
+      if (!isMissing(error)) throw error;
+      if (!isOptional) errors.push(`${file} is missing`);
+      return undefined;
+    }
+  }
+
+  await readMetadata(SOURCE_FILE, (value) => sourceErrors(value, adapter));
+  const lastImport = await readMetadata(IMPORT_FILE, (value) => fieldErrors(value, IMPORT_FIELDS));
+  const dataset = await readMetadata(DATASET_FILE, (value) => fieldErrors(value, DATASET_FIELDS), { isOptional: true });
+  if (path.basename(dir) !== adapter.folder) errors.push(`the folder of ${adapter.key} is ${adapter.folder}`);
 
   const fileById = new Map();
-  const files = (await readdir(path.join(dir, SITES_FOLDER))).sort();
-  for (const name of files) {
+  const files = await readSiteFiles(dir, null);
+  for (const [name, bytes] of files) {
     const file = `${SITES_FOLDER}/${name}`;
-    const sites = await readJson(file);
+    const sites = parse(file, bytes);
     if (sites === undefined) continue;
     if (!Array.isArray(sites) || sites.length === 0) {
       errors.push(`${file} is not a list of sites`);
       continue;
     }
-    let previous = 0;
+    let previous = null;
     sites.forEach((site, index) => {
       const label = `${file}: site ${site?.id ?? `at position ${index + 1}`}`;
-      errors.push(...siteErrors(site).map((error) => `${label} ${error}`));
+      errors.push(...recordErrors(site, adapter).map((error) => `${label} ${error}`));
       if (!isObject(site)) return;
-      if (countryFile(site) !== name) errors.push(`${label} belongs in ${countryFile(site)}`);
+      if (adapter.fileOf(site) !== name) errors.push(`${label} belongs in ${adapter.fileOf(site)}`);
       if (fileById.has(site.id)) errors.push(`${label} is also in ${fileById.get(site.id)}`);
       else fileById.set(site.id, file);
-      if (Number(site.id) < previous) errors.push(`${label} is not in the order of the site numbers`);
-      previous = Number(site.id);
+      if (previous !== null && compareIds(previous, site.id) > 0) errors.push(`${label} is not in the order of the ids`);
+      previous = site.id;
     });
   }
-  return { errors, siteCount: fileById.size, fileCount: files.length };
+  if (files.size === 0) errors.push(`${SITES_FOLDER}/ has no files`);
+  if (lastImport && lastImport.siteCount !== fileById.size) {
+    errors.push(`${IMPORT_FILE} says ${lastImport.siteCount} sites, but there are ${fileById.size}`);
+  }
+  if (lastImport && dataset && lastImport.dataDate !== dataset.generatedAt) {
+    errors.push(`${IMPORT_FILE} and ${DATASET_FILE} have different dates`);
+  }
+  return { errors, siteCount: fileById.size, fileCount: files.size };
 }
 
 async function main() {
-  const [dir] = process.argv.slice(2);
-  if (!dir) throw new Error("Usage: node src/check-data.mjs <source folder>");
-  const { errors, siteCount, fileCount } = await checkData(dir);
-  if (errors.length > 0) {
-    console.error(`${dir} has ${errors.length} errors:`);
+  const args = process.argv.slice(2);
+  const dirs = args.length > 0 ? args : (await readdir(SOURCES_DIR)).sort().map((name) => path.join(SOURCES_DIR, name));
+  for (const dir of dirs) {
+    const name = path.relative("", dir);
+    const adapter = await loadAdapter((await readJson(path.join(dir, SOURCE_FILE))).key);
+    const { errors, siteCount, fileCount } = await checkData(path.resolve(dir), adapter);
+    if (errors.length === 0) {
+      console.log(`${name} is fine: ${siteCount} sites in ${fileCount} files`);
+      continue;
+    }
+    console.error(`${name} has ${errors.length} errors:`);
     for (const error of errors.slice(0, MAX_PRINTED_ERRORS)) console.error(`  - ${error}`);
     process.exitCode = 1;
-    return;
   }
-  console.log(`${dir} is fine: ${siteCount} sites in ${fileCount} files`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

@@ -1,0 +1,173 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+import { importSource } from "../src/import.mjs";
+import { formatJson, readSource, SOURCES_DIR } from "../src/source.mjs";
+import * as pge from "../src/sources/pge.mjs";
+import { DATASET, geoJson, LANDING, site, SOURCE } from "./sites.mjs";
+
+const SITES = [site("9", 47, 11), site("10", 47.5, 11.5), site("11", 46, 7, { countryCode: "ch" }), site("12", 47, 12)];
+/** The change of latitude for a move by `km`. */
+const degrees = (km) => km / 111.195;
+const daysLater = (days) => new Date(Date.parse(DATASET.generatedAt) + days * 24 * 60 * 60 * 1000);
+
+async function temporaryDir(t) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-import-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+/** The files of a folder as texts by their paths. */
+async function contentOf(dir) {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  const files = entries.filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath ?? entry.path, entry.name));
+  return new Map(await Promise.all(files.sort().map(async (file) => [path.relative(dir, file), await readFile(file, "utf8")])));
+}
+
+/** A source folder with SITES. */
+async function sourceDir(t, source = SOURCE) {
+  const dir = await temporaryDir(t);
+  await writeFile(path.join(dir, "source.json"), formatJson(source));
+  await writeFile(path.join(dir, "dataset.json"), formatJson(DATASET));
+  await importSource({ dir, adapter: pge, answer: { raw: geoJson(SITES), date: new Date(DATASET.generatedAt) } });
+  return dir;
+}
+
+function importSites(dir, sites, days = 7) {
+  return importSource({ dir, adapter: pge, answer: { raw: geoJson(sites), date: daysLater(days) } });
+}
+
+/** SITES with changes by the id of a site. */
+const changedSites = (changes) => SITES.map((it) => ({ ...it, ...changes[it.id] }));
+
+test("the stored sites of ParaglidingEarth come back unchanged from an answer with them", async (t) => {
+  const dir = await temporaryDir(t);
+  await cp(path.join(SOURCES_DIR, "paraglidingearth"), dir, { recursive: true });
+  const before = await contentOf(dir);
+  const { dataset, sites } = await readSource(dir);
+  const raw = geoJson(sites.toReversed().map((it) => ({ ...it, new_field: "not stored" })));
+
+  const { outcome } = await importSource({ dir, adapter: pge, answer: { raw, date: new Date(dataset.generatedAt) } });
+  assert.equal(outcome, "no-change");
+  // Also when everything is written anew.
+  await rm(path.join(dir, "sites"), { recursive: true });
+  await importSource({ dir, adapter: pge, answer: { raw, date: new Date(dataset.generatedAt) } });
+  const after = await contentOf(dir);
+  before.delete("import.json");
+  after.delete("import.json");
+  assert.deepEqual(after, before);
+});
+
+test("the answer is parsed into the stored form", () => {
+  const raw = JSON.parse(geoJson([site("5", 47, 11, { name: "Ã–tz", landing: { ...LANDING, extra: 1 } }), site("5", 1, 1)]));
+  raw.features.push({ geometry: null, properties: {} }, null);
+  assert.deepEqual(pge.parse(JSON.stringify(raw)), [site("5", 47, 11, { name: "Ötz", landing: LANDING })]);
+  assert.throws(() => pge.parse('{"error":"busy"}'), /not a GeoJSON/u);
+});
+
+test("a change within the limits is written with its date and counts", async (t) => {
+  const dir = await sourceDir(t);
+  const sites = changedSites({ 9: { name: "New name" } }).filter(({ id }) => id !== "11");
+  const result = await importSites(dir, [...sites, site("13", 47, 13)]);
+
+  assert.equal(result.outcome, "within-limits");
+  assert.match(result.summary, /\| Added \| 1 \| 13 \|\n\| Removed \| 1 \| 11 \|\n\| Changed \| 1 \| 9 \|/u);
+  assert.doesNotMatch(result.summary, /New name/u);
+  const files = await contentOf(dir);
+  assert.deepEqual([...files.keys()], ["dataset.json", "import.json", "sites/at.json", "source.json"]);
+  const dataDate = daysLater(7).toISOString();
+  assert.deepEqual(JSON.parse(files.get("import.json")), { dataDate, siteCount: 4, added: 1, changed: 1, removed: 1 });
+  assert.equal(files.get("dataset.json"), formatJson({ ...DATASET, generatedAt: dataDate }));
+  assert.deepEqual(JSON.parse(files.get("sites/at.json")).map(({ id }) => id), ["9", "10", "12", "13"]);
+});
+
+for (const [limit, sites, reason] of [
+  ["minSites", SITES.slice(0, 2), /^2 sites, the minimum is 3$/u],
+  ["maxRemoved", SITES.slice(0, 2), /^2 sites removed, the limit is 1$/u],
+  ["maxAdded", [...SITES, site("13", 47, 13), site("14", 47, 13)], /^2 sites added, the limit is 1$/u],
+  ["maxChanged", changedSites({ 9: { N: "2" }, 10: { N: "2" }, 11: { N: "2" } }), /^3 sites changed, the limit is 2$/u],
+  [
+    "maxMovedOver1Km",
+    changedSites({ 9: { latitude: 47 + degrees(1.1) }, 10: { latitude: 47.5 + degrees(1.1) } }),
+    /^2 sites moved more than 1 km, the limit is 1$/u,
+  ],
+  ["a move over 5 km", changedSites({ 9: { latitude: 47 + degrees(5.1) } }), /^1 sites moved more than 5 km/u],
+]) {
+  test(`outside the limits: ${limit}`, async (t) => {
+    const dir = await sourceDir(t);
+    const { outcome, reasons, summary } = await importSites(dir, sites);
+    assert.equal(outcome, "outside-limits");
+    const reached = reasons.filter((it) => reason.test(it));
+    assert.equal(reached.length, 1, reasons.join("; "));
+    assert.ok(summary.includes(reached[0]));
+    assert.equal(JSON.parse(await readFile(path.join(dir, "import.json"), "utf8")).siteCount, sites.length);
+  });
+}
+
+test("a change up to each limit is within the limits", async (t) => {
+  const dir = await sourceDir(t);
+  const moved = changedSites({ 9: { latitude: 47 + degrees(4.9) }, 10: { latitude: 47.5 + degrees(0.9) } });
+  assert.equal((await importSites(dir, [...moved.slice(0, 3), site("13", 47, 13)])).outcome, "within-limits");
+});
+
+test("the first import waits for a person", async (t) => {
+  const dir = await temporaryDir(t);
+  await writeFile(path.join(dir, "source.json"), formatJson({ ...SOURCE, limits: { ...SOURCE.limits, maxAdded: 99 } }));
+  const { outcome, reasons } = await importSites(dir, SITES);
+  assert.equal(outcome, "outside-limits");
+  assert.deepEqual(reasons, ["the first import of this source"]);
+});
+
+test("the same data writes nothing, until its date is older than half of staleAfterDays", async (t) => {
+  const dir = await sourceDir(t);
+  const before = await contentOf(dir);
+  assert.equal((await importSites(dir, SITES, 9)).outcome, "no-change");
+  assert.deepEqual(await contentOf(dir), before);
+
+  assert.equal((await importSites(dir, SITES, 11)).outcome, "within-limits");
+  const after = await contentOf(dir);
+  assert.equal(JSON.parse(after.get("import.json")).dataDate, daysLater(11).toISOString());
+  assert.equal(after.get("sites/at.json"), before.get("sites/at.json"));
+});
+
+test("nothing is written when the answer fails a check", async (t) => {
+  const dir = await sourceDir(t);
+  const before = await contentOf(dir);
+  const { weather: _weather, ...withoutWeather } = site("13", 47, 13);
+  await assert.rejects(importSites(dir, [...SITES, withoutWeather]), /site "13" misses weather/u);
+  await assert.rejects(importSites(dir, [...SITES, site("0", 47, 13)]), /site "0" has an invalid id/u);
+  await assert.rejects(importSites(dir, []), /no sites/u);
+  await assert.rejects(importSites(dir, SITES.slice(1), -1), /older than the stored data/u);
+  await assert.rejects(importSource({ dir, adapter: pge, answer: { raw: "<html>", date: daysLater(7) } }));
+  assert.deepEqual(await contentOf(dir), before);
+});
+
+test("the source is asked once, with our name; without an answer nothing is written", async (t) => {
+  const dir = await sourceDir(t);
+  const before = await contentOf(dir);
+  const requests = [];
+  const answers = [new Response("busy", { status: 503 }), new Response(geoJson(SITES.slice(1)))];
+  const fetch = async (url, { headers }) => {
+    requests.push(headers["User-Agent"]);
+    return answers[requests.length - 1];
+  };
+  const ask = () => importSource({ dir, adapter: pge, fetch, now: daysLater(7) });
+
+  const { outcome, error } = await ask();
+  assert.equal(outcome, "unreachable");
+  assert.match(error.message, /503/u);
+  assert.deepEqual(await contentOf(dir), before);
+  assert.equal(requests.length, 1);
+  assert.match(requests[0], /github\.com\/CloudbasePredictor\/launch-sites/u);
+
+  assert.equal((await ask()).outcome, "within-limits");
+});
+
+test("a paused source is not asked", async (t) => {
+  const dir = await sourceDir(t, { ...SOURCE, fetch: { ...SOURCE.fetch, schedule: "paused" } });
+  const fetch = () => assert.fail("a request was sent");
+  await assert.rejects(importSource({ dir, adapter: pge, fetch }), /paused/u);
+});

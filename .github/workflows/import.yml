@@ -1,0 +1,120 @@
+name: Import
+
+# Asks the sources with the schedule "weekly" in their source.json for new data. A change becomes a pull request; within
+# the limits of the source it is merged and published, else it waits for a person and an issue is opened.
+on:
+  schedule:
+    - cron: "17 1 * * 1"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Key of the source, for example osm
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Choose the sources
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      sources: ${{ steps.plan.outputs.sources }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Choose the sources
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.source }}
+        run: node src/import-plan.mjs "$SOURCE"
+
+  import:
+    # src/github.mjs finds earlier requests to a source by this name.
+    name: Import ${{ matrix.source }}
+    needs: plan
+    # Not in a re-run: it would ask the source again. A re-run only updates the issues.
+    if: github.run_attempt == 1 && needs.plan.outputs.sources != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      statuses: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        source: ${{ fromJSON(needs.plan.outputs.sources) }}
+    steps:
+      # The newest master, with the sources imported before in this run.
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      # Exit code 3: the source gave no answer. That is no defect; an issue is opened when it lasts.
+      - name: Import
+        id: import
+        env:
+          SOURCE: ${{ matrix.source }}
+        run: node src/import.mjs "$SOURCE" --summary "$RUNNER_TEMP/summary.md" || test "$?" -eq 3
+      - name: Propose the change
+        if: steps.import.outputs.outcome == 'within-limits' || steps.import.outputs.outcome == 'outside-limits'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ matrix.source }}
+          OUTCOME: ${{ steps.import.outputs.outcome }}
+        run: node src/import-pull-request.mjs "$SOURCE" "$OUTCOME" "$RUNNER_TEMP/summary.md"
+
+  issues:
+    name: Update the issues
+    needs: [plan, import]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Update the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node src/import-issues.mjs
