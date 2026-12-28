@@ -1,7 +1,15 @@
-# launch-sites
+# Open Launches Database
 
-Paragliding launch sites of the world for [Cloudbase Predictor](https://github.com/CloudbasePredictor/CloudbasePredictor),
-as readable files, with the scripts that build the files the app loads.
+Paragliding launches of the world from open databases, joined into one that everyone can use: free of charge, in any
+app, on any website, for any project. Launches that several sources know are merged, and every launch names its sources.
+
+- **[See the map and take the data](https://cloudbasepredictor.github.io/launch-sites/)**: ready files in GeoJSON and
+  CSV, and small tiles for apps.
+- **[Add your launch](https://cloudbasepredictor.github.io/launch-sites/contribute/)**: is a launch missing or wrong?
+  Put it on the map, so that all pilots and all apps can use it.
+
+[Cloudbase Predictor](https://github.com/CloudbasePredictor/CloudbasePredictor) uses this data, and your app is welcome
+to do the same. Each set has its own open licence: keep it and show the credits of the sources.
 
 The data comes from four sources:
 
