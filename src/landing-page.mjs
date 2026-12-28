@@ -88,9 +88,11 @@ function describe(entry, set, files) {
 }
 
 /** A list in words: "a", "a and b", "a, b and c". */
-const listOf = (items) => items.map((item, index) => html`${index > 0 && (index === items.length - 1 ? " and " : ", ")}${item}`);
+const listOf = (items, word = "and") =>
+  items.map((item, index) => html`${index > 0 && (index === items.length - 1 ? ` ${word} ` : ", ")}${item}`);
 
-const licenceLinks = (entry) => listOf(entry.licences.map((licence) => html`<a href="${licence.url}">${licence.name}</a>`));
+/** Several licences of one set are a choice of the recipient. */
+const licenceLinks = (entry) => listOf(entry.licences.map((licence) => html`<a href="${licence.url}">${licence.name}</a>`), "or");
 
 const downloads = (entry) => html`<p class="downloads">
       <a href="${entry.files.geojson}">GeoJSON <span>${entry.sizes.geojson}</span></a>
@@ -216,7 +218,10 @@ function creditRow(entry, sources) {
  * @param hasMap whether the build writes the picture of the map
  */
 export function landingPage({ entries, sets, folders, hasMap = false }) {
-  const all = entries.map((entry, index) => describe(entry, sets[index], folders.get(`v2/${entry.id}`)));
+  // A set that is still empty, such as the contributed launches at first, has nothing to take.
+  const all = entries
+    .map((entry, index) => describe(entry, sets[index], folders.get(`v2/${entry.id}`)))
+    .filter((entry) => entry.siteCount > 0);
   const combined = all.filter((entry) => entry.kind === "combined");
   const sources = all.filter((entry) => entry.kind === "source");
   const alone = sources.filter((source) => !combined.some((set) => set.sources.includes(source.id)));

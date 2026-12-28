@@ -127,6 +127,10 @@ test("the short note on the licences is exact for no, one and two sources outsid
     text(note(OPEN, OSM, share, COMBINED)),
     /^The combined database is available under CC BY 4\.0, Source osm launches under ODbL 1\.0, Source share launches under CC BY-SA 4\.0\. /u,
   );
+  // Two licences are a choice, and an empty set is not on the page.
+  const choice = { ...source("choice", BY, launches("choice", 1, "FR")), licences: [BY, ODBL] };
+  assert.match(text(note(OPEN, choice, COMBINED)), /Source choice launches under CC BY 4\.0 or ODbL 1\.0\./u);
+  assert.doesNotMatch(buildSite({ sets: [OPEN, { ...choice, sites: [] }, COMBINED] }).pages.get("index.html"), /Source choice/u);
   // The licence of a source outside the combined database is never given for the combined one.
   assert.doesNotMatch(text(note(OPEN, OSM, COMBINED)).split(",")[0], /ODbL/u);
 });
