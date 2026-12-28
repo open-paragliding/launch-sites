@@ -20,13 +20,13 @@
     "schedule": "weekly",
     "minIntervalDays": 7,
     "attempts": 3,
-    "timeoutSeconds": 600
+    "timeoutSeconds": 240
   },
   "limits": {
     "minSites": 4500,
-    "maxRemoved": 50,
-    "maxAdded": 200,
-    "maxChanged": 300,
+    "maxRemoved": 20,
+    "maxAdded": 50,
+    "maxChanged": 50,
     "maxMovedOver1Km": 20,
     "staleAfterDays": 21
   }

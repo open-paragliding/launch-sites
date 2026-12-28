@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { checkRecord, download, fileOf, normalize, parse, position } from "../src/sources/osm.mjs";
+import { checkRecord, download, dropReason, fileOf, normalize, parse, position } from "../src/sources/osm.mjs";
 
 const LAUNCH = { sport: "free_flying", "free_flying:site": "takeoff" };
 
@@ -80,15 +80,21 @@ test("a site has only what the tags tell", () => {
   assert.equal(full.elevation, 1250);
   assert.deepEqual(full.wind, { good: ["S"], possible: ["SE", "SW"] });
   assert.deepEqual(full.sports, ["paragliding"]);
-  assert.equal(full.status, "open");
+  assert.equal(full.status, undefined);
+});
+
+test("a status is told only for a restricted or closed launch", () => {
+  assert.equal(siteOf({ access: "no" }).status, "closed");
   assert.equal(siteOf({ access: "private", "free_flying:official": "yes" }).status, "restricted");
   assert.equal(siteOf({ "free_flying:takeoff": "discouraged" }).status, "restricted");
+  assert.equal(siteOf({ "free_flying:no-flight-time": "01.04-30.09" }).status, "restricted");
+  assert.equal(siteOf({ "free_flying:no-flight-time": "no", access: "yes", status: "active" }).status, undefined);
 });
 
 test("altitudes are read in metres and feet, and nonsense and 0 are left out", () => {
   const elevations = { 1237.81: 1238, "1360m": 1360, "1000 ft": 305 };
   for (const [ele, metres] of Object.entries(elevations)) assert.equal(siteOf({ ele }).elevation, metres, ele);
-  for (const ele of ["0", "-3492", "336'AMSL"]) assert.equal(siteOf({ ele }).elevation, undefined, ele);
+  for (const ele of ["0", "-3492", "336'AMSL", "1.250", "1,250 m"]) assert.equal(siteOf({ ele }).elevation, undefined, ele);
   assert.equal(siteOf({ ele: "0", "free_flying:altitude": "840m" }).elevation, 840);
 });
 
@@ -97,12 +103,18 @@ test("orientations are read in all their forms, and unclear ones are left out", 
     "S;SW;": "S SW",
     "n, nw / ne": "N NE NW",
     south: "S",
+    "South-West": "SW",
+    "south west; north": "N SW",
+    112.5: "E SE",
+    "22.5-67.5": "NE",
+    "160-190": "S",
+    "310-350": "N NW",
     SSW: "S SW",
     210: "SW",
     "NW-NE": "N NE NW",
     "E-SE-S": "E SE S",
     "315-45": "N NE NW",
-    "100-120": "E",
+    "100-120": "E SE",
     "0-360": "N NE E SE S SW W NW",
     "O;SO;W": "E SE W", // German: Ost
     "O,SO,S,SE": "SE S SW W", // French: ouest
@@ -116,6 +128,14 @@ test("orientations are read in all their forms, and unclear ones are left out", 
     assert.equal(siteOf({ "free_flying:site_orientation": text }).wind?.good.join(" ") ?? null, points, text);
   }
   assert.deepEqual(siteOf({ "free_flying:site_orientation": "NO", direction: "NE" }).wind.good, ["NE"]);
+  assert.deepEqual(siteOf({ "free_flying:site_orientation": "S", direction: "NE" }).wind.good, ["NE"]);
+});
+
+test("an object without a position is left out, and a record without the tags of a launch has a reason", () => {
+  assert.deepEqual(parse(answer([{ type: "relation", id: 3, tags: LAUNCH }])), []);
+  assert.equal(dropReason({ tags: LAUNCH }), null);
+  assert.equal(normalize({ id: "n1", lat: 47, lon: 11, tags: {} }), null);
+  assert.equal(dropReason({ tags: {} }), "not tagged as a launch");
 });
 
 test("a wrong record is named", () => {

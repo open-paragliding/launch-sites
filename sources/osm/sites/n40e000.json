@@ -1106,7 +1106,8 @@
       "free_flying:site": "takeoff",
       "free_flying:site_orientation": "NW",
       "free_flying:paragliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "01.05-30.09"
     }
   },
   {
@@ -1121,7 +1122,8 @@
       "free_flying:site_orientation": "SO-SW",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -1157,7 +1159,8 @@
       "ele": "990",
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "01.01-30.06"
     }
   },
   {
@@ -1193,7 +1196,8 @@
       "free_flying:site_orientation": "SW-NW",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -1249,7 +1253,8 @@
       "free_flying:site_orientation": "S",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -1278,7 +1283,8 @@
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -1292,7 +1298,8 @@
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -1306,7 +1313,8 @@
       "free_flying:site": "takeoff",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "no",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -1321,7 +1329,8 @@
       "free_flying:site_orientation": "S-SWW",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -2087,7 +2096,8 @@
       "name": "Startrampe hang-gliding",
       "sport": "free_flying",
       "free_flying:site": "takeoff",
-      "free_flying:hanggliding": "yes"
+      "free_flying:hanggliding": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -2102,7 +2112,8 @@
       "free_flying:site_orientation": "W-O",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -15374,6 +15385,7 @@
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
       "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no",
       "access": "yes",
       "status": "active"
     }
@@ -15492,7 +15504,8 @@
       "free_flying:site_orientation": "NW",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "no",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {

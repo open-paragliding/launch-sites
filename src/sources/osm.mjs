@@ -6,7 +6,7 @@
 
 const ENDPOINT = "https://overpass.private.coffee/api/interpreter";
 // `out tags center` gives no metadata: neither users nor change sets.
-const QUERY = `[out:json][timeout:300];
+const QUERY = `[out:json][timeout:180];
 (nwr["free_flying:site"];nwr["free_flying:takeoff"];nwr["free_flying:towing"];);
 out tags center;`;
 /** Some servers behind the address lag by a week. Taking turns with them would undo changes and bring them back. */
@@ -33,6 +33,7 @@ const TAGS = [
   "free_flying:rigid",
   "free_flying:official",
   "free_flying:unsafe",
+  "free_flying:no-flight-time",
   "access",
   "status",
 ];
@@ -42,6 +43,8 @@ const POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 /** The directions of the compass rose in steps of 22.5 degrees. */
 const ROSE = "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split(" ");
 const MAX_RANGE_DEGREES = 225;
+/** A range counts for a point when it covers so much of the 45 degrees around it. */
+const MIN_OVERLAP_DEGREES = 7.5;
 const FEET_IN_METRES = 0.3048;
 
 export const key = "osm";
@@ -92,15 +95,16 @@ function isGone(tags) {
   );
 }
 
-/** The launches of the answer. */
+/** The launches of the answer. An object without a position is no use on a map. */
 export function parse(raw) {
   const records = [];
   for (const { type, id, lat, lon, center, tags = {} } of readAnswer(raw).elements) {
-    if (kindOf(tags) === null || isGone(tags)) continue;
+    const place = center ?? { lat, lon };
+    if (kindOf(tags) === null || isGone(tags) || place.lat === undefined || place.lon === undefined) continue;
     records.push({
       id: `${type[0]}${id}`,
-      lat: lat ?? center?.lat,
-      lon: lon ?? center?.lon,
+      lat: place.lat,
+      lon: place.lon,
       tags: Object.fromEntries(TAGS.filter((tag) => Object.hasOwn(tags, tag)).map((tag) => [tag, tags[tag]])),
     });
   }
@@ -140,16 +144,17 @@ export function checkRecord(record) {
 /** Metres from a text such as "1250", "1250 m" or "4100 ft"; undefined when it cannot be read. */
 function readElevation(value = "") {
   const [, number, unit] = /^\s*(-?\d+(?:[.,]\d+)?)\s*(m|ft)?\s*$/iu.exec(value) ?? [];
-  if (number === undefined) return undefined;
+  // "1.250" may be 1250 m or a little more than 1 m.
+  if (number === undefined || /[.,]\d{3}$/u.test(number)) return undefined;
   const metres = Math.round(Number(number.replace(",", ".")) * (unit?.toLowerCase() === "ft" ? FEET_IN_METRES : 1));
   // Far more launches have 0 than any other height near the sea: it stands for "not known".
   return metres !== 0 && metres > -500 && metres < 9000 ? metres : undefined;
 }
 
-/** Degrees of "WSW", "west" or "247"; undefined when it is no direction. */
+/** Degrees of "WSW" or "247.5"; undefined when it is no direction. */
 function readDegrees(text) {
-  if (/^\d{1,3}$/u.test(text)) return Number(text) <= 360 ? Number(text) % 360 : undefined;
-  const index = ROSE.indexOf(text.replace(/^(NORTH|EAST|SOUTH|WEST)$/u, (word) => word[0]));
+  if (/^\d{1,3}(\.\d+)?$/u.test(text)) return Number(text) <= 360 ? Number(text) % 360 : undefined;
+  const index = ROSE.indexOf(text);
   return index < 0 ? undefined : index * 22.5;
 }
 
@@ -158,17 +163,28 @@ function readDegrees(text) {
  * run clockwise. A direction between two points gives both. Undefined when a part of the text cannot be read.
  */
 function readDirections(value = "") {
-  let text = value.toUpperCase().replaceAll("°", "").replace(/\s*-\s*/gu, "-");
+  let text = value
+    .toUpperCase()
+    .replaceAll("°", "")
+    .replace(/\b(NORTH|SOUTH)[\s-]*(EAST|WEST)\b/gu, (_, first, second) => first[0] + second[0])
+    .replace(/\b(NORTH|EAST|SOUTH|WEST)\b/gu, (word) => word[0])
+    .replace(/\s*-\s*/gu, "-");
   // O is the east in German but the west in the Romance languages. It is only clear beside a W or an E.
   if (/^[NESWO\d;,/.\s-]+$/u.test(text) && text.includes("O")) {
     if (text.includes("W") === text.includes("E")) return undefined;
     text = text.replaceAll("O", text.includes("W") ? "E" : "W");
   }
   const found = new Set();
-  const pointsIn = (from, span) => POINTS.filter((_, index) => (index * 45 - from + 360) % 360 <= span);
-  const pointsAt = (degrees) => pointsIn((degrees - 22.5 + 360) % 360, 45);
+  const pointsAt = (degrees) => POINTS.filter((_, index) => Math.abs(((index * 45 - degrees + 540) % 360) - 180) <= 22.5);
+  const pointsIn = (from, span) =>
+    POINTS.filter((_, index) => {
+      // The 45 degrees around the point, counted from the begin of the range; they may also reach over its begin.
+      const start = (index * 45 - 22.5 - from + 720) % 360;
+      const overlap = Math.max(0, Math.min(span, start + 45) - start) + Math.max(0, Math.min(span, start - 315));
+      return overlap >= MIN_OVERLAP_DEGREES;
+    });
   const add = (points) => points.forEach((point) => found.add(point));
-  for (const part of text.split(/[;,/.\s]+/u).filter(Boolean)) {
+  for (const part of text.split(/(?:[;,/\s]|(?<!\d)\.|\.(?!\d))+/u).filter(Boolean)) {
     const degrees = part.split("-").map(readDegrees);
     if (degrees.includes(undefined)) return undefined;
     if (degrees.length !== 2) {
@@ -199,7 +215,7 @@ function withoutEmpty(fields) {
 }
 
 function windOf(tags) {
-  const names = ["free_flying:site_orientation", "free_flying:orientation", "direction"];
+  const names = ["direction", "free_flying:site_orientation", "free_flying:orientation"];
   const usable = firstReadable(tags, names, readDirections);
   const good = readDirections(tags["direction:ideal"]) ?? usable;
   return good && withoutEmpty({ good, possible: (usable ?? []).filter((point) => !good.includes(point)) });
@@ -216,22 +232,29 @@ function sportsOf(tags) {
   return result;
 }
 
+/** Nothing in OpenStreetMap says for certain that a launch is open now, so this is never told. */
 function statusOf(tags) {
+  if (isNo(tags.access)) return "closed";
   const isDiscouraged = ["free_flying:takeoff", "free_flying:towing"].some((tag) => /^discouraged$/iu.test(tags[tag] ?? ""));
   if (isDiscouraged || isYes(tags["free_flying:unsafe"])) return "restricted";
-  if (/^(no|private|permit|customers)$/u.test(tags.access ?? "")) return "restricted";
-  const isOpen = /^(yes|permissive)$/u.test(tags.access ?? "") || isYes(tags["free_flying:official"]);
-  return isOpen || tags.status === "active" ? "open" : undefined;
+  // The months without flights, for example "01.04-30.09", or "no" when there are none.
+  if (!isNo(tags["free_flying:no-flight-time"] ?? "no")) return "restricted";
+  return /^(private|permit|customers)$/u.test(tags.access ?? "") ? "restricted" : undefined;
+}
+
+/** Why a record is no launch; null when it is one. */
+export function dropReason({ tags }) {
+  return kindOf(tags) === null ? "not tagged as a launch" : null;
 }
 
 /** The site in the common model, without the fields that OpenStreetMap does not tell; null when it is no launch. */
-export function normalize({ id, lat, lon, tags }) {
-  const kind = kindOf(tags);
-  if (kind === null) return null;
+export function normalize(record) {
+  if (dropReason(record) !== null) return null;
+  const { id, lat, lon, tags } = record;
   const type = { n: "node", w: "way", r: "relation" }[id[0]];
   return withoutEmpty({
     id: `${key}:${id}`,
-    kind,
+    kind: kindOf(tags),
     name: tags.name ?? tags["name:en"],
     lat,
     lon,

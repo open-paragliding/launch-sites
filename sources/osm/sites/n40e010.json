@@ -1033,7 +1033,8 @@
       "free_flying:site_orientation": "O-W",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "01.04-30.09"
     }
   },
   {
@@ -1048,7 +1049,8 @@
       "free_flying:site_orientation": "S",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "no",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "01.04-30.09"
     }
   },
   {
@@ -1063,7 +1065,8 @@
       "free_flying:site_orientation": "S",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "01.04-30.09"
     }
   },
   {
@@ -1636,7 +1639,8 @@
       "free_flying:site_orientation": "N,NO,O",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -1651,7 +1655,8 @@
       "free_flying:site_orientation": "W,NO,O",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "no",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -1666,7 +1671,8 @@
       "free_flying:site_orientation": "SW,W",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "yes",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -3619,7 +3625,8 @@
       "free_flying:site_orientation": "N,NW",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "no",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
@@ -4132,7 +4139,8 @@
       "free_flying:site_orientation": "N,NO",
       "free_flying:paragliding": "yes",
       "free_flying:hanggliding": "no",
-      "free_flying:official": "yes"
+      "free_flying:official": "yes",
+      "free_flying:no-flight-time": "no"
     }
   },
   {
