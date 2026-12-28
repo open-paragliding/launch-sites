@@ -1,8 +1,11 @@
-// Removes contact data from free texts: phone numbers, e-mail addresses, and names of persons after a title or after
-// "contacter" and "disait". Other names cannot be told from places by a pattern; an adapter lists the texts that hold one.
+// Removes contact data from free texts: phone numbers, e-mail addresses, messenger contacts, and names of persons after
+// a title or after "contacter" and "disait". Other names cannot be told from places by a pattern; an adapter lists the
+// texts that hold one.
 
 const PATTERNS = [
   [/[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/giu, "[e-mail removed]"],
+  // An address without its ending, not in an address of a page.
+  [/(?<![\w./+-])\p{L}[\w.+-]*@\p{L}[\p{L}-]{2,}(?![\w./])/gu, "[e-mail removed]"],
   // An international number, a national one of ten digits, and a short one after the word for telephone.
   [/(?<![\p{L}\p{N}.,])(?:\+|00)\s?[1-9]\d{0,2}(?:[\s.,\-/()]{0,3}\d){6,11}(?!\d)/gu, "[phone removed]"],
   [/(?<!\d|\d[.,])0[\s.]?[1-9](?:[\s.,\-/]{0,2}\d){8}(?!\d)/gu, "[phone removed]"],
@@ -10,10 +13,31 @@ const PATTERNS = [
     /(?<=(?<!\p{L})(?:t[ée]l(?:[ée]phone)?|tlf|phone|number|mobile|cell?|call|ring|contact\w*)(?:[\s.:(]{1,3}|[^\d\n]{1,25}\s))\d(?:[\s-]?\d){6,11}(?!\s?\d|[.,]\d|\s?m)/giu,
     "[phone removed]",
   ],
-  // North America; then numbers without a space, not those in an address of a page; then groups after a colon or bracket.
+  // Right after the word for telephone any grouping counts; after a control tower or "number:" a number without a space.
+  [
+    /(?<=(?<!\p{L})(?:t[ée]l(?:[ée]phone)?|phone|fax|mobile)[\s.:(]{1,3})\d(?:[\s./-]{0,3}\d){5,11}(?!\d)/giu,
+    "[phone removed]",
+  ],
+  [/(?<=(?:number|tower|tour de contr[ôo]le)[^\d\n]{0,14}[:(]\s?)\d{6,9}(?![\d.,])/giu, "[phone removed]"],
+  // An area code of five digits; New Zealand, Greece and Colombia; Iran; nine digits in brackets.
+  [/(?<![\p{N}.,])0\d{4}\s\d{2}\s?\d{2}\s?\d{2}(?!\s?\d|[.,]\d)/gu, "[phone removed]"],
+  [/(?<![\p{N}.,])(?:0[2-9]\s\d{7}|2\d{4}\s\d{5}|3\d{2}\s\d{7})(?!\d|[.,]\d|\s?m)/gu, "[phone removed]"],
+  [/(?<![\p{N}.,=/_-])0\d{10}(?!\d)/gu, "[phone removed]"],
+  [/(?<=\()0\d{8}(?=[\s)])/gu, "[phone removed]"],
+  // North America, also right after a word or with dots; then numbers without a space, not those in an address of a page;
+  // then groups after a colon or bracket.
   [/(?<![\w.+-])(?:1[\s-])?\(?[2-9]\d{2}\)?[\s-]\d{3}[\s-]\d{4}(?![\w-])/gu, "[phone removed]"],
+  [/(?<=\p{L})(?:1-)?[2-9]\d{2}-\d{3}-\d{4}(?![\w-])/gu, "[phone removed]"],
+  [/(?<![\w.,+-])(?:[2-9]\d{2}\.\d{3}\.\d{4}|1\s[2-9]\d{2}\s\d{7})(?!\d|\.\d)/gu, "[phone removed]"],
   [/(?<=[\s:(]|^)\d{10,11}(?![\w/])/gu, "[phone removed]"],
   [/(?<=[:(]\s?|\p{L} - )(?:\d{2,3}(?:\s\d{2,3}){3,4}|\d{3}\s\d{3}\s\d{3})(?!\s?[\d°'NSEWm]|[.,]\d)/gu, "[phone removed]"],
+  // Messengers: invitations, and a name with a digit or underscore, or a number, after the name of the service.
+  [/https?:\/\/(?:t\.me|wa\.me|chat\.whatsapp\.com)\/[^\s"<>)]+/giu, "[contact removed]"],
+  [
+    /(?<=(?<!\p{L})(?:QQ|we-?chat|whats\s?app|telegram|viber|skype|instagram)\s?:\s?)(?!https?:|www\.)(?=[\w.+-]*[\d_])[\w.+-]*\w{4,}/giu,
+    "[contact removed]",
+  ],
+  [/(?<=(?:call|contact|message)\s(?:us|me)\s(?:on|at|via)\s)@[\w.]*\w/giu, "[contact removed]"],
   [
     /(?<![\p{L}\p{N}.])(?:M\.|(?<=\p{Ll}\s)M|(?:[Mm]r|MR|[Mm]rs|[Mm]me|MME|[Mm]lle|MLLE|[Mm]onsieur|MONSIEUR|[Mm]adame|MADAME))\.?[^\S\r\n]+\p{Lu}[\p{L}'’-]+(?:[^\S\r\n]+\p{Lu}[\p{L}'’-]+)?/gu,
     "[name removed]",

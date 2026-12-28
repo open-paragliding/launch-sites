@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { siteErrors } from "../src/model.mjs";
+import { withoutPersonalData } from "../src/personal-data.mjs";
 import * as ffvl from "../src/sources/ffvl.mjs";
 import * as hpgt from "../src/sources/hpgt.mjs";
 import * as pge from "../src/sources/pge.mjs";
@@ -69,6 +70,37 @@ test("ParaglidingEarth: a launch has no contact data, other numbers stay", () =>
     "Call [name removed] [phone removed], [e-mail removed]. Gate 0900-1700, GPS N 49 02 42.8, 1400-1500-1800 m, 143.987.5 MHz",
   );
   assert.equal(landings[0].description, "tel. [phone removed]");
+  const named = pge.normalize(site("14870", 47, 11, { comments: "The owner Jo Example tel: 0555 010 012 MUST be contacted." }));
+  assert.equal(named.texts.comments[0].text, "The owner [name removed] tel: [phone removed] MUST be contacted.");
+  const contacts = pge.normalize(site("9896", 47, 11, { going_there: "Ask Jo before you enter Nepal. Contact Jo Example on 0555 010 012" }));
+  assert.equal(contacts.texts.access[0].text, "Ask [name removed] before you enter Nepal. Contact [name removed] on [phone removed]");
+});
+
+test("contact data is found in unusual groupings and right after a word, other numbers stay", () => {
+  for (const [text, expected] of [
+    ["texting before flying1-555-010-0123. Fees: $10", "texting before flying[phone removed]. Fees: $10"],
+    ["office (555.010.0123), Jo at 1 555 0100123", "office ([phone removed]), Jo at [phone removed]"],
+    ["Tower (012345678 ext 9), the tower):12345678 to get", "Tower ([phone removed] ext 9), the tower):[phone removed] to get"],
+    ["Tel. 01234 / 5678, tel: 12.34.56", "Tel. [phone removed], tel: [phone removed]"],
+    ["airfield on 01234 56 78 90, owner 01234 567890", "airfield on [phone removed], owner [phone removed]"],
+    ["Jo 07 1234567, AIRPORT 21234 56789 21234 56789", "Jo [phone removed], AIRPORT [phone removed] [phone removed]"],
+    ["club 301 1234567, info01234567890", "club [phone removed], info[phone removed]"],
+    ["QQ/wechat: 123456789, Instagram:test_pilot", "QQ/wechat: [contact removed], Instagram:[contact removed]"],
+    ["join https://chat.whatsapp.com/Ab12?mode=x now", "join [contact removed] now"],
+    ["call us on @testschool. Pay to fly@testclub and", "call us on [contact removed]. Pay to [e-mail removed] and"],
+  ]) {
+    assert.equal(withoutPersonalData(text), expected);
+  }
+  for (const text of [
+    "Launch: 56J 0517723, 6908105; 32T0365288 4847474; 31T 315079 , 4652814; Grid SU 588123; EUREF89: 6632408, 582742",
+    "Lat. -30 38 08.2026 Long. 153 00 50.0574, N44 10 47.0 E5 22 35.0, 510m, 45.29.21 07.51.12 E, 39.827322, -123.84567",
+    "FFVL 143.9875, frequence FFVL 1439875, 118.3 123.4 125.6 MHz, call the tower on 124.700",
+    "0845-1630, 1100-1700, 26/11/2009, 20.09.2010, 2800-4000 msl, 1400-1500-1800 mt, 2,000-3,000ft, 10.000 COP",
+    "D208. 10 mn, N334/335, IGN 1/25000 3534 OT, FL195 (5940 m), https://vimeo.com/109279808, W @ 9 knots, map/@36.91,175.06",
+    "http://www.flickr.com/photos/64610213@N05/sets/1, http://facebook.com/groups/192564684210676/, Telegram: https://example.org, WhatsApp: ask the club",
+  ]) {
+    assert.equal(withoutPersonalData(text), text);
+  }
 });
 
 test("FFVL: no contact person, phone number, e-mail address or titled name is stored", () => {
