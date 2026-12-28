@@ -1,5 +1,6 @@
 // Checks the folders of the sources: source.json, import.json, the fields of every site by the adapter of the source,
-// unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/.
+// unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/
+// and the minimum numbers in sets.json.
 //
 // Usage: node src/check-data.mjs [<source folder> ...]     without a folder all in sources/
 
@@ -46,7 +47,7 @@ const FETCH_FIELDS = {
   attempts: positiveCount,
   timeoutSeconds: positiveCount,
 };
-const LIMIT_FIELDS = { launches: isObject, landings: isObject, staleAfterDays: positiveCount };
+const LIMIT_FIELDS = { launches: isObject, landings: isObject, maxOtherChanged: count, staleAfterDays: positiveCount };
 /** The limits of the launches and those of the landing places. */
 const KIND_LIMIT_FIELDS = {
   min: count,
@@ -77,6 +78,16 @@ export function sourceErrors(source, adapter) {
     errors.push(...valueErrors(source.limits[kind], KIND_LIMIT_FIELDS).map((error) => `limits of ${kind} ${error}`));
   }
   return errors;
+}
+
+/** An import below the minimum of the build would pass its limits and then stop the build, without a word to a person. */
+export function minimumErrors(config, sources) {
+  return config.sources.flatMap(({ key, minLaunches, minLandings }) => {
+    const { limits } = sources.find((source) => source.key === key);
+    return Object.entries({ launches: minLaunches, landings: minLandings })
+      .filter(([kind, minimum]) => limits[kind].min < minimum)
+      .map(([kind, minimum]) => `${key}: the import accepts ${limits[kind].min} ${kind}, the build only ${minimum}`);
+  });
 }
 
 /** Checks a stored site by itself. */
@@ -187,15 +198,20 @@ function printResult(name, errors, details = "") {
 async function main() {
   const args = process.argv.slice(2);
   const dirs = args.length > 0 ? args : (await readdir(SOURCES_DIR)).sort().map((name) => path.join(SOURCES_DIR, name));
-  const keys = [];
+  const sources = [];
   for (const dir of dirs) {
     const name = path.relative("", dir);
-    const adapter = await loadAdapter((await readJson(path.join(dir, SOURCE_FILE))).key);
+    const source = await readJson(path.join(dir, SOURCE_FILE));
+    const adapter = await loadAdapter(source.key);
     const { errors, siteCount, fileCount } = await checkData(path.resolve(dir), adapter);
-    keys.push(adapter.key);
+    sources.push(source);
     printResult(name, errors, `: ${siteCount} sites in ${fileCount} files`);
   }
-  if (args.length === 0) printResult(CORRECTIONS_FOLDER, await checkCorrections(path.join(SOURCES_DIR, "..", CORRECTIONS_FOLDER), keys));
+  if (args.length > 0) return;
+  const root = path.join(SOURCES_DIR, "..");
+  const keys = sources.map(({ key }) => key);
+  printResult(CORRECTIONS_FOLDER, await checkCorrections(path.join(root, CORRECTIONS_FOLDER), keys));
+  printResult("sets.json", minimumErrors(await readJson(path.join(root, "sets.json")), sources));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

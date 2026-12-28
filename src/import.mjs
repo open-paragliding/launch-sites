@@ -23,7 +23,7 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 
 import { recordErrors, sourceErrors } from "./check-data.mjs";
-import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges } from "./limits.mjs";
+import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges, otherReasons } from "./limits.mjs";
 import {
   compareIds,
   DATASET_FILE,
@@ -167,6 +167,8 @@ export async function importSource({ dir, adapter, answer, fetch = globalThis.fe
   const reasons = Object.entries(comparisons).flatMap(([kind, comparison]) =>
     limitReasons(kind, comparison, source.limits[kind]),
   );
+  const others = otherChanges(storedRecords, records, adapter);
+  reasons.push(...otherReasons(others, source.limits));
   if (!previousImport || stored.size === 0) reasons.unshift("the first import of this source");
 
   const dataDate = date.toISOString();
@@ -190,7 +192,7 @@ export async function importSource({ dir, adapter, answer, fetch = globalThis.fe
       dataDate,
       recordCount: records.length,
       comparisons,
-      others: otherChanges(storedRecords, records, adapter),
+      others,
       reasons,
     }),
   };

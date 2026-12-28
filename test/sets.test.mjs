@@ -9,6 +9,7 @@ import process from "node:process";
 import { buildSite, commitTime, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
 import { makeSets, mergeSites } from "../src/sets.mjs";
+import * as ffvl from "../src/sources/ffvl.mjs";
 
 const CONFIG = JSON.parse(await readFile(new URL("../sets.json", import.meta.url), "utf8"));
 
@@ -158,6 +159,27 @@ test("a landing place that launches and sources share appears once, and the laun
     ["pge:3", ["pge:landing-3"]],
   ]);
   assert.equal(setOf("pge", WITH_LANDINGS).landings.length, 3);
+});
+
+test("a launch that is a landing place too does not join it with another landing place of its source", () => {
+  const record = (id, name, functions, latitude) => ({
+    id,
+    toponym: name,
+    possible_usages_text: "parapente",
+    flying_functions_text: functions,
+    latitude,
+    longitude: 6,
+    altitude: 400,
+    status: "actif",
+  });
+  const records = [record("32", "PRAT", "décollage;atterrissage", 45), record("9", "PRAT bas", "atterrissage", 45.0003)];
+  const both = {
+    ...source("ffvl", ["etalab-2.0"], records.map(ffvl.normalize).filter(Boolean), undefined, records.flatMap(ffvl.landingsOf)),
+    hasLandingRecords: ffvl.hasLandingRecords,
+  };
+  const { launches, landings } = setOf("combined-by-sa", [both]);
+  assert.deepEqual(landings.map(({ members }) => members), [["ffvl:landing-32"], ["ffvl:landing-9"]]);
+  assert.deepEqual(launches.map((it) => it.landings), [["ffvl:landing-32"]]);
 });
 
 test("launches and landing places are published apart, and a link to nowhere is found", async (t) => {

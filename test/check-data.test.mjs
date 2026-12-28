@@ -4,8 +4,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { checkData } from "../src/check-data.mjs";
-import { countryFile, formatJson } from "../src/source.mjs";
+import { checkData, minimumErrors } from "../src/check-data.mjs";
+import { countryFile, formatJson, loadAdapter, readJson, SOURCES_DIR } from "../src/source.mjs";
 import * as pge from "../src/sources/pge.mjs";
 import { DATASET, LANDING, site, SOURCE } from "./sites.mjs";
 
@@ -115,6 +115,20 @@ test("the metadata files are checked", async (t) => {
     'source.json fetch has an invalid schedule: "daily"',
     "source.json limits of landings misses maxRemoved",
     "import.json says 2 records, but there are 1",
+  ]);
+});
+
+test("no import may bring fewer launches or landing places than the build accepts", async () => {
+  const config = await readJson(path.join(SOURCES_DIR, "..", "sets.json"));
+  const sources = await Promise.all(
+    config.sources.map(async ({ key }) => readJson(path.join(SOURCES_DIR, (await loadAdapter(key)).folder, "source.json"))),
+  );
+  assert.deepEqual(minimumErrors(config, sources), []);
+
+  const low = { sources: [{ key: "pge", minLaunches: 4, minLandings: 1 }] };
+  assert.deepEqual(minimumErrors(low, [SOURCE]), [
+    "pge: the import accepts 3 launches, the build only 4",
+    "pge: the import accepts 0 landings, the build only 1",
   ]);
 });
 

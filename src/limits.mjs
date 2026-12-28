@@ -42,7 +42,7 @@ export function compareObjects(stored, imported) {
 
 /**
  * The ids of the records whose difference changes no launch or landing place, such as training slopes and values that
- * are not published.
+ * only format 1 publishes.
  */
 export function otherChanges(stored, imported, adapter) {
   const contentOf = (record) => JSON.stringify(record && [adapter.normalize(record), adapter.landingsOf(record)]);
@@ -53,6 +53,11 @@ export function otherChanges(stored, imported, adapter) {
     .filter((id) => JSON.stringify(before.get(id)) !== JSON.stringify(after.get(id)))
     .filter((id) => (contentOf(before.get(id)) ?? nothing) === (contentOf(after.get(id)) ?? nothing))
     .sort(compareIds);
+}
+
+/** Why a person has to look at the other changes: format 1 publishes whole records, so they are not harmless. */
+export function otherReasons(others, { maxOtherChanged }) {
+  return others.length > maxOtherChanged ? [`${others.length} records with other changes, the limit is ${maxOtherChanged}`] : [];
 }
 
 /** Why a person has to look at the launches or landing places; an empty list within their limits in source.json. */

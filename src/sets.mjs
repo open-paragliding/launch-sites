@@ -69,6 +69,7 @@ async function readSource(root, { key, minLaunches, minLandings }) {
     minLaunches,
     minLandings,
     folder,
+    hasLandingRecords: adapter.hasLandingRecords,
     dataDate,
     ...linkLandings(corrected.launches, corrected.landings, adapter.farLandings),
     landings: corrected.landings,
@@ -231,10 +232,20 @@ function joinRecords(records, { rules, decisions, seniority, prefer, fieldNames 
   };
 }
 
-/** Adds the names of the launches that lead to a landing place: often it has no name of its own. Only for the matching. */
-function withLaunchNames(landings, launches) {
+/**
+ * Adds the names of the launches that lead to a landing place: often it has no name of its own. Only for the matching.
+ * In a source with records of landing places, a launch that is the same record does not count: it names only itself.
+ */
+function withLaunchNames(sources) {
+  const landings = sources.flatMap((source) => source.landings);
+  const isItself = (launch, id, { key, hasLandingRecords }) =>
+    hasLandingRecords && id === launch.id.replace(`${key}:`, `${key}:landing-`);
   const names = new Map(landings.map(({ id }) => [id, []]));
-  for (const { name, landings: ids = [] } of launches) for (const id of ids) names.get(id).push(name);
+  for (const source of sources) {
+    for (const launch of source.launches) {
+      for (const id of launch.landings ?? []) if (!isItself(launch, id, source)) names.get(id).push(launch.name);
+    }
+  }
   return landings.map((landing) => ({ ...landing, launches: names.get(landing.id) }));
 }
 
@@ -248,10 +259,9 @@ function combinedSet(definition, { config, sources, decisions, changedAt }) {
   const present = accepted.filter(({ source }) => source.launches.length + source.landings.length > 0);
   const seniority = new Map(config.sources.map(({ key }, index) => [key, index]));
   const allLaunches = accepted.flatMap(({ source }) => source.launches);
-  const allLandings = accepted.flatMap(({ source }) => source.landings);
   const rules = { decisions, seniority, prefer: definition.prefer };
   const launches = joinRecords(allLaunches, { ...rules, rules: LAUNCH_RULES, fieldNames: LAUNCH_FIELD_NAMES });
-  const landings = joinRecords(withLaunchNames(allLandings, allLaunches), {
+  const landings = joinRecords(withLaunchNames(accepted.map(({ source }) => source)), {
     ...rules,
     rules: LANDING_RULES,
     fieldNames: LANDING_FIELD_NAMES,

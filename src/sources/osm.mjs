@@ -51,6 +51,8 @@ const FEET_IN_METRES = 0.3048;
 
 export const key = "osm";
 export const folder = "osm";
+/** Landing places are records of their own here; a record that is a launch too gives one of each. */
+export const hasLandingRecords = true;
 
 /** Overpass reports a failed query inside an answer with the status 200, which may hold a part of the data. */
 function readAnswer(raw) {

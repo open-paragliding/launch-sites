@@ -125,6 +125,14 @@ test("launches and landing places in the same records are counted and limited ap
   assert.equal(JSON.parse(await readFile(path.join(dir, "import.json"), "utf8")).launches.changed, 0);
 });
 
+test("changes that only format 1 publishes have a limit too", async (t) => {
+  const dir = await sourceDir(t);
+  const two = await importSites(dir, changedSites({ 9: { place: "" }, 10: { place: "" } }));
+  assert.equal(two.outcome, "outside-limits");
+  assert.deepEqual(two.reasons, ["2 records with other changes, the limit is 1"]);
+  assert.equal((await importSites(dir, changedSites({ 9: { place: "" } }), 14)).outcome, "within-limits");
+});
+
 test("a change up to each limit is within the limits", async (t) => {
   const dir = await sourceDir(t);
   const moved = changedSites({ 9: { latitude: 47 + degrees(4.9) }, 10: { latitude: 47.5 + degrees(0.9) } });

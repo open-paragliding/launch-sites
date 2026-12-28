@@ -20,7 +20,8 @@ Landing places are published too, in files apart from those of the launches.
 ## Published files
 
 Every change on `master` is published at <https://cloudbasepredictor.github.io/launch-sites/>. The addresses have the
-form `/<format>/<set>/` and stay as they are; a new format gets a new address.
+form `/<format>/<set>/`. Those of format 1 stay as they are, and so do those of format 2 as they are since 29 December
+2026; a new format gets a new address.
 [`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json) lists the sets with their licences,
 attributions and addresses. The page there shows the sets for people;
 [`src/landing-page.mjs`](src/landing-page.mjs) fills it from the built sets, and [`src/landing-map.mjs`](src/landing-map.mjs)
@@ -111,6 +112,7 @@ Landing places have rules of their own, without wind. Their names are compared, 
 - up to 150 m: the names are related and the altitudes fit, unless both have names of their own that differ.
 
 Of one source only landing places that launches name are joined, up to 50 m; the launches then lead to the joined one.
+A record that is a launch and a landing place does not count as named.
 Examples are in [`matching/landing-cases.json`](matching/landing-cases.json).
 
 People decide the rest in [`matching/decisions.json`](matching/decisions.json), and their word counts more than the rules,

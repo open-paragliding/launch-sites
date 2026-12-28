@@ -8,6 +8,8 @@ import { hasPersonalData, withoutPersonalData } from "../personal-data.mjs";
 
 export const key = "ffvl";
 export const folder = "ffvl";
+/** Landing places are records of their own here; a record that is a launch too gives one of each. */
+export const hasLandingRecords = true;
 
 const URL = "https://www.data.gouv.fr/api/1/datasets/r/4375c95d-cf26-4e71-b72d-2e09be5a0e36";
 const DIRECTIONS = { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SO: "SW", O: "W", NO: "NW" };
