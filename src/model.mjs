@@ -43,6 +43,14 @@ export function sortDirections(directions) {
   return DIRECTIONS.filter((direction) => directions.includes(direction));
 }
 
+/** All texts of a launch that people have written. */
+export function textValues({ name, landings = [], texts = {} }) {
+  const entries = Object.values(texts).filter(Array.isArray).flat();
+  return [name, ...landings.flatMap((place) => [place.name, place.description]), ...entries.map((entry) => entry?.text)].filter(
+    (value) => typeof value === "string",
+  );
+}
+
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const isList = (check) => (value) => Array.isArray(value) && value.length > 0 && value.every(check);
 const isOneOf = (...values) => (value) => values.includes(value);

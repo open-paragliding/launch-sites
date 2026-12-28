@@ -71,6 +71,13 @@ function noticeText(set) {
   if (set.kind === "combined") {
     common.push("Launches that are in several sources are one here; `members` and `from` name the sources of each launch.");
   }
+  if (set.corrected > 0) {
+    common.push(
+      "Some values are corrected and some launches that are gone are left out, by CloudbasePredictor launch-sites",
+      "contributors: https://github.com/CloudbasePredictor/launch-sites/tree/master/corrections",
+      "In this set the corrections are released under the licence of the set.",
+    );
+  }
   return `${parts.join("\n")}\n${common.join("\n")}\n`;
 }
 

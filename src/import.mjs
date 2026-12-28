@@ -29,6 +29,7 @@ import {
   DATASET_FILE,
   formatJson,
   IMPORT_FILE,
+  isImported,
   isMissing,
   loadAdapter,
   readJson,
@@ -130,6 +131,7 @@ async function writeImport(dir, { files, stored, lastImport, dataset }) {
  * `{ outcome, error }`.
  */
 export async function importSource({ dir, adapter, answer, fetch = globalThis.fetch, now = new Date() }) {
+  if (!isImported(adapter)) throw new Error(`${adapter.key} is written by people: it cannot be imported`);
   const source = await readJson(path.join(dir, SOURCE_FILE));
   const errors = sourceErrors(source, adapter);
   if (errors.length > 0) throw new Error(`${SOURCE_FILE} ${errors.join("; ")}`);

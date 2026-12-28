@@ -7,12 +7,10 @@
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-import { importJob, importPulls, listAll, repositoryApi } from "./github.mjs";
+import { AUTHOR, importJob, importPulls, listAll, repositoryApi } from "./github.mjs";
 import { listSources } from "./source.mjs";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** The account behind the token of a workflow. */
-const AUTHOR = "github-actions[bot]";
 const NOT_PUBLISHED =
   "The newest data on master is not published: start the workflow publish.yml by hand on master. " +
   "The source is not asked for that.";

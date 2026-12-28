@@ -11,7 +11,8 @@
     { "key": "pge", "minSites": 8000 },
     { "key": "ffvl", "minSites": 1000 },
     { "key": "hpgt", "minSites": 10 },
-    { "key": "osm", "minSites": 4000 }
+    { "key": "osm", "minSites": 4000 },
+    { "key": "own", "minSites": 0 }
   ],
   "sets": [
     {

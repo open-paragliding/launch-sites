@@ -1,0 +1,134 @@
+name: Contribution
+
+# Turns an issue of the form launch.yml into a pull request, one for each issue, and says in the issue what became of it.
+# It never merges. The text of an issue comes from anybody: the scripts read it from the event file, and nothing of it is
+# used in this file but the question whether it begins like the form.
+on:
+  issues:
+    types: [opened, edited]
+
+permissions: {}
+
+jobs:
+  read:
+    name: Read the issue
+    if: github.event.issue.state == 'open' && startsWith(github.event.issue.body, '### What to do')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      outcome: ${{ steps.read.outputs.outcome }}
+      answer: ${{ steps.read.outputs.answer }}
+    steps:
+      # The newest master, also when an old run is repeated.
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Read the issue
+        id: read
+        run: node src/contribution-pull-request.mjs read
+
+  propose:
+    name: Propose the change
+    needs: read
+    if: needs.read.outputs.outcome == 'valid'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One after another for each person, so the limit of open contributions counts and two edits do not mix.
+    concurrency:
+      group: contribution-${{ github.event.issue.user.id }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+    outputs:
+      sha: ${{ steps.propose.outputs.sha }}
+      answer: ${{ steps.propose.outputs.answer }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Create or update the pull request
+        id: propose
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node src/contribution-pull-request.mjs propose
+
+  answer:
+    name: Answer in the issue
+    needs: [read, propose]
+    # Also when a job has failed, so the person hears of it.
+    if: >-
+      ${{ !cancelled() && (needs.propose.outputs.answer || needs.read.outputs.answer ||
+      needs.read.result == 'failure' || needs.propose.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: contribution-answer-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Write the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANSWER: ${{ needs.propose.outputs.answer || needs.read.outputs.answer }}
+        run: node src/contribution-pull-request.mjs answer
+
+  check:
+    name: Check the pull request
+    needs: propose
+    if: needs.propose.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: contribution-check-${{ github.event.issue.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      actions: write
+      statuses: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Run the checks and report them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.propose.outputs.sha }}
+        run: node src/contribution-pull-request.mjs check

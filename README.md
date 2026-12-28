@@ -26,6 +26,7 @@ attributions and addresses.
 |---|---|---|
 | `combined-by-sa` | all sources that may be shared under CC BY-SA, each launch once | CC BY-SA 4.0 |
 | `pge`, `ffvl`, `hpgt`, `osm` | one source | that of the source |
+| `own` | launches that people have contributed here | CC BY-SA 4.0 or ODbL 1.0 |
 
 A set never changes its licence. [`sets.json`](sets.json) says which licences a combined set accepts; OpenStreetMap
 is under the ODbL, so it stays out of it and has only its own set.
@@ -108,6 +109,8 @@ The open cases are published in `/reports/combined-by-sa/`: `candidates.tsv` (pe
 | `sources/<source>/sites/` | the records as the source has them, one file for each country |
 | `sources/<source>/LICENSE.md` | licence of this data and our changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
+| `sources/own/`, `corrections/` | contributed launches and corrections, see [Contribute](#contribute) |
+| `site/` | pages, copied into the published site as they are |
 | `src/`, `test/` | scripts and their tests; `src/sources/` has one adapter for each source |
 
 A new source needs a folder, an adapter and an entry in `sets.json`.
@@ -209,9 +212,31 @@ The same data gives the same bytes.
 `node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
 Sources with `"schedule": "weekly"` in `source.json` are imported every week.
 
-## Correct a launch
+## Contribute
 
-Correct it in the source; `links` leads to its page.
+Add a launch, correct one or report that one is gone on the
+[page with the map](https://cloudbasepredictor.github.io/launch-sites/contribute/); [CONTRIBUTING.md](CONTRIBUTING.md)
+says what happens then and under which licence. The files are:
+
+- `sources/own/sites/<issue>.json`: a new launch, in the fields of format 2 with `observed` (date) and `issue`. The number
+  of the issue is its id.
+- `corrections/<source>.json`: corrections of a source, in the fields of format 2. `position` stands for `lat` and `lon`.
+
+```json
+[
+  { "id": "pge:1", "field": "elevation", "was": 900, "value": 950, "reason": "read on the map board", "date": "2027-02-01", "issue": 12 },
+  { "id": "pge:2", "gone": true, "reason": "overgrown", "date": "2027-02-01", "issue": 13 }
+]
+```
+
+A correction holds while the source still has the value `was`; `null` means no value. When the source changes it, the
+source wins, and `/reports/corrections/outdated.tsv` lists the correction. Corrections count in all sets of format 2.
+Format 1 stays as the source has it. For a launch with several `members`, each record needs its own correction; the page
+takes care of that.
+
+The map of the page is [Leaflet](https://leafletjs.com/) 1.9.4, unchanged from its npm package, in
+`site/contribute/leaflet-1.9.4/`. Its tiles come from OpenStreetMap under the
+[tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 
 ## Licence
 

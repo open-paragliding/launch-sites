@@ -1,0 +1,40 @@
+{
+  "key": "own",
+  "name": "launch-sites contributors",
+  "url": "https://github.com/CloudbasePredictor/launch-sites",
+  "since": "2026-12-28",
+  "grants": [
+    {
+      "licence": "CC-BY-SA-4.0",
+      "scope": "all",
+      "basis": "consent of each contributor in the issue form",
+      "evidence": "https://github.com/CloudbasePredictor/launch-sites/blob/master/CONTRIBUTING.md",
+      "since": "2026-12-28"
+    },
+    {
+      "licence": "ODbL-1.0",
+      "scope": "all",
+      "basis": "consent of each contributor in the issue form",
+      "evidence": "https://github.com/CloudbasePredictor/launch-sites/blob/master/CONTRIBUTING.md",
+      "since": "2026-12-28"
+    }
+  ],
+  "attribution": "CloudbasePredictor launch-sites contributors",
+  "attributionShort": "© CloudbasePredictor launch-sites contributors",
+  "changes": "None.",
+  "privacy": "A launch names only the number of its issue. Contact data is removed from the texts.",
+  "fetch": {
+    "schedule": "paused",
+    "minIntervalDays": 1,
+    "attempts": 1,
+    "timeoutSeconds": 1
+  },
+  "limits": {
+    "minSites": 0,
+    "maxRemoved": 0,
+    "maxAdded": 0,
+    "maxChanged": 0,
+    "maxMovedOver1Km": 0,
+    "staleAfterDays": 1
+  }
+}

@@ -6,6 +6,8 @@ export const filledText = matches(/\S/u);
 export const count = (value) => Number.isSafeInteger(value) && value >= 0;
 export const timestamp = (value) =>
   text(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString() === value;
+/** A day as YYYY-MM-DD that exists. */
+export const day = (value) => matches(/^\d{4}-\d{2}-\d{2}$/u)(value) && timestamp(`${value}T00:00:00.000Z`);
 
 export const within = (limit) => (value) => typeof value === "number" && Math.abs(value) <= limit;
 export const listOf = (allowed) => (value) => Array.isArray(value) && value.every((entry) => allowed.includes(entry));

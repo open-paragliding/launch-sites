@@ -73,14 +73,18 @@ export async function loadAdapter(key) {
   }
 }
 
-/** The folders of all sources with their source.json and import.json, in the order of their names. */
+/** Whether src/import.mjs writes the source. The others are written by people and have no import.json. */
+export const isImported = (adapter) => adapter.isImported !== false;
+
+/** The folders of the imported sources with their source.json and import.json, in the order of their names. */
 export async function listSources(sourcesDir = SOURCES_DIR) {
   const folders = (await readdir(sourcesDir)).sort().map((name) => path.join(sourcesDir, name));
-  return Promise.all(
-    folders.map(async (dir) => ({
-      dir,
-      source: await readJson(path.join(dir, SOURCE_FILE)),
-      lastImport: await readJson(path.join(dir, IMPORT_FILE)),
-    })),
+  const sources = await Promise.all(
+    folders.map(async (dir) => {
+      const source = await readJson(path.join(dir, SOURCE_FILE));
+      if (!isImported(await loadAdapter(source.key))) return [];
+      return [{ dir, source, lastImport: await readJson(path.join(dir, IMPORT_FILE)) }];
+    }),
   );
+  return sources.flat();
 }

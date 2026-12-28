@@ -1,0 +1,189 @@
+// The fields of a contribution. Three places use this file, so they cannot differ: the page, the scripts that read the
+// issue (src/contribution.mjs), and, held to it by a test, the issue form .github/ISSUE_TEMPLATE/launch.yml.
+
+const NEW_ISSUE_URL = "https://github.com/CloudbasePredictor/launch-sites/issues/new";
+const TEMPLATE = "launch.yml";
+
+export const CONSENT =
+  "I collected this data myself or have the right to share it. I license it under CC BY-SA 4.0 or ODbL 1.0, at the choice " +
+  "of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under " +
+  "other free and open licences.";
+export const CONSENT_LABEL = "Licence";
+
+/** In the order of the issue form. `id` is also the name of the field in the address that fills the form. */
+export const FIELDS = [
+  { id: "change-type", label: "What to do", max: 10 },
+  { id: "launch", label: "Launch", max: 80 },
+  { id: "site-name", label: "Name", max: 100 },
+  { id: "position", label: "Position", max: 40 },
+  { id: "altitude", label: "Altitude in metres", max: 10 },
+  { id: "country", label: "Country", max: 2 },
+  { id: "sports", label: "Sports", max: 40 },
+  { id: "wind-good", label: "Good wind directions", max: 40 },
+  { id: "wind-possible", label: "Possible wind directions", max: 40 },
+  { id: "landing-position", label: "Position of the landing place", max: 40 },
+  { id: "landing-description", label: "Description of the landing place", max: 500, isLong: true },
+  { id: "launch-description", label: "Description", max: 3000, isLong: true },
+  { id: "launch-access", label: "Access", max: 1500, isLong: true },
+  { id: "observed", label: "Date of the observation", max: 10 },
+  { id: "basis", label: "How do you know it", max: 300, isLong: true },
+];
+export const labelOf = (id) => FIELDS.find((field) => field.id === id).label;
+
+export const ACTIONS = { add: "Add a launch", correct: "Correct a launch", gone: "Report that a launch is gone" };
+export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+export const SPORTS = ["paragliding", "hanggliding"];
+/** The codes of ISO 3166-1, and XK, which is in use for Kosovo. */
+export const COUNTRIES = (
+  "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD " +
+  "CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF " +
+  "GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN " +
+  "KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA " +
+  "NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI " +
+  "SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI " +
+  "VN VU WF WS XK YE YT ZA ZM ZW"
+).split(" ");
+
+/** Stands for an empty list of wind directions in a correction. */
+export const NONE = "none";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const FIRST_DAY = "1970-01-01";
+/** Control characters without the line feed, and all that are not visible: they hide something or turn the direction. */
+const INVISIBLE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\ufff9-\ufffb\p{Default_Ignorable_Code_Point}]/gu;
+export const withoutInvisible = (text) => text.replace(INVISIBLE, "");
+/** A letter of a script such as Arabic or Devanagari, which is spelled with the joiners U+200C and U+200D. */
+const JOINED_LETTER = /(?![\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])[\p{L}\p{M}]/u;
+/** A text as a person sees it: like `withoutInvisible`, but the joiners between such letters stay. */
+export const visibleText = (text) =>
+  text.replace(INVISIBLE, (char, at) =>
+    /[\u200c\u200d]/u.test(char) && [text[at - 1], text[at + 1]].every((next) => JOINED_LETTER.test(next ?? "")) ? char : "",
+  );
+
+export const POSITION_HINT =
+  "Write latitude and longitude in degrees with a decimal point, and a comma and a space between them, for example: 47.12345, 11.12345";
+
+/** Position from a text such as "47.12345, 11.5"; undefined when it is none. "47,123" is one number with a decimal comma. */
+export function readPosition(text) {
+  if (/^-?\d+,\d+$/u.test(text.trim())) return undefined;
+  const [, latitude, longitude] = /^(-?\d{1,2}(?:\.\d{1,15})?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d{1,15})?)$/u.exec(text.trim()) ?? [];
+  if (latitude === undefined) return undefined;
+  const [lat, lon] = [latitude, longitude].map((value) => Number(Number(value).toFixed(6)) + 0);
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0) ? { lat, lon } : undefined;
+}
+
+/** Entries of `allowed` from a text such as "S, SW", in the order of `allowed`; undefined when another one is in it. */
+function readList(text, allowed) {
+  if (text === NONE) return [];
+  const entries = text.split(/[\s,;]+/u).filter(Boolean);
+  return entries.every((entry) => allowed.includes(entry)) ? allowed.filter((entry) => entries.includes(entry)) : undefined;
+}
+
+function readAltitude(text) {
+  const metres = /^-?\d{1,4}$/u.test(text) ? Number(text) + 0 : NaN;
+  return metres >= -430 && metres <= 8900 ? metres : undefined;
+}
+
+/** A day that exists and is not in the future; one day more for the time zones. */
+function readDay(text, now) {
+  const time = /^\d{4}-\d{2}-\d{2}$/u.test(text) ? Date.parse(`${text}T00:00:00Z`) : NaN;
+  if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== text) return undefined;
+  return text >= FIRST_DAY && time <= now.getTime() + DAY_MS ? text : undefined;
+}
+
+/**
+ * Reads the values of a contribution: texts by the ids of the fields, a missing or empty one is not given.
+ *
+ * @returns `{ contribution, problems }`. A problem is `{ field, text }`; its text never repeats a value.
+ */
+export function readValues(values, now = new Date()) {
+  const problems = [];
+  const problem = (field, text) => {
+    problems.push({ field, text });
+  };
+  const given = new Map();
+  for (const { id, label, max, isLong } of FIELDS) {
+    const raw = visibleText(String(values[id] ?? "").replace(/\r\n?/gu, "\n"));
+    const text = (isLong ? raw : raw.replace(/\s+/gu, " ")).trim();
+    if (text.length > max) problem(id, `“${label}” is too long: ${text.length} characters, at most ${max} are possible.`);
+    else if (text !== "") given.set(id, text);
+  }
+  const read = (id, reader, hint) => {
+    if (!given.has(id)) return undefined;
+    const value = reader(given.get(id));
+    if (value === undefined) problem(id, `“${labelOf(id)}” cannot be read. ${hint}`);
+    return value;
+  };
+  const readText = (id) => read(id, (text) => (/[\p{L}\p{N}]/u.test(text) ? text : undefined), "Write it with letters or digits.");
+  const directions = `Use ${DIRECTIONS.join(", ")}, for example: S, SW`;
+
+  const action = read("change-type", (text) => (Object.hasOwn(ACTIONS, text) ? text : undefined), "Use add, correct or gone.");
+  const launch = read("launch", (text) => (/^[a-z][a-z0-9]{0,15}:[\w.-]{1,60}$/u.test(text) ? text : undefined), "Use an id such as pge:11216.");
+  const good = read("wind-good", (text) => readList(text, DIRECTIONS), directions);
+  const possible = read("wind-possible", (text) => readList(text, DIRECTIONS), directions);
+  if (good?.some((direction) => possible?.includes(direction))) problem("wind-possible", "A wind direction is both good and possible.");
+  if (good?.concat(possible ?? []).length === 0) problem("wind-good", "Choose at least one wind direction.");
+  const landing = {
+    ...read("landing-position", readPosition, POSITION_HINT),
+    description: readText("landing-description"),
+  };
+  const fields = {
+    name: readText("site-name"),
+    position: read("position", readPosition, POSITION_HINT),
+    elevation: read("altitude", readAltitude, "Write whole metres above sea level, for example: 1250"),
+    country: read("country", (text) => COUNTRIES.find((code) => code === text), "Use the code of two letters, for example: AT"),
+    sports: read("sports", (text) => (text === NONE ? undefined : readList(text, SPORTS)), `Use ${SPORTS.join(", ")}.`),
+    wind: good || possible ? { good: good ?? [], possible: possible ?? [] } : undefined,
+    landing: landing.lat !== undefined || landing.description !== undefined ? landing : undefined,
+    description: readText("launch-description"),
+    access: readText("launch-access"),
+  };
+  const contribution = {
+    action,
+    launch,
+    fields: Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)),
+    observed: read("observed", (text) => readDay(text, now), "Write a day that is not in the future, for example: 2026-08-15"),
+    basis: readText("basis"),
+  };
+
+  const wasGiven = (id) => given.has(id) || problems.some((entry) => entry.field === id);
+  const required = { add: ["site-name", "position"], correct: ["launch"], gone: ["launch"] }[action] ?? [];
+  for (const id of ["change-type", ...required, "observed", "basis"]) if (!wasGiven(id)) problem(id, `“${labelOf(id)}” is missing.`);
+  const isOther = ({ id }) => !["change-type", "launch", "observed", "basis"].includes(id) && given.has(id);
+  if (action === "add" && given.has("launch")) problem("launch", "Leave “Launch” empty for a launch that is missing.");
+  if (action === "add" && given.has("landing-description") && !wasGiven("landing-position")) {
+    problem("landing-position", `“${labelOf("landing-position")}” is missing.`);
+  }
+  if (action === "correct" && !FIELDS.some(isOther) && problems.length === 0) problem("site-name", "Nothing is changed yet.");
+  if (action === "gone") {
+    for (const { id, label } of FIELDS.filter(isOther)) problem(id, `Leave “${label}” empty for a launch that is gone.`);
+  }
+  return { contribution, problems };
+}
+
+/** The contribution for reading and for sending in another way. */
+export function asText(values) {
+  const lines = FIELDS.filter(({ id }) => values[id]).map(({ id, label, isLong }) => `${label}:${isLong ? "\n" : " "}${values[id]}`);
+  return `${lines.join("\n")}\n\n${CONSENT}\n`;
+}
+
+/**
+ * GitHub refuses an address that is too long. Somebody who is not signed in is first sent to the sign-in page, with the
+ * address encoded once more, so that length counts.
+ */
+const MAX_URL_LENGTH = 7500;
+
+/**
+ * The address of the issue form, filled. Returns `{ url, omitted }`; `omitted` are the ids of the long texts that did not
+ * fit, the longest first: a person pastes them.
+ */
+export function issueUrl(values, title) {
+  const long = FIELDS.filter(({ id, isLong }) => isLong && values[id]).map(({ id }) => id);
+  long.sort((a, b) => encodeURIComponent(values[b]).length - encodeURIComponent(values[a]).length);
+  for (let count = 0; ; count += 1) {
+    const omitted = long.slice(0, count);
+    const query = new URLSearchParams({ template: TEMPLATE, title });
+    for (const { id } of FIELDS) if (values[id] && !omitted.includes(id)) query.set(id, values[id]);
+    const url = `${NEW_ISSUE_URL}?${query}`;
+    if (encodeURIComponent(url).length <= MAX_URL_LENGTH || count === long.length) return { url, omitted };
+  }
+}
