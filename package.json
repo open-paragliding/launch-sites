@@ -11,7 +11,7 @@
   "scripts": {
     "test": "node --test",
     "check": "node src/check-data.mjs sources/paraglidingearth",
-    "build": "node src/build.mjs sources/paraglidingearth build/launch-sites",
-    "check-build": "node src/check-build.mjs build/launch-sites 8000"
+    "build": "node src/build-site.mjs build/site",
+    "check-build": "node src/check-build.mjs build/site/v1/pge 8000"
   }
 }
