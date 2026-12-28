@@ -48,7 +48,14 @@ test("a source that was asked within its interval is not asked again", async () 
   const { api } = fakeApi({
     "GET pulls?state=open": [],
     "GET actions/workflows/import.yml/runs?created=%3E%3D2026-03-23T13%3A30%3A00.000Z": { workflow_runs: [run(7), run(8)] },
-    "GET actions/runs/7/jobs": { jobs: [{ name: "Import aaa", conclusion: "failure" }, { name: "Import bbb", conclusion: "skipped" }] },
+    // The run was repeated: only its first attempt asked the source.
+    "GET actions/runs/7/jobs?filter=all": {
+      jobs: [
+        { name: "Import aaa", conclusion: "failure" },
+        { name: "Import aaa", conclusion: "skipped" },
+        { name: "Import bbb", conclusion: "skipped" },
+      ],
+    },
   });
   // Run 8 is this one.
   const { keys, skipped } = await planImport({ api, sources: SOURCES, currentRunId: "8", now: NOW });
@@ -65,12 +72,13 @@ async function propose({ outcome = "within-limits", jobConclusion = "success", a
     "POST actions/workflows/check.yml/dispatches": { workflow_run_id: 77 },
     "GET actions/runs/77": () => {
       polls += 1;
-      return { status: polls > 2 ? "completed" : "in_progress", conclusion: jobConclusion, head_sha: "abc" };
+      return { id: 77, status: polls > 2 ? "completed" : "in_progress", conclusion: jobConclusion, head_sha: "abc" };
     },
     "GET actions/runs/77/jobs": { jobs: [job] },
     "POST statuses/abc": {},
     "PUT pulls/5/merge": {},
-    "POST actions/workflows/publish.yml/dispatches": {},
+    "POST actions/workflows/publish.yml/dispatches": { workflow_run_id: 88 },
+    "GET actions/runs/88": { id: 88, status: "completed", conclusion: "success" },
     [`DELETE git/refs/heads/${BRANCH}`]: null,
     ...answers,
   });
@@ -86,7 +94,7 @@ async function propose({ outcome = "within-limits", jobConclusion = "success", a
 
 test("an import within the limits is checked, merged by squash and published", async () => {
   const { result, commands, calls, namesOf } = await propose();
-  assert.equal(result, "https://example.org/5 is merged");
+  assert.equal(result, "https://example.org/5 is merged and published");
   assert.deepEqual(namesOf().filter((call) => !call.startsWith("GET")), [
     "POST pulls",
     "POST actions/workflows/check.yml/dispatches",
@@ -123,7 +131,7 @@ test("failed checks are reported and nothing is merged", async () => {
 });
 
 test("checks of another commit do not count", async () => {
-  const { result, namesOf } = await propose({ answers: { "GET actions/runs/77": { status: "completed", head_sha: "other" } } });
+  const { result, namesOf } = await propose({ answers: { "GET actions/runs/77": { id: 77, status: "completed", head_sha: "other" } } });
   assert.match(result.message, /not on abc/u);
   assert.ok(!namesOf().some((call) => call.startsWith("POST statuses") || call.startsWith("PUT")));
 });
@@ -138,16 +146,27 @@ test("a refused merge is tried again and then fails without a publication", asyn
   assert.ok(!namesOf().some((call) => call.includes("publish.yml")));
 });
 
+test("a failed publication fails the import and says how to repeat it", async () => {
+  const run = { id: 88, status: "completed", conclusion: "failure", html_url: "https://example.org/run" };
+  const { result } = await propose({ answers: { "GET actions/runs/88": run } });
+  assert.match(result.message, /is merged, but its publication failed: https:\/\/example\.org\/run\. Start publish\.yml by hand/u);
+});
+
 test("one issue per source is opened, kept and closed", async () => {
   const sourceWith = (dataDate, schedule) => ({ source: source("aaa", schedule), lastImport: { dataDate } });
-  const run = async (entry, { pulls = [], issues = [] } = {}) => {
+  const run = async (entry, { pulls = [], issues = [], jobs = [], published = "success", publishedSha = "abc" } = {}) => {
     const { api, calls } = fakeApi({
       "GET pulls?state=open": pulls,
       "GET issues?state=open": issues,
+      "GET actions/runs/8/jobs?filter=all": { jobs },
+      "GET commits/master": { sha: "abc" },
+      "GET actions/workflows/publish.yml/runs?branch=master": {
+        workflow_runs: [{ conclusion: published, head_sha: publishedSha }],
+      },
       "POST issues": { number: 9 },
       "PATCH issues/9": {},
     });
-    await updateIssues({ api, sources: [entry], now: NOW });
+    await updateIssues({ api, sources: [entry], runId: "8", now: NOW });
     return calls.filter(([call]) => !call.startsWith("GET"));
   };
   const fresh = sourceWith("2026-03-23T01:30:00.000Z");
@@ -164,6 +183,18 @@ test("one issue per source is opened, kept and closed", async () => {
   assert.deepEqual(await run(silent, { issues: [issue] }), []);
   assert.match((await run(silent, { pulls, issues: [issue] }))[0][1].body, /#5 waits[^]*no data since/u);
   assert.deepEqual(await run(fresh, { issues: [issue] }), [["PATCH issues/9", { state: "closed", state_reason: "completed" }]]);
+
+  // The import failed after the merge: the publication failed, or it was not even started.
+  const jobs = [{ name: "Import aaa", conclusion: "failure" }];
+  const [[, unpublished]] = await run(fresh, { jobs, published: "failure" });
+  assert.match(unpublished.body, /not published: start the workflow publish\.yml by hand/u);
+  assert.equal((await run(fresh, { jobs, publishedSha: "old" })).length, 1);
+  assert.deepEqual(await run(fresh, { jobs }), []);
+  assert.deepEqual(await run(fresh, { published: "failure" }), []);
+  // The issue stays open in later runs until a publication succeeds.
+  const waiting = { ...issue, ...unpublished };
+  assert.deepEqual(await run(fresh, { issues: [waiting], published: "failure" }), []);
+  assert.equal((await run(fresh, { issues: [waiting] }))[0][1].state, "closed");
   // An issue of somebody else with the same title stays.
   assert.deepEqual(await run(fresh, { issues: [{ ...issue, user: { login: "somebody" } }] }), []);
 });

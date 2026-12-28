@@ -39,15 +39,18 @@ export async function readJson(file) {
 /** Whether `error` says that a file or folder does not exist. */
 export const isMissing = (error) => error.code === "ENOENT";
 
-/** Reads the files in sites/. Returns a map from the name of each file to its text, empty without the folder. */
-export async function readSiteFiles(dir) {
+/**
+ * Reads the files in sites/. Returns a map from the name of each file to its text, or to its bytes with the encoding
+ * null; empty without the folder.
+ */
+export async function readSiteFiles(dir, encoding = "utf8") {
   const folder = path.join(dir, SITES_FOLDER);
   const names = await readdir(folder).catch((error) => {
     if (isMissing(error)) return [];
     throw error;
   });
   const files = new Map();
-  for (const name of names.sort()) files.set(name, await readFile(path.join(folder, name), "utf8"));
+  for (const name of names.sort()) files.set(name, await readFile(path.join(folder, name), encoding));
   return files;
 }
 

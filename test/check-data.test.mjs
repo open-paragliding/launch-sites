@@ -15,7 +15,7 @@ function countOf(files) {
   return new Set(sites.map(({ id }) => id)).size;
 }
 
-/** Checks a source folder with the given files in sites/; a text is written as it is. */
+/** Checks a source folder with the given files in sites/; a text or bytes are written as they are. */
 async function errorsOf(t, files, { dataset = DATASET, source = SOURCE, lastImport = {}, adapter = pge } = {}) {
   const parent = await mkdtemp(path.join(os.tmpdir(), "launch-sites-data-"));
   t.after(() => rm(parent, { recursive: true, force: true }));
@@ -26,7 +26,7 @@ async function errorsOf(t, files, { dataset = DATASET, source = SOURCE, lastImpo
   await writeFile(path.join(dir, "import.json"), formatJson(importJson));
   if (dataset) await writeFile(path.join(dir, "dataset.json"), formatJson(dataset));
   for (const [name, content] of Object.entries(files)) {
-    await writeFile(path.join(dir, "sites", name), typeof content === "string" ? content : formatJson(content));
+    await writeFile(path.join(dir, "sites", name), Array.isArray(content) ? formatJson(content) : content);
   }
   return (await checkData(dir, adapter)).errors;
 }
@@ -91,6 +91,13 @@ test("another formatting, broken JSON and an empty file are found", async (t) =>
   assert.equal(errors[0], "sites/at.json is not in the canonical formatting");
   assert.match(errors[1], /^sites\/de\.json is not valid JSON/u);
   assert.equal(errors[2], "sites/fr.json is not a list of sites");
+});
+
+test("invalid UTF-8 is found", async (t) => {
+  const bytes = Buffer.from(formatJson([site("1", 47, 11, { name: "#" })]));
+  bytes[bytes.indexOf("#")] = 0xfc;
+  const errors = await errorsOf(t, { "at.json": bytes }, { lastImport: { siteCount: 1 } });
+  assert.deepEqual(errors, ["sites/at.json is not in the canonical formatting"]);
 });
 
 test("the metadata files are checked", async (t) => {

@@ -8,7 +8,8 @@
 //   within-limits   the files are written
 //   outside-limits  the files are written, but a person has to look at them
 //   unreachable     the source gave no answer, nothing is written; exit code 3
-// Any other failure, a site that fails a check included, writes nothing and has the exit code 1.
+// Any other failure has the exit code 1. The files are written after all checks, so an answer that fails one changes
+// nothing; only a failure during the writing itself can leave a part of the files changed.
 //
 // `dataDate` is a day on which the source had exactly the stored data. When it answers with the same data again, the
 // stored date stays, so there is no commit every week. Only once that date is older than half of `staleAfterDays`, the

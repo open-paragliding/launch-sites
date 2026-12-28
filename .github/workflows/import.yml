@@ -52,9 +52,10 @@ jobs:
     # src/github.mjs finds earlier requests to a source by this name.
     name: Import ${{ matrix.source }}
     needs: plan
-    if: needs.plan.outputs.sources != '[]'
+    # Not in a re-run: it would ask the source again. A re-run only updates the issues.
+    if: github.run_attempt == 1 && needs.plan.outputs.sources != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: write
       pull-requests: write
@@ -99,6 +100,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
       pull-requests: read
       issues: write
     steps:

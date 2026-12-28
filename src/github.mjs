@@ -38,6 +38,9 @@ export async function listAll(api, path, field) {
   }
 }
 
+/** The name of the job in import.yml that asks a source. */
+export const importJob = (key) => `Import ${key}`;
+
 export const importBranch = (key, date) => `import/${key}/${date.toISOString().slice(0, 10)}`;
 
 /** The open pull requests that the import has made for a source. A fork can use the same name for a branch. */
@@ -52,8 +55,9 @@ export async function lastRequest(api, { key, minIntervalDays, currentRunId, now
   const runs = await listAll(api, `actions/workflows/import.yml/runs?created=${encodeURIComponent(`>=${since}`)}`, "workflow_runs");
   for (const run of runs) {
     if (String(run.id) === String(currentRunId)) continue;
-    const jobs = await listAll(api, `actions/runs/${run.id}/jobs`, "jobs");
-    if (jobs.some(({ name, conclusion }) => name === `Import ${key}` && conclusion !== "skipped")) return run.created_at;
+    // Of all attempts: a job that is skipped in a later one hides the request of the first.
+    const jobs = await listAll(api, `actions/runs/${run.id}/jobs?filter=all`, "jobs");
+    if (jobs.some(({ name, conclusion }) => name === importJob(key) && conclusion !== "skipped")) return run.created_at;
   }
   return null;
 }

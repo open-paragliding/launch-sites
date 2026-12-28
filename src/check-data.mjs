@@ -90,10 +90,11 @@ export async function checkData(dir, adapter) {
   const errors = [];
 
   /** Checks the formatting of a file and returns its content; undefined when it is not JSON. */
-  function parse(file, content) {
+  function parse(file, bytes) {
     try {
-      const value = JSON.parse(content);
-      if (formatJson(value) !== content) errors.push(`${file} is not in the canonical formatting`);
+      const value = JSON.parse(bytes.toString("utf8"));
+      // The bytes, not the texts: decoding hides invalid UTF-8.
+      if (!Buffer.from(formatJson(value)).equals(bytes)) errors.push(`${file} is not in the canonical formatting`);
       return value;
     } catch (error) {
       errors.push(`${file} is not valid JSON: ${error.message}`);
@@ -104,7 +105,7 @@ export async function checkData(dir, adapter) {
   /** Reads a file beside sites/ and checks it with `errorsOf`. */
   async function readMetadata(file, errorsOf, { isOptional = false } = {}) {
     try {
-      const value = parse(file, await readFile(path.join(dir, file), "utf8"));
+      const value = parse(file, await readFile(path.join(dir, file)));
       if (value !== undefined) errors.push(...errorsOf(value).map((error) => `${file} ${error}`));
       return value;
     } catch (error) {
@@ -120,10 +121,10 @@ export async function checkData(dir, adapter) {
   if (path.basename(dir) !== adapter.folder) errors.push(`the folder of ${adapter.key} is ${adapter.folder}`);
 
   const fileById = new Map();
-  const files = await readSiteFiles(dir);
-  for (const [name, content] of files) {
+  const files = await readSiteFiles(dir, null);
+  for (const [name, bytes] of files) {
     const file = `${SITES_FOLDER}/${name}`;
-    const sites = parse(file, content);
+    const sites = parse(file, bytes);
     if (sites === undefined) continue;
     if (!Array.isArray(sites) || sites.length === 0) {
       errors.push(`${file} is not a list of sites`);

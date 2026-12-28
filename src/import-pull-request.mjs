@@ -45,17 +45,23 @@ async function pushBranch(git, { branch, folder, title }) {
   return git("rev-parse", "HEAD");
 }
 
-/** Runs the checks on the branch and reports the result of each job on the commit. Returns whether all succeeded. */
-async function check(api, { branch, sha, wait }) {
-  const { workflow_run_id: id } = await api("POST", `actions/workflows/${CHECK_WORKFLOW}/dispatches`, { ref: branch });
+/** Starts a workflow on a branch and waits for its end. Returns the finished run. */
+async function runWorkflow(api, { workflow, branch, wait }) {
+  const { workflow_run_id: id } = await api("POST", `actions/workflows/${workflow}/dispatches`, { ref: branch });
   let run = await api("GET", `actions/runs/${id}`);
   for (let poll = 0; run.status !== "completed"; poll += 1) {
-    if (poll === MAX_POLLS) throw new Error(`The checks did not finish in time: ${run.html_url}`);
+    if (poll === MAX_POLLS) throw new Error(`${workflow} did not finish in time: ${run.html_url}`);
     await wait(POLL_MS);
     run = await api("GET", `actions/runs/${id}`);
   }
+  return run;
+}
+
+/** Runs the checks on the branch and reports the result of each job on the commit. Returns whether all succeeded. */
+async function check(api, { branch, sha, wait }) {
+  const run = await runWorkflow(api, { workflow: CHECK_WORKFLOW, branch, wait });
   if (run.head_sha !== sha) throw new Error(`The checks ran on ${run.head_sha}, not on ${sha}`);
-  for (const job of await listAll(api, `actions/runs/${id}/jobs`, "jobs")) {
+  for (const job of await listAll(api, `actions/runs/${run.id}/jobs`, "jobs")) {
     const state = job.conclusion === "success" ? "success" : "failure";
     await api("POST", `statuses/${sha}`, { state, context: job.name, target_url: job.html_url });
   }
@@ -76,7 +82,10 @@ async function merge(api, { number, sha, title, wait }) {
   }
 }
 
-/** Returns what became of the pull request, as a text. Throws when the checks fail or GitHub refuses something. */
+/**
+ * Returns what became of the pull request, as a text. Throws when the checks or the publication fail, or when GitHub
+ * refuses something.
+ */
 export async function proposeImport({ api, git = runGit, wait = sleep, key, folder, name, outcome, summary, now = new Date() }) {
   if (!["within-limits", "outside-limits"].includes(outcome)) throw new Error(`Nothing to propose after ${outcome}`);
   const branch = importBranch(key, now);
@@ -87,14 +96,20 @@ export async function proposeImport({ api, git = runGit, wait = sleep, key, fold
   if (outcome === "outside-limits") return `${pull.html_url} waits for a person`;
 
   await merge(api, { number: pull.number, sha, title, wait });
-  await api("POST", `actions/workflows/${PUBLISH_WORKFLOW}/dispatches`, { ref: BASE_BRANCH });
+  const publication = await runWorkflow(api, { workflow: PUBLISH_WORKFLOW, branch: BASE_BRANCH, wait });
   try {
     await api("DELETE", `git/refs/heads/${branch}`);
   } catch (error) {
     // The repository may delete merged branches by itself.
     if (error.status !== 404 && error.status !== 422) throw error;
   }
-  return `${pull.html_url} is merged`;
+  if (publication.conclusion !== "success") {
+    throw new Error(
+      `${pull.html_url} is merged, but its publication failed: ${publication.html_url}. ` +
+        `Start ${PUBLISH_WORKFLOW} by hand on ${BASE_BRANCH}; the source is not asked for that.`,
+    );
+  }
+  return `${pull.html_url} is merged and published`;
 }
 
 async function main() {
