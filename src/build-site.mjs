@@ -12,7 +12,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildFiles, writeFiles } from "./build.mjs";
 import { buildCorrectionReport, buildReports } from "./formats/reports.mjs";
 import * as v2 from "./formats/v2.mjs";
-import { landingPage } from "./landing-page.mjs";
+import { launchMap } from "./landing-map.mjs";
+import { landingPage, MAP_FILE } from "./landing-page.mjs";
 import { makeSets, readSources } from "./sets.mjs";
 import { formatJson, readSource } from "./source.mjs";
 
@@ -68,8 +69,11 @@ export function buildSite({ sets, sources = [], v1 = [], sourceCommit }) {
   folders.set("reports/corrections", buildCorrectionReport(sources));
   const pages = new Map([
     ["index.json", formatJson({ catalogVersion: 1, sets: entries })],
-    ["index.html", landingPage({ entries, sets, folders })],
   ]);
+  // The map shows the combined database only: no launch of a source outside it gets into the picture.
+  const mapped = sets.find((set) => set.kind === "combined");
+  if (mapped) pages.set(MAP_FILE, launchMap(mapped.sites));
+  pages.set("index.html", landingPage({ entries, sets, folders, hasMap: Boolean(mapped) }));
   return { folders, pages };
 }
 
