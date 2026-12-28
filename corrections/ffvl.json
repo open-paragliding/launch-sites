@@ -1,0 +1,44 @@
+[
+  {
+    "id": "ffvl:1219",
+    "field": "wind",
+    "was": {
+      "good": [
+        "E",
+        "SE",
+        "W",
+        "NW"
+      ],
+      "bad": [
+        "NE",
+        "SW"
+      ]
+    },
+    "value": {
+      "good": [
+        "N",
+        "E",
+        "SE",
+        "S",
+        "W",
+        "NW"
+      ],
+      "bad": [
+        "NE",
+        "SW"
+      ]
+    },
+    "from": "ffvl",
+    "reason": "its own texts describe a north-south runway with a north and a south launch",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1566",
+    "field": "status",
+    "was": "open",
+    "value": "closed",
+    "from": "ffvl",
+    "reason": "its own description says that the site is forbidden for the moment, because of the owner of the landing field",
+    "date": "2026-12-29"
+  }
+]

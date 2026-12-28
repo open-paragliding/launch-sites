@@ -37,7 +37,7 @@ draws its map, `launches.svg`, from the combined set.
 
 | Set | Content | Launches | Landing places | Licence |
 |---|---|---|---|---|
-| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,086 | 5,327 | CC BY-SA 4.0 |
+| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,054 | 5,298 | CC BY-SA 4.0 |
 | `pge` | ParaglidingEarth | 11,477 | 4,807 | CC BY-SA 3.0 |
 | `ffvl` | FFVL | 1,282 | 912 | Licence Ouverte 2.0 |
 | `hpgt` | HPGT flysteder | 17 | 21 | CC BY 4.0 |
@@ -271,6 +271,9 @@ says what happens then and under which licence. The files are:
 
 A correction holds while the source still has the value `was`; `null` means no value. When the source changes it, the
 source wins, and `/reports/corrections/outdated.tsv` lists the correction. Corrections count in all sets of format 2.
+Instead of `issue`, a correction can have `from`, the key of the source that has the value, for example `"from": "ffvl"`.
+Only maintainers add these, in a pull request, and `reason` names the evidence. The value stays under the licence of that
+source, so a value from another source counts only in the sets that have both, and `from` of the launch names the source.
 Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
 launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
 

@@ -178,9 +178,11 @@ function changePlace({ contribution, issue, sources, sets }) {
     const receivers = holders.length > 0 ? holders : members.slice(0, 1);
     for (const site of receivers) {
       const corrected = correctedValue(name, value, site);
-      const published = valueOf(site, field);
-      if (isDeepStrictEqual(published, corrected)) continue;
       const was = valueOf(originalOf(site.id), field) ?? null;
+      // The combined set can have a value from another source here, which the set of the source does not have.
+      const isBorrowed = (old) => old.from && old.id === site.id && old.field === field && isDeepStrictEqual(old.was, was);
+      const published = sourceOfId(site.id).corrections.find(isBorrowed)?.value ?? valueOf(site, field);
+      if (isDeepStrictEqual(published, corrected)) continue;
       const entry = { id: site.id, field, was, value: corrected, ...origin };
       changes.push({ entry, isNeeded: !isDeepStrictEqual(was, corrected) });
       lines.push("", `${site.id} ${field}`, `  was: ${valueText(published)}`, `  new: ${valueText(corrected)}`);

@@ -237,6 +237,17 @@ test("a second correction replaces the first, and one back to the source deletes
   assert.match(correct("Wrong hill").problems.join(), /these values already/u);
 });
 
+test("a value from another source can be corrected, also back to the one of the source", () => {
+  const old = { id: "pge:2", field: "elevation", was: 800, value: 850, from: "ffvl", reason: "x", date: "2026-01-01" };
+  const launches = [PGE.launches[0], { ...PGE.launches[1], elevation: 800 }];
+  const input = inputOf({ launches, originals: { launches, landings: PGE.landings }, corrections: [old] });
+  const correct = (altitude) => plan({ ...CORRECT, "place-id": "pge:2", altitude }, { input });
+  assert.match(correct("850").problems.join(), /these values already/u);
+  assert.equal(correct("800").files.get("corrections/pge.json"), null);
+  const [entry] = correctionsOf(correct("870"))["corrections/pge.json"];
+  assert.deepEqual([entry.was, entry.value, entry.from, entry.issue], [800, 870, undefined, 12]);
+});
+
 test("a report about a launch that is gone names the launches close to it in other sets, which stay", () => {
   const input = inputOf();
   const near = launch("osm:n6", { lat: 47.0005, name: "Neighbour" });

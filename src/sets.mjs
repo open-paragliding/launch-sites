@@ -3,7 +3,7 @@
 
 import path from "node:path";
 
-import { applyCorrections, correctionsFile, readCorrections } from "./corrections.mjs";
+import { applyCorrections, correctionsFile, originOf, readCorrections } from "./corrections.mjs";
 import { compareWinds, distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
 import { LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, TEXT_NAMES, withoutEmpty } from "./model.mjs";
 import { compareIds as compareRecordIds, IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
@@ -36,9 +36,16 @@ function linkLandings(launches, landings, farLandings = new Set()) {
   return { launches: linked, unlinked };
 }
 
+/** The launches and landing places of a source with the corrections whose values come from the sources that `accepts` allows. */
+function correctedRecords({ key, originals, corrections, farLandings }, accepts) {
+  const chosen = corrections.filter((correction) => accepts(originOf(correction)));
+  const { launches, landings, applied } = applyCorrections(originals, chosen, key);
+  return { corrected: applied, landings, ...linkLandings(launches, landings, farLandings) };
+}
+
 /**
  * Reads a source: its description, the date of its data, its launches and landing places, and the other records.
- * `launches` and `landings` are corrected, `originals` has both as the source gives them.
+ * `launches` and `landings` are those of its own set, `originals` has both as the source gives them.
  */
 async function readSource(root, { key, minLaunches, minLandings }) {
   const adapter = await loadAdapter(key);
@@ -62,7 +69,8 @@ async function readSource(root, { key, minLaunches, minLandings }) {
   }
   const originals = { launches, landings: [...landings.values()] };
   const corrections = await readCorrections(root, key);
-  const { applied, outdated, ...corrected } = applyCorrections(originals, corrections, key);
+  const { outdated } = applyCorrections(originals, corrections, key);
+  const { farLandings } = adapter;
   return {
     ...source,
     key,
@@ -71,12 +79,11 @@ async function readSource(root, { key, minLaunches, minLandings }) {
     folder,
     hasLandingRecords: adapter.hasLandingRecords,
     dataDate,
-    ...linkLandings(corrected.launches, corrected.landings, adapter.farLandings),
-    landings: corrected.landings,
+    ...correctedRecords({ key, originals, corrections, farLandings }, (origin) => origin === key),
+    farLandings,
     dropped,
     originals,
     corrections,
-    corrected: applied,
     outdated,
   };
 }
@@ -169,7 +176,8 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
     const order = prefer[group] ?? [];
     const rank = (site) => (order.includes(sourceOf(site)) ? order.indexOf(sourceOf(site)) : order.length);
     const chosen = [...members].sort((a, b) => rank(a) - rank(b)).find(has);
-    if (chosen && sourceOf(chosen) !== from["*"]) from[group] = sourceOf(chosen);
+    const origin = chosen && (chosen.origins?.[group] ?? sourceOf(chosen));
+    if (origin && origin !== from["*"]) from[group] = origin;
     return chosen;
   };
   const position = pick("position", () => true);
@@ -250,10 +258,16 @@ function withLaunchNames(sources) {
 }
 
 function combinedSet(definition, { config, sources, decisions, changedAt }) {
-  const accepted = sources.flatMap((source) => {
+  const offered = sources.flatMap((source) => {
     const licences = grantedLicences(source, config.licences).filter((licence) => definition.accepts.includes(licence));
     return licences.length > 0 ? [{ source, licences: licences.slice(0, 1) }] : [];
   });
+  const keys = new Set(offered.map(({ source }) => source.key));
+  const needsMore = ({ key, corrections = [] }) => corrections.some((correction) => originOf(correction) !== key);
+  const accepted = offered.map(({ source, licences }) => ({
+    source: needsMore(source) ? { ...source, ...correctedRecords(source, (origin) => keys.has(origin)) } : source,
+    licences,
+  }));
   if (accepted.length === 0) throw new Error(`No source may enter the set ${definition.id}`);
   // A source that gives nothing is not named.
   const present = accepted.filter(({ source }) => source.launches.length + source.landings.length > 0);

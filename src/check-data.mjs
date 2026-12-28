@@ -178,7 +178,7 @@ export async function checkCorrections(dir, keys) {
   for (const name of (await readdir(dir)).sort()) {
     if (name === "LICENSE.md") continue;
     const key = keys.find((it) => name === `${it}.json`);
-    const found = key ? correctionsFileErrors(await readFile(path.join(dir, name), "utf8"), key) : ["is not of a source"];
+    const found = key ? correctionsFileErrors(await readFile(path.join(dir, name), "utf8"), key, keys) : ["is not of a source"];
     errors.push(...found.map((error) => `${name} ${error}`));
   }
   return errors;

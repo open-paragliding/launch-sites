@@ -1,0 +1,671 @@
+[
+  {
+    "id": "pge:2537",
+    "field": "position",
+    "was": {
+      "lat": 44.0514,
+      "lon": 5.68361
+    },
+    "value": {
+      "lat": 44.0547,
+      "lon": 5.6828
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:1943: equal name, altitude 8 m apart",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2544",
+    "field": "position",
+    "was": {
+      "lat": 44.5683,
+      "lon": 6.42389
+    },
+    "value": {
+      "lat": 44.5686,
+      "lon": 6.4325
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:669: equal name and wind",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2544",
+    "field": "elevation",
+    "was": 1472,
+    "value": 1603,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:669: equal name and wind",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2553",
+    "field": "position",
+    "was": {
+      "lat": 43.8022,
+      "lon": 6.96222
+    },
+    "value": {
+      "lat": 43.8005,
+      "lon": 6.9558
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:913: its text names launch 300 as the main one",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2553",
+    "field": "elevation",
+    "was": 1102,
+    "value": 990,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:913: its text names launch 300 as the main one",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2561",
+    "field": "position",
+    "was": {
+      "lat": 44.6117,
+      "lon": 4.0825
+    },
+    "value": {
+      "lat": 44.6067009,
+      "lon": 4.07620001
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:331: both texts place the launch at the Col de Meyrand",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2562",
+    "field": "position",
+    "was": {
+      "lat": 44.4033,
+      "lon": 4.08139
+    },
+    "value": {
+      "lat": 44.40200043,
+      "lon": 4.07550001
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:333: equal name and wind",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2562",
+    "field": "elevation",
+    "was": 587,
+    "value": 842,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:333: equal name and wind",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2604",
+    "field": "position",
+    "was": {
+      "lat": 43.5378,
+      "lon": 5.64889
+    },
+    "value": {
+      "lat": 43.5389,
+      "lon": 5.6447
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:177: its text names the Pic des Mouches, equal winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2604",
+    "field": "elevation",
+    "was": 866,
+    "value": 989,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:177: its text names the Pic des Mouches, equal winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2647",
+    "field": "position",
+    "was": {
+      "lat": 45.4958,
+      "lon": 0.260278
+    },
+    "value": {
+      "lat": 45.49140167,
+      "lon": 0.25139999
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:1219: both texts describe one north-south and one east-west runway for winching",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2664",
+    "field": "position",
+    "was": {
+      "lat": 42.7925,
+      "lon": 9.35528
+    },
+    "value": {
+      "lat": 42.7948,
+      "lon": 9.3518
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:869: equal name and wind",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2666",
+    "field": "position",
+    "was": {
+      "lat": 42.3511,
+      "lon": 8.96722
+    },
+    "value": {
+      "lat": 42.356,
+      "lon": 8.9693
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:891: equal name, altitude 12 m apart",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2684",
+    "field": "position",
+    "was": {
+      "lat": 45.0483,
+      "lon": 0.663611
+    },
+    "value": {
+      "lat": 45.04769897,
+      "lon": 0.66759998
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:762: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2684",
+    "field": "elevation",
+    "was": 128,
+    "value": 201,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:762: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2688",
+    "field": "position",
+    "was": {
+      "lat": 47.3242,
+      "lon": 6.08556
+    },
+    "value": {
+      "lat": 47.32529831,
+      "lon": 6.09030008
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:354: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2692",
+    "field": "position",
+    "was": {
+      "lat": 46.7325,
+      "lon": 6.36028
+    },
+    "value": {
+      "lat": 46.72980118,
+      "lon": 6.35739994
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:769: equal name and wind",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2692",
+    "field": "elevation",
+    "was": 1290,
+    "value": 1437,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:769: equal name and wind",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2703",
+    "field": "position",
+    "was": {
+      "lat": 47.02,
+      "lon": 6.22167
+    },
+    "value": {
+      "lat": 47.0176,
+      "lon": 6.2157
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:13728: equal name and wind",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2703",
+    "field": "elevation",
+    "was": 806,
+    "value": 663,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:13728: equal name and wind",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2773",
+    "field": "position",
+    "was": {
+      "lat": 43.9667,
+      "lon": 3.7844
+    },
+    "value": {
+      "lat": 43.96530151,
+      "lon": 3.796
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:880: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2784",
+    "field": "position",
+    "was": {
+      "lat": 44.8722,
+      "lon": 5.92944
+    },
+    "value": {
+      "lat": 44.87229919,
+      "lon": 5.93429995
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:350: equal wind and the same warning about the Vet mountain; its own text gives about 1700 m",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2784",
+    "field": "elevation",
+    "was": 1577,
+    "value": 1669,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:350: equal wind and the same warning about the Vet mountain; its own text gives about 1700 m",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2806",
+    "field": "position",
+    "was": {
+      "lat": 46.3333,
+      "lon": 5.66667
+    },
+    "value": {
+      "lat": 46.3392,
+      "lon": 5.659
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:778: equal name and wind; the old position is rounded to minutes",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2806",
+    "field": "elevation",
+    "was": 456,
+    "value": 660,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:778: equal name and wind; the old position is rounded to minutes",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2874",
+    "field": "position",
+    "was": {
+      "lat": 49.4589,
+      "lon": 6.33889
+    },
+    "value": {
+      "lat": 49.4554,
+      "lon": 6.3301
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:1225: equal name and similar altitude",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2891",
+    "field": "position",
+    "was": {
+      "lat": 45.5322,
+      "lon": 2.98972
+    },
+    "value": {
+      "lat": 45.5346,
+      "lon": 2.9893
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:436: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2891",
+    "field": "elevation",
+    "was": 879,
+    "value": 990,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:436: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2894",
+    "field": "position",
+    "was": {
+      "lat": 45.6808,
+      "lon": 3.24639
+    },
+    "value": {
+      "lat": 45.6798,
+      "lon": 3.2428
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:443: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2894",
+    "field": "elevation",
+    "was": 708,
+    "value": 776,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:443: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2935",
+    "field": "position",
+    "was": {
+      "lat": 42.5897,
+      "lon": 2.03056
+    },
+    "value": {
+      "lat": 42.5714,
+      "lon": 2.0564
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:1414: equal name and wind, altitude 9 m apart; pge:19999 with the same name lies there too",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2970",
+    "field": "position",
+    "was": {
+      "lat": 47.7581,
+      "lon": 6.62389
+    },
+    "value": {
+      "lat": 47.75849915,
+      "lon": 6.62090015
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:346: equal name, wind and altitude; the old position is at the north launch",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2977",
+    "field": "position",
+    "was": {
+      "lat": 46.344,
+      "lon": 4.709
+    },
+    "value": {
+      "lat": 46.34389877,
+      "lon": 4.70749998
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:428: it repeats the text of the upper launch; the old position is at the lower one",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:2977",
+    "field": "elevation",
+    "was": 364,
+    "value": 403,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:428: it repeats the text of the upper launch; the old position is at the lower one",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:3000",
+    "field": "position",
+    "was": {
+      "lat": 45.64,
+      "lon": 6.85194
+    },
+    "value": {
+      "lat": 45.6433,
+      "lon": 6.8582
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:998: equal name and wind, altitude 1 m apart",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:3039",
+    "field": "position",
+    "was": {
+      "lat": 46.1449,
+      "lon": 6.54591
+    },
+    "value": {
+      "lat": 46.1416,
+      "lon": 6.5457
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:1189: equal winds, altitude 12 m apart, its text leads to Pertuiset",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:3060",
+    "field": "position",
+    "was": {
+      "lat": 43.4416,
+      "lon": 2.0699
+    },
+    "value": {
+      "lat": 43.44200134,
+      "lon": 2.07415009
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:1018: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:3094",
+    "field": "position",
+    "was": {
+      "lat": 47.9978,
+      "lon": 6.89111
+    },
+    "value": {
+      "lat": 47.9945,
+      "lon": 6.8892
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:417: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:3094",
+    "field": "elevation",
+    "was": 921,
+    "value": 1002,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:417: equal name and winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:3103",
+    "field": "position",
+    "was": {
+      "lat": 48.0428,
+      "lon": 6.79306
+    },
+    "value": {
+      "lat": 48.03950119,
+      "lon": 6.78240013
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:1566: equal name and similar altitude",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:6863",
+    "field": "position",
+    "was": {
+      "lat": 45.6186,
+      "lon": 3.76778
+    },
+    "value": {
+      "lat": 45.62350082,
+      "lon": 3.76110005
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:732: equal name and wind, both texts give the 100 m track at the Chalet des Blancs",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:9690",
+    "field": "position",
+    "was": {
+      "lat": 68.8272,
+      "lon": 16.2161
+    },
+    "value": {
+      "lat": 68.83032,
+      "lon": 16.20122
+    },
+    "from": "hpgt",
+    "reason": "value of HPGT, record hpgt:storhornet: equal name and all winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:9690",
+    "field": "elevation",
+    "was": 540,
+    "value": 609,
+    "from": "hpgt",
+    "reason": "value of HPGT, record hpgt:storhornet: equal name and all winds",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:9691",
+    "field": "name",
+    "was": "Harstad- Samai¿½sen",
+    "value": "Samaåsen",
+    "from": "hpgt",
+    "reason": "value of HPGT, record hpgt:samaasen: equal name, 20 m apart; the letters of the old name are broken",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:9691",
+    "field": "elevation",
+    "was": 80,
+    "value": 171,
+    "from": "hpgt",
+    "reason": "value of HPGT, record hpgt:samaasen: equal name, 20 m apart; the letters of the old name are broken",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:10172",
+    "field": "elevation",
+    "was": 4536,
+    "value": 4810,
+    "from": "pge",
+    "reason": "its own comment gives 4810 m as the true altitude of the launch",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:11595",
+    "field": "position",
+    "was": {
+      "lat": 42.9009,
+      "lon": 1.9681
+    },
+    "value": {
+      "lat": 42.9003,
+      "lon": 1.9637
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:1739: equal name, both texts lead to the TV relay",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:11595",
+    "field": "elevation",
+    "was": 916,
+    "value": 824,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:1739: equal name, both texts lead to the TV relay",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:12476",
+    "field": "position",
+    "was": {
+      "lat": 43.0229,
+      "lon": -0.79765
+    },
+    "value": {
+      "lat": 43.0201,
+      "lon": -0.7979
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:13352: equal name, pge:21666 with this name lies there too, imported without other data",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:12476",
+    "field": "elevation",
+    "was": 1334,
+    "value": 1410,
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:13352: equal name, pge:21666 with this name lies there too, imported without other data",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:15380",
+    "field": "position",
+    "was": {
+      "lat": 47.688,
+      "lon": -1.90125
+    },
+    "value": {
+      "lat": 47.68659973,
+      "lon": -1.90849996
+    },
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:13290: the same winch field by its name, imported without other data",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:22027",
+    "field": "name",
+    "was": "En cours d'ouverture",
+    "value": "CHAVANNES",
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:13602: the site was named as being opened; same place, S and SW wind",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:22028",
+    "field": "name",
+    "was": "En cours d'ouverture",
+    "value": "CHAVANNES",
+    "from": "ffvl",
+    "reason": "value of FFVL, record ffvl:13602: the site was named as being opened; same place, S and SW wind",
+    "date": "2026-12-29"
+  }
+]

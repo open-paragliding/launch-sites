@@ -138,7 +138,8 @@ async function main() {
     if (report) console.log(`${id}: ${report.dropped.length} records are neither`);
   }
   const sum = (countOf) => input.sources.reduce((total, source) => total + countOf(source), 0);
-  console.log(`corrections: ${sum(({ corrected }) => corrected)} applied, ${sum(({ outdated }) => outdated.length)} outdated`);
+  const outdated = sum((source) => source.outdated.length);
+  console.log(`corrections: ${sum(({ corrections }) => corrections.length) - outdated} applied, ${outdated} outdated`);
   console.log(`Built the site in ${outputDir}`);
 }
 

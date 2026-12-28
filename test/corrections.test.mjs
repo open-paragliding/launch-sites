@@ -171,6 +171,25 @@ test("corrections count in every set of format 2, are named in its notice, and a
   );
 });
 
+test("a value from another source counts only in the sets with that source, which name it; an own one counts everywhere", async (t) => {
+  const { issue, ...origin } = ORIGIN;
+  const root = await repository(t, {
+    "corrections/pge.json": [
+      { id: "pge:1", field: "name", was: "Test hill", value: "Right hill", from: "pge", ...origin },
+      { id: "pge:1", field: "elevation", was: 1220, value: 1300, from: "own", ...origin },
+    ],
+    "sources/own/sites/12.json": RECORD,
+  });
+  assert.deepEqual(await checkCorrections(path.join(root, "corrections"), ["pge", "own"]), []);
+  const { sitesOf } = await build(t, root);
+  const valuesOf = (set) => {
+    const { name, elevation, from } = sitesOf(set).find(({ id }) => id === "pge:1").properties;
+    return [name, elevation, from];
+  };
+  assert.deepEqual(valuesOf("pge").slice(0, 2), ["Right hill", 1220]);
+  assert.deepEqual(valuesOf("all"), ["Right hill", 1300, { "*": "pge", elevation: "own" }]);
+});
+
 test("the check finds wrong corrections", async (t) => {
   const entry = { id: "pge:2", field: "name", was: "A", value: "B", ...ORIGIN };
   const errorsOf = async (entries, name = "pge.json") => {
@@ -185,4 +204,8 @@ test("the check finds wrong corrections", async (t) => {
   assert.match(await errorsOf([kind]), /landing places do not have: kind/u);
   assert.match(await errorsOf([{ ...entry, value: "Ask fly@example.org" }]), /contact data/u);
   assert.match(await errorsOf([entry], "other.json"), /not of a source/u);
+  const { issue, ...withoutIssue } = entry;
+  assert.match(await errorsOf([withoutIssue]), /needs either an issue or the source/u);
+  assert.match(await errorsOf([{ id: "pge:2", field: "name", was: "A", value: "B", from: "x", reason: "seen", date: "2026-08-15" }]), /unknown source: x/u);
+  assert.match(await errorsOf([{ id: "pge:2", gone: true, reason: "seen", date: "2026-08-15" }]), /issue/u);
 });
