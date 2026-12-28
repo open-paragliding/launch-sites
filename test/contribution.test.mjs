@@ -152,6 +152,7 @@ test("contact data written with other characters to hide it is removed as well",
   assert.equal(descriptionOf("Call +４３ ６６０ ０１００１００"), "Call [phone removed]");
   // Without contact data the characters stay as they are written.
   assert.equal(descriptionOf("Größe ５０ m²"), "Größe ５０ m²");
+  assert.equal(descriptionOf("\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645"), "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645");
 });
 
 test("a decimal comma is no position, a comma between two numbers is", () => {

@@ -51,6 +51,13 @@ const FIRST_DAY = "1970-01-01";
 /** Control characters without the line feed, and all that are not visible: they hide something or turn the direction. */
 const INVISIBLE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\ufff9-\ufffb\p{Default_Ignorable_Code_Point}]/gu;
 export const withoutInvisible = (text) => text.replace(INVISIBLE, "");
+/** A letter of a script such as Arabic or Devanagari, which is spelled with the joiners U+200C and U+200D. */
+const JOINED_LETTER = /(?![\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])[\p{L}\p{M}]/u;
+/** A text as a person sees it: like `withoutInvisible`, but the joiners between such letters stay. */
+export const visibleText = (text) =>
+  text.replace(INVISIBLE, (char, at) =>
+    /[\u200c\u200d]/u.test(char) && [text[at - 1], text[at + 1]].every((next) => JOINED_LETTER.test(next ?? "")) ? char : "",
+  );
 
 export const POSITION_HINT =
   "Write latitude and longitude in degrees with a decimal point, and a comma and a space between them, for example: 47.12345, 11.12345";
@@ -95,7 +102,7 @@ export function readValues(values, now = new Date()) {
   };
   const given = new Map();
   for (const { id, label, max, isLong } of FIELDS) {
-    const raw = withoutInvisible(String(values[id] ?? "").replace(/\r\n?/gu, "\n"));
+    const raw = visibleText(String(values[id] ?? "").replace(/\r\n?/gu, "\n"));
     const text = (isLong ? raw : raw.replace(/\s+/gu, " ")).trim();
     if (text.length > max) problem(id, `“${label}” is too long: ${text.length} characters, at most ${max} are possible.`);
     else if (text !== "") given.set(id, text);
