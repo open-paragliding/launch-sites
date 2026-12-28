@@ -1,0 +1,301 @@
+// The page for people at the root of the published site. Every number, name, licence and address of a set comes from
+// the built sets; the styles, the script and the pictures are the static files of site/.
+
+import { mapPart, MAP_VIEW } from "./landing-map.mjs";
+
+const REPOSITORY_URL = "https://github.com/CloudbasePredictor/launch-sites";
+/** Where the site is published: the address people give to an agent. */
+const SITE_URL = "https://cloudbasepredictor.github.io/launch-sites/";
+
+const TITLE = "Open Launches Database";
+/** The picture of the map, written by the build beside the page. */
+export const MAP_FILE = "launches.svg";
+/** How close the contribution page opens at the place of a click on the map. */
+const MAP_ZOOM = 9;
+/** What a narrow screen shows of the map. */
+const MAP_FOCUS = { west: -11, east: 31, south: 35, north: 60 };
+const DESCRIPTION = "Paragliding launches from the available open sources, combined in one place. Free for everyone to use.";
+
+export function escapeHtml(text) {
+  return String(text).replace(/[&<>"]/gu, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
+}
+
+/** Markup that is already safe. */
+class Markup {
+  constructor(text) {
+    this.text = text;
+  }
+}
+
+function render(value) {
+  if (value instanceof Markup) return value.text;
+  if (Array.isArray(value)) return value.map(render).join("");
+  if (value === undefined || value === null || value === false) return "";
+  return escapeHtml(value);
+}
+
+/** A template of HTML: every value is escaped, except markup of this function and lists of it. */
+function html(strings, ...values) {
+  return new Markup(strings.reduce((text, part, index) => text + render(values[index - 1]) + part));
+}
+
+const count = (number) => number.toLocaleString("en-US");
+const plural = (number, one, many) => `${count(number)} ${number === 1 ? one : many}`;
+const day = (time) => time.slice(0, 10);
+
+function sizeOf(text) {
+  const bytes = Buffer.byteLength(text);
+  return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} kB`;
+}
+
+function countryName(code) {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** The countries of some launches with their numbers of launches, the largest first. */
+function countriesOf(sites) {
+  const numbers = new Map();
+  for (const { country } of sites) if (country) numbers.set(country, (numbers.get(country) ?? 0) + 1);
+  return [...numbers].sort(([a, numberA], [b, numberB]) => numberB - numberA || (a < b ? -1 : 1));
+}
+
+/** Where the launches of a set are, in words; undefined when no launch names its country. */
+export function areaOf(sites) {
+  const countries = countriesOf(sites);
+  if (countries.length === 0) return undefined;
+  const [[first, number]] = countries;
+  const others = countries.length - 1;
+  if (others === 0) return countryName(first);
+  const total = countries.reduce((sum, [, n]) => sum + n, 0);
+  if (number >= 0.9 * total) return `${countryName(first)} and ${plural(others, "more country or territory", "more countries and territories")}`;
+  return `${count(countries.length)} countries and territories`;
+}
+
+/** What the page shows of a set: its entry of index.json with the values that only the page needs. */
+function describe(entry, set, files) {
+  return {
+    ...entry,
+    area: areaOf(set.sites),
+    merged: set.sites.filter((site) => site.members?.length > 1).length,
+    dataDate: set.sources[0].dataDate,
+    folder: `v2/${entry.id}`,
+    sizes: { geojson: sizeOf(files.get("sites.geojson")), csv: sizeOf(files.get("sites.csv")) },
+  };
+}
+
+/** A list in words: "a", "a and b", "a, b and c". */
+const listOf = (items, word = "and") =>
+  items.map((item, index) => html`${index > 0 && (index === items.length - 1 ? ` ${word} ` : ", ")}${item}`);
+
+/** Several licences of one set are a choice of the recipient. */
+const licenceLinks = (entry) => listOf(entry.licences.map((licence) => html`<a href="${licence.url}">${licence.name}</a>`), "or");
+
+const downloads = (entry) => html`<p class="downloads">
+      <a href="${entry.files.geojson}">GeoJSON <span>${entry.sizes.geojson}</span></a>
+      <a href="${entry.files.csv}">CSV <span>${entry.sizes.csv}</span></a>
+    </p>`;
+
+function hero() {
+  return html`<header class="hero">
+  <picture class="hero-art">
+    <source media="(prefers-color-scheme: dark)" srcset="images/hero-dusk.avif" type="image/avif">
+    <img src="images/hero-day.avif" width="1296" height="864" fetchpriority="high"
+      alt="A pilot runs down a mountain meadow towards the valley, the wing overhead.">
+  </picture>
+  <div class="hero-text">
+    <h1>${TITLE}</h1>
+    <p class="lead">${DESCRIPTION}</p>
+    <p class="actions">
+      <a class="button primary" href="#data">Take the data</a>
+      <a class="button" href="contribute/">Add a launch</a>
+    </p>
+  </div>
+</header>`;
+}
+
+/** The map of all launches. It is one link to the contribution page; the script opens that page at the place of a click. */
+function mapSection() {
+  const focus = mapPart(MAP_FOCUS);
+  const share = (value) => `${(value * 100).toFixed(2)}%`;
+  const style =
+    `--map-zoom:${(1 / focus.width).toFixed(3)};--map-left:${share(focus.left)};--map-top:${share(focus.top)};` +
+    `--map-ratio:${((focus.width * MAP_VIEW.width) / (focus.height * MAP_VIEW.height)).toFixed(3)}`;
+  return html`<section class="map" aria-label="Map of the launches">
+  <a class="map-link" href="contribute/" style="${style}"
+    data-top="${MAP_VIEW.top}" data-bottom="${MAP_VIEW.bottom}" data-zoom="${MAP_ZOOM}">
+    <span class="map-frame"><img src="${MAP_FILE}" width="${MAP_VIEW.width}" height="${MAP_VIEW.height}" loading="lazy"
+      alt="World map with a dot at every launch of the combined database."></span>
+    <span class="map-text">Is your launch missing? <strong>Add it.</strong></span>
+  </a>
+</section>`;
+}
+
+/**
+ * The short note on the licences. It names the licence of every combined set and of every source outside them, and
+ * says nothing else about which licence covers what.
+ */
+function licenceNote(combined, alone) {
+  const parts = [
+    ...combined.map((entry) => ({
+      subject: (first) => html`${first ? "The" : "the"} combined database${combined.length > 1 && html` <code>${entry.id}</code>`}`,
+      verb: "is",
+      entry,
+    })),
+    ...alone.map((entry) => ({ subject: () => html`${entry.title} launches`, verb: "are", entry })),
+  ];
+  if (parts.length === 0) return undefined;
+  return html`<p class="licence-note">${parts.map(({ subject, verb, entry }, index) =>
+    index === 0
+      ? html`${subject(true)} ${verb} available under ${licenceLinks(entry)}`
+      : html`, ${subject(false)} under ${licenceLinks(entry)}`,
+  )}.
+    Each source keeps <a href="#licences">its own licence</a>: compatible ones are
+    combined${alone.length > 0 && ", the others are published separately"}.
+    Every set comes with its licence and credits.</p>`;
+}
+
+function combinedCard(entry, sources) {
+  const members = sources.filter((source) => entry.sources.includes(source.id));
+  return html`<article class="combined">
+    <div class="combined-text">
+      <p class="label">Combined database · <code>${entry.id}</code></p>
+      <h3>${entry.title}</h3>
+      <p class="big-number"><strong>${count(entry.siteCount)}</strong> launches, each one once</p>
+      <p>${listOf(members.map((source) => source.title))} in one database under ${licenceLinks(entry)}.
+        ${entry.merged > 0 && html`${plural(entry.merged, "launch that several sources know is", "launches that several sources know are")}
+        merged, and every launch names its sources.`}</p>
+      ${downloads(entry)}
+      <p class="meta">Changed on <time datetime="${entry.generatedAt}">${day(entry.generatedAt)}</time></p>
+    </div>
+    <img class="combined-art" src="images/relief-map.avif" width="640" height="640" loading="lazy" alt="">
+  </article>`;
+}
+
+function sourceCard(entry, combined) {
+  const homes = combined.filter((set) => set.sources.includes(entry.id));
+  return html`<li class="source${homes.length === 0 && " alone"}">
+    <h3>${entry.url ? html`<a href="${entry.url}">${entry.title}</a>` : entry.title}</h3>
+    <p class="source-count"><strong>${count(entry.siteCount)}</strong> ${entry.siteCount === 1 ? "launch" : "launches"}</p>
+    <dl>
+      ${entry.area && html`<div><dt>Area</dt><dd>${entry.area}</dd></div>`}
+      <div><dt>Licence</dt><dd>${licenceLinks(entry)}</dd></div>
+      <div><dt>Data of</dt><dd><time datetime="${entry.dataDate}">${day(entry.dataDate)}</time></dd></div>
+    </dl>
+    <p class="membership">${
+      homes.length > 0
+        ? html`In the combined database ${listOf(homes.map((set) => html`<code>${set.id}</code>`))}`
+        : html`A set of its own, <code>${entry.id}</code>`
+    }</p>
+    ${downloads(entry)}
+  </li>`;
+}
+
+/** What to show when a set is used, and where its files say so. */
+function creditRow(entry, sources) {
+  const members = sources.filter((source) => entry.sources.includes(source.id));
+  return html`<li>
+      <h3>${entry.kind === "combined" ? html`Combined database <code>${entry.id}</code>` : entry.title}</h3>
+      <p>${licenceLinks(entry)} ·
+        <a href="${entry.folder}/LICENSE.txt">LICENSE.txt</a> · <a href="${entry.folder}/NOTICE.txt">NOTICE.txt</a></p>
+      ${
+        entry.kind === "combined"
+          ? html`<p class="credit">Show the credits of ${listOf(members.map((source) => source.title))}.</p>`
+          : html`<p class="credit">${entry.attribution}</p>`
+      }
+    </li>`;
+}
+
+/**
+ * The page.
+ *
+ * @param entries the sets as index.json lists them
+ * @param sets the sets of makeSets, in the same order
+ * @param folders the built files of the site, by folder
+ * @param hasMap whether the build writes the picture of the map
+ */
+export function landingPage({ entries, sets, folders, hasMap = false }) {
+  // A set that is still empty, such as the contributed launches at first, has nothing to take.
+  const all = entries
+    .map((entry, index) => describe(entry, sets[index], folders.get(`v2/${entry.id}`)))
+    .filter((entry) => entry.siteCount > 0);
+  const combined = all.filter((entry) => entry.kind === "combined");
+  const sources = all.filter((entry) => entry.kind === "source");
+  const alone = sources.filter((source) => !combined.some((set) => set.sources.includes(source.id)));
+  const page = html`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${TITLE}</title>
+<meta name="description" content="${DESCRIPTION}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${TITLE}">
+<meta property="og:description" content="${DESCRIPTION}">
+<meta property="og:url" content="${SITE_URL}">
+<meta name="color-scheme" content="light dark">
+<link rel="alternate" type="application/json" href="index.json" title="The sets with their licences, attributions and files">
+<link rel="stylesheet" href="landing.css">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<script src="landing.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#data">Skip to the data</a>
+${hero()}
+<main>
+
+${hasMap && mapSection()}
+${licenceNote(combined, alone)}
+
+<section id="data" class="band" aria-labelledby="data-title">
+  <h2 id="data-title">One combined database, and each source on its own</h2>
+  <p class="intro">Sources whose licences fit together are combined into one database without duplicates. Every source
+    is also there on its own, under its own licence.</p>
+  ${combined.map((entry) => combinedCard(entry, sources))}
+  <ul class="sources">
+    ${sources.map((entry) => sourceCard(entry, combined))}
+  </ul>
+  <p class="for-builders">For developers: <a href="index.json">index.json</a> lists every set with its licence,
+    attribution and files, and the <a href="${REPOSITORY_URL}#format-2">format description</a> explains the fields.<br>
+    Building an app? Tell your agent to use the data of <a href="${SITE_URL}">${SITE_URL}</a></p>
+</section>
+
+<section id="share" class="band" aria-labelledby="share-title">
+  <div class="share-grid">
+    <img class="share-art" src="images/windsock.avif" width="720" height="720" loading="lazy" alt="">
+    <div>
+      <h2 id="share-title">You know a launch that is missing?</h2>
+      <p class="intro">Pilots know their hills best. Add a launch, correct one, or report one that is gone.</p>
+      <p class="actions"><a class="button primary" href="contribute/">Share a launch</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="licences" class="band" aria-labelledby="licences-title">
+  <h2 id="licences-title">Licences and credits</h2>
+  <p class="intro">When you use a set, keep its licence and show the credits of its sources. Every set carries both in
+    its files: <code>LICENSE.txt</code> and <code>NOTICE.txt</code> in its folder, and the attribution in
+    <a href="index.json">index.json</a>.</p>
+  <ul class="credits">
+    ${[...combined, ...sources].map((entry) => creditRow(entry, sources))}
+  </ul>
+  <p class="small-print">The scripts that build the files are under the MIT licence, the pictures of this page under
+    CC0, the outlines of the map are from Natural Earth. All of it is in the
+    <a href="${REPOSITORY_URL}">repository</a>.</p>
+</section>
+
+</main>
+<footer class="foot">
+  <img class="foot-art" src="images/thermal.avif" width="1536" height="640" loading="lazy" alt="">
+  <p><a href="${REPOSITORY_URL}">launch-sites</a> · <a href="index.json">index.json</a> ·
+    <a href="contribute/">Add a launch</a> · made for
+    <a href="https://github.com/CloudbasePredictor/CloudbasePredictor">Cloudbase Predictor</a> and for the app you build</p>
+</footer>
+</body>
+</html>
+`;
+  return page.text;
+}

@@ -1,0 +1,638 @@
+/* The landing page: a relief-map print. Paper, spruce ink and one vermilion for the wing and the markers. */
+
+:root {
+  color-scheme: light dark;
+  --paper: #f3ede0;
+  --card: #ebe3d1;
+  --ink: #17313a;
+  --ink-soft: #40555e;
+  --rule: #17313a33;
+  --accent: #b03614;
+  --marker: #e2502b;
+  --button: #bc3d1b;
+  --button-ink: #fff;
+  --panel: #14303a;
+  --panel-ink: #f3ede0;
+  --panel-soft: #c3d2d3;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", P052, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --edge: clamp(1.25rem, 5vw, 4rem);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f2027;
+    --card: #17303a;
+    --ink: #f1eadb;
+    --ink-soft: #b9c8ca;
+    --rule: #f1eadb30;
+    --accent: #ff9a76;
+    --panel: #0a171c;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.6 var(--sans);
+  overflow-wrap: break-word;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.06em;
+}
+
+a:hover {
+  text-decoration-thickness: 0.12em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--marker);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.012em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.7rem, 1.3rem + 6vw, 4.7rem);
+  line-height: 1;
+  letter-spacing: -0.022em;
+}
+
+h2 {
+  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.1rem);
+  max-width: 22ch;
+}
+
+h3 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.6rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 0.4rem;
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+/* The first screen */
+
+.hero {
+  position: relative;
+  display: grid;
+  isolation: isolate;
+}
+
+.hero-art img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  object-position: 100% 100%;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+
+.hero-text {
+  padding: 0.75rem var(--edge) 3rem;
+  position: relative;
+}
+
+.label {
+  font: 600 0.78rem/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.lead {
+  margin-top: 1.6rem;
+  max-width: 30rem;
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.4rem);
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2.2rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.55rem 1.35rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 1rem/1.2 var(--sans);
+  text-decoration: none;
+  transition: transform 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.button:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.button.primary {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--button-ink);
+}
+
+.button.primary::after {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.7em;
+  border: solid currentColor;
+  border-width: 0 0.14em 0.14em 0;
+  transform: rotate(-45deg);
+}
+
+.button.primary:hover {
+  background: #99300f;
+  border-color: #99300f;
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (min-width: 40rem) {
+  .hero-art img {
+    aspect-ratio: auto;
+    height: min(26rem, 48vh);
+  }
+}
+
+@media (min-width: 80rem) {
+  .hero {
+    --shift: 0px;
+    min-height: min(46rem, 92vh);
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .hero-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .hero-art img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .hero-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, var(--paper) calc(var(--shift) + 34rem), transparent calc(var(--shift) + 54rem)),
+      linear-gradient(0deg, var(--paper) 0%, transparent 16%);
+  }
+
+  .hero-text {
+    margin: 0;
+    padding: 4.5rem var(--edge);
+    max-width: calc(39rem + var(--edge));
+  }
+}
+
+@media (min-width: 100rem) {
+  .hero {
+    --shift: calc((100vw - 100rem) / 2);
+  }
+
+  .hero-text {
+    margin-left: var(--shift);
+  }
+}
+
+/* The map */
+
+.map {
+  padding-top: clamp(1rem, 3vw, 2.5rem);
+}
+
+.map-link {
+  position: relative;
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.map-frame {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: var(--map-ratio);
+}
+
+/* A narrow screen shows the part of the map that the page names; the whole world would be too small there. */
+.map-frame img {
+  width: calc(var(--map-zoom) * 100%);
+  max-width: none;
+  transform: translate(calc(var(--map-left) * -1), calc(var(--map-top) * -1));
+}
+
+.map-text {
+  display: block;
+  padding: 1.2rem var(--edge) 0;
+  font: 600 clamp(1.4rem, 1rem + 1.6vw, 2rem)/1.15 var(--serif);
+}
+
+.map-text strong {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.18em;
+}
+
+.map-link:hover .map-text strong {
+  text-decoration-thickness: 0.12em;
+}
+
+@media (min-width: 48rem) {
+  .map-frame {
+    aspect-ratio: auto;
+  }
+
+  .map-frame img {
+    width: 100%;
+    transform: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  /* The words lie on the southern Pacific, where the map is empty. */
+  .map-text {
+    position: absolute;
+    left: max(var(--edge), 4%);
+    bottom: 9%;
+    max-width: 22%;
+    padding: 0;
+  }
+}
+
+.licence-note {
+  margin: 1.5rem auto 0;
+  padding: 0 var(--edge);
+  max-width: calc(52rem + 2 * var(--edge));
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+@media (min-width: 48rem) {
+  .licence-note {
+    text-align: center;
+  }
+}
+
+/* The parts of the page */
+
+.band {
+  padding: clamp(3.5rem, 8vw, 6.5rem) max(var(--edge), (100vw - 74rem) / 2);
+}
+
+.intro {
+  margin-top: 1.2rem;
+  max-width: 40rem;
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+}
+
+/* The data */
+
+.combined {
+  display: grid;
+  gap: 1.5rem 3rem;
+  margin-top: 2.8rem;
+  padding: clamp(1.4rem, 4vw, 2.8rem);
+  background: var(--card);
+  border-radius: 1.4rem;
+  overflow: hidden;
+}
+
+.combined h3 {
+  margin-top: 0.7rem;
+  max-width: 24ch;
+}
+
+.big-number {
+  margin: 1.4rem 0 1.1rem;
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+
+.big-number strong {
+  display: block;
+  font: 600 clamp(3.6rem, 2rem + 8vw, 6.8rem)/0.95 var(--serif);
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums;
+  color: var(--ink);
+}
+
+.combined-text > p:not([class]) {
+  max-width: 34rem;
+}
+
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.3rem;
+}
+
+.downloads a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5em;
+  min-height: 2.6rem;
+  padding: 0.5rem 1.05rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.downloads a:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.downloads span {
+  font: 0.75rem/1.3 var(--mono);
+  opacity: 0.8;
+}
+
+.for-builders {
+  margin-top: 2.2rem;
+  max-width: 46rem;
+  color: var(--ink-soft);
+}
+
+.meta {
+  margin-top: 1.1rem;
+  font: 0.8rem/1.4 var(--mono);
+  color: var(--ink-soft);
+}
+
+.combined-art {
+  width: 100%;
+  max-width: 24rem;
+  justify-self: center;
+  align-self: center;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+@media (min-width: 52rem) {
+  .combined {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+
+.sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 1.6rem 1.4rem;
+  border: 1.5px solid var(--rule);
+  border-radius: 1.4rem;
+}
+
+.source h3 a {
+  color: inherit;
+}
+
+.source-count {
+  margin-top: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.source-count strong {
+  font: 600 2.1rem/1.1 var(--serif);
+  font-variant-numeric: lining-nums;
+  color: var(--ink);
+}
+
+.source dl {
+  margin: 1rem 0 1.2rem;
+  border-top: 1.5px solid var(--rule);
+}
+
+.source dl div {
+  display: grid;
+  grid-template-columns: 5.2rem 1fr;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1.5px solid var(--rule);
+}
+
+.source dt {
+  padding-top: 0.2em;
+  font: 0.75rem/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.source dd {
+  margin: 0;
+}
+
+.membership {
+  margin-top: auto;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.membership code {
+  white-space: nowrap;
+}
+
+.membership::before {
+  content: "";
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.55em;
+  border: 0.14em solid var(--marker);
+  border-radius: 50%;
+  background: var(--marker);
+}
+
+.alone .membership::before {
+  background: transparent;
+}
+
+/* Share */
+
+.share-grid {
+  display: grid;
+  gap: 2.5rem 4.5rem;
+  align-items: center;
+}
+
+.share-art {
+  width: 100%;
+  max-width: 26rem;
+  justify-self: center;
+  border-radius: 1.4rem;
+}
+
+@media (min-width: 52rem) {
+  .share-grid {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+}
+
+/* Licences */
+
+#licences {
+  padding-top: 0;
+}
+
+.credits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 3rem;
+  margin: 2.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.credits li {
+  padding: 1.1rem 0 1.2rem;
+  border-top: 1.5px solid var(--rule);
+}
+
+.credits h3 {
+  font-size: 1.2rem;
+}
+
+.credits p {
+  margin-top: 0.35rem;
+}
+
+.credits .credit {
+  font: 0.84rem/1.5 var(--mono);
+  color: var(--ink-soft);
+}
+
+.small-print {
+  margin-top: 1.5rem;
+  max-width: 46rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+/* The foot */
+
+.foot-art {
+  width: 100%;
+  height: clamp(11rem, 30vw, 24rem);
+  object-fit: cover;
+  object-position: 50% 35%;
+  -webkit-mask-image: linear-gradient(transparent, #000 45%);
+  mask-image: linear-gradient(transparent, #000 45%);
+}
+
+.foot p {
+  padding: 1.6rem var(--edge) 2.2rem;
+  background: var(--panel);
+  color: var(--panel-soft);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.foot a {
+  color: var(--panel-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  .combined-art,
+  .share-art,
+  .foot-art {
+    filter: brightness(0.82) saturate(0.92);
+  }
+}
