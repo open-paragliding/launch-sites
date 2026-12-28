@@ -174,9 +174,12 @@ export async function runQueue({ queue, api, owner, check, now = new Date(), log
   const lost = () => taken.filter(({ data }) => !data.issue && !isBusy(data.tried));
   const since = new Date(Math.min(time - DAY_MS, ...lost().map(({ data }) => Date.parse(data.taken) - MINUTE_MS)));
   const issues = (await listAll(api, `issues?state=all&since=${since.toISOString()}`)).filter((issue) => contributorOf(issue) && !issue.pull_request);
+  const found = new Set();
   for (const entry of lost()) {
     const issue = issues.find(({ title }) => title === entry.data.title);
-    if (issue) await attempt(() => storeIssue(entry, issue.number));
+    if (!issue) continue;
+    found.add(entry.path);
+    await attempt(() => storeIssue(entry, issue.number));
   }
 
   // People who have deleted their account. Their documents stay until the day is over, else they would free the slots of the
@@ -196,6 +199,8 @@ export async function runQueue({ queue, api, owner, check, now = new Date(), log
 
   let left = MAX_PER_DAY - issues.filter(({ created_at: created }) => Date.parse(created) > time - DAY_MS).length;
   for (const entry of taken) {
+    // The number could not be stored: the next run finds the issue again. Going on here would make a second one.
+    if (!entry.data.issue && found.has(entry.path)) continue;
     if (!entry.data.issue) left -= 1;
     await attempt(() => advance(entry));
   }

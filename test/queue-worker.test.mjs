@@ -162,6 +162,27 @@ test("a run that stops at any place, or in which one call fails, is continued wi
   assert.ok(stops > 60);
 });
 
+test("an issue whose number cannot be stored in the next run either stays the only one", async () => {
+  const github = repository();
+  const path = await put("anna");
+  const losesAnswer = async (method, name, body) => {
+    const result = await github.api(method, name, body);
+    if (method === "POST" && name === "issues") throw new Error("the answer is lost");
+    return result;
+  };
+  await run({ api: losesAnswer }, { isFailing: true });
+  let isFirst = true;
+  const commit = async (writes) => {
+    if (!isFirst) return queue.commit(writes);
+    isFirst = false;
+    throw new Error("unavailable");
+  };
+  await run(github, { queue: { ...queue, commit }, now: later(HOUR_MS), isFailing: true });
+  assert.equal(github.issues.length, 1);
+  await run(github, { now: later(2 * HOUR_MS) });
+  assert.deepEqual([github.issues.length, github.starts, (await stateOf(path)).issue], [1, [1], 1]);
+});
+
 test("an entry that cannot be used is refused with our own words", async () => {
   const github = repository();
   const cases = [
