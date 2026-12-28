@@ -15,6 +15,7 @@ import { buildSiteNames, SCHEMA_VERSION } from "./formats/v2.mjs";
 import { siteErrors } from "./model.mjs";
 import { buildNameIndex, NAME_INDEX_PATH } from "./name-index.mjs";
 import { sourceOf } from "./sets.mjs";
+import { isMissing } from "./source.mjs";
 
 const SETS_FILE = new URL("../sets.json", import.meta.url);
 /** GitHub Pages takes a site of 1 GB. */
@@ -90,7 +91,12 @@ export async function checkBuild(dir, minSites, version = 1) {
   }
 
   const listed = new Set(manifest.tiles.map((tile) => tile.path));
-  for (const entry of await readdir(path.join(dir, "tiles"), { recursive: true, withFileTypes: true })) {
+  // A set without launches has no tiles.
+  const written = await readdir(path.join(dir, "tiles"), { recursive: true, withFileTypes: true }).catch((error) => {
+    if (isMissing(error)) return [];
+    throw error;
+  });
+  for (const entry of written) {
     if (!entry.isFile()) continue;
     const file = path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/");
     if (!listed.has(file)) errors.push(`${file} is not in the manifest`);

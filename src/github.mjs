@@ -1,9 +1,11 @@
-// The REST API of GitHub with the token of a workflow, and what the scripts of the import share about it.
+// The REST API of GitHub with the token of a workflow, and what the scripts of the workflows share about it.
 
 import process from "node:process";
 
 /** With this version the start of a workflow returns the number of its run. */
 const API_VERSION = "2026-03-10";
+/** The account behind the token of a workflow. */
+export const AUTHOR = "github-actions[bot]";
 const PAGE_SIZE = 100;
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -3,28 +3,38 @@
 
 import path from "node:path";
 
+import { applyCorrections, correctionsFile, readCorrections } from "./corrections.mjs";
 import { compareWinds, distanceOf, groupSites } from "./match.mjs";
 import { SITE_FIELD_NAMES, TEXT_NAMES, withoutEmpty } from "./model.mjs";
-import { compareIds as compareRecordIds, IMPORT_FILE, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
+import { compareIds as compareRecordIds, IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
 
 export const sourceOf = ({ id }) => id.slice(0, id.indexOf(":"));
 
-/** Reads a source: its description, the date of its data, its launches and the records that are no launch. */
+/**
+ * Reads a source: its description, the date of its data, its launches and the records that are no launch. `sites` are the
+ * corrected launches, `originalSites` those of the source.
+ */
 async function readSource(root, { key, minSites }) {
   const adapter = await loadAdapter(key);
   const folder = `sources/${adapter.folder}`;
   const dir = path.join(root, folder);
-  const { dataDate } = await readJson(path.join(dir, IMPORT_FILE));
-  const sites = [];
+  const source = await readJson(path.join(dir, SOURCE_FILE));
+  const records = [...(await readSiteFiles(dir)).values()].flatMap((text) => JSON.parse(text));
+  const dataDate = isImported(adapter)
+    ? (await readJson(path.join(dir, IMPORT_FILE))).dataDate
+    : adapter.dataDateOf(records, source);
+  const originalSites = [];
   const dropped = [];
-  for (const text of (await readSiteFiles(dir)).values()) {
-    for (const record of JSON.parse(text)) {
-      const site = adapter.normalize(record);
-      if (site) sites.push(site);
-      else dropped.push({ id: `${key}:${record.id}`, reason: adapter.dropReason(record) });
-    }
+  for (const record of records) {
+    const site = adapter.normalize(record);
+    if (site) originalSites.push(site);
+    else dropped.push({ id: `${key}:${record.id}`, reason: adapter.dropReason(record) });
   }
-  return { ...(await readJson(path.join(dir, SOURCE_FILE))), key, minSites, folder, dataDate, sites, dropped };
+  const corrections = await readCorrections(root, key);
+  const { sites, applied, outdated } = applyCorrections(originalSites, corrections, key);
+  return {
+    ...source, key, minSites, folder, dataDate, sites, dropped, originalSites, corrections, corrected: applied, outdated,
+  };
 }
 
 /** Reads sets.json and all sources it names. */
@@ -60,6 +70,9 @@ function sourceEntry(source, licences, config) {
   };
 }
 
+/** What decides about the launches of a source. */
+const inputsOf = (source) => [source.folder, correctionsFile(source.key)];
+
 /** What decides about the content of every set, beside the folders of its sources. */
 const SHARED_INPUTS = ["sets.json", "src"];
 
@@ -88,13 +101,17 @@ function sourceSets({ config, sources, changedAt }) {
       licences,
       minSites: source.minSites,
       sources: [sourceEntry(source, licences, config)],
-      inputs: [source.folder],
+      inputs: inputsOf(source),
+      corrected: source.corrected,
       sites: source.sites,
       config,
       changedAt,
     });
   });
 }
+
+/** A corrected text is the same in all members of a launch. */
+const withoutRepeats = (entries) => [...new Map(entries.map((entry) => [JSON.stringify(entry), entry])).values()];
 
 const STRICTEST = ["closed", "restricted", "open"];
 
@@ -119,7 +136,7 @@ export function mergeSites(members, prefer = {}) {
   site.status = STRICTEST.find((status) => members.some((member) => member.status === status));
   if (site.status) pick("status", (member) => member.status === site.status);
   site.texts = withoutEmpty(
-    Object.fromEntries(TEXT_NAMES.map((name) => [name, members.flatMap((member) => member.texts?.[name] ?? [])])),
+    Object.fromEntries(TEXT_NAMES.map((name) => [name, withoutRepeats(members.flatMap((member) => member.texts?.[name] ?? []))])),
   );
   site.links = members.flatMap((member) => member.links ?? []);
   site.members = members.map((member) => member.id);
@@ -150,6 +167,8 @@ function combinedSet(definition, { config, sources, decisions, changedAt }) {
     return licences.length > 0 ? [{ source, licences: licences.slice(0, 1) }] : [];
   });
   if (accepted.length === 0) throw new Error(`No source may enter the set ${definition.id}`);
+  // A source without launches is not named: nothing of it is in the set.
+  const present = accepted.filter(({ source }) => source.sites.length > 0);
   const seniority = new Map(config.sources.map(({ key }, index) => [key, index]));
   const all = accepted.flatMap(({ source }) => source.sites);
   const byId = new Map(all.map((site) => [site.id, site]));
@@ -166,8 +185,9 @@ function combinedSet(definition, { config, sources, decisions, changedAt }) {
     title: definition.title,
     licences: [definition.licence],
     minSites: definition.minSites,
-    sources: accepted.map(({ source, licences }) => sourceEntry(source, licences, config)),
-    inputs: ["matching", ...accepted.map(({ source }) => source.folder)],
+    sources: present.map(({ source, licences }) => sourceEntry(source, licences, config)),
+    inputs: ["matching", ...accepted.flatMap(({ source }) => inputsOf(source))],
+    corrected: accepted.reduce((sum, { source }) => sum + (source.corrected ?? 0), 0),
     sites: memberLists.map((members) => mergeSites(members, definition.prefer)),
     report: {
       candidates: candidates.map((pair) => ({ ...pair, siteA: byId.get(pair.a), siteB: byId.get(pair.b) })),

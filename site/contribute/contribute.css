@@ -1,0 +1,137 @@
+/* All colours are here, so the page can take those of another one. contribute.js reads the ones for the map. */
+:root {
+  color-scheme: light dark;
+  --page: #f7f8f8;
+  --surface: #ffffff;
+  --text: #1c2427;
+  --muted: #55636a;
+  --line: #c6cfd2;
+  --field-line: #7d8b91;
+  --accent: #17607a;
+  --on-accent: #ffffff;
+  --accent-soft: #cfe4ec;
+  --problem: #a8321f;
+  --launch: #17607a;
+  --launch-osm: #8a4fa3;
+  --launch-line: #ffffff;
+  --new-place: #c2410c;
+  --landing: #3f7d2c;
+  --tiles: none;
+  --radius: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #14191b;
+    --surface: #1d2427;
+    --text: #e6ebec;
+    --muted: #a3b0b5;
+    --line: #38444a;
+    --field-line: #75848b;
+    --accent: #7cc4de;
+    --on-accent: #0c1a20;
+    --accent-soft: #27505f;
+    --problem: #ff9b86;
+    --launch: #7cc4de;
+    --launch-osm: #d3a3e6;
+    --launch-line: #10181b;
+    --new-place: #ff9a5c;
+    --landing: #93d17c;
+    --tiles: brightness(0.62) contrast(1.1) saturate(0.7);
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+a { color: var(--accent); }
+h1 { font-size: 1.35rem; line-height: 1.25; margin: 0.15rem 0 0; }
+h2 { font-size: 1.1rem; line-height: 1.3; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+h2:focus { outline: none; }
+p { margin: 0 0 0.75rem; }
+header, footer { padding: 0.75rem 1rem; }
+footer { color: var(--muted); font-size: 0.85rem; }
+footer p { margin: 0 0 0.25rem; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#map-box { position: relative; }
+#map { height: 48vh; height: 48svh; min-height: 260px; background: var(--line); z-index: 0; }
+#map-hint {
+  position: absolute; z-index: 1; top: 10px; left: 56px; right: 10px; margin: 0; width: fit-content; padding: 0.35rem 0.7rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.9rem; pointer-events: none;
+}
+#map-hint:empty { display: none; }
+#panel { padding: 1rem; }
+#send { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 1rem; }
+@media (min-width: 60rem) {
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 27rem; align-items: start; border-block: 1px solid var(--line); }
+  #map-box { position: sticky; top: 0; }
+  #map { height: 100vh; }
+}
+
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.row input { flex: 1 1 11rem; width: auto; min-width: 0; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0 1rem; align-items: end; }
+.field { margin: 0 0 1rem; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+label, legend { display: block; font-weight: 600; margin-bottom: 0.25rem; padding: 0; }
+.optional { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+#form[data-action="correct"] .optional { display: none; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0 0; }
+.problem { color: var(--problem); }
+.problem:empty { display: none; }
+.problem ul { margin: 0 0 0.75rem; padding-left: 1.2rem; }
+.check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 400; margin: 0; }
+.check input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+
+input, select, textarea {
+  width: 100%; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--field-line);
+  border-radius: var(--radius); padding: 0.5rem 0.6rem; min-height: 2.75rem;
+}
+textarea { resize: vertical; }
+[aria-invalid="true"] { border-color: var(--problem); box-shadow: 0 0 0 1px var(--problem); }
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 600; min-height: 2.75rem;
+  padding: 0.4rem 1rem; color: var(--accent); background: var(--surface); border: 1px solid var(--accent);
+  border-radius: var(--radius); text-decoration: none; cursor: pointer;
+}
+.primary { color: var(--on-accent); background: var(--accent); }
+
+.launches { list-style: none; margin: 0 0 0.75rem; padding: 0; }
+.launches button {
+  width: 100%; justify-content: space-between; gap: 1rem; text-align: left; font-weight: 400; color: var(--text);
+  border-color: var(--line); margin-bottom: 0.35rem; overflow-wrap: anywhere;
+}
+.launches .distance { color: var(--muted); white-space: nowrap; }
+dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 1rem; margin: 0 0 1rem; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.published { white-space: pre-line; overflow-wrap: anywhere; color: var(--muted); font-size: 0.9rem; }
+details { margin: 0.35rem 0; }
+summary { cursor: pointer; }
+blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--line); background: var(--surface); }
+
+#rose { display: block; width: 15rem; max-width: 100%; margin: 0.5rem auto; }
+#rose path { fill: var(--surface); stroke: var(--field-line); stroke-width: 1; cursor: pointer; }
+#rose text { fill: var(--text); font-size: 13px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+#rose .possible path { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 3; }
+#rose .good path { fill: var(--accent); }
+#rose .good text { fill: var(--on-accent); }
+#rose g:focus { outline: none; }
+#rose g:focus-visible path { stroke: var(--text); stroke-width: 4; stroke-dasharray: none; }
+#rose-text { text-align: center; }
+
+/* A ring, so the exact place stays visible. */
+.pin { border-radius: 50%; border: 5px solid var(--new-place); box-shadow: 0 0 0 2px var(--launch-line), inset 0 0 0 2px var(--launch-line); }
+.pin.landing { border-color: var(--landing); border-radius: 4px; }
+.leaflet-tile-pane { filter: var(--tiles); }
+.leaflet-container { font: inherit; font-size: 0.8rem; }
+.leaflet-container .leaflet-control-attribution, .leaflet-container .leaflet-control-layers, .leaflet-bar a, .leaflet-bar a:hover {
+  background: var(--surface); color: var(--text); border-color: var(--line);
+}
+.leaflet-container .leaflet-control-attribution a { color: var(--accent); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip, .leaflet-control-scale-line {
+  background: var(--surface); color: var(--text); border-color: var(--muted); text-shadow: none;
+}
+.leaflet-bar a.leaflet-disabled { background: var(--page); color: var(--muted); }
+.leaflet-control-layers input { width: auto; min-height: 0; }
+.leaflet-control-layers label { font-weight: 400; margin: 0; }

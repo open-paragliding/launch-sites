@@ -4,13 +4,13 @@
 // Usage: node src/build-site.mjs <output folder>
 
 import { execFileSync } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { buildFiles, writeFiles } from "./build.mjs";
-import { buildReports } from "./formats/reports.mjs";
+import { buildCorrectionReport, buildReports } from "./formats/reports.mjs";
 import * as v2 from "./formats/v2.mjs";
 import { makeSets, readSources } from "./sets.mjs";
 import { formatJson, readSource } from "./source.mjs";
@@ -97,9 +97,10 @@ ${sections.join("\n")}
  * Builds all files of the site in memory.
  *
  * @param sets the sets of makeSets
+ * @param sources the sources of readSources, for the report about their corrections
  * @param v1 the sets of format 1: the fields of V1, with `dataset` and `sites` of the source folder
  */
-export function buildSite({ sets, v1 = [], sourceCommit }) {
+export function buildSite({ sets, sources = [], v1 = [], sourceCommit }) {
   const entries = sets.map((set) => catalogEntry(set, v1.some(({ id }) => id === set.id)));
   const folders = new Map();
   for (const set of v1) folders.set(`v1/${set.id}`, new Map([...buildFiles(set), ["LICENSE.txt", licenceTextV1(set)]]));
@@ -107,6 +108,7 @@ export function buildSite({ sets, v1 = [], sourceCommit }) {
     folders.set(`v2/${set.id}`, v2.buildFiles(set, { sourceCommit }));
     if (set.report) folders.set(`reports/${set.id}`, buildReports(set));
   }
+  folders.set("reports/corrections", buildCorrectionReport(sources));
   const pages = new Map([
     ["index.json", formatJson({ catalogVersion: 1, sets: entries })],
     ["index.html", indexPage(entries)],
@@ -143,9 +145,11 @@ export function commitTime(root, paths) {
 async function main() {
   const [outputDir] = process.argv.slice(2);
   if (!outputDir) throw new Error("Usage: node src/build-site.mjs <output folder>");
-  const sets = makeSets({ ...(await readSources(ROOT)), changedAt: (paths) => commitTime(ROOT, paths) });
+  const input = await readSources(ROOT);
+  const sets = makeSets({ ...input, changedAt: (paths) => commitTime(ROOT, paths) });
   const v1 = [{ ...V1, ...(await readSource(path.join(ROOT, V1.folder))) }];
-  await writeSite(outputDir, buildSite({ sets, v1, sourceCommit: git(ROOT, "rev-parse", "HEAD") }));
+  await writeSite(outputDir, buildSite({ sets, sources: input.sources, v1, sourceCommit: git(ROOT, "rev-parse", "HEAD") }));
+  await cp(path.join(ROOT, "site"), outputDir, { recursive: true });
   for (const { id, sites, report } of sets) {
     const details = report
       ? `: ${sites.filter((site) => site.members.length > 1).length} merged, ${report.candidates.length} candidates, ` +
@@ -154,6 +158,8 @@ async function main() {
       : "";
     console.log(`${id}: ${sites.length} launches${details}`);
   }
+  const sum = (countOf) => input.sources.reduce((total, source) => total + countOf(source), 0);
+  console.log(`corrections: ${sum(({ corrected }) => corrected)} applied, ${sum(({ outdated }) => outdated.length)} outdated`);
   console.log(`Built the site in ${outputDir}`);
 }
 

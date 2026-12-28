@@ -115,8 +115,8 @@ test("the id is that of the senior source, stays when a source joins or leaves, 
 test("the date of a set is the time of the last commit that changed its inputs", () => {
   const sets = makeSets({ ...input(), changedAt: (paths) => paths.join(" ") });
   assert.deepEqual(sets.slice(-1).concat(sets[0]).map((set) => set.generatedAt), [
-    "sets.json src matching sources/pge sources/ffvl sources/own",
-    "sets.json src sources/pge",
+    "sets.json src matching sources/pge corrections/pge.json sources/ffvl corrections/ffvl.json sources/own corrections/own.json",
+    "sets.json src sources/pge corrections/pge.json",
   ]);
 });
 

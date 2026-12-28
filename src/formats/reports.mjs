@@ -1,4 +1,4 @@
-// Reports of a combined set for the people who decide about doubtful cases.
+// Reports for the people who decide about doubtful cases and outdated corrections.
 
 import { tsvText } from "./tables.mjs";
 
@@ -22,4 +22,10 @@ export function buildReports({ report }) {
     ["conflicts.tsv", tsvText(["id", "field", "a", "value_a", "b", "value_b", "difference"], conflicts)],
     ["dropped.tsv", tsvText(["record", "reason"], report.dropped.map(({ id, reason }) => [id, reason]))],
   ]);
+}
+
+/** The corrections that do not hold, of all sources. */
+export function buildCorrectionReport(sources) {
+  const rows = sources.flatMap(({ outdated = [] }) => outdated.map(({ id, field, state, issue }) => [id, field, state, issue]));
+  return new Map([["outdated.tsv", tsvText(["record", "field", "state", "issue"], rows)]]);
 }

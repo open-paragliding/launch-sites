@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Add or correct a launch</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="leaflet-1.9.4/leaflet.css">
+<link rel="stylesheet" href="contribute.css">
+<script src="leaflet-1.9.4/leaflet.js" defer></script>
+<script src="contribute.js" type="module"></script>
+</head>
+<body>
+<header>
+<a href="../">Paragliding launch sites</a>
+<h1>Add or correct a launch</h1>
+</header>
+<main>
+<div id="map-box">
+<div id="map" role="application" aria-label="Map of the launches. Move it with the arrow keys, zoom with plus and minus."></div>
+<p id="map-hint" role="status"></p>
+</div>
+
+<div id="panel">
+<noscript><p>This page needs JavaScript. You can also <a href="https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml">fill in the form on GitHub</a>.</p></noscript>
+
+<section id="start">
+<h2 id="start-title" tabindex="-1">Choose a launch or a place</h2>
+<p>Tap a launch to correct it or to report that it is gone. Tap the map where a launch is missing.</p>
+<p>You send the data with a GitHub account. A person looks at it before it is published.</p>
+<form id="go" novalidate>
+<label for="go-position">Or type a position</label>
+<div class="row">
+<input id="go-position" autocomplete="off" placeholder="47.12345, 11.12345" aria-describedby="go-problem">
+<button>Show</button>
+</div>
+<p id="go-problem" class="problem" role="alert"></p>
+</form>
+<div id="centre" hidden>
+<h2>Nearest to the middle of the map</h2>
+<ul id="centre-list" class="launches"></ul>
+</div>
+</section>
+
+<section id="place" hidden>
+<h2 id="place-title" tabindex="-1"></h2>
+<div id="place-details"></div>
+<div id="place-actions" class="row"></div>
+</section>
+
+<form id="form" novalidate hidden>
+<h2 id="form-title" tabindex="-1"></h2>
+<p id="form-intro"></p>
+<div id="near" hidden></div>
+
+<div id="data-fields">
+<div class="field">
+<label for="site-name">Name</label>
+<input id="site-name" name="site-name" autocomplete="off" maxlength="100">
+</div>
+<div class="field">
+<label for="position">Position</label>
+<input id="position" name="position" autocomplete="off" maxlength="40" aria-describedby="position-hint">
+<p id="position-hint" class="hint">Latitude, longitude. You can also drag the marker on the map.</p>
+</div>
+<div class="columns">
+<div class="field">
+<label for="altitude">Altitude in metres <span class="optional">optional</span></label>
+<input id="altitude" name="altitude" autocomplete="off" inputmode="numeric" maxlength="5">
+</div>
+<div class="field">
+<label for="country">Country <span class="optional">optional</span></label>
+<select id="country" name="country"><option value="">Not known</option></select>
+</div>
+</div>
+<fieldset class="field" id="sports">
+<legend>Sports</legend>
+<label class="check"><input type="checkbox" name="sports" value="paragliding"> Paragliding</label>
+<label class="check"><input type="checkbox" name="sports" value="hanggliding"> Hang gliding</label>
+</fieldset>
+<fieldset class="field" id="wind-good" tabindex="-1">
+<legend>Wind <span class="optional">optional</span></legend>
+<p class="hint" id="rose-hint">Where the wind comes from. Tap a direction once for good, twice for possible.</p>
+<svg id="rose" viewBox="-100 -100 200 200" role="group" aria-label="Wind directions" aria-describedby="rose-hint"></svg>
+<p id="rose-text" role="status"></p>
+</fieldset>
+<div class="field">
+<label for="landing-position">Position of the landing place <span class="optional">optional</span></label>
+<div class="row">
+<input id="landing-position" name="landing-position" autocomplete="off" maxlength="40">
+<button type="button" id="pick-landing">Choose on the map</button>
+</div>
+</div>
+<div class="field">
+<label for="landing-description">Description of the landing place <span class="optional">optional</span></label>
+<textarea id="landing-description" name="landing-description" rows="2" maxlength="500"></textarea>
+</div>
+<div class="field">
+<label for="launch-description">Description <span class="optional">optional</span></label>
+<textarea id="launch-description" name="launch-description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea>
+<p id="description-hint" class="hint">In your own words. Leave out phone numbers, e-mail addresses and names of persons; they are removed.</p>
+</div>
+<div class="field">
+<label for="launch-access">Access <span class="optional">optional</span></label>
+<textarea id="launch-access" name="launch-access" rows="3" maxlength="1500" aria-describedby="access-hint"></textarea>
+<p id="access-hint" class="hint">The way to the launch, in your own words.</p>
+</div>
+</div>
+
+<div class="field">
+<label for="observed">Date of the observation</label>
+<input id="observed" name="observed" type="date" min="1970-01-01">
+</div>
+<div class="field">
+<label for="basis">How do you know it</label>
+<textarea id="basis" name="basis" rows="2" maxlength="300" aria-describedby="basis-hint"></textarea>
+<p id="basis-hint" class="hint">For example: I flew there, or it is on the board at the launch.</p>
+</div>
+<div id="problems" class="problem" role="alert"></div>
+<div class="row">
+<button class="primary">Continue</button>
+<button type="button" id="cancel">Cancel</button>
+</div>
+</form>
+
+<section id="send" hidden>
+<h2 id="send-title" tabindex="-1">Send it on GitHub</h2>
+<p>GitHub opens with the form filled in. You need an account there. Tick the box for the licence and press the button at the end. Everybody can read what you send.</p>
+<p>The text at the box is:</p>
+<blockquote id="consent"></blockquote>
+<div id="omitted"></div>
+<div class="row">
+<a id="open-issue" class="button primary" target="_blank" rel="noopener">Open GitHub</a>
+<button type="button" id="copy">Copy as text</button>
+</div>
+<p id="copy-result" role="status"></p>
+</section>
+</div>
+</main>
+<footer>
+<p id="credits"></p>
+<p>Map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://www.openstreetmap.org/fixthemap">report a map issue</a>.</p>
+</footer>
+</body>
+</html>

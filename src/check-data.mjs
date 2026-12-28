@@ -1,5 +1,5 @@
 // Checks the folders of the sources: source.json, import.json, the fields of every site by the adapter of the source,
-// unique ids, the right file, the order of the sites and the canonical formatting.
+// unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/.
 //
 // Usage: node src/check-data.mjs [<source folder> ...]     without a folder all in sources/
 
@@ -8,12 +8,14 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
+import { CORRECTIONS_FOLDER, correctionsFileErrors } from "./corrections.mjs";
 import { count, fieldErrors, filledText, isObject, matches, text, timestamp, valueErrors } from "./fields.mjs";
 import {
   compareIds,
   DATASET_FILE,
   formatJson,
   IMPORT_FILE,
+  isImported,
   isMissing,
   loadAdapter,
   readJson,
@@ -116,7 +118,9 @@ export async function checkData(dir, adapter) {
   }
 
   await readMetadata(SOURCE_FILE, (value) => sourceErrors(value, adapter));
-  const lastImport = await readMetadata(IMPORT_FILE, (value) => fieldErrors(value, IMPORT_FIELDS));
+  const lastImport = isImported(adapter)
+    ? await readMetadata(IMPORT_FILE, (value) => fieldErrors(value, IMPORT_FIELDS))
+    : undefined;
   const dataset = await readMetadata(DATASET_FILE, (value) => fieldErrors(value, DATASET_FIELDS), { isOptional: true });
   if (path.basename(dir) !== adapter.folder) errors.push(`the folder of ${adapter.key} is ${adapter.folder}`);
 
@@ -142,7 +146,7 @@ export async function checkData(dir, adapter) {
       previous = site.id;
     });
   }
-  if (files.size === 0) errors.push(`${SITES_FOLDER}/ has no files`);
+  if (files.size === 0 && isImported(adapter)) errors.push(`${SITES_FOLDER}/ has no files`);
   if (lastImport && lastImport.siteCount !== fileById.size) {
     errors.push(`${IMPORT_FILE} says ${lastImport.siteCount} sites, but there are ${fileById.size}`);
   }
@@ -152,21 +156,41 @@ export async function checkData(dir, adapter) {
   return { errors, siteCount: fileById.size, fileCount: files.size };
 }
 
+/** Checks the files in corrections/. `keys` are the keys of the sources. */
+export async function checkCorrections(dir, keys) {
+  const errors = [];
+  for (const name of (await readdir(dir)).sort()) {
+    if (name === "LICENSE.md") continue;
+    const key = keys.find((it) => name === `${it}.json`);
+    const found = key ? correctionsFileErrors(await readFile(path.join(dir, name), "utf8"), key) : ["is not of a source"];
+    errors.push(...found.map((error) => `${name} ${error}`));
+  }
+  return errors;
+}
+
+/** Prints the errors of a folder, or that it is fine. */
+function printResult(name, errors, details = "") {
+  if (errors.length === 0) {
+    console.log(`${name} is fine${details}`);
+    return;
+  }
+  console.error(`${name} has ${errors.length} errors:`);
+  for (const error of errors.slice(0, MAX_PRINTED_ERRORS)) console.error(`  - ${error}`);
+  process.exitCode = 1;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const dirs = args.length > 0 ? args : (await readdir(SOURCES_DIR)).sort().map((name) => path.join(SOURCES_DIR, name));
+  const keys = [];
   for (const dir of dirs) {
     const name = path.relative("", dir);
     const adapter = await loadAdapter((await readJson(path.join(dir, SOURCE_FILE))).key);
     const { errors, siteCount, fileCount } = await checkData(path.resolve(dir), adapter);
-    if (errors.length === 0) {
-      console.log(`${name} is fine: ${siteCount} sites in ${fileCount} files`);
-      continue;
-    }
-    console.error(`${name} has ${errors.length} errors:`);
-    for (const error of errors.slice(0, MAX_PRINTED_ERRORS)) console.error(`  - ${error}`);
-    process.exitCode = 1;
+    keys.push(adapter.key);
+    printResult(name, errors, `: ${siteCount} sites in ${fileCount} files`);
   }
+  if (args.length === 0) printResult(CORRECTIONS_FOLDER, await checkCorrections(path.join(SOURCES_DIR, "..", CORRECTIONS_FOLDER), keys));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

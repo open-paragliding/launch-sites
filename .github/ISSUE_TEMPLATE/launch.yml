@@ -1,0 +1,97 @@
+# The labels and ids are those of site/contribute/form.js, in the same order.
+name: Add, correct or report a launch
+description: Easier with a map at https://cloudbasepredictor.github.io/launch-sites/contribute/
+title: "Launch: "
+labels: ["contribution"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the fields, tick the box at the end and press the button. The page with the map has filled them in:
+        <https://cloudbasepredictor.github.io/launch-sites/contribute/>. A pull request is made from this issue, and a
+        person looks at it. Everybody can read this issue: write no phone numbers, e-mail addresses or names of persons.
+  - type: input
+    id: action
+    attributes:
+      label: What to do
+      description: "`add`, `correct` or `gone`."
+    validations:
+      required: true
+  - type: input
+    id: launch
+    attributes:
+      label: Launch
+      description: "For `correct` and `gone`: the id of the launch, for example `pge:11216`. For `add` leave it empty."
+  - type: input
+    id: site-name
+    attributes:
+      label: Name
+      description: "For `correct`, fill in only what is wrong now. An empty field changes nothing."
+  - type: input
+    id: position
+    attributes:
+      label: Position
+      description: "Latitude and longitude in degrees, for example `47.12345, 11.12345`."
+  - type: input
+    id: altitude
+    attributes:
+      label: Altitude in metres
+  - type: input
+    id: country
+    attributes:
+      label: Country
+      description: "Code of two letters, for example `AT`."
+  - type: input
+    id: sports
+    attributes:
+      label: Sports
+      description: "`paragliding`, `hanggliding` or both."
+  - type: input
+    id: wind-good
+    attributes:
+      label: Good wind directions
+      description: "Where the wind comes from: `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`, or `none`. For `correct`, both wind fields together replace the published ones."
+  - type: input
+    id: wind-possible
+    attributes:
+      label: Possible wind directions
+  - type: input
+    id: landing-position
+    attributes:
+      label: Position of the landing place
+      description: "Latitude and longitude in degrees."
+  - type: textarea
+    id: landing-description
+    attributes:
+      label: Description of the landing place
+  - type: textarea
+    id: launch-description
+    attributes:
+      label: Description
+      description: "In your own words."
+  - type: textarea
+    id: launch-access
+    attributes:
+      label: Access
+      description: "The way to the launch, in your own words."
+  - type: input
+    id: observed
+    attributes:
+      label: Date of the observation
+      description: "For example `2026-08-15`."
+    validations:
+      required: true
+  - type: textarea
+    id: basis
+    attributes:
+      label: How do you know it
+      description: "For example: I flew there, or it is on the board at the launch."
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Licence
+      options:
+        - label: "I collected this data myself or have the right to share it. I license it under CC BY-SA 4.0 or ODbL 1.0, at the choice of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under other free and open licences."
+          required: true

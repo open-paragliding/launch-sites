@@ -1,0 +1,163 @@
+// Makes the pull request of a contribution, one for each issue, and answers in the issue. It never merges.
+//
+// Usage: node src/contribution-pull-request.mjs <step>     the steps are the jobs of contribution.yml, each with its rights
+//   read      checks the issue of the event; the output `outcome` is valid or invalid
+//   propose   writes the files, pushes the branch contribution/<issue> and creates or updates the pull request; the output
+//             `sha` is its commit
+//   check     runs the checks on SHA and reports them on the commit
+//   answer    creates or updates the one comment in the issue from ANSWER
+// The first two give the output `answer`: JSON with the text of the comment, made of our own sentences only.
+
+import { appendFile, mkdir, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import process from "node:process";
+import { setTimeout as sleep } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
+
+import { planContribution } from "./contribution.mjs";
+import { AUTHOR, listAll, repositoryApi } from "./github.mjs";
+import { BASE_BRANCH, check, pushBranch, ROOT, runGit } from "./pull-request.mjs";
+import { readSources } from "./sets.mjs";
+import { readJson } from "./source.mjs";
+
+const BRANCH_PREFIX = "contribution/";
+const MAX_OPEN_PULLS = 5;
+const MARKER = "<!-- contribution -->";
+
+export const contributionBranch = (issue) => `${BRANCH_PREFIX}${issue}`;
+const sameText = (a, b) => String(a ?? "").replace(/\r\n?/gu, "\n") === String(b ?? "").replace(/\r\n?/gu, "\n");
+/** The pull requests from a branch of this repository, not from a fork that uses the same name. */
+const ownPulls = (pulls) => pulls.filter(({ head, base }) => head.repo?.id === base.repo.id);
+const listOf = (texts) => texts.map((text) => `- ${text}`).join("\n");
+
+export function problemsAnswer(problems) {
+  return `Please edit the issue:\n\n${listOf(problems)}\n\nUntil then nothing changes. The checks run again after each edit.`;
+}
+
+/**
+ * Whether the issue is open and still has the text of the event. If not, the run of the newer edit does the work; an old
+ * run that is repeated must not bring back an old text.
+ */
+async function isCurrent(api, { number, body }) {
+  const current = await api("GET", `issues/${number}`);
+  return current.state === "open" && sameText(current.body, body);
+}
+
+/** How many contributions of a person are open. The issue behind a pull request tells whose it is. */
+async function countOpenPulls(api, userId) {
+  const issues = ownPulls(await listAll(api, "pulls?state=open"))
+    .map(({ head }) => new RegExp(`^${BRANCH_PREFIX}(\\d+)$`, "u").exec(head.ref)?.[1])
+    .filter(Boolean);
+  let count = 0;
+  for (const number of issues) if ((await api("GET", `issues/${number}`)).user?.id === userId) count += 1;
+  return count;
+}
+
+/** Takes back the approvals of earlier commits: nobody has seen the new one. */
+async function dismissApprovals(api, { number, sha }) {
+  for (const review of await listAll(api, `pulls/${number}/reviews`)) {
+    if (review.state !== "APPROVED" || review.commit_id === sha) continue;
+    const message = "The issue was edited after this approval.";
+    await api("PUT", `pulls/${number}/reviews/${review.id}/dismissals`, { message, event: "DISMISS" });
+  }
+}
+
+/**
+ * Creates or updates the pull request of an issue. `issue` is that of the event, `plan` the result of planContribution,
+ * `write` writes its files. Returns `{ sha, answer }`; without `sha` nothing has changed.
+ */
+export async function proposeContribution({ api, git = runGit, write = writePlan, owner, issue, plan }) {
+  if (!(await isCurrent(api, issue))) return {};
+
+  const branch = contributionBranch(issue.number);
+  const pulls = ownPulls(await listAll(api, `pulls?state=all&head=${encodeURIComponent(`${owner}:${branch}`)}`));
+  let pull = pulls.find(({ state }) => state === "open");
+  if (!pull && pulls.length > 0) {
+    const { number } = pulls[0];
+    return { answer: `The pull request of this issue, #${number}, is closed. For another change open a new issue.` };
+  }
+  if (pull?.auto_merge) {
+    // Its next commit would be merged without a look at it.
+    return { answer: `#${pull.number} is about to be merged as it is. For another change open a new issue.` };
+  }
+  if (!pull && (await countOpenPulls(api, issue.user.id)) >= MAX_OPEN_PULLS) {
+    const text = `You have ${MAX_OPEN_PULLS} open contributions, and more are not possible. Edit this issue when one of them is done.`;
+    return { answer: text };
+  }
+
+  await write(plan.files);
+  const sha = await pushBranch(git, { branch, paths: [...plan.files.keys()], message: plan.title });
+  const content = { title: plan.title, body: plan.summary };
+  if (pull) await api("PATCH", `pulls/${pull.number}`, content);
+  else pull = await api("POST", "pulls", { ...content, head: branch, base: BASE_BRANCH });
+  await dismissApprovals(api, { number: pull.number, sha });
+  const notes = plan.notes.length > 0 ? `\n\n${listOf(plan.notes)}` : "";
+  return { sha, answer: `Thank you. #${pull.number} has your data; a person looks at it.${notes}` };
+}
+
+/** Writes the text into the one comment of the workflow in an issue. */
+export async function answerIssue({ api, issue, text }) {
+  if (!(await isCurrent(api, issue))) return;
+  const { number } = issue;
+  const body = `${MARKER}\n${text}`;
+  const comments = await listAll(api, `issues/${number}/comments`);
+  const comment = comments.find((it) => it.user?.login === AUTHOR && it.body?.startsWith(MARKER));
+  if (!comment) await api("POST", `issues/${number}/comments`, { body });
+  else if (comment.body !== body) await api("PATCH", `issues/comments/${comment.id}`, { body });
+}
+
+async function writePlan(files) {
+  for (const [name, text] of files) {
+    const file = path.join(ROOT, name);
+    if (text === null) {
+      await rm(file, { force: true });
+      continue;
+    }
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, text, "utf8");
+  }
+}
+
+async function writeOutputs(outputs) {
+  const lines = Object.entries(outputs).map(([name, value]) => `${name}=${value}\n`);
+  console.log(lines.join(""));
+  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, lines.join(""));
+}
+
+async function main() {
+  const [step] = process.argv.slice(2);
+  const { issue } = await readJson(process.env.GITHUB_EVENT_PATH);
+  const planOf = async () => planContribution({ body: issue.body, issue: issue.number, input: await readSources(ROOT) });
+  const steps = {
+    async read() {
+      const { problems } = await planOf();
+      if (problems.length === 0) await writeOutputs({ outcome: "valid" });
+      else await writeOutputs({ outcome: "invalid", answer: JSON.stringify(problemsAnswer(problems)) });
+    },
+    async propose() {
+      const plan = await planOf();
+      // The data can have changed since the first job.
+      if (plan.problems.length > 0) throw new Error("The issue is not valid any more; run the workflow again");
+      const owner = process.env.GITHUB_REPOSITORY_OWNER;
+      const { sha = "", answer } = await proposeContribution({ api: repositoryApi(), owner, issue, plan });
+      await writeOutputs({ sha, answer: answer === undefined ? "" : JSON.stringify(answer) });
+    },
+    async check() {
+      const { SHA: sha } = process.env;
+      const branch = contributionBranch(issue.number);
+      if (!(await check(repositoryApi(), { branch, sha, wait: sleep }))) throw new Error("The checks failed");
+    },
+    async answer() {
+      await answerIssue({ api: repositoryApi(), issue, text: JSON.parse(process.env.ANSWER) });
+    },
+  };
+  if (!Object.hasOwn(steps, step)) throw new Error("Usage: node src/contribution-pull-request.mjs read|propose|check|answer");
+  await steps[step]();
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}

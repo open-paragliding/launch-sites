@@ -9,6 +9,9 @@ its `LICENSE.md`:
 | `sources/ffvl/` | FFVL | [Licence Ouverte 2.0](sources/ffvl/LICENSE.md) |
 | `sources/hpgt/` | HPGT flysteder | [CC BY 4.0](sources/hpgt/LICENSE.md) |
 | `sources/osm/` | OpenStreetMap | [ODbL 1.0](sources/osm/LICENSE.md) |
+| `sources/own/` | contributors of this repository | [CC BY-SA 4.0 or ODbL 1.0](sources/own/LICENSE.md) |
+
+The corrections in `corrections/` are under [CC BY-SA 4.0 or ODbL 1.0](corrections/LICENSE.md), too.
 
 A built set of one source has the licence of the source. The combined set `combined-by-sa` is under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its `NOTICE.txt` names the sources and their licences.
