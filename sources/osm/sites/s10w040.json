@@ -1,0 +1,131 @@
+[
+  {
+    "id": "n1515672346",
+    "lat": -5.0700271,
+    "lon": -39.0437774,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w374611469",
+    "lat": -6.8804529,
+    "lon": -37.5238059,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "550",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w531726007",
+    "lat": -6.5065777,
+    "lon": -35.6653473,
+    "tags": {
+      "name": "Rampa de Tacima",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w531726010",
+    "lat": -7.0452811,
+    "lon": -35.6450631,
+    "tags": {
+      "name": "Rampa do Galeguinho",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w531726013",
+    "lat": -6.8313769,
+    "lon": -35.4936956,
+    "tags": {
+      "name": "Rampa do Memorial Frei Damião",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w531726014",
+    "lat": -6.6105645,
+    "lon": -34.9651306,
+    "tags": {
+      "name": "Rampa da Praia das Cardosas",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w531726015",
+    "lat": -7.2291881,
+    "lon": -34.805532,
+    "tags": {
+      "name": "Rampa da Praia do Sol",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w531733703",
+    "lat": -8.3258621,
+    "lon": -36.6936141,
+    "tags": {
+      "name": "Rampa de Voo Livre de Pesqueira",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w531733719",
+    "lat": -8.1558782,
+    "lon": -35.9171184,
+    "tags": {
+      "name": "Rampa de Voo Livre de Riacho das Almas",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w531733721",
+    "lat": -7.6622062,
+    "lon": -35.3298768,
+    "tags": {
+      "name": "Rampa de Vicência",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w531738645",
+    "lat": -6.0950151,
+    "lon": -37.6625018,
+    "tags": {
+      "name": "Rampa de Voo Livre de Patu",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w531738648",
+    "lat": -6.228504,
+    "lon": -35.0436508,
+    "tags": {
+      "name": "Rampa da Praia da Pipa",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w559274213",
+    "lat": -7.9077922,
+    "lon": -36.0194489,
+    "tags": {
+      "name": "Rampa do Pepê",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

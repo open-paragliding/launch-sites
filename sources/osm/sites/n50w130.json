@@ -1,0 +1,72 @@
+[
+  {
+    "id": "n11383154002",
+    "lat": 50.3955357,
+    "lon": -122.9420328,
+    "tags": {
+      "name": "Miller Ridge",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n12013442209",
+    "lat": 50.2824859,
+    "lon": -122.8808625,
+    "tags": {
+      "name": "Rutherford Launch Site",
+      "sport": "free_flying",
+      "ele": "1025",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n12044988595",
+    "lat": 50.1450376,
+    "lon": -122.9845013,
+    "tags": {
+      "name": "Rainbow Mountain Paraglide Launch",
+      "sport": "free_flying",
+      "ele": "1080",
+      "free_flying:site": "takeoff",
+      "direction": "120",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w1173551903",
+    "lat": 50.3657721,
+    "lon": -122.7865263,
+    "tags": {
+      "name": "Mt. McKenzie Upper Launch",
+      "sport": "free_flying",
+      "ele": "1252",
+      "free_flying:site": "takeoff",
+      "direction": "225",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w221420275",
+    "lat": 50.3523344,
+    "lon": -122.7992739,
+    "tags": {
+      "name": "Mt. McKenzie Lower Launch",
+      "sport": "free_flying",
+      "ele": "747",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W,NW,N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  }
+]

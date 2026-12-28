@@ -1,0 +1,24 @@
+[
+  {
+    "id": "w1525007142",
+    "lat": 29.9135754,
+    "lon": 104.0860538,
+    "tags": {
+      "name": "Jupiter One Paragliding Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1525792574",
+    "lat": 29.7567412,
+    "lon": 103.1915258,
+    "tags": {
+      "name": "玉屏山滑翔伞起飞场",
+      "name:en": "Yuping Mountain Paragliding Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

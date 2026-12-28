@@ -1,0 +1,45 @@
+[
+  {
+    "id": "n11898321085",
+    "lat": 50.4399672,
+    "lon": 20.7689161,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "260",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n5045378808",
+    "lat": 54.3748137,
+    "lon": 24.8439895,
+    "tags": {
+      "name": "Valkininkų startavietė",
+      "sport": "free_flying",
+      "free_flying:site": "towing",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1238089317",
+    "lat": 51.3241707,
+    "lon": 21.9096016,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w530670794",
+    "lat": 56.533164,
+    "lon": 25.8785185,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "towing"
+    }
+  }
+]

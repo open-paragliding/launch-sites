@@ -1,0 +1,20 @@
+[
+  {
+    "id": "w1416650119",
+    "lat": -39.701804,
+    "lon": 176.9097378,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1416650120",
+    "lat": -39.7020285,
+    "lon": 176.9097493,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

@@ -1,0 +1,87 @@
+[
+  {
+    "id": "w1058824315",
+    "lat": 29.8466559,
+    "lon": 121.9468753,
+    "tags": {
+      "name": "FreeFly Launch Site 1",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1584156547",
+    "lat": 28.8031971,
+    "lon": 120.2978988,
+    "tags": {
+      "name": "羊上航空飞行营地滑翔伞起飞场",
+      "sport": "free_flying",
+      "ele": "550",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1584679668",
+    "lat": 29.3815489,
+    "lon": 121.660238,
+    "tags": {
+      "name": "永和天空飞行公园滑翔伞起飞场",
+      "sport": "free_flying",
+      "ele": "520",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1584687452",
+    "lat": 29.8321131,
+    "lon": 121.9512567,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w236811426",
+    "lat": 25.1818587,
+    "lon": 121.684973,
+    "tags": {
+      "name": "滑翔翼飛行場",
+      "sport": "free_flying",
+      "ele": "180",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w534271501",
+    "lat": 24.8848921,
+    "lon": 121.8420939,
+    "tags": {
+      "name": "外澳飛行場",
+      "sport": "free_flying",
+      "ele": "172",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w822169790",
+    "lat": 24.6888539,
+    "lon": 121.1131941,
+    "tags": {
+      "name": "木頭山飛行場地",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w878148328",
+    "lat": 23.9641043,
+    "lon": 120.9893713,
+    "tags": {
+      "name": "虎嘯山莊",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

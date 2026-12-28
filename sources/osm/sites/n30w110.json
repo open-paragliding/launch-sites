@@ -1,0 +1,35 @@
+[
+  {
+    "id": "w1158322841",
+    "lat": 35.1965013,
+    "lon": -106.4345594,
+    "tags": {
+      "name": "Sandia Peak Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W"
+    }
+  },
+  {
+    "id": "w1301161143",
+    "lat": 31.9130599,
+    "lon": -106.5070626,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1387361543",
+    "lat": 39.278882,
+    "lon": -108.9944313,
+    "tags": {
+      "name": "Main Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:landing": "yes",
+      "direction": "20-140",
+      "direction:ideal": "40-120"
+    }
+  }
+]

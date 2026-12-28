@@ -1,0 +1,429 @@
+[
+  {
+    "id": "n11398577902",
+    "lat": 35.8094979,
+    "lon": -115.2131532,
+    "tags": {
+      "name": "Jean Ridge Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:site_orientation": "W;SW"
+    }
+  },
+  {
+    "id": "n11398577903",
+    "lat": 35.8946622,
+    "lon": -115.4963285,
+    "tags": {
+      "name": "Goodsprings E Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:site_orientation": "E;NE"
+    }
+  },
+  {
+    "id": "n11398577904",
+    "lat": 35.8949587,
+    "lon": -115.4969174,
+    "tags": {
+      "name": "Goodsprings SW launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:site_orientation": "SW;S"
+    }
+  },
+  {
+    "id": "n11417618430",
+    "lat": 34.4809991,
+    "lon": -119.6846812,
+    "tags": {
+      "name": "Skyport / Eliminator",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11417645345",
+    "lat": 34.4943413,
+    "lon": -119.7029285,
+    "tags": {
+      "name": "EJ Bowl",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11417932331",
+    "lat": 34.5075794,
+    "lon": -119.76701,
+    "tags": {
+      "name": "VOR",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11422725917",
+    "lat": 33.6297989,
+    "lon": -117.3710022,
+    "tags": {
+      "name": "Elsinore Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11422726952",
+    "lat": 34.1861,
+    "lon": -116.2170029,
+    "tags": {
+      "name": "Coyote Dry Lake",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11422876296",
+    "lat": 33.8233986,
+    "lon": -116.9599991,
+    "tags": {
+      "name": "Soboba",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11427582582",
+    "lat": 35.6539001,
+    "lon": -117.9290009,
+    "tags": {
+      "name": "Boomer Ridge",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11427584505",
+    "lat": 35.4179993,
+    "lon": -117.8499985,
+    "tags": {
+      "name": "Garlock",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "direction": "SE;S"
+    }
+  },
+  {
+    "id": "n11427593742",
+    "lat": 34.4856987,
+    "lon": -119.2910004,
+    "tags": {
+      "name": "Nuthouse",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11427623194",
+    "lat": 34.3815002,
+    "lon": -119.4840012,
+    "tags": {
+      "name": "Bates",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11427624082",
+    "lat": 34.5083881,
+    "lon": -119.7721206,
+    "tags": {
+      "name": "VOR SW launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11427630485",
+    "lat": 34.4178488,
+    "lon": -119.7897234,
+    "tags": {
+      "name": "More Mesa Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11427636313",
+    "lat": 34.6357002,
+    "lon": -119.3059998,
+    "tags": {
+      "name": "Pine PG launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11427640503",
+    "lat": 34.4889984,
+    "lon": -119.6660004,
+    "tags": {
+      "name": "Back of the Rack",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11467553732",
+    "lat": 34.7029692,
+    "lon": -112.1159065,
+    "tags": {
+      "name": "Mingus PG launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n5345793797",
+    "lat": 34.7025158,
+    "lon": -112.1161894,
+    "tags": {
+      "name": "Mingus HG launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n6225460241",
+    "lat": 34.3431452,
+    "lon": -116.8190142,
+    "tags": {
+      "name": "Blackhawk",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n7576481228",
+    "lat": 34.401237,
+    "lon": -117.1840415,
+    "tags": {
+      "name": "Ord",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n7576486106",
+    "lat": 34.3136041,
+    "lon": -117.5950095,
+    "tags": {
+      "name": "Gobblers Knob",
+      "sport": "free_flying",
+      "ele": "2115",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1319726371",
+    "lat": 38.6345168,
+    "lon": -112.0599337,
+    "tags": {
+      "name": "Cove North Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1319726476",
+    "lat": 38.6341642,
+    "lon": -112.060501,
+    "tags": {
+      "name": "Cove West Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1319726723",
+    "lat": 38.6321197,
+    "lon": -112.0606009,
+    "tags": {
+      "name": "Cove South Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1319729350",
+    "lat": 34.2094042,
+    "lon": -117.319941,
+    "tags": {
+      "name": "Regionals",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1319729516",
+    "lat": 34.1996604,
+    "lon": -117.3171166,
+    "tags": {
+      "name": "CSS 750",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1319729593",
+    "lat": 34.2031308,
+    "lon": -117.3173965,
+    "tags": {
+      "name": "CSS 1100",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1319730350",
+    "lat": 38.2583847,
+    "lon": -112.3237217,
+    "tags": {
+      "name": "Junction Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1319735955",
+    "lat": 37.5193431,
+    "lon": -118.2948565,
+    "tags": {
+      "name": "Paiute West Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1319735956",
+    "lat": 37.5189682,
+    "lon": -118.2944528,
+    "tags": {
+      "name": "Paiute South Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1319735957",
+    "lat": 37.52175,
+    "lon": -118.2943584,
+    "tags": {
+      "name": "Paiute North Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1319736893",
+    "lat": 37.5893104,
+    "lon": -118.8175369,
+    "tags": {
+      "name": "McGee Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1380447940",
+    "lat": 38.5767074,
+    "lon": -112.1245484,
+    "tags": {
+      "name": "Monroe Training Hill: North Launch",
+      "sport": "free_flying",
+      "ele": "1798",
+      "free_flying:takeoff": "yes",
+      "direction": "NW-NE",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1380447942",
+    "lat": 38.5717563,
+    "lon": -112.1291127,
+    "tags": {
+      "name": "Monroe Training Hill: West Launch",
+      "sport": "free_flying",
+      "ele": "1798",
+      "free_flying:takeoff": "yes",
+      "direction": "NE-SE",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1384449807",
+    "lat": 32.9879455,
+    "lon": -117.1223639,
+    "tags": {
+      "name": "The 300 Launch",
+      "sport": "free_flying",
+      "ele": "357",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1384449808",
+    "lat": 32.9847166,
+    "lon": -117.1198394,
+    "tags": {
+      "name": "The 500 Launch",
+      "sport": "free_flying",
+      "ele": "427",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1384449809",
+    "lat": 32.981705,
+    "lon": -117.1174644,
+    "tags": {
+      "name": "The 800 Launch",
+      "sport": "free_flying",
+      "ele": "503",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1388645577",
+    "lat": 37.1238155,
+    "lon": -113.2976427,
+    "tags": {
+      "name": "Main launch",
+      "sport": "free_flying",
+      "ele": "1333",
+      "free_flying:takeoff": "yes",
+      "direction": "210-300"
+    }
+  },
+  {
+    "id": "w810360843",
+    "lat": 34.209715,
+    "lon": -117.3029377,
+    "tags": {
+      "name": "Marshall",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w810360894",
+    "lat": 34.2358585,
+    "lon": -117.3130403,
+    "tags": {
+      "name": "Crestline",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

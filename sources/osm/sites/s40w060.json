@@ -1,0 +1,80 @@
+[
+  {
+    "id": "n4879882263",
+    "lat": -34.9121145,
+    "lon": -55.0443402,
+    "tags": {
+      "name": "La Ballena",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n4936200147",
+    "lat": -34.7708295,
+    "lon": -55.7781489,
+    "tags": {
+      "name": "Despegue el Águila",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n5668833361",
+    "lat": -34.9097348,
+    "lon": -55.0448377,
+    "tags": {
+      "name": "Despegue Casapueblo",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n5668833363",
+    "lat": -34.7614045,
+    "lon": -55.6853639,
+    "tags": {
+      "name": "Despegue La Floresta",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n5668833602",
+    "lat": -34.6635678,
+    "lon": -55.0649996,
+    "tags": {
+      "name": "Despegue Cerro Negro",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w1390057068",
+    "lat": -30.618754,
+    "lon": -53.3880113,
+    "tags": {
+      "name": "Decolagem Voo Livre",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1390057284",
+    "lat": -30.5011111,
+    "lon": -53.3332981,
+    "tags": {
+      "name": "Rampa Oscarino",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

@@ -1,0 +1,145 @@
+[
+  {
+    "id": "n12070196886",
+    "lat": -22.6303177,
+    "lon": -43.6296769,
+    "tags": {
+      "name": "Rampa de Voo Livre de Japeri",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n142913585",
+    "lat": -22.998982,
+    "lon": -43.2829733,
+    "tags": {
+      "name": "Pedra da Gávea",
+      "sport": "free_flying",
+      "ele": "844",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n2062530015",
+    "lat": -23.9648276,
+    "lon": -46.3623258,
+    "tags": {
+      "name": "Morro da Asa Delta",
+      "free_flying:site": "takeoff;toplanding",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n3041922310",
+    "lat": -24.0947098,
+    "lon": -48.3070854,
+    "tags": {
+      "name": "Vôo Livre Pico das Conchas",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n4583122208",
+    "lat": -26.7954648,
+    "lon": -48.7713223,
+    "tags": {
+      "name": "Rampa de Voo Livre do Morro da Pedra",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n8974731984",
+    "lat": -20.0378779,
+    "lon": -40.4733782,
+    "tags": {
+      "name": "Rampa de Vôo Livre de Timbuí",
+      "sport": "free_flying",
+      "ele": "490",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1388389551",
+    "lat": -29.3454887,
+    "lon": -49.7280612,
+    "tags": {
+      "name": "Rampa de Voo Livre",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w333171696",
+    "lat": -22.9881112,
+    "lon": -43.278908,
+    "tags": {
+      "name": "Rampa de Vôo Livre da Pedra Bonita",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w387200653",
+    "lat": -26.7461903,
+    "lon": -49.3048987,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w431068059",
+    "lat": -26.5156661,
+    "lon": -49.0530831,
+    "tags": {
+      "name": "Rampa de Vôo Livre lado Norte",
+      "sport": "free_flying",
+      "ele": "857",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w823930522",
+    "lat": -20.7663776,
+    "lon": -40.7969181,
+    "tags": {
+      "name": "Rampa de Parapente de Solidão",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w823937968",
+    "lat": -20.6715485,
+    "lon": -40.7804022,
+    "tags": {
+      "name": "Rampa de Parapente de Cachoeira Alta",
+      "sport": "free_flying",
+      "ele": "465",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w969854703",
+    "lat": -20.3502747,
+    "lon": -41.1127035,
+    "tags": {
+      "name": "Rampa de Vôo Livre de Venda Nova",
+      "sport": "free_flying",
+      "ele": "1100",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w969854709",
+    "lat": -20.5885132,
+    "lon": -41.1652732,
+    "tags": {
+      "name": "Rampa de Apeninos",
+      "sport": "free_flying",
+      "ele": "650",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

@@ -1,0 +1,126 @@
+[
+  {
+    "id": "n9932786121",
+    "lat": -35.0941669,
+    "lon": 149.0833557,
+    "tags": {
+      "name": "Spring Hill",
+      "sport": "free_flying",
+      "ele": "870",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n9932788705",
+    "lat": -34.9701852,
+    "lon": 149.3750701,
+    "tags": {
+      "name": "Collector",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n9932795480",
+    "lat": -35.1257309,
+    "lon": 148.3147251,
+    "tags": {
+      "name": "Honeysuckle (PG)",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W; SW",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n9932809129",
+    "lat": -35.1037273,
+    "lon": 149.3753343,
+    "tags": {
+      "name": "Lake George",
+      "sport": "free_flying",
+      "ele": "730",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n9932810524",
+    "lat": -35.4836139,
+    "lon": 149.1075993,
+    "tags": {
+      "name": "Lanyon",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n9932813012",
+    "lat": -35.1301237,
+    "lon": 148.3165619,
+    "tags": {
+      "name": "Honeysuckle (HG)",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W; SW",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1452494877",
+    "lat": -36.7163549,
+    "lon": 147.1227674,
+    "tags": {
+      "name": "Tawonga Gap Paraglider and Hang glider launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1452494964",
+    "lat": -36.6719354,
+    "lon": 147.21925,
+    "tags": {
+      "name": "Mount Emu Paraglider and Hang glider launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w231787307",
+    "lat": -38.4789637,
+    "lon": 145.0126596,
+    "tags": {
+      "name": "Flinders Golf Course Paraglider/Hang Glider Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w534826174",
+    "lat": -36.7584432,
+    "lon": 146.9658931,
+    "tags": {
+      "name": "Mystic Flight Park",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  }
+]

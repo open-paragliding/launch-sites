@@ -1,0 +1,130 @@
+[
+  {
+    "id": "n11398728584",
+    "lat": 46.2341925,
+    "lon": -119.497239,
+    "tags": {
+      "name": "Kiona Paraglider Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:site_orientation": "NE;N;E"
+    }
+  },
+  {
+    "id": "n11398728598",
+    "lat": 46.2468091,
+    "lon": -119.522471,
+    "tags": {
+      "name": "Saddle Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11398728599",
+    "lat": 46.2486897,
+    "lon": -119.526563,
+    "tags": {
+      "name": "HG launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:site_orientation": "NE;N;E"
+    }
+  },
+  {
+    "id": "n11398863381",
+    "lat": 46.2371768,
+    "lon": -119.3288936,
+    "tags": {
+      "name": "Badger Mtn launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:site_orientation": "SW;W"
+    }
+  },
+  {
+    "id": "n4365761112",
+    "lat": 46.2404888,
+    "lon": -119.50956,
+    "tags": {
+      "name": "Dead Dog Launch",
+      "sport": "free_flying",
+      "ele": "556",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "w1229131467",
+    "lat": 40.4565139,
+    "lon": -111.9032189,
+    "tags": {
+      "name": "Paraglider Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1229131468",
+    "lat": 40.4573245,
+    "lon": -111.9018611,
+    "tags": {
+      "name": "Hang Glider Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:paragliding": "no",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1229131469",
+    "lat": 40.4575641,
+    "lon": -111.9006627,
+    "tags": {
+      "name": "Screw around area / Paraglider Launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1229131471",
+    "lat": 40.4746442,
+    "lon": -111.8919477,
+    "tags": {
+      "name": "Hangglider setup & launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1229131472",
+    "lat": 40.4741945,
+    "lon": -111.8928922,
+    "tags": {
+      "name": "Paraglider Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1293531376",
+    "lat": 45.268235,
+    "lon": -117.1769667,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1386148531",
+    "lat": 40.4702588,
+    "lon": -111.8901011,
+    "tags": {
+      "name": "Speed/Mini Wing Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  }
+]

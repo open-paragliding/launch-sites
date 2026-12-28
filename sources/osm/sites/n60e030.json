@@ -1,0 +1,46 @@
+[
+  {
+    "id": "n5408077583",
+    "lat": 69.7283333,
+    "lon": 30.0855556,
+    "tags": {
+      "name": "Prestøya ved Kirkenes sykehus",
+      "sport": "free_flying",
+      "ele": "50",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077611",
+    "lat": 69.6866667,
+    "lon": 30.0525,
+    "tags": {
+      "name": "Kirkenes - Verigasfjellet",
+      "sport": "free_flying",
+      "ele": "135",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077612",
+    "lat": 69.7172222,
+    "lon": 30.0766667,
+    "tags": {
+      "name": "Kirkenes - Kjerringstupet",
+      "sport": "free_flying",
+      "ele": "80",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077613",
+    "lat": 69.7203056,
+    "lon": 30.0208056,
+    "tags": {
+      "name": "Kirkenes - Dagbruddet ved AS Syd-Varanger",
+      "sport": "free_flying",
+      "ele": "110",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

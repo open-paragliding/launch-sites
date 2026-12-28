@@ -1,0 +1,207 @@
+[
+  {
+    "id": "n10792758842",
+    "lat": 27.8166584,
+    "lon": 56.3910035,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر سغ",
+      "name:en": "Segh Paraglider Take-off",
+      "sport": "free_flying",
+      "ele": "1228",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE,S,SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes"
+    }
+  },
+  {
+    "id": "n10807654994",
+    "lat": 26.9355861,
+    "lon": 54.3869399,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر کوه سفید جناح",
+      "name:en": "Kuh Sefid- Janah Paraglider Takeoff Site",
+      "sport": "free_flying",
+      "ele": "1385",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E,SE,S,SW,W",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n10807654995",
+    "lat": 26.9355398,
+    "lon": 54.3869935,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر کوه سفید جناح",
+      "name:en": "Kuh Sefid- Janah Paraglider TakeOff",
+      "sport": "free_flying",
+      "ele": "1385",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E,SE,S,SW,W",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n10860272913",
+    "lat": 27.4638654,
+    "lon": 54.3048034,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر پردی",
+      "name:en": "Pardi Paraglider Take-Off Site",
+      "sport": "free_flying",
+      "ele": "1690",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E,SE,S,SW,W",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n11016656547",
+    "lat": 28.8518112,
+    "lon": 54.5733678,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر آذرخش- داراب",
+      "name:en": "Darab- Azarakhsh Paraglider Takeoff Site",
+      "sport": "free_flying",
+      "ele": "2340",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S,SW,SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n6052490815",
+    "lat": 27.8868839,
+    "lon": 56.3468059,
+    "tags": {
+      "name": "سایت(هایک اند فلای) پاراگلایدر قله هماگ",
+      "name:en": "Hike & Fly Paragliding Site/HEMAG",
+      "sport": "free_flying",
+      "ele": "3267",
+      "free_flying:site": "take_off",
+      "direction": "SE;S;SW",
+      "free_flying:paragliding": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1160644155",
+    "lat": 27.4635823,
+    "lon": 54.3045591,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر پردی",
+      "name:en": "Pardi Paraglider Take-Off Site",
+      "sport": "free_flying",
+      "ele": "1690",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E,SE,S,SW,W",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1160647770",
+    "lat": 27.3625059,
+    "lon": 56.1547767,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر گنو- مدرسه",
+      "name:en": "Geno- Madrese Paraglider Takeoff",
+      "sport": "free_flying",
+      "ele": "580",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E,SE,S",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1160672943",
+    "lat": 27.3621283,
+    "lon": 56.1627323,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر گنو- نیوی",
+      "name:en": "Geno- Navy Paraglider Take-off Site",
+      "sport": "free_flying",
+      "ele": "650",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S,SW,W",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1162979935",
+    "lat": 26.9356308,
+    "lon": 54.3869624,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر کوه سفید جناح",
+      "name:en": "Kuh Sefid- Janah Paraglider Takeff",
+      "sport": "free_flying",
+      "ele": "1385",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E,SE,S,SW,W",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1169252502",
+    "lat": 27.8168253,
+    "lon": 56.3906881,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر سغ",
+      "name:en": "Segh Paraglider Take-off",
+      "sport": "free_flying",
+      "ele": "1240",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE,S,SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes"
+    }
+  },
+  {
+    "id": "w1176440701",
+    "lat": 27.3973904,
+    "lon": 56.169012,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر گنو- شاهی",
+      "name:en": "Geno- Shahi Paraglider Takeoff",
+      "sport": "free_flying",
+      "ele": "1540",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S,SW,W",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1186070568",
+    "lat": 28.8513288,
+    "lon": 54.5733024,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر آذرخش- داراب",
+      "name:en": "Darab- Azarakhsh Paraglider Takeoff Site",
+      "sport": "free_flying",
+      "ele": "2340",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S,SW,SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  }
+]

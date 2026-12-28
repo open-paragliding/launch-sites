@@ -1,0 +1,90 @@
+[
+  {
+    "id": "n5408077586",
+    "lat": 70.5369444,
+    "lon": 30.5625,
+    "tags": {
+      "name": "Ovnen, Hamningberg, Vardø",
+      "sport": "free_flying",
+      "ele": "100",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077593",
+    "lat": 70.3083333,
+    "lon": 31.0258333,
+    "tags": {
+      "name": "Nedre Domen, Varanger, Vardø",
+      "sport": "free_flying",
+      "ele": "100",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077607",
+    "lat": 70.21,
+    "lon": 30.455,
+    "tags": {
+      "name": "Komagneset, Komagvær (Varangerfjorden, mellom Vadsø og Vardø)",
+      "sport": "free_flying",
+      "ele": "70",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077617",
+    "lat": 70.1216667,
+    "lon": 30.2494444,
+    "tags": {
+      "name": "Jamteberget, Varangerfjorden mellom Krampenes og Skallelv",
+      "sport": "free_flying",
+      "ele": "50",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078621",
+    "lat": 70.2413889,
+    "lon": 30.3530556,
+    "tags": {
+      "name": "Holmfjellet nord / Komagdalen (Komagvær, Varanger)",
+      "sport": "free_flying",
+      "ele": "180",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078622",
+    "lat": 70.2183333,
+    "lon": 30.3047222,
+    "tags": {
+      "name": "Holmfjell/ Skallelv (Varanger)",
+      "sport": "free_flying",
+      "ele": "200",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078639",
+    "lat": 70.3361111,
+    "lon": 30.0336111,
+    "tags": {
+      "name": "Domen, Varangerhalvøya (Vardø kommune)",
+      "sport": "free_flying",
+      "ele": "150",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078644",
+    "lat": 70.5383333,
+    "lon": 30.6313889,
+    "tags": {
+      "name": "Båtsfjord, Spira",
+      "sport": "free_flying",
+      "ele": "0",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

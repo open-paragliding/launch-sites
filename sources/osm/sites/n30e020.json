@@ -1,0 +1,876 @@
+[
+  {
+    "id": "n5469493712",
+    "lat": 39.4725427,
+    "lon": 20.4557589,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "580",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5476202397",
+    "lat": 39.4584235,
+    "lon": 20.5480341,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "830",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5632912121",
+    "lat": 38.7581152,
+    "lon": 20.616609,
+    "tags": {
+      "name": "Exanthia Startplatz Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6357356140",
+    "lat": 39.2024819,
+    "lon": 20.9479172,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "335",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n8722761517",
+    "lat": 39.7327051,
+    "lon": 20.730484,
+    "tags": {
+      "name": "Πεδίο Απογείωσης Παραπέντε",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1216011567",
+    "lat": 38.3715174,
+    "lon": 21.5776131,
+    "tags": {
+      "name": "Βαράσοβα - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Varasova - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1216012299",
+    "lat": 38.432898,
+    "lon": 21.4020465,
+    "tags": {
+      "name": "Ρέτσινα - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Retsina - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1216013575",
+    "lat": 38.654612,
+    "lon": 21.3972734,
+    "tags": {
+      "name": "Βλαχέρνα Αγρινίου - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Vlacherna Agrinio - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1216014316",
+    "lat": 39.0035206,
+    "lon": 21.3302491,
+    "tags": {
+      "name": "Εμπεσός - Απογείωση Αλεξιπτώτου Πλαγιάς \"Ιωακείμ Σκόνδρας\"",
+      "name:en": "Empesos - Paragliding Takeoff \"Ioakeim Skondras\"",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1216015159",
+    "lat": 38.7581361,
+    "lon": 20.6162132,
+    "tags": {
+      "name": "Εξάνθεια - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Exantheia - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1216015252",
+    "lat": 38.6185392,
+    "lon": 21.5635672,
+    "tags": {
+      "name": "Παλαιοκαρυά - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Palaiokarya - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1216015852",
+    "lat": 38.4948356,
+    "lon": 22.3384882,
+    "tags": {
+      "name": "Αγία Ευθυμία - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Agia Efthymia - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1216016156",
+    "lat": 37.9781902,
+    "lon": 21.5729454,
+    "tags": {
+      "name": "Σαντομέρι - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Santomeri - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1216019301",
+    "lat": 39.4259037,
+    "lon": 21.6358496,
+    "tags": {
+      "name": "Μουζάκι - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Mouzaki Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1217064072",
+    "lat": 38.0643326,
+    "lon": 23.3753634,
+    "tags": {
+      "name": "Κανδήλι - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Kandili - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1217938535",
+    "lat": 37.0066915,
+    "lon": 22.1776829,
+    "tags": {
+      "name": "Βέργα - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Verga - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1217939601",
+    "lat": 36.8826402,
+    "lon": 22.2898735,
+    "tags": {
+      "name": "Σαϊδόνα - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Saidona - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1225287009",
+    "lat": 38.0092621,
+    "lon": 22.1217954,
+    "tags": {
+      "name": "Καλάβρυτα (Νότια) - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Kalavryta (South) - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1225287010",
+    "lat": 38.007984,
+    "lon": 22.1167416,
+    "tags": {
+      "name": "Καλάβρυτα (Βόρεια) - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Kalavryta (North) - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1225746405",
+    "lat": 38.4850736,
+    "lon": 22.4754305,
+    "tags": {
+      "name": "Δελφοί - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Delfoi - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229644671",
+    "lat": 38.4017463,
+    "lon": 23.4014151,
+    "tags": {
+      "name": "Ύπατο - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Ypato - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229646838",
+    "lat": 37.944923,
+    "lon": 21.7667346,
+    "tags": {
+      "name": "Καλέντζι - Απογείωση",
+      "name:en": "Kalentzi - Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229649624",
+    "lat": 37.8740665,
+    "lon": 21.6979229,
+    "tags": {
+      "name": "Σκιαδάς - Απογείωση",
+      "name:en": "Skiadas Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229650613",
+    "lat": 38.1380274,
+    "lon": 21.7820375,
+    "tags": {
+      "name": "Χαλανδρίτσα - Απογείωση",
+      "name:en": "Chalandritsa Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229650692",
+    "lat": 38.040688,
+    "lon": 21.7965666,
+    "tags": {
+      "name": "Καλούσι - Απογείωση",
+      "name:en": "Kalousi Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229652157",
+    "lat": 38.1639126,
+    "lon": 22.2167634,
+    "tags": {
+      "name": "Πούντα Διακοπτό - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Pounta Diakopto - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229652391",
+    "lat": 37.632729,
+    "lon": 22.537134,
+    "tags": {
+      "name": "Αρτεμίσιο - Απογείωση",
+      "name:en": "Artemisio Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229655227",
+    "lat": 38.5506826,
+    "lon": 21.7644892,
+    "tags": {
+      "name": "Στράνωμα - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Stranoma - Paragliding Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229656887",
+    "lat": 38.5452318,
+    "lon": 21.646035,
+    "tags": {
+      "name": "Πετροχώρι - Απογείωση",
+      "name:en": "Petrochori Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229658086",
+    "lat": 38.6321942,
+    "lon": 21.5250572,
+    "tags": {
+      "name": "Παραβόλα - Απογείωση",
+      "name:en": "Paravola Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229660101",
+    "lat": 38.7524823,
+    "lon": 20.6036545,
+    "tags": {
+      "name": "Καλαμίτσι - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Kalamitsi - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w1229671657",
+    "lat": 38.8996638,
+    "lon": 20.9352832,
+    "tags": {
+      "name": "Βόνιτσα Προφήτης Ηλίας - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Vonitsa Profitis Ilias - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229676154",
+    "lat": 38.3414185,
+    "lon": 20.5424875,
+    "tags": {
+      "name": "Μύρτος - Απογείωση",
+      "name:en": "Myrtos Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1229677626",
+    "lat": 39.4581968,
+    "lon": 20.5481715,
+    "tags": {
+      "name": "Παραμυθιά - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Paramythia - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229678603",
+    "lat": 39.6920752,
+    "lon": 20.9109185,
+    "tags": {
+      "name": "Λιγκιάδες - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Lingiades - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229679348",
+    "lat": 39.7662466,
+    "lon": 20.7940672,
+    "tags": {
+      "name": "Μονή Περίβλεπτου - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Moni Perivleptou - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229680025",
+    "lat": 39.8207282,
+    "lon": 20.7241638,
+    "tags": {
+      "name": "Ασπράγγελοι - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Asprangeloi - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229685365",
+    "lat": 35.2190663,
+    "lon": 25.4319404,
+    "tags": {
+      "name": "Αβδού - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Avdou - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229686008",
+    "lat": 35.4828741,
+    "lon": 23.5938121,
+    "tags": {
+      "name": "Φαλάσαρνα - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Falasarna - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229686700",
+    "lat": 39.3007,
+    "lon": 20.3896316,
+    "tags": {
+      "name": "Πάργα - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Parga - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229697873",
+    "lat": 39.7097671,
+    "lon": 21.6367869,
+    "tags": {
+      "name": "Μετέωρα - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Meteora - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229699173",
+    "lat": 39.9538016,
+    "lon": 21.7864898,
+    "tags": {
+      "name": "Δεσκάτη (Νότια) - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Deskati (South) - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229699174",
+    "lat": 39.9471872,
+    "lon": 21.7603533,
+    "tags": {
+      "name": "Δεσκάτη (Βόρεια) - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Deskati (North) - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229700649",
+    "lat": 38.9326138,
+    "lon": 21.8074432,
+    "tags": {
+      "name": "Καρπενήσι Βελούχι- Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Karpenisi Velouchi - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230051080",
+    "lat": 39.4095952,
+    "lon": 21.730225,
+    "tags": {
+      "name": "Ελληνόπυργος - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Ellinopyrgos - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230053452",
+    "lat": 39.9883591,
+    "lon": 22.5697172,
+    "tags": {
+      "name": "Άγιος Παντελεήμονας - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Agios Panteleimonas - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230053968",
+    "lat": 39.7916708,
+    "lon": 22.6116774,
+    "tags": {
+      "name": "Συκούριο - Απογείωση",
+      "name:en": "Sykourio Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230055035",
+    "lat": 38.2442431,
+    "lon": 23.67489,
+    "tags": {
+      "name": "Αυλώνα - Απογείωση",
+      "name:en": "Avlona Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230250709",
+    "lat": 39.7717493,
+    "lon": 20.7960041,
+    "tags": {
+      "name": "Περίβλεπτος - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Perivleptos - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230255951",
+    "lat": 39.8957894,
+    "lon": 22.1484291,
+    "tags": {
+      "name": "Ελασσόνα - Απογείωση",
+      "name:en": "Elassona Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230269510",
+    "lat": 37.8105794,
+    "lon": 23.8551741,
+    "tags": {
+      "name": "Αγία Μαρίνα (Σαρωνίδα) - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Agia Marina (Saronida) - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230270915",
+    "lat": 38.492936,
+    "lon": 22.5510806,
+    "tags": {
+      "name": "Σταυρός Αράχωβας - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Stavros Arachovas - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230270916",
+    "lat": 38.4328317,
+    "lon": 22.4757089,
+    "tags": {
+      "name": "Κεραίες Δεσφίνας - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Keraies Desfinas - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230365027",
+    "lat": 38.6239568,
+    "lon": 22.5710829,
+    "tags": {
+      "name": "Αμφίκλεια - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Amfikleia - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230372710",
+    "lat": 37.799772,
+    "lon": 24.0704754,
+    "tags": {
+      "name": "Βγέθι - Απογείωση",
+      "name:en": "Vgethi Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230375456",
+    "lat": 39.4330305,
+    "lon": 20.2662033,
+    "tags": {
+      "name": "Βραχωνάς (Σύβοτα) - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Vrachonas (Syvota) - Paragliding Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230516555",
+    "lat": 35.4513109,
+    "lon": 23.9753872,
+    "tags": {
+      "name": "Βαρύπετρο Χανίων - Απογείωση",
+      "name:en": "Varypetro Chanion Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230516783",
+    "lat": 39.398281,
+    "lon": 22.9550663,
+    "tags": {
+      "name": "Σαρακήνος - Απογείωση",
+      "name:en": "Sarakinos Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230517232",
+    "lat": 36.4319828,
+    "lon": 28.2051685,
+    "tags": {
+      "name": "Μόντε Σμιθ - Απογείωση",
+      "name:en": "Monte Smith Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230517619",
+    "lat": 38.4883618,
+    "lon": 22.3156151,
+    "tags": {
+      "name": "Αγία Τριάδα - Απογείωση",
+      "name:en": "Agia Triada Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230518234",
+    "lat": 38.1844019,
+    "lon": 23.2495129,
+    "tags": {
+      "name": "Κιθαιρώνας Κορυφή - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Kithaironas Peak - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1231304460",
+    "lat": 35.316722,
+    "lon": 25.5390397,
+    "tags": {
+      "name": "Σίσι - Απογείωση",
+      "name:en": "Sisi Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1231307462",
+    "lat": 39.3745981,
+    "lon": 20.4406741,
+    "tags": {
+      "name": "Μαργαρίτι - Απογείωση",
+      "name:en": "Margariti Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1231311213",
+    "lat": 39.7170306,
+    "lon": 20.896069,
+    "tags": {
+      "name": "Μιτσικέλι - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Mitsikeli - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1309924028",
+    "lat": 38.6430157,
+    "lon": 21.5710052,
+    "tags": {
+      "name": "Παλαιοκαρυά Υψηλή - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Palaiokarya Ypsili - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w179672875",
+    "lat": 36.5390392,
+    "lon": 29.1696762,
+    "tags": {
+      "name": "Yamaç Paraşütü Başlangıç ​​Alanı 1700M",
+      "name:en": "Babadag launch area 1700M",
+      "sport": "paragliding",
+      "ele": "1700",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w179672877",
+    "lat": 36.5374075,
+    "lon": 29.1715512,
+    "tags": {
+      "name": "Yamaç Paraşütü Başlangıç ​​Alanı 1800M",
+      "name:en": "Babadag launch area 1800M",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w202656686",
+    "lat": 38.2072061,
+    "lon": 23.2526524,
+    "tags": {
+      "name": "Κιαθαιρώνας - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Kithaironas - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w287960516",
+    "lat": 38.1789996,
+    "lon": 21.7669235,
+    "tags": {
+      "name": "Ομπλός - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Omplos - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w678958883",
+    "lat": 39.2024459,
+    "lon": 20.9479923,
+    "tags": {
+      "name": "Χανόπουλο - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Chanopoulo - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w839560045",
+    "lat": 36.530085,
+    "lon": 29.1812137,
+    "tags": {
+      "name": "Yamaç Paraşütü Başlangıç ​​Alanı 1900M - Kuzey",
+      "name:en": "Babadag launch area 1900M - North",
+      "sport": "free_flying;paragliding",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w941100031",
+    "lat": 36.5295863,
+    "lon": 29.1830718,
+    "tags": {
+      "name": "Yamaç Paraşütü Başlangıç ​​Alanı 1900M - Güney",
+      "name:en": "Babadag launch area 1900M - South",
+      "sport": "free_flying;paragliding",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w987463494",
+    "lat": 36.5490808,
+    "lon": 29.1555688,
+    "tags": {
+      "name": "Yamaç Paraşütü Başlangıç ​​Alanı 1200M",
+      "name:en": "Babadag launch area 1200M",
+      "sport": "free_flying",
+      "ele": "1200",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E",
+      "free_flying:paragliding": "yes",
+      "access": "permissive"
+    }
+  }
+]

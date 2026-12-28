@@ -1,0 +1,706 @@
+[
+  {
+    "id": "n5408063328",
+    "lat": 70.1027778,
+    "lon": 20.0680556,
+    "tags": {
+      "name": "Vannøya, Jøvik, Fakken",
+      "sport": "free_flying",
+      "ele": "140",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408063420",
+    "lat": 70.0375,
+    "lon": 20.9558333,
+    "tags": {
+      "name": "Skjervøy Lailafjellet",
+      "sport": "free_flying",
+      "ele": "190",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064060",
+    "lat": 70.0372222,
+    "lon": 22.0977778,
+    "tags": {
+      "name": "Mikaltinden, Kvænangen.",
+      "sport": "free_flying",
+      "ele": "490",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064072",
+    "lat": 70.0363889,
+    "lon": 22.0394444,
+    "tags": {
+      "name": "Laslettind - Alteidet",
+      "sport": "free_flying",
+      "ele": "400",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064680",
+    "lat": 70.0411111,
+    "lon": 20.62,
+    "tags": {
+      "name": "Arnøya, Ørnhammaran",
+      "sport": "free_flying",
+      "ele": "420",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077562",
+    "lat": 70.1630556,
+    "lon": 22.3011111,
+    "tags": {
+      "name": "Øksfjord",
+      "sport": "free_flying",
+      "ele": "150",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077563",
+    "lat": 70.4586111,
+    "lon": 24.3472222,
+    "tags": {
+      "name": "Åuovvarnjunni, Repparfjord",
+      "sport": "free_flying",
+      "ele": "350",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077564",
+    "lat": 70.5257167,
+    "lon": 28.45345,
+    "tags": {
+      "name": "Vagge- Austertana",
+      "sport": "free_flying",
+      "ele": "243",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077565",
+    "lat": 70.0083333,
+    "lon": 22.9447222,
+    "tags": {
+      "name": "Tolvtinnan , Talvik",
+      "sport": "free_flying",
+      "ele": "346",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077566",
+    "lat": 70.0604667,
+    "lon": 28.0243417,
+    "tags": {
+      "name": "Tana, Polmak StuorraskÃ¡idi",
+      "sport": "free_flying",
+      "ele": "140",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077567",
+    "lat": 70.2633333,
+    "lon": 28.2388889,
+    "tags": {
+      "name": "Tana, Lievlandfjeldet",
+      "sport": "free_flying",
+      "ele": "300",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077568",
+    "lat": 70.28,
+    "lon": 28.1913889,
+    "tags": {
+      "name": "Tana, Lievlan vest",
+      "sport": "free_flying",
+      "ele": "325",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077569",
+    "lat": 70.2616667,
+    "lon": 28.2063889,
+    "tags": {
+      "name": "Tana, Lievlan - kollen (sør/sørvest)",
+      "sport": "free_flying",
+      "ele": "238",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077570",
+    "lat": 70.2558333,
+    "lon": 28.24,
+    "tags": {
+      "name": "Tana, Lievlan sør/sørøst",
+      "sport": "free_flying",
+      "ele": "320",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077572",
+    "lat": 70.2111111,
+    "lon": 23.2738889,
+    "tags": {
+      "name": "Storfjellet, Storekorsnes, Alta",
+      "sport": "free_flying",
+      "ele": "488",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077574",
+    "lat": 70.6883333,
+    "lon": 23.6688889,
+    "tags": {
+      "name": "Storfjellet Hammerfest",
+      "sport": "free_flying",
+      "ele": "326",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077575",
+    "lat": 70.4822222,
+    "lon": 28.4266667,
+    "tags": {
+      "name": "Storfjellet / Cuoldanjarvarri i Tana",
+      "sport": "free_flying",
+      "ele": "181",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077577",
+    "lat": 70.5441667,
+    "lon": 23.9775,
+    "tags": {
+      "name": "Storbukta, Kvaløya, Finnmark",
+      "sport": "free_flying",
+      "ele": "80",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077578",
+    "lat": 70.1597222,
+    "lon": 23.2872222,
+    "tags": {
+      "name": "Steikbukta, Skillefjordnes",
+      "sport": "free_flying",
+      "ele": "80",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077579",
+    "lat": 70.5235083,
+    "lon": 23.9557306,
+    "tags": {
+      "name": "Stallogargo, Kvalsund",
+      "sport": "free_flying",
+      "ele": "150",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077580",
+    "lat": 70.4625,
+    "lon": 23.8472222,
+    "tags": {
+      "name": "Solhaugen, Neverforden, Kvalsund",
+      "sport": "free_flying",
+      "ele": "320",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077581",
+    "lat": 70.1739917,
+    "lon": 23.8100333,
+    "tags": {
+      "name": "Sennaland, Hæstavarri",
+      "sport": "free_flying",
+      "ele": "460",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077582",
+    "lat": 70.0194444,
+    "lon": 22.2536111,
+    "tags": {
+      "name": "Rundfjellet - Langfjordbotn",
+      "sport": "free_flying",
+      "ele": "400",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077587",
+    "lat": 70.1666667,
+    "lon": 23.8666667,
+    "tags": {
+      "name": "Okseberget, Sennaland",
+      "sport": "free_flying",
+      "ele": "580",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077588",
+    "lat": 70.9525,
+    "lon": 25.7138889,
+    "tags": {
+      "name": "Nordkapp,Honningsvåg,Veidnesbukta",
+      "sport": "free_flying",
+      "ele": "10",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077589",
+    "lat": 71.0275833,
+    "lon": 25.8501167,
+    "tags": {
+      "name": "Nordkap - Honningsvåg - parkingspot by the road",
+      "sport": "free_flying",
+      "ele": "184",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077590",
+    "lat": 70.9966667,
+    "lon": 25.9058333,
+    "tags": {
+      "name": "Nordkap - Honningsvåg - gravelroad to antennas",
+      "sport": "free_flying",
+      "ele": "255",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077592",
+    "lat": 70.1444444,
+    "lon": 28.9363889,
+    "tags": {
+      "name": "Nesseby - Hammernes",
+      "sport": "free_flying",
+      "ele": "50",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077594",
+    "lat": 70.2333333,
+    "lon": 22.0166667,
+    "tags": {
+      "name": "Myrnesfjellet (Nuvsvåg)",
+      "sport": "free_flying",
+      "ele": "458",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077595",
+    "lat": 70.7279611,
+    "lon": 23.7552,
+    "tags": {
+      "name": "Muvrvarri Forsøl",
+      "sport": "free_flying",
+      "ele": "330",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077596",
+    "lat": 70.1319444,
+    "lon": 29.0327778,
+    "tags": {
+      "name": "Mortensnesfjellet - Vestre Jakobselv",
+      "sport": "free_flying",
+      "ele": "130",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077597",
+    "lat": 70.1330556,
+    "lon": 28.9919444,
+    "tags": {
+      "name": "Mortensnes vest- Storfjellet - Vestre Jakobselv",
+      "sport": "free_flying",
+      "ele": "66",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077598",
+    "lat": 70.5983333,
+    "lon": 23.6763889,
+    "tags": {
+      "name": "Molstrandneset, Hammerfest",
+      "sport": "free_flying",
+      "ele": "88",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077599",
+    "lat": 70.4297222,
+    "lon": 28.4686111,
+    "tags": {
+      "name": "Matduottarcohkka, Austertana i Tana",
+      "sport": "free_flying",
+      "ele": "230",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077602",
+    "lat": 70.1611111,
+    "lon": 28.195,
+    "tags": {
+      "name": "Lismajok PPG",
+      "sport": "free_flying",
+      "ele": "60",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077603",
+    "lat": 70.1569444,
+    "lon": 23.7444444,
+    "tags": {
+      "name": "Levdunfjellet, Sennaland",
+      "sport": "free_flying",
+      "ele": "520",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077604",
+    "lat": 70.1236111,
+    "lon": 23.5722222,
+    "tags": {
+      "name": "Leirbotnvann, lavstarten, Alta",
+      "sport": "free_flying",
+      "ele": "375",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077605",
+    "lat": 70.9811111,
+    "lon": 24.6277778,
+    "tags": {
+      "name": "Kvalvikfjellet, Havøysund",
+      "sport": "free_flying",
+      "ele": "380",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077608",
+    "lat": 70.2402778,
+    "lon": 21.8066667,
+    "tags": {
+      "name": "Kollaren (Bergsfjord, Loppa)",
+      "sport": "free_flying",
+      "ele": "600",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077609",
+    "lat": 70.5605556,
+    "lon": 25.8494444,
+    "tags": {
+      "name": "Kjæs",
+      "sport": "free_flying",
+      "ele": "50",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408077610",
+    "lat": 70.0375,
+    "lon": 23.3944444,
+    "tags": {
+      "name": "Kistafjellet Russeluft Alta",
+      "sport": "free_flying",
+      "ele": "250",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078623",
+    "lat": 70.3177778,
+    "lon": 28.1516667,
+    "tags": {
+      "name": "Holmfjell, Tana",
+      "sport": "free_flying",
+      "ele": "205",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078624",
+    "lat": 70.1144444,
+    "lon": 22.9305556,
+    "tags": {
+      "name": "Helligfjell,Toften,Alta",
+      "sport": "free_flying",
+      "ele": "500",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078625",
+    "lat": 70.4977778,
+    "lon": 22.1638889,
+    "tags": {
+      "name": "Hasvik, Navaren",
+      "sport": "free_flying",
+      "ele": "360",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078626",
+    "lat": 70.4768528,
+    "lon": 22.1307889,
+    "tags": {
+      "name": "Hasvik, Håen",
+      "sport": "free_flying",
+      "ele": "150",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078627",
+    "lat": 70.64,
+    "lon": 23.6986111,
+    "tags": {
+      "name": "Hammerfest, Tyven",
+      "sport": "free_flying",
+      "ele": "418",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078628",
+    "lat": 70.6545639,
+    "lon": 23.6630556,
+    "tags": {
+      "name": "Hammerfest, Storsvingen",
+      "sport": "free_flying",
+      "ele": "90",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078629",
+    "lat": 70.6658333,
+    "lon": 23.7186111,
+    "tags": {
+      "name": "Hammerfest, Breilia",
+      "sport": "free_flying",
+      "ele": "130",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078630",
+    "lat": 70.6741667,
+    "lon": 23.7113889,
+    "tags": {
+      "name": "Hammerfest skytebane",
+      "sport": "free_flying",
+      "ele": "180",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078633",
+    "lat": 70.2666667,
+    "lon": 21.8333333,
+    "tags": {
+      "name": "Gullmundstind (Bergsfjord, Loppa)",
+      "sport": "free_flying",
+      "ele": "947",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078634",
+    "lat": 70.5636111,
+    "lon": 23.7391667,
+    "tags": {
+      "name": "Grøtneset/Prestesalen i Hammerfest Kommune",
+      "sport": "free_flying",
+      "ele": "320",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078638",
+    "lat": 70.1327778,
+    "lon": 23.3894444,
+    "tags": {
+      "name": "DuonnavÃ rri, Kviby",
+      "sport": "free_flying",
+      "ele": "442",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078640",
+    "lat": 70.1083333,
+    "lon": 23.3655556,
+    "tags": {
+      "name": "Djupvikhauan, Kviby",
+      "sport": "free_flying",
+      "ele": "100",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078642",
+    "lat": 70.4646278,
+    "lon": 24.4642194,
+    "tags": {
+      "name": "Bøttafjellet - Falleberget ved SKAIDI",
+      "sport": "free_flying",
+      "ele": "400",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078643",
+    "lat": 70.5497222,
+    "lon": 26.1238889,
+    "tags": {
+      "name": "Børselvfjellet",
+      "sport": "free_flying",
+      "ele": "139",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078645",
+    "lat": 70.2891667,
+    "lon": 24.1366667,
+    "tags": {
+      "name": "Båtdalen, Aisaroivi",
+      "sport": "free_flying",
+      "ele": "400",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078646",
+    "lat": 70.5283333,
+    "lon": 25.7858333,
+    "tags": {
+      "name": "Brenna",
+      "sport": "free_flying",
+      "ele": "25",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078647",
+    "lat": 70.0085306,
+    "lon": 29.2158028,
+    "tags": {
+      "name": "Brannsletta, Nesseby (sørsida av Varangerfjorden)",
+      "sport": "free_flying",
+      "ele": "70",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078648",
+    "lat": 70.1555556,
+    "lon": 23.7430556,
+    "tags": {
+      "name": "Biggas, Alta",
+      "sport": "free_flying",
+      "ele": "500",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078649",
+    "lat": 70.8145028,
+    "lon": 29.2507333,
+    "tags": {
+      "name": "Berlevåg - Storsteinbukta",
+      "sport": "free_flying",
+      "ele": "170",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078650",
+    "lat": 70.6141667,
+    "lon": 27.3063889,
+    "tags": {
+      "name": "Beahkkirrassa på Nordkyn",
+      "sport": "free_flying",
+      "ele": "300",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078653",
+    "lat": 70.0417694,
+    "lon": 23.5386806,
+    "tags": {
+      "name": "Alta Alpinsenter",
+      "sport": "free_flying",
+      "ele": "260",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078654",
+    "lat": 70.0558333,
+    "lon": 23.5666667,
+    "tags": {
+      "name": "Alta - Rentecohkka",
+      "sport": "free_flying",
+      "ele": "410",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408078655",
+    "lat": 70.0958333,
+    "lon": 23.5341667,
+    "tags": {
+      "name": "Alta - Nussir",
+      "sport": "free_flying",
+      "ele": "430",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

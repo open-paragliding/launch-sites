@@ -1,0 +1,42 @@
+[
+  {
+    "id": "n12895427067",
+    "lat": 43.6178473,
+    "lon": -73.0813712,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "WSW"
+    }
+  },
+  {
+    "id": "n6617370874",
+    "lat": 45.5293069,
+    "lon": -75.9628355,
+    "tags": {
+      "name": "Luskville South Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no"
+    }
+  },
+  {
+    "id": "w1206223604",
+    "lat": 41.3261923,
+    "lon": -77.6245423,
+    "tags": {
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w156573954",
+    "lat": 42.7923299,
+    "lon": -76.0431258,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:hanggliding": "yes"
+    }
+  }
+]

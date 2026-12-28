@@ -1,0 +1,142 @@
+[
+  {
+    "id": "n13744360874",
+    "lat": -33.1960684,
+    "lon": 151.6213052,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:landing": "no",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "n1424025211",
+    "lat": -33.7412994,
+    "lon": 151.3147555,
+    "tags": {
+      "name": "Free Flight Take Off NE",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff;toplanding",
+      "free_flying:site_orientation": "NE",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n6083468300",
+    "lat": -33.7423365,
+    "lon": 151.312863,
+    "tags": {
+      "name": "Free Flight Take Off SE",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE"
+    }
+  },
+  {
+    "id": "n7178952828",
+    "lat": -32.9610955,
+    "lon": 151.4142099,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1016017277",
+    "lat": -33.6436681,
+    "lon": 150.2445358,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1016017280",
+    "lat": -33.6437614,
+    "lon": 150.2448352,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1082594078",
+    "lat": -30.6791686,
+    "lon": 150.6115807,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1082594079",
+    "lat": -30.6795934,
+    "lon": 150.6101476,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1082594081",
+    "lat": -30.6791069,
+    "lon": 150.6087558,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1082594082",
+    "lat": -30.6728078,
+    "lon": 150.6158629,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w557859525",
+    "lat": -33.7388174,
+    "lon": 151.3122824,
+    "tags": {
+      "name": "Free flight Take Off N",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N"
+    }
+  },
+  {
+    "id": "w614188662",
+    "lat": -31.7021671,
+    "lon": 152.6785248,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w871780488",
+    "lat": -33.6942708,
+    "lon": 151.3109485,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  }
+]

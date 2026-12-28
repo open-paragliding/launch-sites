@@ -1,0 +1,14 @@
+[
+  {
+    "id": "w1575871542",
+    "lat": -41.1440281,
+    "lon": -71.376616,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "1400",
+      "free_flying:takeoff": "yes",
+      "direction": "300-330",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

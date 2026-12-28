@@ -1,0 +1,23 @@
+[
+  {
+    "id": "w553078917",
+    "lat": -31.3186038,
+    "lon": -64.3511615,
+    "tags": {
+      "name": "Rampa del San Jorge",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w891680904",
+    "lat": -30.9666191,
+    "lon": -64.5846483,
+    "tags": {
+      "name": "Rampa de Cuchi Corral",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

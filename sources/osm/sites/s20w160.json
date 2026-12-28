@@ -1,0 +1,66 @@
+[
+  {
+    "id": "w1233279791",
+    "lat": -16.7762041,
+    "lon": -150.9595867,
+    "tags": {
+      "name": "Tefarerii",
+      "sport": "free_flying",
+      "ele": "33",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E;SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233280369",
+    "lat": -16.7072183,
+    "lon": -150.9943644,
+    "tags": {
+      "name": "Moua tapu - maeva",
+      "sport": "free_flying",
+      "ele": "214",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E;SE;S",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233280547",
+    "lat": -16.7898192,
+    "lon": -151.0158668,
+    "tags": {
+      "name": "Haapu",
+      "sport": "free_flying",
+      "ele": "177",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW;W",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233281233",
+    "lat": -16.7762999,
+    "lon": -150.9725287,
+    "tags": {
+      "name": "Tefarerii",
+      "sport": "free_flying",
+      "ele": "103",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N;NE",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  }
+]

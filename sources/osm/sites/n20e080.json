@@ -1,0 +1,81 @@
+[
+  {
+    "id": "n10814582573",
+    "lat": 28.1233756,
+    "lon": 84.4946248,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1156893063",
+    "lat": 28.269719,
+    "lon": 83.9200797,
+    "tags": {
+      "name": "प्याराग्लाइडिङ टेकऑफ",
+      "name:en": "Paragliding Takeoff @ Mandredhunga",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1328375420",
+    "lat": 27.3412835,
+    "lon": 88.5843957,
+    "tags": {
+      "name": "Paragliding launch site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "SSE",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w1573507013",
+    "lat": 28.2595845,
+    "lon": 83.9341759,
+    "tags": {
+      "name": "प्याराग्लाइडिङ टेकअफ टोरिपानी",
+      "name:en": "Paragliding Takeoff Toripani",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w197341959",
+    "lat": 28.0234766,
+    "lon": 83.7336839,
+    "tags": {
+      "name": "Sirkot TakeOff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w341399497",
+    "lat": 28.2435681,
+    "lon": 83.9515073,
+    "tags": {
+      "name": "पुरानो प्याराग्लाइडिङ टेकऑफ",
+      "name:en": "Old Paragliding Takeoff @ Sarangkot",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w514455075",
+    "lat": 28.2416596,
+    "lon": 83.95115,
+    "tags": {
+      "name": "पुरानो प्याराग्लाइडिङ टेकऑफ",
+      "name:en": "Old Paragliding Takeoff @ Sarangkot",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

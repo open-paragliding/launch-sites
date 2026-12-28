@@ -1,0 +1,96 @@
+[
+  {
+    "id": "n10781864034",
+    "lat": 42.7195327,
+    "lon": 74.6016526,
+    "tags": {
+      "name": "Chon-Tash 100",
+      "name:en": "Chon-Tash 100",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n10781864035",
+    "lat": 42.714882,
+    "lon": 74.6036482,
+    "tags": {
+      "name": "Чон-Таш 200",
+      "name:en": "Chon-Tash 200",
+      "sport": "free_flying",
+      "ele": "1400",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n12216169676",
+    "lat": 40.8928963,
+    "lon": 72.840212,
+    "tags": {
+      "name:en": "Suzak Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n12218088648",
+    "lat": 43.1141839,
+    "lon": 77.111521,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n13159751394",
+    "lat": 43.1333254,
+    "lon": 76.4933427,
+    "tags": {
+      "name": "Парадром Ушконыр (Средняя площадка)",
+      "name:en": "Paradrome Ushkonyr (Middle platform)",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n13159751395",
+    "lat": 43.1326903,
+    "lon": 76.496957,
+    "tags": {
+      "name": "Парадром Ушконыр (Нижняя площадка)",
+      "name:en": "Paradrome Ushkonyr (Lower platform)",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n1719139778",
+    "lat": 43.1267678,
+    "lon": 76.4680623,
+    "tags": {
+      "name": "Парадром Ушконыр (Верхняя площадка)",
+      "name:en": "Paradrome Ushkonyr (Upper platform)",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w169165844",
+    "lat": 41.6125318,
+    "lon": 70.0314044,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  }
+]

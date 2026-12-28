@@ -1,0 +1,18 @@
+[
+  {
+    "id": "w1237877475",
+    "lat": 4.8872507,
+    "lon": -52.2505558,
+    "tags": {
+      "name": "Saint-Hilaire du Rorota - Montagne du Mahury",
+      "sport": "free_flying",
+      "ele": "89",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NE;E;SE;",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  }
+]

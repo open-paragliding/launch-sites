@@ -3,15 +3,17 @@
 Paragliding launch sites of the world for [Cloudbase Predictor](https://github.com/CloudbasePredictor/CloudbasePredictor),
 as readable files, with the scripts that build the files the app loads.
 
-The data comes from three sources:
+The data comes from four sources:
 
 | Source | Area | Licence |
 |---|---|---|
 | [ParaglidingEarth](https://paragliding.earth/) (`pge`) | world | CC BY-SA 3.0 |
 | [FFVL](https://www.data.gouv.fr/datasets/terrains-de-pratique-de-la-ffvl-federation-francaise-de-vol-libre) (`ffvl`) | France and overseas | Licence Ouverte 2.0 |
 | [HPGT flysteder](https://flysteder.hpgt.com/) (`hpgt`) | around Harstad, Norway | CC BY 4.0 |
+| [OpenStreetMap](https://www.openstreetmap.org/) (`osm`) | world | ODbL 1.0 |
 
-They are published one by one and together as one database without duplicates, in which every launch names its sources.
+They are published one by one. All but OpenStreetMap are also published together as one database without duplicates, in
+which every launch names its sources.
 
 ## Published files
 
@@ -23,10 +25,10 @@ attributions and addresses.
 | Set | Content | Licence |
 |---|---|---|
 | `combined-by-sa` | all sources that may be shared under CC BY-SA, each launch once | CC BY-SA 4.0 |
-| `pge`, `ffvl`, `hpgt` | one source | that of the source |
+| `pge`, `ffvl`, `hpgt`, `osm` | one source | that of the source |
 
-A set never changes its licence. [`sets.json`](sets.json) says which licences a combined set accepts; a source with
-another licence, such as the ODbL of OpenStreetMap, stays out of it and has only its own set.
+A set never changes its licence. [`sets.json`](sets.json) says which licences a combined set accepts; OpenStreetMap
+is under the ODbL, so it stays out of it and has only its own set.
 
 ### Format 2
 

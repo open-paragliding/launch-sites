@@ -1,0 +1,79 @@
+[
+  {
+    "id": "n5408063326",
+    "lat": 70.065,
+    "lon": 19.9119444,
+    "tags": {
+      "name": "Vannøya-Sussannabakk-kollen",
+      "sport": "free_flying",
+      "ele": "432",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408063327",
+    "lat": 70.1163889,
+    "lon": 19.9419444,
+    "tags": {
+      "name": "Vannøya, Vannavalen. Svartvatnan",
+      "sport": "free_flying",
+      "ele": "298",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408063329",
+    "lat": 70.2091667,
+    "lon": 19.7380556,
+    "tags": {
+      "name": "Vannøya, Burøysund, Kuhammaren (Kvalkjæften)",
+      "sport": "free_flying",
+      "ele": "375",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408063330",
+    "lat": 70.0927228,
+    "lon": 19.7722003,
+    "tags": {
+      "name": "Vanntinden, Vannøya",
+      "sport": "free_flying",
+      "ele": "1031",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408063331",
+    "lat": 70.0791667,
+    "lon": 19.9722222,
+    "tags": {
+      "name": "Vannhaugen, Vannvåg, Vannøya",
+      "sport": "free_flying",
+      "ele": "360",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064041",
+    "lat": 70.0191667,
+    "lon": 19.6008333,
+    "tags": {
+      "name": "Ringvassøya, Kjerringvika",
+      "sport": "free_flying",
+      "ele": "130",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5408064074",
+    "lat": 70.0566667,
+    "lon": 19.8922222,
+    "tags": {
+      "name": "Laneskollen, Vannøya",
+      "sport": "free_flying",
+      "ele": "301",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

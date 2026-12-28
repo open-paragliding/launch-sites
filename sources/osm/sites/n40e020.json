@@ -1,0 +1,645 @@
+[
+  {
+    "id": "n10116888162",
+    "lat": 45.589454,
+    "lon": 25.6639936,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n10243787183",
+    "lat": 40.2681825,
+    "lon": 29.2339534,
+    "tags": {
+      "name": "Paragliding launch Gürsu 2",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n10967746582",
+    "lat": 42.2297912,
+    "lon": 23.1863998,
+    "tags": {
+      "name": "Ostrogan Paragliding Takeoff Spot",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n10967746584",
+    "lat": 42.2237147,
+    "lon": 23.1376878,
+    "tags": {
+      "name": "Paragliding Takeoff Spot",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n11255961443",
+    "lat": 45.5256971,
+    "lon": 25.32048,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n11987264323",
+    "lat": 49.687846,
+    "lon": 20.1912385,
+    "tags": {
+      "name": "Startowisko Ćwilin",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n12039043006",
+    "lat": 47.7958158,
+    "lon": 23.5238876,
+    "tags": {
+      "name": "Pietroasa",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n13098771959",
+    "lat": 40.2871825,
+    "lon": 21.5871224,
+    "tags": {
+      "name:en": "Siatista - Velia takeoff",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "N;NE;E",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n3447339857",
+    "lat": 48.046966,
+    "lon": 20.314884,
+    "tags": {
+      "name": "Siklóernyős starthely Mikófalva",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3459967881",
+    "lat": 47.8745059,
+    "lon": 20.0079734,
+    "tags": {
+      "name": "Siklóernyős starthely, Kékestető sípálya",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3461952733",
+    "lat": 48.30155,
+    "lon": 21.459683,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n3470093854",
+    "lat": 47.927299,
+    "lon": 20.4174,
+    "tags": {
+      "name": "Siklóernyős starthely Eged DK",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3470093855",
+    "lat": 47.928101,
+    "lon": 20.4116,
+    "tags": {
+      "name": "Siklóernyős starthely Eged DNy",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3470093856",
+    "lat": 47.929199,
+    "lon": 20.4116,
+    "tags": {
+      "name": "Siklóernyős starthely Eged ÉNy",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3801517963",
+    "lat": 46.3704907,
+    "lon": 25.8343779,
+    "tags": {
+      "name": "Punct de decolare parapante",
+      "name:en": "paragliding start place",
+      "sport": "paragliding",
+      "free_flying:takeoff": "yes",
+      "free_flying:landing": "yes"
+    }
+  },
+  {
+    "id": "n4875501344",
+    "lat": 48.0278023,
+    "lon": 20.1669234,
+    "tags": {
+      "name": "Fedémesi Siklóernyős Park",
+      "sport": "free_flying",
+      "ele": "210",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n4875501345",
+    "lat": 48.027422,
+    "lon": 20.1692784,
+    "tags": {
+      "name": "Fedémesi Siklóernyős Park",
+      "sport": "free_flying",
+      "ele": "210",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n4875501351",
+    "lat": 48.027483,
+    "lon": 20.1667705,
+    "tags": {
+      "name": "Fedémesi Siklóernyős Park",
+      "sport": "free_flying",
+      "ele": "210",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n569045233",
+    "lat": 45.717188,
+    "lon": 25.6533995,
+    "tags": {
+      "name": "Lempes decolare parapante",
+      "name:en": "Lempes Paragliding take off",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n5834275533",
+    "lat": 42.6872262,
+    "lon": 24.7499125,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6583845329",
+    "lat": 49.7166672,
+    "lon": 20.1775321,
+    "tags": {
+      "name": "Startowisko Śnieżnica",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n6855769632",
+    "lat": 49.7724508,
+    "lon": 20.1411991,
+    "tags": {
+      "name": "Startowisko Ciecień",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n8307027708",
+    "lat": 47.8692033,
+    "lon": 23.4842126,
+    "tags": {
+      "name": "Negrești",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW"
+    }
+  },
+  {
+    "id": "n8690104261",
+    "lat": 40.2310167,
+    "lon": 22.2504866,
+    "tags": {
+      "name": "Nefeli",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9117020029",
+    "lat": 43.8965163,
+    "lon": 20.2136099,
+    "tags": {
+      "name": "Параглајдинг узлетиште",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9117020030",
+    "lat": 43.8965008,
+    "lon": 20.2173811,
+    "tags": {
+      "name": "Параглајдинг узлетиште",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9855601994",
+    "lat": 45.4726137,
+    "lon": 22.8106105,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1101541750",
+    "lat": 41.368246,
+    "lon": 21.2723036,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1159138582",
+    "lat": 40.2681704,
+    "lon": 29.2339445,
+    "tags": {
+      "name": "Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1216021064",
+    "lat": 40.8741204,
+    "lon": 21.7968023,
+    "tags": {
+      "name": "Κερασιές - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Kerasies - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1225749008",
+    "lat": 41.1691958,
+    "lon": 24.173685,
+    "tags": {
+      "name": "Κορύλοβος (Ανατολικά) - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Korylovos (East) - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1225749009",
+    "lat": 41.1661204,
+    "lon": 24.1663353,
+    "tags": {
+      "name": "Κορύλοβος (Νοτια) - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Korylovos (South) - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1226613077",
+    "lat": 41.0390859,
+    "lon": 21.9848902,
+    "tags": {
+      "name": "Πρόμαχοι - Απογείωση",
+      "name:en": "Promachoi Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229681362",
+    "lat": 40.170851,
+    "lon": 22.0323766,
+    "tags": {
+      "name": "Σέρβια - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Servia - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229681363",
+    "lat": 40.2731487,
+    "lon": 22.1165881,
+    "tags": {
+      "name": "Βελβεντό - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Velvento - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229684068",
+    "lat": 40.486704,
+    "lon": 23.1724674,
+    "tags": {
+      "name": "Προφήτης - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Profitis - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229688561",
+    "lat": 40.6402646,
+    "lon": 21.4968515,
+    "tags": {
+      "name": "Νυμφαίο - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Nymfaio - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229690865",
+    "lat": 40.7661283,
+    "lon": 21.8244158,
+    "tags": {
+      "name": "Άρνισσα - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Arnissa - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1229697011",
+    "lat": 40.840478,
+    "lon": 21.781298,
+    "tags": {
+      "name": "Άγιος Αθανάσιος - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Agios Athanasios - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230054436",
+    "lat": 41.1170055,
+    "lon": 24.7500138,
+    "tags": {
+      "name": "Τοξότες - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Toxotes - Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230257500",
+    "lat": 41.2247982,
+    "lon": 23.991538,
+    "tags": {
+      "name": "Πύργοι - Απογείωση",
+      "name:en": "Pyrgoi Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230259266",
+    "lat": 40.0236712,
+    "lon": 22.2780164,
+    "tags": {
+      "name": "Καλύβια - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Kalyvia - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230259269",
+    "lat": 40.0295855,
+    "lon": 22.3081203,
+    "tags": {
+      "name": "Όλυμπος ΚΕΟΑΧ - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Olympos KEOACH - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230260891",
+    "lat": 40.7944623,
+    "lon": 22.0452344,
+    "tags": {
+      "name": "Έδεσσα - Απογείωση",
+      "name:en": "Edessa Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230270145",
+    "lat": 40.1092709,
+    "lon": 22.4790415,
+    "tags": {
+      "name": "Αφροδίτη - Απογείωση",
+      "name:en": "Afroditi Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230372169",
+    "lat": 40.3130691,
+    "lon": 21.5300144,
+    "tags": {
+      "name": "Γαλατινή - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Galatini - takeoff",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "SW;W",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230373868",
+    "lat": 41.1224568,
+    "lon": 23.6470723,
+    "tags": {
+      "name": "Χιονοχώρι - Απογείωση",
+      "name:en": "Chionochori Launch",
+      "sport": "paragliding",
+      "ele": "710 m",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1230374494",
+    "lat": 41.0533136,
+    "lon": 24.286677,
+    "tags": {
+      "name": "Παναγία (Κεφαλάρι) - Απογείωση",
+      "name:en": "Panagia (Kefalari) Launch",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1309937415",
+    "lat": 40.7532445,
+    "lon": 21.8296441,
+    "tags": {
+      "name": "Περαία - Απογείωση Αλεξιπτώτου Πλαγιάς",
+      "name:en": "Peraia - Paragliding Takeoff",
+      "sport": "paragliding",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1420203254",
+    "lat": 41.3436224,
+    "lon": 21.2568808,
+    "tags": {
+      "name": "Krusevo - Mechkin Kamen East",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "NE;E;SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1420203255",
+    "lat": 41.3397967,
+    "lon": 21.2553468,
+    "tags": {
+      "name:en": "Krusevo - Mechkin Kamen West",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "SW;W",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1551415954",
+    "lat": 41.3537252,
+    "lon": 21.2532462,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "E;SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1551711845",
+    "lat": 40.9574312,
+    "lon": 20.8144681,
+    "tags": {
+      "name": "Полетување Галичица",
+      "name:en": "Galičica HG take-off",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "W",
+      "free_flying:paragliding": "no",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1551713156",
+    "lat": 41.09218,
+    "lon": 20.8347954,
+    "tags": {
+      "name": "Полетување Велестово",
+      "name:en": "Velestovo take-off",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:official": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1564383061",
+    "lat": 49.2371871,
+    "lon": 20.3390059,
+    "tags": {
+      "name": "Startovačky Lendak",
+      "name:en": "Lendak takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "S;SE",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w270989243",
+    "lat": 40.9547359,
+    "lon": 20.8121299,
+    "tags": {
+      "name": "Полетување Галичица",
+      "name:en": "Galičica PG take-off",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:official": "yes",
+      "access": "yes"
+    }
+  }
+]

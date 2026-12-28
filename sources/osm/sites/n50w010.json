@@ -1,0 +1,158 @@
+[
+  {
+    "id": "n2951279119",
+    "lat": 53.1085837,
+    "lon": -4.1401186,
+    "tags": {
+      "name": "Moel Eilio (N/NW)",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n8568730077",
+    "lat": 50.9767868,
+    "lon": -0.987834,
+    "tags": {
+      "name": "Butser West Take Off",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w376671380",
+    "lat": 51.8697165,
+    "lon": -0.5376455,
+    "tags": {
+      "name": "Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w376671383",
+    "lat": 51.8734045,
+    "lon": -0.5377819,
+    "tags": {
+      "name": "Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w422063170",
+    "lat": 51.9580129,
+    "lon": -0.445646,
+    "tags": {
+      "name": "Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w436784460",
+    "lat": 51.6994585,
+    "lon": -0.8909516,
+    "tags": {
+      "name": "Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w436787997",
+    "lat": 51.3587119,
+    "lon": -1.4798277,
+    "tags": {
+      "name": "Paragliding/Hangliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w941828999",
+    "lat": 53.9000068,
+    "lon": -2.6176868,
+    "tags": {
+      "name": "Parlick West, PG take off",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w941829003",
+    "lat": 53.8993623,
+    "lon": -2.6158014,
+    "tags": {
+      "name": "Parlick South, PG take off",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w941829004",
+    "lat": 53.9004392,
+    "lon": -2.6122644,
+    "tags": {
+      "name": "Parlick East, PG take off",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w941829005",
+    "lat": 53.9123663,
+    "lon": -2.6170258,
+    "tags": {
+      "name": "Fairsnape, PG take off",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w941829006",
+    "lat": 53.8591407,
+    "lon": -2.5442834,
+    "tags": {
+      "name": "Longridge, PG take off",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w941829007",
+    "lat": 53.8567984,
+    "lon": -2.3381751,
+    "tags": {
+      "name": "Pendle main, PG take off",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w941829008",
+    "lat": 53.8501986,
+    "lon": -2.340276,
+    "tags": {
+      "name": "Pendle, PG take off",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "no"
+    }
+  }
+]

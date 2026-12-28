@@ -1,0 +1,22 @@
+[
+  {
+    "id": "n8191711344",
+    "lat": 51.2575012,
+    "lon": -116.8615408,
+    "tags": {
+      "name": "Mount 7 launch site 2",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1097607319",
+    "lat": 50.2856012,
+    "lon": -118.9858621,
+    "tags": {
+      "name": "Cooper's Launch",
+      "free_flying:site": "takeoff",
+      "access": "permissive"
+    }
+  }
+]

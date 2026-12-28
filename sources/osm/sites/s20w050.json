@@ -1,0 +1,165 @@
+[
+  {
+    "id": "n1892612466",
+    "lat": -19.7085194,
+    "lon": -46.8489835,
+    "tags": {
+      "name": "Horizonte Perdido",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n1909464237",
+    "lat": -16.3766792,
+    "lon": -43.6859189,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3231705229",
+    "lat": -18.8864784,
+    "lon": -41.9153383,
+    "tags": {
+      "name": "Rampa de Voo Livre Pico do Ibituruna",
+      "name:en": "Ibituruna Free-flight Take-off",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "n9428170893",
+    "lat": -18.9014216,
+    "lon": -40.2965933,
+    "tags": {
+      "name": "Rampa de Vôo Livre da Pedra do Velinho",
+      "sport": "free_flying",
+      "ele": "540",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1466490691",
+    "lat": -18.8863192,
+    "lon": -41.915937,
+    "tags": {
+      "name": "Du Magalhães",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w1466490692",
+    "lat": -18.8868454,
+    "lon": -41.9158639,
+    "tags": {
+      "name": "Pepê Lopes",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "w241955428",
+    "lat": -15.2563948,
+    "lon": -47.5049406,
+    "tags": {
+      "name": "Rampa de Vôo Livre do Vale do Paranã",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w264599834",
+    "lat": -15.7961622,
+    "lon": -49.3336874,
+    "tags": {
+      "name": "Rampa de Voo Livre de Jaraguá",
+      "name:en": "Jaragua free flight take-off",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w283179267",
+    "lat": -15.5119064,
+    "lon": -47.2925946,
+    "tags": {
+      "name": "Rampa de Vôo Livre de Formosa",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w790522697",
+    "lat": -19.9084062,
+    "lon": -40.6541266,
+    "tags": {
+      "name": "Rampa de Vôo Livre Amaury Fernandes",
+      "sport": "free_flying",
+      "ele": "915",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w936391201",
+    "lat": -19.2289489,
+    "lon": -40.8661019,
+    "tags": {
+      "name": "Rampa de Vôo Livre Clementino Izoton",
+      "sport": "free_flying",
+      "ele": "658",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w963003734",
+    "lat": -18.8792411,
+    "lon": -41.126902,
+    "tags": {
+      "name": "Rampa de Vôo Livre Raio de Sol",
+      "sport": "free_flying",
+      "ele": "699",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w963003736",
+    "lat": -18.8496814,
+    "lon": -40.8488412,
+    "tags": {
+      "name": "Rampa de Vôo Livre de Vargem Alegre",
+      "sport": "free_flying",
+      "ele": "590",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w963003741",
+    "lat": -19.2809448,
+    "lon": -40.4106356,
+    "tags": {
+      "name": "Rampa de Vôo Livre do Cleiton",
+      "sport": "free_flying",
+      "ele": "522",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w963003775",
+    "lat": -19.7366143,
+    "lon": -40.9967198,
+    "tags": {
+      "name": "Rampa de Vôo Livre da Pedra da Galinha",
+      "sport": "free_flying",
+      "ele": "730",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

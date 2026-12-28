@@ -1,0 +1,250 @@
+[
+  {
+    "id": "n12293952963",
+    "lat": -21.0978014,
+    "lon": 55.479967,
+    "tags": {
+      "name": "Déco Le piton des neiges - Est",
+      "sport": "free_flying",
+      "ele": "3034",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "n12293952965",
+    "lat": -21.0997,
+    "lon": 55.4808147,
+    "tags": {
+      "name": "Déco Le piton des neiges - West",
+      "sport": "free_flying",
+      "ele": "3034",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "n3973143541",
+    "lat": -21.1501928,
+    "lon": 55.3068466,
+    "tags": {
+      "name": "Décollage Colimacons 700",
+      "sport": "free_flying",
+      "ele": "620",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1202794965",
+    "lat": -21.3589409,
+    "lon": 55.6963955,
+    "tags": {
+      "name": "Déco Matouta",
+      "sport": "free_flying",
+      "ele": "443",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE;S",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1202814391",
+    "lat": -21.1875045,
+    "lon": 55.6350775,
+    "tags": {
+      "name": "Décollage Piton Textor",
+      "sport": "free_flying",
+      "ele": "2127",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233495682",
+    "lat": -21.1509891,
+    "lon": 55.3422992,
+    "tags": {
+      "name": "Saint-leu - 1400",
+      "sport": "free_flying",
+      "ele": "1395",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW;W",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233861791",
+    "lat": -21.0591597,
+    "lon": 55.3817552,
+    "tags": {
+      "name": "Déco Maido",
+      "sport": "free_flying",
+      "ele": "2002",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "E",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233862468",
+    "lat": -21.3207009,
+    "lon": 55.5931971,
+    "tags": {
+      "name": "Plaine des gregues",
+      "sport": "free_flying",
+      "ele": "916",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233863396",
+    "lat": -21.3567359,
+    "lon": 55.6145029,
+    "tags": {
+      "name": "Piton de l'entonnoir",
+      "sport": "free_flying",
+      "ele": "430",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "S;SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233864775",
+    "lat": -21.1549496,
+    "lon": 55.5977575,
+    "tags": {
+      "name": "Piton rond",
+      "sport": "free_flying",
+      "ele": "1402",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1233864796",
+    "lat": -21.1901584,
+    "lon": 55.4845407,
+    "tags": {
+      "name": "Le dimitile",
+      "sport": "free_flying",
+      "ele": "1741",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE;S",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w137134886",
+    "lat": -21.1318074,
+    "lon": 55.3033318,
+    "tags": {
+      "name": "Décollage FFVL Colimaçons 800 (parapente)",
+      "sport": "free_flying",
+      "ele": "765",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW;W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w1473359345",
+    "lat": -21.1999851,
+    "lon": 55.6460844,
+    "tags": {
+      "name": "Décollage FFVL Rivere des Remparts (Zeze)",
+      "sport": "free_flying",
+      "ele": "2275",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW;S",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w443056873",
+    "lat": -20.97741,
+    "lon": 55.3685953,
+    "tags": {
+      "name": "Décollage de Dos D'Ane",
+      "sport": "free_flying",
+      "ele": "843",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  },
+  {
+    "id": "w711229878",
+    "lat": -21.022613,
+    "lon": 55.3219694,
+    "tags": {
+      "name": "Bellemene 850",
+      "sport": "free_flying",
+      "ele": "733",
+      "free_flying:site": "takeoff",
+      "free_flying:takeoff": "yes",
+      "free_flying:site_orientation": "SE;S;SW;W;NW",
+      "direction": "W;NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes",
+      "access": "yes",
+      "status": "active"
+    }
+  }
+]

@@ -1,0 +1,33 @@
+[
+  {
+    "id": "n633940898",
+    "lat": -12.1258932,
+    "lon": -77.0374419,
+    "tags": {
+      "name": "Paragliding",
+      "name:en": "Miraflores Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "Yes"
+    }
+  },
+  {
+    "id": "n9657213189",
+    "lat": -13.3573815,
+    "lon": -72.1104842,
+    "tags": {
+      "name": "Cerro Sacro Paragliding Takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n9657320070",
+    "lat": -13.418192,
+    "lon": -72.2339,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  }
+]

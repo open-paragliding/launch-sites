@@ -1,0 +1,269 @@
+[
+  {
+    "id": "n3001813519",
+    "lat": 29.0801899,
+    "lon": -13.5578759,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NW",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n3001819769",
+    "lat": 29.085657,
+    "lon": -13.6540633,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n3001934722",
+    "lat": 29.2200612,
+    "lon": -13.4717202,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n301111071",
+    "lat": 28.9522099,
+    "lon": -13.7124576,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes"
+    }
+  },
+  {
+    "id": "n3481809663",
+    "lat": 28.1221409,
+    "lon": -16.6900197,
+    "tags": {
+      "name": "Ifonche Oststart",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n3481809674",
+    "lat": 28.2291008,
+    "lon": -16.4327083,
+    "tags": {
+      "name": "Montaña de Fasnia",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "O.SO"
+    }
+  },
+  {
+    "id": "n3481809675",
+    "lat": 28.3224618,
+    "lon": -16.4915386,
+    "tags": {
+      "name": "Takeoff Izana",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3481817711",
+    "lat": 28.5105453,
+    "lon": -16.1878925,
+    "tags": {
+      "name": "Takeoff Teresitas",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE"
+    }
+  },
+  {
+    "id": "n3837351457",
+    "lat": 28.6915944,
+    "lon": -17.9255004,
+    "tags": {
+      "name": "Startplatz Gleitschirmflieger",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n3978103960",
+    "lat": 28.1255863,
+    "lon": -16.6921523,
+    "tags": {
+      "name": "Ifonche west",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n3987786219",
+    "lat": 28.115569,
+    "lon": -16.6573599,
+    "tags": {
+      "name": "Jama west",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "n8260216302",
+    "lat": 28.3608271,
+    "lon": -16.7944138,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n8703091795",
+    "lat": 28.5806191,
+    "lon": -17.8689797,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "w1379045943",
+    "lat": 28.5053213,
+    "lon": -17.8539918,
+    "tags": {
+      "name": "Las Indias paragliding takeoff",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w197342793",
+    "lat": 28.3289845,
+    "lon": -16.4915259,
+    "tags": {
+      "name": "Despegue de Izaña",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w346401143",
+    "lat": 28.1451044,
+    "lon": -16.736326,
+    "tags": {
+      "name": "ParaglidingPark Tenerife Taucho",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w393277796",
+    "lat": 28.1255996,
+    "lon": -16.6921578,
+    "tags": {
+      "name": "Paragliding Takeoff Ifonche",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "W",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w393280683",
+    "lat": 28.2490295,
+    "lon": -16.8178712,
+    "tags": {
+      "name": "Paragliding Takeoff Los Gigantes",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w393281488",
+    "lat": 28.2914351,
+    "lon": -16.4182199,
+    "tags": {
+      "name": "Paragliding Takeoff Guimar",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "NO",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w470167461",
+    "lat": 28.5867771,
+    "lon": -17.9021038,
+    "tags": {
+      "name": "Start Nº 1: Puerto Naos",
+      "sport": "free_flying",
+      "ele": "240",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w584032334",
+    "lat": 27.7397576,
+    "lon": -18.0304347,
+    "tags": {
+      "name": "Montaña Colorada",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w813098430",
+    "lat": 27.7327638,
+    "lon": -18.0069225,
+    "tags": {
+      "name": "Dos Hermanas",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w813098431",
+    "lat": 27.7451947,
+    "lon": -18.0123976,
+    "tags": {
+      "name": "Pico de la naranja",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes"
+    }
+  },
+  {
+    "id": "w871896008",
+    "lat": 27.7314119,
+    "lon": -18.0156175,
+    "tags": {
+      "name": "El Salvador",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

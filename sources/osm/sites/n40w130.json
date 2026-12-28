@@ -1,0 +1,318 @@
+[
+  {
+    "id": "n10563743739",
+    "lat": 49.9129341,
+    "lon": -123.264945,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n10604863255",
+    "lat": 49.9196655,
+    "lon": -123.2592078,
+    "tags": {
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n10806948314",
+    "lat": 49.6385026,
+    "lon": -123.1762302,
+    "tags": {
+      "name": "Upper Brittania Paragliding Launch Site",
+      "sport": "free_flying",
+      "ele": "720",
+      "free_flying:site": "takeoff",
+      "direction": "210",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:rigid": "no",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n10991193885",
+    "lat": 49.6345359,
+    "lon": -123.1989791,
+    "tags": {
+      "name": "Lower Britannia Paraglide Launch Site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "210",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:rigid": "no",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n11398830455",
+    "lat": 46.2951557,
+    "lon": -120.3188299,
+    "tags": {
+      "name": "Toppenish PG launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch",
+      "free_flying:site_orientation": "NW,N,NE"
+    }
+  },
+  {
+    "id": "n11477303385",
+    "lat": 45.2212982,
+    "lon": -123.9729996,
+    "tags": {
+      "name": "Cape Kiwanda PG launch",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11826409189",
+    "lat": 46.1741012,
+    "lon": -123.9776369,
+    "tags": {
+      "name": "Area B Paragliding",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "n11970749071",
+    "lat": 49.1940898,
+    "lon": -122.1724434,
+    "tags": {
+      "name": "Dewdney Grind Hanggliding Launch",
+      "sport": "free_flying",
+      "ele": "580",
+      "free_flying:site": "takeoff",
+      "direction": "NE",
+      "free_flying:paragliding": "no",
+      "free_flying:hanggliding": "yes",
+      "free_flying:rigid": "no",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n12184507954",
+    "lat": 48.6190442,
+    "lon": -120.4121299,
+    "tags": {
+      "name": "Goat Peak PG Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "S"
+    }
+  },
+  {
+    "id": "n12184577446",
+    "lat": 47.6019341,
+    "lon": -120.6994462,
+    "tags": {
+      "name": "Tumwater PG Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n12184634339",
+    "lat": 47.5802255,
+    "lon": -120.6860171,
+    "tags": {
+      "name": "Icycle Ridge PG Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n13194920699",
+    "lat": 49.6736303,
+    "lon": -123.1369415,
+    "tags": {
+      "name": "Gondola Paraglide Launch Site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "330",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "n13784122518",
+    "lat": 48.8960237,
+    "lon": -122.2494934,
+    "tags": {
+      "name": "Sumas Hike & Fly launch (informal)",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n13784147263",
+    "lat": 48.9708522,
+    "lon": -122.0284282,
+    "tags": {
+      "name": "Black Mountain Upper",
+      "sport": "free_flying",
+      "free_flying:site": "launch"
+    }
+  },
+  {
+    "id": "w1064461127",
+    "lat": 49.2434877,
+    "lon": -121.8875514,
+    "tags": {
+      "name": "Mount Woodside",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1088705310",
+    "lat": 49.2977309,
+    "lon": -122.2056837,
+    "tags": {
+      "name": "Upper Mt. St. Benedict Launch Site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1136571536",
+    "lat": 49.1800841,
+    "lon": -122.2158412,
+    "tags": {
+      "name": "Dewdney Bench",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w1167872252",
+    "lat": 49.4919876,
+    "lon": -123.2258782,
+    "tags": {
+      "name": "Tunnel Bluffs Paraglide Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "direction": "220",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "no"
+    }
+  },
+  {
+    "id": "w1291140279",
+    "lat": 49.1929339,
+    "lon": -122.1713817,
+    "tags": {
+      "name": "Dewdney Grind Paragliding Launch",
+      "sport": "free_flying",
+      "ele": "590",
+      "free_flying:site": "takeoff",
+      "direction": "NE",
+      "free_flying:paragliding": "yes",
+      "free_flying:hanggliding": "no",
+      "free_flying:rigid": "no",
+      "free_flying:official": "no",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1384752899",
+    "lat": 48.6098456,
+    "lon": -122.4270988,
+    "tags": {
+      "name": "West Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "access": "permissive"
+    }
+  },
+  {
+    "id": "w1385095375",
+    "lat": 48.6092713,
+    "lon": -122.4260042,
+    "tags": {
+      "name": "South Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1385119918",
+    "lat": 48.8606824,
+    "lon": -122.1258928,
+    "tags": {
+      "name": "South Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1385119919",
+    "lat": 48.863989,
+    "lon": -122.1205677,
+    "tags": {
+      "name": "North Launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes"
+    }
+  },
+  {
+    "id": "w1424251171",
+    "lat": 48.4058499,
+    "lon": -123.3516757,
+    "tags": {
+      "name": "Primary launch",
+      "sport": "free_flying",
+      "free_flying:takeoff": "yes",
+      "direction": "SSE-WSW"
+    }
+  },
+  {
+    "id": "w57355612",
+    "lat": 47.4994912,
+    "lon": -122.0085363,
+    "tags": {
+      "name": "Tiger N Launch",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "N,W,NW",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w939600761",
+    "lat": 49.171065,
+    "lon": -121.7486878,
+    "tags": {
+      "name": "Lower Bridal Falls Launch Site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:paragliding": "yes",
+      "free_flying:official": "yes"
+    }
+  },
+  {
+    "id": "w939605016",
+    "lat": 49.2846105,
+    "lon": -122.2136538,
+    "tags": {
+      "name": "Lower Mt. St. Benedict Launch Site",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:official": "yes"
+    }
+  }
+]

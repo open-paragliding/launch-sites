@@ -1,0 +1,15 @@
+[
+  {
+    "id": "n8354579918",
+    "lat": -36.7038635,
+    "lon": -72.9757046,
+    "tags": {
+      "name": "Zona Despegue Parapentes",
+      "name:en": "paragliding take-off area",
+      "sport": "free_flying",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SW",
+      "free_flying:paragliding": "yes"
+    }
+  }
+]

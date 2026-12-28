@@ -1,0 +1,44 @@
+[
+  {
+    "id": "n10836241884",
+    "lat": 39.9437455,
+    "lon": 44.6768479,
+    "tags": {
+      "sport": "free_flying",
+      "ele": "1335",
+      "free_flying:site": "takeoff"
+    }
+  },
+  {
+    "id": "n11041841051",
+    "lat": 34.2812525,
+    "lon": 46.2568342,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر کرند-غرب",
+      "name:en": "Kerend-Gharb Paraglider Takeoff",
+      "sport": "free_flying",
+      "ele": "2020",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE,S,SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  },
+  {
+    "id": "w1189100856",
+    "lat": 34.2809986,
+    "lon": 46.2562327,
+    "tags": {
+      "name": "سایت پرواز پاراگلایدر کرند-غرب",
+      "name:en": "Kerend-Gharb Paraglider Takeoff",
+      "sport": "free_flying",
+      "ele": "2020",
+      "free_flying:site": "takeoff",
+      "free_flying:site_orientation": "SE,S,SW",
+      "free_flying:paragliding": "yes",
+      "free_flying:rigid": "yes",
+      "access": "yes"
+    }
+  }
+]
