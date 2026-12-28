@@ -166,6 +166,7 @@ function readDirections(value = "") {
   let text = value
     .toUpperCase()
     .replaceAll("°", "")
+    .replace(/(\d),5(?!\d)/gu, "$1.5")
     .replace(/\b(NORTH|SOUTH)[\s-]*(EAST|WEST)\b/gu, (_, first, second) => first[0] + second[0])
     .replace(/\b(NORTH|EAST|SOUTH|WEST)\b/gu, (word) => word[0])
     .replace(/\s*-\s*/gu, "-");
@@ -184,7 +185,8 @@ function readDirections(value = "") {
       return overlap >= MIN_OVERLAP_DEGREES;
     });
   const add = (points) => points.forEach((point) => found.add(point));
-  for (const part of text.split(/(?:[;,/\s]|(?<!\d)\.|\.(?!\d))+/u).filter(Boolean)) {
+  // A dot before one or two digits is a decimal point, any other one separates.
+  for (const part of text.split(/(?:[;,/\s]|(?<!\d)\.|\.(?!\d{1,2}(?!\d)))+/u).filter(Boolean)) {
     const degrees = part.split("-").map(readDegrees);
     if (degrees.includes(undefined)) return undefined;
     if (degrees.length !== 2) {
@@ -192,7 +194,7 @@ function readDirections(value = "") {
       continue;
     }
     const [from, to] = degrees;
-    const span = /^0-3(60|59)$/u.test(part) ? 360 : (to - from + 360) % 360;
+    const span = /^0(\.0+)?-3(60|59)(\.\d+)?$/u.test(part) ? 360 : (to - from + 360) % 360;
     // Such a range, for example "S-E", is more likely written against the clock.
     if (span > MAX_RANGE_DEGREES && span !== 360) return undefined;
     const points = pointsIn(from, span);
