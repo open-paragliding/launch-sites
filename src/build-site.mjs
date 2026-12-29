@@ -10,7 +10,8 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { buildFiles, writeFiles } from "./build.mjs";
-import { buildCorrectionReport, buildReports } from "./formats/reports.mjs";
+import { RULES } from "./clean.mjs";
+import { buildCleaningReport, buildCorrectionReport, buildReports } from "./formats/reports.mjs";
 import * as v2 from "./formats/v2.mjs";
 import { launchMap } from "./landing-map.mjs";
 import { landingPage, MAP_FILE } from "./landing-page.mjs";
@@ -59,7 +60,7 @@ function licenceTextV1({ dataset, licenceUrl, changes }) {
  * Builds all files of the site in memory.
  *
  * @param sets the sets of makeSets
- * @param sources the sources of readSources, for the report about their corrections
+ * @param sources the sources of readSources, for the reports about their cleaning and corrections
  * @param v1 the sets of format 1: the fields of V1, with `dataset` and `sites` of the source folder
  */
 export function buildSite({ sets, sources = [], v1 = [], sourceCommit }) {
@@ -70,6 +71,7 @@ export function buildSite({ sets, sources = [], v1 = [], sourceCommit }) {
     folders.set(`v2/${set.id}`, v2.buildFiles(set, { sourceCommit }));
     if (set.report) folders.set(`reports/${set.id}`, buildReports(set));
   }
+  folders.set("reports/cleaning", buildCleaningReport(sources));
   folders.set("reports/corrections", buildCorrectionReport(sources));
   const pages = new Map([
     ["index.json", formatJson({ catalogVersion: 1, sets: entries })],
@@ -140,6 +142,9 @@ async function main() {
     for (const notice of positionNotices({ id, report })) console.warn(notice);
   }
   const sum = (countOf) => input.sources.reduce((total, source) => total + countOf(source), 0);
+  for (const { name } of RULES) {
+    console.log(`cleaning: ${name} changed ${sum(({ report }) => report.cleaned.filter(({ rule }) => rule === name).length)} values`);
+  }
   console.log(`corrections: ${sum(({ report }) => report.applied)} applied, ${sum(({ report }) => report.outdated.length)} outdated`);
   console.log(`Built the site in ${outputDir}`);
 }

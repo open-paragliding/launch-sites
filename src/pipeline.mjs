@@ -1,6 +1,7 @@
 // Read this first: how the stored records of the sources become the published sets, step by step from top to bottom.
 //
-//   readSources   1 read, 2 normalize, 4 correct, 5 link the landing places: every source by itself
+//   readSources   1 read, 2 normalize, 3 clean, 4 correct, 5 link the landing places and check for contact data:
+//                 every source by itself
 //   makeSets      6 deduplicate, 7 merge: the sources together
 //   src/build-site.mjs calls both and writes the files (8).
 //
@@ -9,10 +10,13 @@
 
 import path from "node:path";
 
+import { cleanSites } from "./clean.mjs";
 import { applyCorrections, readCorrections } from "./corrections.mjs";
 import { distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
 import { compareSiteIds, mergeGroups, unique, unusedPositions } from "./merge.mjs";
 import { LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, sourceOf, withoutEmpty } from "./model.mjs";
+import { isOrganisationOf } from "./organisation-contacts.mjs";
+import { hasPersonalData, plainText } from "./personal-data.mjs";
 import { acceptedSources, describeCombinedSet, describeSourceSet } from "./sets.mjs";
 import { IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
 
@@ -27,20 +31,22 @@ export async function readSources(root) {
 async function prepareSource(root, entry) {
   const adapter = await loadAdapter(entry.key); // src/sources/<key>.mjs
   const { records, ...source } = await readStored(root, adapter); // 1
-  const { dropped, ...originals } = normalizeRecords(records, adapter); // 2
+  const { dropped, ...normalized } = normalizeRecords(records, adapter); // 2
+  const { changes: cleaned, ...originals } = cleanSites(normalized); // 3, src/clean.mjs
   const corrections = await readCorrections(root, entry.key);
-  const { launches, landings, applied, outdated } = applyCorrections(originals, corrections, entry.key); // 4
+  const { launches, landings, applied, outdated } = applyCorrections(originals, corrections, entry.key); // 4, src/corrections.mjs
   const linked = linkLandings(launches, landings, adapter.farLandings); // 5
+  assertNoContacts([...linked.launches, ...landings]);
   return {
     ...source,
     ...entry,
     hasLandingRecords: adapter.hasLandingRecords,
     launches: linked.launches,
     landings,
-    // As the source gives them: a correction compares its `was` with these.
+    // Before the corrections: `was` of a correction is compared with these.
     originals,
     corrections,
-    report: { dropped, applied, outdated, unlinked: linked.unlinked },
+    report: { dropped, cleaned, applied, outdated, unlinked: linked.unlinked },
   };
 }
 
@@ -153,6 +159,22 @@ function linkLandings(launches, landings, farLandings = new Set()) {
     return withoutEmpty({ ...launch, landings: launch.landings.filter((id) => isLinked(launch, byId.get(id))) });
   });
   return { launches: linked, unlinked };
+}
+
+/**
+ * The end of step 5: the adapters have removed contact data from the texts, and nothing they have missed may get into a
+ * set. Contacts of listed organisations and `texts.contact`, given with a consent, are meant to be there. Names are not
+ * checked: some look like a contact. The message goes into public logs, so it does not repeat the contact.
+ */
+function assertNoContacts(sites) {
+  const found = sites.flatMap(({ id, texts = {} }) => {
+    const isPublic = isOrganisationOf(id.replace(":landing-", ":"));
+    const hasContact = ({ text }) => [text, plainText(text)].some((it) => hasPersonalData(it, isPublic));
+    return Object.keys(texts).filter((name) => name !== "contact" && texts[name].some(hasContact)).map((name) => `${id} texts.${name}`);
+  });
+  if (found.length > 0) {
+    throw new Error(`Contact data is left in ${found.join(", ")}. See “When the check finds a contact” in README.md`);
+  }
 }
 
 /**

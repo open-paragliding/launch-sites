@@ -2,7 +2,8 @@
 // landing places in the common model, before these are matched, so they count in every set of format 2.
 //
 // A correction holds while the source still has the value `was` (null: no value). When the source has changed it, the
-// source wins and the correction is reported as outdated. It never stops a build or an import.
+// source wins and the correction is reported as outdated. The value of the source is the one after the rules of
+// src/clean.mjs, which its own set shows. A correction never stops a build or an import.
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -16,7 +17,7 @@ import { compareIds, formatJson, isMissing } from "./source.mjs";
 
 export const CORRECTIONS_FOLDER = "corrections";
 /** `position` stands for `lat` and `lon` together. */
-const FIELDS = [
+export const FIELDS = [
   "name", "position", "kind", "elevation", "country", "sports", "flying", "wind", "status", "landings", "parking",
   ...TEXT_NAMES.map((name) => `texts.${name}`),
 ];
