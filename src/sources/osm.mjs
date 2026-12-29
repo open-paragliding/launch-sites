@@ -4,7 +4,8 @@
 // The instance of private.coffee may be used by any project: https://overpass.private.coffee/. An import sends one
 // query; a busy server refuses it at once, so source.json allows more than one attempt.
 
-import { isPossibleElevation } from "../model.mjs";
+import { SURFACES } from "../../site/contribute/form.js";
+import { isPossibleElevation, SPORTS } from "../model.mjs";
 
 const ENDPOINT = "https://overpass.private.coffee/api/interpreter";
 // `out tags center` gives no metadata: neither users nor change sets.
@@ -36,6 +37,7 @@ const TAGS = [
   "free_flying:official",
   "free_flying:unsafe",
   "free_flying:no-flight-time",
+  "surface",
   "access",
   "status",
 ];
@@ -47,9 +49,21 @@ const POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 /** The directions of the compass rose in steps of 22.5 degrees. */
 const ROSE = "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split(" ");
 const MAX_RANGE_DEGREES = 225;
-/** A range counts for a point when it covers so much of the 45 degrees around it. */
+/** A range touches a point when it covers so much of the 45 degrees around it. */
 const MIN_OVERLAP_DEGREES = 7.5;
 const FEET_IN_METRES = 0.3048;
+/** The values of the tag `surface` that are certain, by those of the common model. */
+const SURFACE_VALUES = new Map(
+  Object.entries({
+    grass: ["grass"],
+    mat: ["artificial_turf", "carpet"],
+    earth: ["ground", "earth", "dirt"],
+    stones: ["gravel", "fine_gravel", "pebblestone", "rock", "stone", "scree"],
+    sand: ["sand"],
+    snow: ["snow"],
+    paved: ["asphalt", "concrete", "concrete:plates", "concrete:lanes", "paved", "paving_stones", "sett", "chipseal", "bricks"],
+  }).flatMap(([surface, values]) => values.map((value) => [value, surface])),
+);
 
 export const key = "osm";
 export const folder = "osm";
@@ -82,21 +96,23 @@ export async function download({ fetch, userAgent, timeoutMs }) {
 const isYes = (value) => /^(yes|discouraged)/iu.test(value ?? "");
 const isNo = (value) => /^no$/iu.test(value ?? "");
 
+/** Whether one of the uses in `free_flying:site` is such a one. */
+const hasUse = (tags, pattern) => (tags["free_flying:site"] ?? "").split(/[;,]/u).some((use) => pattern.test(use.trim()));
 /** Whether the object has a use: by a tag of its own, or by one of the uses in `free_flying:site`. */
-function isUsedAs(tags, tag, pattern) {
-  const uses = (tags["free_flying:site"] ?? "").split(/[;,]/u).map((use) => use.trim());
-  return !isNo(tags[tag]) && (isYes(tags[tag]) || uses.some((use) => pattern.test(use)));
-}
+const isUsedAs = (tags, tag, pattern) => !isNo(tags[tag]) && (isYes(tags[tag]) || hasUse(tags, pattern));
 
-/** "takeoff", "winch" or null for an object that is no launch. */
-function kindOf(tags) {
-  if (isUsedAs(tags, "free_flying:takeoff", /^(take?[ _-]?off|launch)/iu)) return "takeoff";
-  if (isUsedAs(tags, "free_flying:towing", /^(tr?ow|winch)/iu)) return "winch";
-  return null;
+/** How people launch there; an empty list for an object that is no launch. */
+function launchMethodsOf(tags) {
+  const methods = [];
+  if (isUsedAs(tags, "free_flying:takeoff", /^(take?[ _-]?off|launch)/iu)) methods.push("hill");
+  if (isUsedAs(tags, "free_flying:towing", /^(tr?ow|winch)/iu)) methods.push("winch");
+  return methods;
 }
 
 /** Whether the object is a landing place, also one on top. It can be a launch too. */
 const isLanding = (tags) => isUsedAs(tags, "free_flying:landing", /^(top[ _-]?)?landing/iu);
+/** Whether it is only a landing place on top. */
+const isTopLanding = (tags) => hasUse(tags, /^top[ _-]?landing/iu) && !hasUse(tags, /^landing/iu);
 
 /** Whether the object is tagged as closed or as one that no longer exists, for example with `disused:sport`. */
 function isGone(tags) {
@@ -173,9 +189,29 @@ function readDegrees(text) {
   return index < 0 ? undefined : index * 22.5;
 }
 
+/** The angle between two directions, up to 180 degrees. */
+const angleBetween = (a, b) => Math.abs(((a - b + 900) % 360) - 180);
+
 /**
- * The wind directions of an orientation, as a part of `POINTS`: letters, words, degrees, lists of them, and ranges, which
- * run clockwise. A direction between two points gives both. Undefined when a part of the text cannot be read.
+ * The points of a range that begins at `from` and runs clockwise over `span` degrees: `good` are those whose very bearing
+ * is in it, `possible` also the others that it touches. A single direction is a range of 0 degrees.
+ */
+function pointsIn(from, span) {
+  const pointsAt = (degrees) => POINTS.filter((_, index) => angleBetween(index * 45, degrees) <= 22.5);
+  const good = POINTS.filter((_, index) => (index * 45 - from + 360) % 360 <= span);
+  const touched = POINTS.filter((_, index) => {
+    // The 45 degrees around the point, counted from the begin of the range; they may also reach over its begin.
+    const start = (index * 45 - 22.5 - from + 720) % 360;
+    const overlap = Math.max(0, Math.min(span, start + 45) - start) + Math.max(0, Math.min(span, start - 315));
+    // A direction such as WNW, at either end, belongs to both of its neighbours.
+    return overlap >= MIN_OVERLAP_DEGREES || [from, from + span].some((end) => angleBetween(index * 45, end) === 22.5);
+  });
+  return { good, possible: good.length + touched.length > 0 ? touched : pointsAt(from + span / 2) };
+}
+
+/**
+ * The wind directions of an orientation, as `{ good, possible }` with parts of `POINTS`: letters, words, degrees, lists of
+ * them, and ranges, which run clockwise. Undefined when a part of the text cannot be read.
  */
 function readDirections(value = "") {
   let text = value
@@ -190,32 +226,29 @@ function readDirections(value = "") {
     if (text.includes("W") === text.includes("E")) return undefined;
     text = text.replaceAll("O", text.includes("W") ? "E" : "W");
   }
-  const found = new Set();
-  const pointsAt = (degrees) => POINTS.filter((_, index) => Math.abs(((index * 45 - degrees + 540) % 360) - 180) <= 22.5);
-  const pointsIn = (from, span) =>
-    POINTS.filter((_, index) => {
-      // The 45 degrees around the point, counted from the begin of the range; they may also reach over its begin.
-      const start = (index * 45 - 22.5 - from + 720) % 360;
-      const overlap = Math.max(0, Math.min(span, start + 45) - start) + Math.max(0, Math.min(span, start - 315));
-      return overlap >= MIN_OVERLAP_DEGREES;
-    });
-  const add = (points) => points.forEach((point) => found.add(point));
+  const ranges = [];
   // A dot before one or two digits is a decimal point, any other one separates.
   for (const part of text.split(/(?:[;,/\s]|(?<!\d)\.|\.(?!\d{1,2}(?!\d)))+/u).filter(Boolean)) {
     const degrees = part.split("-").map(readDegrees);
     if (degrees.includes(undefined)) return undefined;
     if (degrees.length !== 2) {
-      for (const direction of degrees) add(pointsAt(direction));
+      for (const direction of degrees) ranges.push(pointsIn(direction, 0));
       continue;
     }
     const [from, to] = degrees;
     const span = /^0(\.0+)?-3(60|59)(\.\d+)?$/u.test(part) ? 360 : (to - from + 360) % 360;
     // Such a range, for example "S-E", is more likely written against the clock.
     if (span > MAX_RANGE_DEGREES && span !== 360) return undefined;
-    const points = pointsIn(from, span);
-    add(points.length > 0 ? points : pointsAt(from + span / 2));
+    ranges.push(pointsIn(from, span));
   }
-  return found.size > 0 ? POINTS.filter((point) => found.has(point)) : undefined;
+  return ranges.length > 0 ? windFrom(ranges) : undefined;
+}
+
+/** One wind from several: what is good in one of them is not possible. */
+function windFrom(winds) {
+  const has = (name, point) => winds.some((wind) => wind[name].includes(point));
+  const good = POINTS.filter((point) => has("good", point));
+  return { good, possible: POINTS.filter((point) => has("possible", point) && !good.includes(point)) };
 }
 
 function firstReadable(tags, names, read) {
@@ -234,8 +267,9 @@ function withoutEmpty(fields) {
 function windOf(tags) {
   const names = ["direction", "free_flying:site_orientation", "free_flying:orientation"];
   const usable = firstReadable(tags, names, readDirections);
-  const good = readDirections(tags["direction:ideal"]) ?? usable;
-  return good && withoutEmpty({ good, possible: (usable ?? []).filter((point) => !good.includes(point)) });
+  const ideal = readDirections(tags["direction:ideal"]);
+  if (!ideal || !usable) return (ideal ?? usable) && withoutEmpty(ideal ?? usable);
+  return withoutEmpty(windFrom([ideal, { good: [], possible: [...usable.good, ...usable.possible] }]));
 }
 
 function sportsOf(tags) {
@@ -245,8 +279,14 @@ function sportsOf(tags) {
   if (allows("free_flying:paragliding") || (sports.includes("paragliding") && !isNo(tags["free_flying:paragliding"]))) {
     result.push("paragliding");
   }
-  if (allows("free_flying:hanggliding") || allows("free_flying:rigid")) result.push("hanggliding");
+  for (const sport of ["hanggliding", "rigid"]) if (allows(`free_flying:${sport}`)) result.push(sport);
   return result;
+}
+
+/** The tag says that the place is unsuitable or forbidden, not which of them. */
+function notForOf(tags) {
+  const sports = sportsOf(tags);
+  return SPORTS.filter((sport) => isNo(tags[`free_flying:${sport}`]) && !sports.includes(sport));
 }
 
 /**
@@ -262,9 +302,23 @@ function statusOf(tags, uses) {
   return /^(private|permit|customers)$/u.test(tags.access ?? "") ? "restricted" : undefined;
 }
 
+/** Whether the place is recognised, for example by a club; other words than yes and no say nothing certain. */
+function officialOf({ "free_flying:official": value = "" }) {
+  if (/^yes$/iu.test(value)) return true;
+  return isNo(value) ? false : undefined;
+}
+
+/** The surfaces that the tag names for certain; wood and metal are those of a ramp only where another tag says that it is one. */
+function surfaceOf(tags) {
+  const isRamp = ["free_flying:takeoff", "free_flying:site"].some((name) => /\bramp\b/iu.test(tags[name] ?? ""));
+  const values = (tags.surface ?? "").toLowerCase().split(/[;,]/u).map((value) => value.trim());
+  const found = values.map((value) => (/^(?:wood|metal)$/u.test(value) ? isRamp && "ramp" : SURFACE_VALUES.get(value)));
+  return Object.keys(SURFACES).filter((surface) => found.includes(surface));
+}
+
 /** Why a record is neither a launch nor a landing place; null when it is one. */
 export function dropReason({ tags }) {
-  return kindOf(tags) === null && !isLanding(tags) ? "not tagged as a launch or landing place" : null;
+  return launchMethodsOf(tags).length === 0 && !isLanding(tags) ? "not tagged as a launch or landing place" : null;
 }
 
 /** What the tags say about the place, as a launch and as a landing place. */
@@ -276,26 +330,30 @@ function placeOf({ id, lat, lon, tags }, uses) {
     lon,
     elevation: firstReadable(tags, ["ele", "free_flying:ele", "free_flying:altitude"], readElevation),
     sports: sportsOf(tags),
+    notFor: notForOf(tags),
     wind: windOf(tags),
     status: statusOf(tags, uses),
+    official: officialOf(tags),
+    surface: surfaceOf(tags),
     links: [{ source: key, url: `https://www.openstreetmap.org/${type}/${id.slice(1)}` }],
   };
 }
 
 /** The launch in the common model, without the fields that OpenStreetMap does not tell; null when the record is none. */
 export function normalize(record) {
-  const kind = kindOf(record.tags);
-  if (kind === null) return null;
+  const launchBy = launchMethodsOf(record.tags);
+  if (launchBy.length === 0) return null;
   return withoutEmpty({
     id: `${key}:${record.id}`,
-    kind,
+    launchBy,
     ...placeOf(record, ["free_flying:takeoff", "free_flying:towing"]),
-    landings: landingsOf(record).map((landing) => landing.id),
+    landings: landingsOf(record).map(({ id }) => ({ id })),
   });
 }
 
 /** The landing place. OpenStreetMap does not say to which launches it belongs, unless the object is one itself. */
 export function landingsOf(record) {
   if (!isLanding(record.tags)) return [];
-  return [withoutEmpty({ id: `${key}:landing-${record.id}`, ...placeOf(record, ["free_flying:landing"]) })];
+  const kind = isTopLanding(record.tags) ? "top" : undefined;
+  return [withoutEmpty({ id: `${key}:landing-${record.id}`, kind, ...placeOf(record, ["free_flying:landing"]) })];
 }

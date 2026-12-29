@@ -1,0 +1,210 @@
+# How the data is made
+
+[`src/pipeline.mjs`](../src/pipeline.mjs) shows the whole way from the stored records to the sets; read it first.
+
+| Step | What happens | File |
+|---|---|---|
+| Import | once a week the records of a source are fetched and stored in `sources/<source>/sites/` | [`src/import.mjs`](../src/import.mjs) |
+| 1 Read | the stored records and their date are read | [`src/pipeline.mjs`](../src/pipeline.mjs) |
+| 2 Normalise | the adapter of the source turns its notation into the common fields and removes contact data of persons | [`src/sources/`](../src/sources/) |
+| 3 Clean | rules for all sources remove junk: texts that are only “null”, notes about an old import, impossible altitudes | [`src/clean.mjs`](../src/clean.mjs) |
+| 4 Correct | corrections of people are applied; they come after the rules and win | [`src/corrections.mjs`](../src/corrections.mjs) |
+| 5 Link and check | launches are linked with their landing places; a contact left in a text stops the build | [`src/pipeline.mjs`](../src/pipeline.mjs) |
+| 6 Deduplicate | records of the same place are grouped | [`src/match.mjs`](../src/match.mjs) |
+| 7 Merge | each group becomes one launch or landing place | [`src/merge.mjs`](../src/merge.mjs) |
+| 8 Write | the files of the sets and the reports are written | [`src/build-site.mjs`](../src/build-site.mjs), [`src/formats/`](../src/formats/) |
+
+The page for people at the root of the site is filled from the built sets by
+[`src/landing-page.mjs`](../src/landing-page.mjs), its map is drawn from the combined set by
+[`src/landing-map.mjs`](../src/landing-map.mjs).
+
+| Source | Download code | Address |
+|---|---|---|
+| ParaglidingEarth | [`src/sources/pge.mjs`](../src/sources/pge.mjs), its step 2 is in [`src/model/pge.mjs`](../src/model/pge.mjs) | <https://www.paragliding.earth/api/geojson/getBoundingBoxSites.php> |
+| FFVL | [`src/sources/ffvl.mjs`](../src/sources/ffvl.mjs) | <https://www.data.gouv.fr/api/1/datasets/r/4375c95d-cf26-4e71-b72d-2e09be5a0e36> |
+| HPGT flysteder | [`src/sources/hpgt.mjs`](../src/sources/hpgt.mjs) | <https://flysteder.hpgt.com/flysteder.geojson> |
+| OpenStreetMap | [`src/sources/osm.mjs`](../src/sources/osm.mjs) | <https://overpass.private.coffee/api/interpreter> |
+| Contributed here | none, people write the records: [`src/sources/own.mjs`](../src/sources/own.mjs) | |
+
+A cleaning rule only removes a value, it never guesses a better one. What the rules have changed is published in
+`/reports/cleaning/changes.tsv`. A new rule is a function in `src/clean.mjs` with cases in
+[`test/fixtures/cleaning-cases.json`](../test/fixtures/cleaning-cases.json).
+
+## How launches are matched
+
+[`src/match.mjs`](../src/match.mjs) compares launches of different sources by distance, name, wind and altitude:
+
+- up to 25 m: the winds agree, or they are unknown and the altitudes fit;
+- up to 50 m: the names are related or one is missing, or winds and altitudes agree;
+- up to 150 m: the names are related and the altitudes fit, or one name contains the other and the winds agree;
+- up to 300 m: one name contains the other and the altitudes fit;
+- up to 600 m: name, wind and altitude all agree.
+
+Opposed winds and other directions or numbers in the names (north and south, 1 and 2) always prevent it. Launches of
+one source are never merged by the rules. [`matching/cases.json`](../matching/cases.json) has examples for programs
+that use the same rules: pairs with their verdict, and groups.
+
+[`src/merge.mjs`](../src/merge.mjs) makes one launch of a group. It has the id of the source that comes first in
+`sets.json`; new sources are added at the end, so ids stay. Each value comes from one source, nothing is averaged:
+position, name and altitude from the first source, the wind from the national database, the strictest `status`, and
+all texts, links, landing places, contacts and radio channels. Put together are `launchBy`, `flying`, `level`,
+`accessBy`, `surface`, `amenities` and `notFor`, without what is in `sports`, and `bad` of the wind: a direction that
+another source calls bad is added unless the source of the wind calls it good or possible.
+
+Landing places have rules of their own, without wind. Their names are compared, and those of the launches that lead
+there:
+
+- up to 10 m: always;
+- up to 50 m: the altitudes fit or the names are related;
+- up to 150 m: the names are related and the altitudes fit, unless both have names of their own that differ.
+
+Of one source only landing places that launches name are joined, up to 50 m; the launches then lead to the joined one.
+A record that is a launch and a landing place does not count as named.
+Examples are in [`matching/landing-cases.json`](../matching/landing-cases.json).
+
+People decide the rest in [`matching/decisions.json`](../matching/decisions.json), and their word counts more than the
+rules, also for landing places with their ids:
+
+```json
+[
+  { "same": ["pge:1", "ffvl:2"], "date": "2027-02-01", "note": "one launch, the names differ" },
+  { "same": ["pge:5", "ffvl:6"], "position": "ffvl:6", "date": "2027-02-01", "note": "equal name and wind" },
+  { "different": ["pge:3", "ffvl:4"], "date": "2027-02-01", "note": "north and south launch" }
+]
+```
+
+`position` names the record whose position and altitude count for the joined launch, instead of those of the first
+source. They are read at every build, so they follow the source. When it has no altitude, the launch has none: that of
+another spot would mislead. When the record is missing, the usual order applies; when two decisions of one group name
+different records, the first member counts. The check, the build and `positions.tsv` in the reports say so.
+
+The open cases are published in `/reports/combined-by-sa/`, in `launches/` and `landings/`: `candidates.tsv` (perhaps
+the same place) and `conflicts.tsv` (values that differ a lot). `landings/unlinked.tsv` has the landing places that
+are too far from their launch, `dropped.tsv` has the records that are neither.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `sources/<source>/source.json` | written by people: licence, attribution, rules of the import and its limits for launches and landing places |
+| `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import |
+| `sources/<source>/sites/` | the records with the values of the source, one file for each country or area; FFVL and OpenStreetMap without contact data of persons |
+| `sources/<source>/LICENSE.md` | licence of this data and our changes |
+| `sets.json`, `matching/` | the sets and the decisions about duplicates |
+| `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contributed data](contributing-data.md) |
+| `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |
+| `site/` | static files of the published site, copied as they are: the page of the contributions, styles, scripts and pictures |
+| `src/map/` | outlines of the land for the map of the page, from Natural Earth |
+
+A new source needs a folder, an adapter and an entry in `sets.json`.
+
+## Build and check
+
+Node 20.12 or later, no packages, no network.
+
+```sh
+npm test             # tests of the scripts
+npm run check        # of the data: fields, coordinates, ids, files, order, formatting, contacts left in texts
+npm run build        # the site to publish, into build/site/
+npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers, contract of the format
+npm run check-contract  # compares the contract of the format with the one on origin/master
+```
+
+The same data gives the same bytes.
+
+[`docs/v2/contract.json`](v2/contract.json) is the promise of the format. It is kept by hand: a new field or value goes in there
+too, else `check-build` fails. Pull requests compare it with the one on master. While that says `"final": false`,
+differences are only listed; from `true` on a change that breaks apps fails.
+
+`node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
+Sources with `"schedule": "weekly"` in `source.json` are imported every week.
+
+### The snapshot for Cloudbase Predictor
+
+`node src/build.mjs <source folder> <output folder>` makes tiles with the records of ParaglidingEarth as they are. The
+site of Cloudbase Predictor serves its output to installed apps (1.9.1 to 1.12.1), so keep the arguments and the
+output as they are, and let `generatedAt` grow with new data: these apps take it only then. The import does so. When
+the output changes without an import, raise `generatedAt` in `dataset.json` and `dataDate` in `import.json` of
+ParaglidingEarth to the same later time. That project also reads `sources/paraglidingearth/`, its `import.json` and
+`fetch.schedule` in its `source.json`, and `.github/workflows/import.yml`, so do not move or rename them.
+
+The same files are published at `/v1/pge/`: an old snapshot for Cloudbase Predictor, not for new apps, which will go.
+
+## Records of ParaglidingEarth
+
+A file is a list of sites with one property per line, so a diff shows which field changed. This is a site of `ar.json`:
+
+```json
+{
+  "id": "11216",
+  "latitude": -54.8026,
+  "longitude": -68.2221,
+  "name": "Playa Larga",
+  "place": "paragliding takeoff",
+  "countryCode": "ar",
+  "takeoff_altitude": "54",
+  "takeoff_description": "Walk 100m back along the road and turn right up a wide track, crossing a small fence. Follow the ridge line up to an obvious take off place with a streamer from the local club.",
+  "landing_lat": "-54.8051",
+  "landing_lng": "-68.2213",
+  "takeoff_parking_lat": "",
+  "takeoff_parking_lng": "",
+  "landing_parking_lat": "",
+  "landing_parking_lng": "",
+  "N": "0",
+  "NE": "0",
+  "E": "0",
+  "SE": "0",
+  "S": "2",
+  "SW": "1",
+  "W": "0",
+  "NW": "0",
+  "paragliding": "1",
+  "hanggliding": "0",
+  "thermals": "1",
+  "soaring": "1",
+  "winch": "0",
+  "xc": "0",
+  "flatland": "0",
+  "pge_site_id": "11216",
+  "last_edit": "",
+  "pge_link": "http://www.paraglidingearth.com/?site=11216",
+  "ffvl_site_id": "0",
+  "flight_rules": "",
+  "going_there": "Head East out of Ushuaia on the coastal road. The hill is visible from the whole of the bay and the parking place is clearly marked as the site is popular for campers, barbecues etc.",
+  "comments": "",
+  "weather": "Wind is very changable. Seek local advise (it is the Southern most city in the world!)",
+  "landing": {
+    "site": "Playa Larga",
+    "landing_name": "",
+    "landing_lat": "-54.8051",
+    "landing_lng": "-68.2213",
+    "landing_altitude": "6",
+    "landing_description": "On the beach or grassy fields next to it."
+  }
+}
+```
+
+The names and values are those of ParaglidingEarth. All values except `latitude` and `longitude` are texts, also the
+numbers. An empty text or `null` means that nothing is known.
+
+| Field | Meaning |
+|---|---|
+| `id`, `pge_site_id` | number of the site at ParaglidingEarth, the same in both |
+| `latitude`, `longitude` | position of the launch in degrees |
+| `name` | name of the site |
+| `place` | always `paragliding takeoff` |
+| `countryCode` | country code of two letters; it names the file |
+| `takeoff_altitude`, `takeoff_description` | altitude of the launch in metres, description |
+| `landing_lat`, `landing_lng` | position of the landing place |
+| `takeoff_parking_lat`, `takeoff_parking_lng` | position of the parking place at the launch |
+| `landing_parking_lat`, `landing_parking_lng` | position of the parking place at the landing |
+| `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW` | wind directions: `2` best, `1` possible, `0` not suitable |
+| `paragliding`, `hanggliding`, `thermals`, `soaring`, `winch`, `xc`, `flatland` | `1` yes, `0` no |
+| `last_edit` | date of the last change at ParaglidingEarth |
+| `pge_link` | page of the site at ParaglidingEarth |
+| `ffvl_site_id` | always `0` |
+| `flight_rules`, `going_there`, `comments`, `weather` | free texts |
+| `landing` | only in sites with a landing place: site name, name, position, altitude and description of the landing |
+
+The values are kept as the source has them, wrong ones too: some altitudes are `-32768`, and site 6938 has an
+impossible longitude for its parking place. Only broken letters are repaired. Format 2 is cleaned.

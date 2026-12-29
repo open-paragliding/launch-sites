@@ -222,7 +222,8 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
-    console.error(error.message);
+    // The message of the JSON parser shows a part of the answer, which can be a contact.
+    console.error(error instanceof SyntaxError ? "The answer is not valid JSON" : error.message);
     process.exitCode = 1;
   });
 }

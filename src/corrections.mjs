@@ -1,5 +1,5 @@
 // Corrections of the sources, one list for each source in corrections/<key>.json. They are applied to the launches and
-// landing places in the common model, before these are matched, so they count in every set of format 2.
+// landing places in the common model, before these are matched, so they count in every set.
 //
 // A correction holds while the source still has the value `was` (null: no value). When the source has changed it, the
 // source wins and the correction is reported as outdated. The value of the source is the one after the rules of
@@ -11,20 +11,21 @@ import { isDeepStrictEqual } from "node:util";
 
 import { isLandingId } from "../site/contribute/form.js";
 import { count, day, fieldErrors, filledText, isObject, optional, text } from "./fields.mjs";
-import { LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, textValues, withoutEmpty } from "./model.mjs";
-import { hasHiddenPersonalData } from "./personal-data.mjs";
+import { freeTexts, isTranslated, LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, withoutEmpty } from "./model.mjs";
+import { fieldsWithContact } from "./personal-data.mjs";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
 
 export const CORRECTIONS_FOLDER = "corrections";
 /** `position` stands for `lat` and `lon` together. */
 export const FIELDS = [
-  "name", "position", "kind", "elevation", "country", "sports", "flying", "wind", "status", "landings", "parking",
+  "name", "position", "elevation", "heightDifference", "country", "launchBy", "kind", "sports", "notFor", "flying", "level", "wind", "status", "official", "surface", "landings",
+  "parking", "accessBy", "walkMinutes", "amenities", "radio", "contacts",
   ...TEXT_NAMES.map((name) => `texts.${name}`),
 ];
 /** The others are only for launches. */
 const LANDING_FIELDS = FIELDS.filter((name) => name === "position" || name.startsWith("texts.") || LANDING_FIELD_NAMES.includes(name));
 /** An empty list as `value` of these removes what the source has. */
-const REMOVABLE = ["landings", "parking"];
+const REMOVABLE = ["level", "surface", "landings", "parking", "accessBy", "amenities", "radio"];
 export const isEmptyList = (value) => Array.isArray(value) && value.length === 0;
 const isIssue = (value) => count(value) && value > 0;
 const ORIGIN = { reason: filledText, date: day };
@@ -41,15 +42,27 @@ const REMOVAL = { id: text, gone: (value) => value === true, ...ORIGIN, issue: i
 
 export const correctionsFile = (key) => `${CORRECTIONS_FOLDER}/${key}.json`;
 
-/** The value of a field of a launch or landing place; undefined without one. */
+/** The value of a field of a launch or landing place, texts without machine translations; undefined without one. */
 export function valueOf(site, field) {
   if (field === "position") return { lat: site.lat, lon: site.lon };
-  return field.startsWith("texts.") ? site.texts?.[field.slice(6)] : site[field];
+  if (!field.startsWith("texts.")) return site[field];
+  return site.texts?.[field.slice(6)]?.map(({ machineTranslations, ...entry }) => entry);
 }
 
 export function withValue(site, field, value) {
   if (field === "position") return { ...site, lat: value.lat, lon: value.lon };
   return field.startsWith("texts.") ? { ...site, texts: { ...site.texts, [field.slice(6)]: value } } : { ...site, [field]: value };
+}
+
+/** The language of a text can be told later, and that changes no text: a correction does not depend on it. */
+const withoutLanguage = (value, field) => (field.startsWith("texts.") && Array.isArray(value) ? value.map(({ lang, ...entry }) => entry) : value);
+const isSameValue = (a, b, field) => isDeepStrictEqual(withoutLanguage(a, field), withoutLanguage(b, field));
+
+/** The site with a corrected value; a sport is never in `sports` and in `notFor`, and the corrected one of them counts. */
+function corrected(site, field, value) {
+  const other = { sports: "notFor", notFor: "sports" }[field];
+  const rest = other && { [other]: (site[other] ?? []).filter((sport) => !value.includes(sport)) };
+  return withoutEmpty({ ...withValue(site, field, value), ...rest });
 }
 
 /** Checks a correction by itself, not against the source. */
@@ -58,19 +71,22 @@ export function correctionErrors(entry, key) {
   const errors = fieldErrors(entry, Object.hasOwn(entry, "gone") ? REMOVAL : ENTRY);
   if (errors.length > 0) return errors;
   if (!entry.id.startsWith(`${key}:`)) errors.push(`is not of the source ${key}`);
-  if (entry.gone) return hasHiddenPersonalData(entry.reason) ? [...errors, "has contact data"] : errors;
+  const reason = { field: "reason", text: entry.reason };
+  const contactErrors = (texts) => fieldsWithContact(texts).map((name) => `has contact data in ${name}`);
+  if (entry.gone) return [...errors, ...contactErrors([reason])];
   const { field, value } = entry;
   if (field === "position" && (!isObject(value) || Object.keys(value).join() !== "lat,lon")) return [...errors, "has an invalid position"];
   // The old contact would stay in the file. One in a record of our own is changed there, see src/contribution.mjs.
-  if (field === "texts.contact" && (entry.issue === undefined || entry.was !== null)) {
+  if (field === "contacts" && (entry.issue === undefined || entry.was !== null)) {
     errors.push("is a contact without an issue or with the one before");
   }
+  if (field.startsWith("texts.") && [entry.was, value].some(isTranslated)) errors.push("has a machine translation");
   const isLanding = isLandingId(entry.id);
   if (isLanding && !LANDING_FIELDS.includes(field)) return [...errors, `has a field that landing places do not have: ${field}`];
-  const place = { id: entry.id, ...(!isLanding && { kind: "takeoff" }), lat: 0, lon: 0 };
+  const place = { id: entry.id, lat: 0, lon: 0 };
   const site = REMOVABLE.includes(field) && isEmptyList(value) ? place : withValue(place, field, value);
   errors.push(...(isLanding ? landingErrors(site) : launchErrors(site)));
-  if ([entry.reason, ...textValues(site)].some(hasHiddenPersonalData)) errors.push("has contact data");
+  errors.push(...contactErrors([reason, ...freeTexts(site)]));
   return errors;
 }
 
@@ -86,8 +102,9 @@ export function correctionsFileErrors(content, key) {
   let entries;
   try {
     entries = JSON.parse(content);
-  } catch (error) {
-    return [`is not valid JSON: ${error.message}`];
+  } catch {
+    // The message of the parser shows a part of the file, which can be a contact.
+    return ["is not valid JSON"];
   }
   if (!Array.isArray(entries) || entries.length === 0) return ["is not a list of corrections"];
   const errors = formatJson(entries) === content ? [] : ["is not in the canonical formatting"];
@@ -120,7 +137,7 @@ export async function readCorrections(root, key) {
  */
 export function applyCorrections({ launches, landings }, corrections, key) {
   const originals = new Map([...launches, ...landings].map((site) => [site.id, site]));
-  const corrected = new Map(originals);
+  const current = new Map(originals);
   const outdated = [];
   let applied = 0;
   const report = ({ id, field, issue, reason }, state) => outdated.push({ id, field: field ?? "gone", state, issue, reason });
@@ -135,18 +152,18 @@ export function applyCorrections({ launches, landings }, corrections, key) {
       continue;
     }
     if (gone) {
-      corrected.delete(id);
+      current.delete(id);
       applied += 1;
       continue;
     }
     const now = valueOf(originals.get(id), field) ?? null;
-    if (isDeepStrictEqual(now, was)) {
-      if (corrected.has(id)) corrected.set(id, withoutEmpty(withValue(corrected.get(id), field, value)));
+    if (isSameValue(now, was, field)) {
+      if (current.has(id)) current.set(id, corrected(current.get(id), field, value));
       applied += 1;
     } else {
-      report(correction, isDeepStrictEqual(now, value) ? "the source has the corrected value now" : "the source has changed the value");
+      report(correction, isSameValue(now, value, field) ? "the source has the corrected value now" : "the source has changed the value");
     }
   }
-  const current = (sites) => sites.flatMap(({ id }) => corrected.get(id) ?? []);
-  return { launches: current(launches), landings: current(landings), applied, outdated };
+  const remaining = (sites) => sites.flatMap(({ id }) => current.get(id) ?? []);
+  return { launches: remaining(launches), landings: remaining(landings), applied, outdated };
 }

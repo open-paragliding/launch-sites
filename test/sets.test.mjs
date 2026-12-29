@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+import { FORMAT } from "../site/contribute/form.js";
 import { buildSite, commitTime, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
 import { mergeSites } from "../src/merge.mjs";
@@ -19,7 +20,6 @@ const launch = (id, changes = {}) => {
   const source = id.split(":")[0];
   return {
     id,
-    kind: "takeoff",
     name: `Test hill`,
     lat: 45,
     lon: 6,
@@ -28,7 +28,7 @@ const launch = (id, changes = {}) => {
   };
 };
 const landing = (id, changes = {}) => {
-  const { kind: _kind, name: _name, ...rest } = launch(id);
+  const { name: _name, ...rest } = launch(id);
   return { ...rest, lat: 45.1, elevation: 400, ...changes };
 };
 const source = (key, licences, launches, dataDate = "2026-01-02T03:04:05.678Z", landings = []) => ({
@@ -92,8 +92,31 @@ test("a merged launch takes each value from one source and names it", () => {
   assert.deepEqual(merged.members, ["pge:1", "ffvl:7"]);
   assert.equal(merged.elevation, 900);
   assert.deepEqual(merged.wind, { good: ["NW", "W"] });
-  assert.deepEqual(merged.from, { "*": ["pge"], kind: ["ffvl"], wind: ["ffvl"] });
+  assert.deepEqual(merged.from, { "*": ["pge"], wind: ["ffvl"] });
   assert.deepEqual(merged.links.map((link) => link.source), ["pge", "ffvl"]);
+});
+
+test("a joined launch has what each member lists, and names the sources", () => {
+  const merged = mergeSites([
+    launch("pge:1", { launchBy: ["winch"], flying: ["thermal"], sports: ["paragliding"] }),
+    launch("ffvl:7", { launchBy: ["hill"], flying: ["hike"], notFor: ["paragliding", "hanggliding"] }),
+  ]);
+  assert.deepEqual([merged.launchBy, merged.flying], [["hill", "winch"], ["thermal", "hike"]]);
+  // What one source has among its sports is not in notFor, as with the bad winds.
+  assert.deepEqual([merged.sports, merged.notFor], [["paragliding"], ["hanggliding"]]);
+  assert.deepEqual(merged.from, { "*": ["pge"], launchBy: ["pge", "ffvl"], flying: ["pge", "ffvl"], notFor: ["ffvl"] });
+  assert.deepEqual(launchErrors(merged), []);
+  // Exact duplicates are published once.
+  const [club, owner, channel] = [{ source: "own", role: "club", phone: "1" }, { source: "own", note: "Jo" }, { source: "own", channel: "CB 20" }];
+  const both = mergeSites([
+    launch("pge:1", { contacts: [club], radio: [channel], amenities: ["windsock"] }),
+    launch("ffvl:7", { contacts: [owner, club], radio: [channel, { ...channel, use: "air" }], amenities: ["toilet"] }),
+  ]);
+  assert.deepEqual([both.contacts, both.radio, both.amenities], [[club, owner], [channel, { ...channel, use: "air" }], ["toilet", "windsock"]]);
+  assert.deepEqual(launchErrors(both), []);
+  assert.deepEqual(mergeSites([launch("pge:1", { landings: [{ id: "pge:landing-1" }] }), launch("hpgt:a", { landings: [{ id: "pge:landing-1", main: true }] })]).landings, [
+    { id: "pge:landing-1", main: true },
+  ]);
 });
 
 test("a wind with a good direction counts more than the preferred source, else any wind is taken", () => {
@@ -202,9 +225,9 @@ const WITH_LANDINGS = [
     "pge",
     ["CC-BY-SA-3.0"],
     [
-      launch("pge:1", { landings: ["pge:landing-1"] }),
-      launch("pge:2", { name: "Other hill", lat: 45.05, landings: ["pge:landing-2"] }),
-      launch("pge:3", { name: "Far hill", lat: 46, landings: ["pge:landing-3"] }),
+      launch("pge:1", { landings: [{ id: "pge:landing-1" }] }),
+      launch("pge:2", { name: "Other hill", lat: 45.05, landings: [{ id: "pge:landing-2" }] }),
+      launch("pge:3", { name: "Far hill", lat: 46, landings: [{ id: "pge:landing-3" }] }),
     ],
     undefined,
     [
@@ -231,9 +254,9 @@ test("a landing place that launches and sources share appears once, and the laun
   assert.deepEqual(shared.texts.description.map((entry) => entry.text), ["Meadow", "Pré"]);
   assert.deepEqual(launches.map((it) => [it.id, it.landings]), [
     ["ffvl:7", undefined],
-    ["pge:1", ["pge:landing-1"]],
-    ["pge:2", ["pge:landing-1"]],
-    ["pge:3", ["pge:landing-3"]],
+    ["pge:1", [{ id: "pge:landing-1" }]],
+    ["pge:2", [{ id: "pge:landing-1" }]],
+    ["pge:3", [{ id: "pge:landing-3" }]],
   ]);
   assert.equal(setOf("pge", WITH_LANDINGS).landings.length, 3);
 });
@@ -256,7 +279,7 @@ test("a launch that is a landing place too does not join it with another landing
   };
   const { launches, landings } = setOf("combined-by-sa", [both]);
   assert.deepEqual(landings.map(({ members }) => members), [["ffvl:landing-32"], ["ffvl:landing-9"]]);
-  assert.deepEqual(launches.map((it) => it.landings), [["ffvl:landing-32"]]);
+  assert.deepEqual(launches.map((it) => it.landings), [[{ id: "ffvl:landing-32" }]]);
 });
 
 test("launches and landing places are published apart, and a link to nowhere is found", async (t) => {
@@ -266,7 +289,7 @@ test("launches and landing places are published apart, and a link to nowhere is 
   const site = buildSite({ sets: makeSets(input(WITH_LANDINGS)) });
   await writeSite(dir, site);
   assert.deepEqual((await checkSite(dir, config)).errors, []);
-  for (const [file, content] of site.folders.get("v2/combined-by-sa")) {
+  for (const [file, content] of site.folders.get(`${FORMAT}/combined-by-sa`)) {
     if (file.startsWith("launches")) assert.doesNotMatch(content, /Meadow|LES PRES/u);
   }
 
@@ -274,7 +297,7 @@ test("launches and landing places are published apart, and a link to nowhere is 
   broken[0].landings.pop();
   await writeSite(dir, buildSite({ sets: makeSets({ ...input(broken), config: { ...config, sets: [] } }) }));
   assert.deepEqual((await checkSite(dir, { ...config, sets: [] })).errors, [
-    "v2/pge: pge:3 names the unknown landing place pge:landing-3",
+    `${FORMAT}/pge: pge:3 names the unknown landing place pge:landing-3`,
   ]);
 });
 
@@ -326,7 +349,7 @@ test("the built site passes its check, is the same for another order of the site
   const reversed = SOURCES.map((entry) => ({ ...entry, launches: entry.launches.toReversed() }));
   assert.deepEqual(buildSite({ sets: makeSets(input(reversed)) }), site);
 
-  const files = site.folders.get("v2/combined-by-sa");
+  const files = site.folders.get(`${FORMAT}/combined-by-sa`);
   assert.equal(files.get("launches/ids.tsv"), "member\tid\nffvl:7\tpge:1\nown:1\town:1\npge:1\tpge:1\npge:2\tpge:2\n");
   assert.equal(JSON.parse(files.get("launches.geojson")).features.length, 3);
   for (const text of ["Data of pge, 2026-01-02.", "Data of ffvl, 2026-03-01.", "Data of own", "removed from\nthe texts of the sources. A contact"]) {
@@ -335,6 +358,6 @@ test("the built site passes its check, is the same for another order of the site
 
   config.sets[0].accepts = ["CC-BY-SA-3.0", "CC-BY-SA-4.0"];
   assert.deepEqual((await checkSite(dir, config)).errors, [
-    "v2/combined-by-sa: The licence of ffvl is not accepted in this set",
+    `${FORMAT}/combined-by-sa: The licence of ffvl is not accepted in this set`,
   ]);
 });

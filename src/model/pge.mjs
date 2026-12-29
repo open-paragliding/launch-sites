@@ -126,9 +126,6 @@ function parkingOf(record, place) {
   return position ? [position] : [];
 }
 
-/** Without a landing place in the record its parking place stays with the launch. */
-const landingParkingOf = (record) => parkingOf(record, "landing").map((place) => ({ ...place, for: "landing" }));
-
 const countryOf = ({ countryCode }) => (/^[a-z]{2}$/iu.test(countryCode) ? countryCode.toUpperCase() : undefined);
 const sportsOf = (record) => ["paragliding", "hanggliding"].filter((sport) => record[sport] === "1");
 const linksOf = (record) => [{ source: "pge", url: record.pge_link }];
@@ -187,20 +184,20 @@ export function landingsOf(record) {
 /** The launch; null when the record is a landing place. */
 export function normalize(record) {
   if (isLanding(record)) return null;
-  const landings = landingsOf(record);
   return withoutEmpty({
     id: `pge:${record.id}`,
-    kind: record.winch === "1" ? "winch" : "takeoff",
     name: nameOf(record),
     lat: record.latitude,
     lon: record.longitude,
     elevation: elevationOf(record.takeoff_altitude),
     country: countryOf(record),
+    // The flag says that people are towed there, not that nobody starts from the slope; without it nothing is said.
+    launchBy: record.winch === "1" ? ["winch"] : [],
     sports: sportsOf(record),
     flying: Object.keys(FLYING).filter((field) => record[field] === "1").map((field) => FLYING[field]),
     wind: windOf(record),
-    landings: landings.map(({ id }) => id),
-    parking: [...parkingOf(record, "takeoff"), ...(landings.length > 0 ? [] : landingParkingOf(record))],
+    landings: landingsOf(record).map(({ id }) => ({ id })),
+    parking: parkingOf(record, "takeoff"),
     texts: publicTextsOf(record),
     links: linksOf(record),
     updated: record.last_edit || undefined,

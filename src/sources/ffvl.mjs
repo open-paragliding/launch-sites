@@ -1,7 +1,7 @@
 // Adapter of the flying sites of the FFVL, the French free flight federation:
 // https://www.data.gouv.fr/datasets/terrains-de-pratique-de-la-ffvl-federation-francaise-de-vol-libre
 
-import { fieldErrors, filledFields, filledText, optional, text, within } from "../fields.mjs";
+import { count, fieldErrors, filledFields, filledText, matches, optional, text, within } from "../fields.mjs";
 import { cleanText, sortDirections, textsOf, withoutEmpty } from "../model.mjs";
 import { isOrganisationIn } from "../organisation-contacts.mjs";
 import { hasPersonalData, withoutPersonalData, withSourceHint } from "../personal-data.mjs";
@@ -29,7 +29,10 @@ const TEXT_FIELDS = [
   "ideal_conditions_description",
   "warnings",
   "flying_rules_description",
+  "environmental_description",
 ];
+/** Until this day all records have the date of one change of the whole database. */
+const BULK_CHANGE = "2026-10-20";
 /** The federation marks the records it took from other databases (ParaglidingEarth, DHV, Camptocamp) with this word. */
 const FOREIGN_ORIGIN = "{CREDITS}";
 /**
@@ -50,7 +53,9 @@ const TEXTS_WITH_NAMES = {
   1594: ["access_description"],
   1751: ["description"],
   13097: ["flying_rules_description"],
+  13180: ["environmental_description"],
   13358: ["description"],
+  13591: ["environmental_description"],
   13670: ["description"],
   13678: ["restrictions"],
   14270: ["description"],
@@ -77,7 +82,9 @@ const PLACES = {
 /** Good directions of launches whose only one is also in the list of bad ones, where the description names it. */
 const GOOD_BY_TEXT = { 5311: "SE" };
 /** Texts that say "nothing to report". */
-const NOTHING = /^(?:ras|aucune?|n[ée]ant|rien|non)\P{L}*$/iu;
+const NOTHING = /^(?:ras|aucune?|n[ée]ant|rien|non|sans objet)\P{L}*$/iu;
+/** Lines of the form about nature in which only the name of the question is filled in, or whether there is a charter. */
+const EMPTY_LINE = /^\s*(?:charte\s*:\s*(?:oui|non)?|organisme\(s\)\s*:)\s*$/iu;
 /** Overseas territories: south, north, west, east. The postcodes are not reliable enough. */
 const TERRITORIES = {
   RE: [-21.6, -20.7, 55, 56],
@@ -102,6 +109,10 @@ const FIELDS = {
   status: (value) => Object.hasOwn(STATUS, value),
   wind_orientations_ok: optional(isDirections),
   wind_orientations_nok: optional(isDirections),
+  available_equipments_text: optional(filledText),
+  terrain_experience_conseillee: optional(filledText),
+  walking_time_from_parking_minutes: optional(count),
+  last_modification_datetime: optional(matches(/^\d{4}-\d{2}-\d{2}T/u)),
   ...Object.fromEntries(TEXT_FIELDS.map((name) => [name, optional(text)])),
 };
 
@@ -129,6 +140,9 @@ export function parse(raw) {
           "[name removed]",
         );
       }
+      const nature = (record.environmental_description ?? "").split(/\r?\n/u).filter((line) => !EMPTY_LINE.test(line)).join("\n").trim();
+      if (nature) record.environmental_description = nature;
+      else delete record.environmental_description;
       return record;
     });
 }
@@ -166,9 +180,23 @@ export function dropReason(record) {
   return hasFunction(record, "pente-école") ? "training slope" : "no function given";
 }
 
+const plainLines = (text) => `\n${text.replace(/[^\S\n]+/gu, " ").replace(/ ?\n ?/gu, "\n").trim()}\n`;
+/**
+ * The texts of several fields as one, each paragraph once: the source often repeats a paragraph, or in one field the
+ * whole text of another. Other repeated lines stay, they can stand below different headings.
+ */
+function joinTexts(texts) {
+  const plain = texts.map(plainLines);
+  const isRepeated = (lines, index) => plain.some((other, at) => at !== index && other.includes(lines) && (other !== lines || at < index));
+  const text = texts.filter((_, index) => !isRepeated(plain[index], index)).join("\n\n");
+  const paragraphs = text.split(/\n[^\S\n]*\n/u);
+  const keys = paragraphs.map(plainLines);
+  const kept = paragraphs.filter((_, index) => keys[index].trim() === "" || keys.indexOf(keys[index]) === index);
+  return kept.length < paragraphs.length ? kept.join("\n\n") : text;
+}
 /** The stored texts have the short notes; the published ones say where to look. */
 const joined = (...texts) =>
-  withSourceHint(texts.map(cleanText).filter((text) => text !== undefined && !NOTHING.test(text)).join("\n\n"));
+  withSourceHint(joinTexts(texts.map(cleanText).filter((text) => text !== undefined && !NOTHING.test(text))));
 const directionsOf = (value) => sortDirections(listOf(value).map((name) => DIRECTIONS[name]));
 
 /** The source has some directions in both lists: they are not good. If none stays good, the wind is unknown. */
@@ -178,8 +206,22 @@ function windOf({ id, wind_orientations_ok: ok, wind_orientations_nok: nok }) {
   return good.length === 0 && listOf(ok).length > 0 ? undefined : withoutEmpty({ good, bad });
 }
 
+/** The level that the federation recommends, such as "ippi4". */
+function levelOf({ terrain_experience_conseillee: advice = "" }) {
+  const [, value] = /^ippi(\d)$/u.exec(advice) ?? [];
+  return value ? [{ system: "ippi", value }] : [];
+}
+
+/**
+ * "rinçage" is a place to rinse the equipment: water, not said to be drinkable. Of the other words, "local" (a room),
+ * "accueil", "vestiaire" and "douches" are none of the values.
+ */
+const amenitiesOf = ({ available_equipments_text: equipment }) =>
+  [["rinçage", "water"], ["wc", "toilet"]].filter(([name]) => listOf(equipment).includes(name)).map(([, amenity]) => amenity);
+
 /** What a record says about its place, as a launch and as a landing place. */
 function placeOf(record) {
+  const changed = record.last_modification_datetime?.slice(0, 10) ?? "";
   return {
     name: cleanText(record.toponym)?.replace(/\s+/gu, " "),
     lat: record.latitude,
@@ -187,24 +229,33 @@ function placeOf(record) {
     elevation: record.altitude === undefined || record.altitude === 0 ? undefined : Math.round(record.altitude),
     country: countryOf(record),
     sports: sportsOf(record),
+    level: levelOf(record),
     wind: windOf(record),
     status: STATUS[record.status],
+    // The source writes 0 also when it does not know the time.
+    walkMinutes: record.walking_time_from_parking_minutes || undefined,
+    amenities: amenitiesOf(record),
     texts: textsOf("ffvl", "fr", {
       warnings: joined(record.alert_msg, record.warnings),
       description: joined(record.description),
       access: joined(record.access_description, record.hike_and_fly_description),
-      rules: joined(record.restrictions, record.flying_rules_description),
+      rules: joined(record.restrictions, record.flying_rules_description, record.environmental_description),
       weather: joined(record.ideal_conditions_description),
     }),
     links: [{ source: "ffvl", url: `https://federation.ffvl.fr/terrain/${record.id}` }],
+    updated: changed > BULK_CHANGE ? changed : undefined,
   };
 }
 
 /** The launch; null when the record is none. Of its landing places the source names only the record itself. */
 export function normalize(record) {
   if (!isLaunch(record)) return null;
-  const kind = hasFunction(record, "décollage") ? "takeoff" : "winch";
-  return withoutEmpty({ id: `ffvl:${record.id}`, kind, ...placeOf(record), landings: landingsOf(record).map((landing) => landing.id) });
+  return withoutEmpty({
+    id: `ffvl:${record.id}`,
+    ...placeOf(record),
+    launchBy: [["décollage", "hill"], ["treuil", "winch"]].filter(([name]) => hasFunction(record, name)).map(([, method]) => method),
+    landings: landingsOf(record).map(({ id }) => ({ id })),
+  });
 }
 
 export function landingsOf(record) {

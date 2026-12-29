@@ -82,10 +82,13 @@
 <legend>Sports</legend>
 <label class="check"><input type="checkbox" name="sports" value="paragliding"> Paragliding</label>
 <label class="check"><input type="checkbox" name="sports" value="hanggliding"> Hang gliding</label>
+<p id="sports-further" class="hint"></p>
 </fieldset>
-<div class="field for-launch">
-<label class="check"><input type="checkbox" id="launch-type" name="launch-type"> Launch by winch or tow</label>
-</div>
+<fieldset class="field for-launch" id="launch-type">
+<legend>How to launch <span class="optional">optional</span></legend>
+<label class="check"><input type="checkbox" name="launch-by" value="hill"> From a hill</label>
+<label class="check"><input type="checkbox" name="launch-by" value="winch"> By winch or tow</label>
+</fieldset>
 <fieldset class="field for-launch" id="wind-good" tabindex="-1">
 <legend>Wind <span class="optional">optional</span></legend>
 <p class="hint" id="rose-hint">Where the wind comes from. Tap a direction once for good, twice for possible.</p>
@@ -95,7 +98,7 @@
 <div class="field">
 <label for="place-description">Description <span class="optional">optional</span></label>
 <textarea id="place-description" name="place-description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea>
-<p id="description-hint" class="hint">In your own words. Leave out phone numbers, e-mail addresses and names of persons; they are removed. A contact has a field of its own.</p>
+<p id="description-hint" class="hint">In your own words. <span class="for-launch">How large and steep is the launch, how many wings fit? </span>Leave out phone numbers, e-mail addresses and names of persons; they are removed. A contact has a field of its own.</p>
 </div>
 <div class="field">
 <label for="place-warnings">Warnings <span class="optional">optional</span></label>
@@ -107,6 +110,10 @@
 <textarea id="place-access" name="place-access" rows="3" maxlength="1500" aria-describedby="access-hint"></textarea>
 <p id="access-hint" class="hint">The way there, in your own words.</p>
 </div>
+<fieldset class="field" id="place-access-by" tabindex="-1">
+<legend>How to get there <span class="optional">optional</span></legend>
+<div id="place-access-by-list" class="checks"></div>
+</fieldset>
 <fieldset class="field" id="place-parking" tabindex="-1">
 <legend>Parking <span class="optional">optional</span></legend>
 <ul id="parking-list" class="entries"></ul>
@@ -135,15 +142,85 @@
 <textarea id="place-rules" name="place-rules" rows="3" maxlength="1500" aria-describedby="rules-hint"></textarea>
 <p id="rules-hint" class="hint">What to do before flying, and which club or organisation to ask.</p>
 </div>
+<fieldset class="field" id="place-contact" tabindex="-1" aria-describedby="contact-hint">
+<legend>Whom to ask before flying <span class="optional">optional</span></legend>
+<ul id="contact-list" class="entries"></ul>
+<p id="contact-hint" class="hint">The club, the owner or the caretaker. A phone number, an e-mail address or a link is enough. It is published as you write it.</p>
+<div class="columns">
 <div class="field">
-<label for="place-contact">Whom to ask before flying <span class="optional">optional</span></label>
-<input id="place-contact" name="place-contact" autocomplete="off" maxlength="200" aria-describedby="contact-hint">
-<p id="contact-hint" class="hint">Name, phone, e-mail or link of the owner, the caretaker or the club. It is published as you write it.</p>
+<label for="contact-role">Role</label>
+<select id="contact-role" name="contact-role"><option value="">Not known</option></select>
 </div>
+<div class="field">
+<label for="contact-name">Name</label>
+<input id="contact-name" name="contact-name" autocomplete="off" maxlength="60">
+</div>
+<div class="field">
+<label for="contact-phone">Phone</label>
+<input id="contact-phone" name="contact-phone" type="tel" autocomplete="off" maxlength="30">
+</div>
+<div class="field">
+<label for="contact-email">E-mail</label>
+<input id="contact-email" name="contact-email" inputmode="email" autocomplete="off" maxlength="80">
+</div>
+</div>
+<label for="contact-url">Link</label>
+<input id="contact-url" name="contact-url" inputmode="url" autocomplete="off" maxlength="120">
+</fieldset>
 <div class="field" id="contact-box" hidden>
 <label class="check"><input type="checkbox" id="contact-consent" name="contact-consent" aria-describedby="consent-hint"> <span id="contact-consent-text"></span></label>
 <p id="consent-hint" class="hint">The data is open and others copy it, so a contact cannot be taken back completely.</p>
 </div>
+<details id="more">
+<summary>More about the place</summary>
+<div class="field">
+<label for="place-official">Is it an official place?</label>
+<select id="place-official" name="place-official" aria-describedby="official-hint"><option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option></select>
+<p id="official-hint" class="hint">Recognised by a club, a federation or an authority. It is no permission to fly.</p>
+</div>
+<fieldset class="field" id="place-surface" tabindex="-1">
+<legend>Surface</legend>
+<div id="place-surface-list" class="checks"></div>
+</fieldset>
+<fieldset class="field" id="place-amenities" tabindex="-1" aria-describedby="amenities-hint">
+<legend>What is there</legend>
+<div id="place-amenities-list" class="checks"></div>
+<p id="amenities-hint" class="hint">Water can be for ballast.</p>
+</fieldset>
+<fieldset class="field" id="place-radio" tabindex="-1">
+<legend>Radio</legend>
+<ul id="radio-list" class="entries"></ul>
+<div class="columns">
+<div class="field">
+<label for="radio-channel">Channel</label>
+<input id="radio-channel" autocomplete="off" maxlength="40" placeholder="143.9875 MHz">
+</div>
+<div class="field">
+<label for="radio-use">Used by</label>
+<select id="radio-use"><option value="">Not known</option></select>
+</div>
+</div>
+</fieldset>
+<fieldset class="field" id="pilot-level" tabindex="-1" aria-describedby="level-hint">
+<legend>Pilot level</legend>
+<ul id="level-list" class="entries"></ul>
+<div class="columns">
+<div class="field">
+<label for="level-system">Scale</label>
+<select id="level-system"><option value="">Not known</option><option value="ippi">IPPI</option><option value="parapro">ParaPro</option><option value="other">Other</option></select>
+</div>
+<div class="field" id="level-name-box" hidden>
+<label for="level-name">Name of the scale</label>
+<input id="level-name" autocomplete="off" maxlength="15" placeholder="BHPA">
+</div>
+<div class="field">
+<label for="level-value">Level</label>
+<input id="level-value" autocomplete="off" maxlength="40">
+</div>
+</div>
+<p id="level-hint" class="hint">The least experience that is enough here without a further condition.</p>
+</fieldset>
+</details>
 </div>
 
 <div class="field">

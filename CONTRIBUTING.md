@@ -16,7 +16,7 @@ What happens then:
   A landing place that is published already is chosen in the form of the launch; a new one can be chosen once it is published.
 - A pull request is made from the issue. A person looks at it and merges it; then the issue is closed.
 - How you know it is needed for a correction and for a report that a place is gone.
-- When you correct parking or landing places, only what you add or remove changes.
+- When you correct parking places, landing places, contacts, radio channels or levels, only what you add or remove changes.
 - To change something, edit your issue. The pull request follows. If something is wrong, a comment says what to fix.
   A pull request is open only while its issue is open and valid; after five for one issue a maintainer has to start the next.
   What you have sent on the page you can withdraw while it waits.
@@ -24,8 +24,9 @@ What happens then:
 - Send what you have seen yourself or may share. Do not copy from other maps, guides or websites.
 - Everybody can read the issue. Leave out phone numbers, e-mail addresses and names of persons; they are removed from the
   data. The data names only the number of the issue.
-- Only “Whom to ask before flying” is published as you write it. It needs the consent of the person. The
-  [README](README.md#contribute) says how a contact is removed.
+- Only “Whom to ask before flying” is published as you write it. It needs the consent of the person, or the club or
+  organisation publishes this contact itself. The
+  [Contacts](docs/contacts.md#have-your-contact-or-name-removed) says how a contact is removed.
 
 ## Licence of your contribution
 

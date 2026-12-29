@@ -9,7 +9,7 @@ const CASES = JSON.parse(await readFile(new URL("fixtures/cleaning-cases.json", 
 
 function siteOf({ texts, ...fields }) {
   const entriesOf = ([name, list]) => [name, list.map((text) => ({ source: "pge", lang: "und", text }))];
-  const site = { id: "pge:1", kind: "takeoff", name: "Hill", lat: 47, lon: 11, ...fields };
+  const site = { id: "pge:1", name: "Hill", lat: 47, lon: 11, ...fields };
   return texts ? { ...site, texts: Object.fromEntries(Object.entries(texts).map(entriesOf)) } : site;
 }
 

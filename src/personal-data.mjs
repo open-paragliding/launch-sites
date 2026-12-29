@@ -2,7 +2,7 @@
 // a title or after "contacter" and "disait". Other names cannot be told from places by a pattern; an adapter lists the
 // texts that hold one.
 
-import { withoutInvisible } from "../site/contribute/form.js";
+import { plainText } from "../site/contribute/form.js";
 
 const NAME_NOTE = "[name removed]";
 
@@ -103,12 +103,14 @@ export function hasPersonalData(text, isPublic) {
   return withoutPersonalData(text, isPublic) !== text;
 }
 
-/** The text as it looks: without invisible characters, and with plain letters for full-width and similar ones. */
-export const plainText = (text) => withoutInvisible(text).normalize("NFKC");
+/** Finds contact data also when it is written with other characters, to hide it or in another script. */
+export function hasHiddenPersonalData(text, isPublic) {
+  return hasPersonalData(text, isPublic) || hasPersonalData(plainText(text), isPublic);
+}
 
-/** For texts that anybody can send: finds contact data also when it is written with other characters to hide it. */
-export function hasHiddenPersonalData(text) {
-  return hasPersonalData(text) || hasPersonalData(plainText(text));
+/** The fields with contact data in a list of `{ field, text }`, each once. The one check for all that is published. */
+export function fieldsWithContact(entries, isPublic) {
+  return [...new Set(entries.filter(({ text }) => hasHiddenPersonalData(text, isPublic)).map(({ field }) => field))];
 }
 
 export function withoutHiddenPersonalData(text) {

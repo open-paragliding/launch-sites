@@ -18,7 +18,7 @@ export function isObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Checks the values of the given fields; other fields are allowed. */
+/** Checks the values of the given fields; other fields are allowed. The messages show no texts: a text can hold a contact. */
 export function valueErrors(value, fields) {
   if (!isObject(value)) return ["is not an object"];
   const errors = [];
@@ -27,7 +27,8 @@ export function valueErrors(value, fields) {
   if (missing.length > 0) errors.push(`misses ${missing.join(", ")}`);
   for (const name of names) {
     if (Object.hasOwn(value, name) && !fields[name](value[name])) {
-      errors.push(`has an invalid ${name}: ${JSON.stringify(value[name])}`);
+      const shown = ["number", "boolean"].includes(typeof value[name]) ? `: ${value[name]}` : "";
+      errors.push(`has an invalid ${name}${shown}`);
     }
   }
   return errors;

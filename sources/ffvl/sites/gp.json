@@ -9,6 +9,8 @@
     "altitude": 55,
     "status": "actif",
     "wind_orientations_ok": "E",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Vol dynamique avec du vent fort.\r\nRespect du vol au dessus des habitations en gardant une distance raisonnable et en évitant le vol à la verticale.",
     "access_description": "Sortie du Moule en direction de Morne à l'eau (NS) prendre la 1ere route à droite en direction de Cros Cap  D123) à la Rosette. A 2,4 km au carrefoir de St Marguerite prendre à droite direction Cros Cap. A 2,5 km prendre le chemin sur la droite, balisé par un panneau \"Site de parapente\".",
     "warnings": "."
@@ -22,6 +24,8 @@
     "longitude": -61.3892,
     "altitude": 11,
     "status": "actif",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "warnings": "."
   }
 ]

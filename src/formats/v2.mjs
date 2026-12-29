@@ -1,13 +1,14 @@
-// Format 2: the launches and the landing places of a set in the common model, each as tiles with a name index and as whole
+// Format 2, docs/v2/format.md: the launches and the landing places of a set in the common model, each as tiles with a name index and as whole
 // files, with one manifest.
 
+import { FORMAT, radioText } from "../../site/contribute/form.js";
 import { sourceOf } from "../model.mjs";
 import { buildNameIndex, NAME_INDEX_PATH } from "../name-index.mjs";
 import { formatJson } from "../source.mjs";
 import { buildTiles, sha256, TILE_SIZE_DEGREES } from "../tiles.mjs";
 import { csvText, tsvText } from "./tables.mjs";
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = Number(FORMAT.slice(1));
 /** The two lists of a set; an app can read one without the other. */
 export const KINDS = ["launches", "landings"];
 const NAMES_TITLES = { launches: "launch-site-names", landings: "landing-place-names" };
@@ -16,8 +17,12 @@ const byId = (a, b) => (a.id < b.id ? -1 : 1);
 
 export const namesOf = (licences) => licences.map((licence) => licence.name).join(" or ");
 
-/** The name index of format 1, for the launches or landing places of the common model. */
-export function buildNames(kind, sites, source) {
+/**
+ * The name index for the launches or landing places of the common model. Its first lines name the `sources`
+ * and `licences` of the manifest.
+ */
+export function buildNames(kind, sites, { sources, licences }) {
+  const source = { name: sources.map((entry) => entry.name).join(", "), license: namesOf(licences) };
   const features = sites.map(({ id, lat, lon, name, country }) => ({
     id,
     geometry: { coordinates: [lon, lat] },
@@ -46,26 +51,35 @@ export function buildGeoJson(sites) {
   return `{"type":"FeatureCollection","features":[\n${features.join(",\n")}\n]}\n`;
 }
 
-/** The columns are found by their names: those that are there keep their order, and new ones are added at the end. */
+/** The columns are found by their names. Once format 2 is final, new ones are added at the end. */
 export function buildCsv(sites, { kind, withOtherNames }) {
   const isLaunches = kind === "launches";
   const columns = [
     ["id", (site) => site.id],
     ["name", (site) => site.name],
+    ...(withOtherNames ? [["other_names", (site) => site.otherNames?.map(({ name }) => name).join(" | ")]] : []),
     ["lat", (site) => site.lat],
     ["lon", (site) => site.lon],
     ["elevation", (site) => site.elevation],
+    ...(isLaunches ? [["height_difference", (site) => site.heightDifference]] : []),
     ["country", (site) => site.country],
+    isLaunches ? ["launch_by", (site) => site.launchBy?.join(" ")] : ["kind", (site) => site.kind],
+    ["sports", (site) => site.sports?.join(" ")],
+    ["not_for", (site) => site.notFor?.join(" ")],
+    ["level", (site) => site.level?.map(({ system, value, sport }) => [system, value, sport].filter(Boolean).join(" ")).join(" | ")],
     ["wind_good", (site) => site.wind?.good?.join(" ")],
     ["wind_possible", (site) => site.wind?.possible?.join(" ")],
-    ["sports", (site) => site.sports?.join(" ")],
+    ["wind_bad", (site) => site.wind?.bad?.join(" ")],
+    ["status", (site) => site.status],
+    ["official", (site) => site.official],
+    ["surface", (site) => site.surface?.join(" ")],
+    ...(isLaunches ? [["landings", (site) => site.landings?.map(({ id }) => id).join(" ")]] : []),
+    ["access_by", (site) => site.accessBy?.join(" ")],
+    ["walk_minutes", (site) => site.walkMinutes],
+    ["amenities", (site) => site.amenities?.join(" ")],
+    ["radio", (site) => site.radio?.map(radioText).join(" | ")],
     ["sources", (site) => [...new Set((site.members ?? [site.id]).map((id) => sourceOf({ id })))].join(" ")],
     ["link", (site) => site.links?.[0].url],
-    ...(isLaunches ? [["landings", (site) => site.landings?.join(" ")]] : []),
-    ...(withOtherNames ? [["other_names", (site) => site.otherNames?.map(({ name }) => name).join(" | ")]] : []),
-    ...(isLaunches ? [["kind", (site) => site.kind]] : []),
-    ["status", (site) => site.status],
-    ["wind_bad", (site) => site.wind?.bad?.join(" ")],
   ];
   return csvText(columns.map(([name]) => name), sites.map((site) => columns.map(([, valueOf]) => valueOf(site))));
 }
@@ -86,7 +100,7 @@ function noticeText(set) {
     "Changes to all sources: only launches and landing places are kept, and their fields are brought into one form.",
     "Values that stand for unknown, impossible altitudes and notes about an earlier import are left out.",
     "Phone numbers, e-mail addresses and names of persons to contact are removed from",
-    "the texts of the sources. A contact that somebody has given to launch-sites for publication is in `texts.contact`.",
+    "the texts of the sources. A contact that somebody has given to launch-sites for publication is in `contacts`.",
   ];
   if (set.kind === "combined") {
     common.push("Launches and landing places that are in several sources are one here; `members` and `from` name their sources.");
@@ -105,7 +119,7 @@ function noticeText(set) {
  * The files of the launches or of the landing places and their part of the manifest. `kind` is also the name of the
  * folder and of the list in a tile.
  */
-function buildKind(kind, set, source) {
+function buildKind(kind, set) {
   const objects = set[kind];
   const tiles = buildTiles(objects, {
     positionOf: ({ lat, lon }) => [lon, lat],
@@ -114,7 +128,7 @@ function buildKind(kind, set, source) {
     folder: kind,
     countName: "count",
   });
-  const names = buildNames(kind, tiles.sites, source);
+  const names = buildNames(kind, tiles.sites, set);
   const files = tiles.files;
   const add = (path, text) => {
     files.set(path, text);
@@ -139,8 +153,7 @@ function buildKind(kind, set, source) {
 
 /** Builds all files of a set. Returns a map from the path of each file to its text. */
 export function buildFiles(set, { sourceCommit } = {}) {
-  const source = { name: set.sources.map((entry) => entry.name).join(", "), license: namesOf(set.licences) };
-  const [launches, landings] = KINDS.map((kind) => buildKind(kind, set, source));
+  const [launches, landings] = KINDS.map((kind) => buildKind(kind, set));
   const manifest = {
     schemaVersion: SCHEMA_VERSION,
     set: set.id,
@@ -149,7 +162,6 @@ export function buildFiles(set, { sourceCommit } = {}) {
     generatedAt: set.generatedAt,
     sourceCommit,
     tileSizeDegrees: TILE_SIZE_DEGREES,
-    source,
     sources: set.sources,
     launches: launches.entry,
     landings: landings.entry,

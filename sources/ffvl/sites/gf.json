@@ -9,6 +9,8 @@
     "altitude": 89,
     "status": "actif",
     "wind_orientations_ok": "NE;E;SE;",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Vol délicat par vent >25 km/h (balise météo sur 143,9875 MHz)\r\nPas de vache possible.\r\nTransition par vent de SSE réservée aux pilotes confirmés.\r\n\r\nVol dans la CTR de l\\'aéroport de Rochambeau : respecter SCRUPULEUSEMENT la convention passée à la DGAC (affichée au déco).\r\nRespecter les cultures et l\\'habitat des agriculteurs.\r\nToute utilisation rémunérée du site est soumise à l\\'accord préalable du club gestionnaire.",
     "warnings": "."
   },
@@ -22,6 +24,8 @@
     "altitude": 9,
     "status": "actif",
     "wind_orientations_ok": "NE;E;SE;",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Vol délicat par vent >25 km/h (balise météo sur 143,9875 MHz)\r\nPas de vache possible.\r\nTransition par vent de SSE réservée aux pilotes confirmés.\r\n\r\nVol dans la CTR de l'aéroport de Rochambeau : respecter SCRUPULEUSEMENT la convention passée à la DGAC (affichée au déco).\r\nRespecter les cultures et l'habitat des agriculteurs.\r\nToute utilisation rémunérée du site est soumise à l'accord préalable du club gestionnaire.\r\n"
   }
 ]

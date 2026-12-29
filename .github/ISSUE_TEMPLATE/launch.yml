@@ -53,12 +53,12 @@ body:
     id: sports
     attributes:
       label: Sports
-      description: "`paragliding`, `hanggliding` or both."
+      description: "`paragliding`, `hanggliding`, or both. For rigid wings also `rigid`."
   - type: input
     id: launch-type
     attributes:
       label: Kind of launch
-      description: "Only for a launch. `winch`: by winch or tow. `hill`, or empty for a new launch: from a hill."
+      description: "Only for a launch. `hill`: from a hill. `winch`: by winch or tow. Or both: `hill, winch`. Empty when you do not know it."
   - type: input
     id: wind-good
     attributes:
@@ -72,7 +72,7 @@ body:
     id: place-description
     attributes:
       label: Description
-      description: "In your own words."
+      description: "In your own words. How large and steep is the launch, how many wings fit?"
   - type: textarea
     id: place-warnings
     attributes:
@@ -83,6 +83,11 @@ body:
     attributes:
       label: Access
       description: "The way there, in your own words."
+  - type: input
+    id: place-access-by
+    attributes:
+      label: How to get there
+      description: "`car`, `4wd` (only a four-wheel drive gets there), `foot`, `publicTransport`, `shuttle`, `cableCar` (any lift). For `correct`, your list replaces the published one, and `none` empties it."
   - type: input
     id: place-parking
     attributes:
@@ -104,17 +109,64 @@ body:
       label: Rules and permission
       description: "What to do before flying, and which club or organisation to ask."
   - type: input
+    id: place-official
+    attributes:
+      label: Official place
+      description: "`yes` or `no`: whether a club, a federation or an authority recognises the place. It is no permission to fly. Empty when you do not know it."
+  - type: input
+    id: place-surface
+    attributes:
+      label: Surface
+      description: "What the ground is where one launches or lands: `grass`, `mat` (carpet, matting or artificial grass), `earth`, `stones`, `sand`, `snow`, `paved`, `ramp` (of wood or metal). For `correct`, your list replaces the published one, and `none` empties it."
+  - type: input
+    id: place-amenities
+    attributes:
+      label: Amenities
+      description: "What is there: `water` (can be for ballast), `drinkingWater` (drinking water), `toilet`, `shelter`, `food`, `windsock`. For `correct`, your list replaces the published one, and `none` empties it."
+  - type: input
+    id: place-radio
+    attributes:
+      label: Radio
+      description: "The channel, and in brackets its use if you know it: `club`, `air` or `rescue`. For example `143.9875 MHz (club)`. For `correct`, `remove` before it takes a published one away. Put a semicolon between two."
+  - type: input
+    id: pilot-level
+    attributes:
+      label: Pilot level
+      description: "The least experience that is enough without a further condition, as scale and value: `ippi 4`, `parapro PP3`, or another scale such as `bhpa CP`. For `correct`, `remove ippi 3; ippi 4` changes a published one."
+  - type: input
     id: place-contact
     attributes:
       label: Whom to ask before flying
-      description: "Name, phone, e-mail or link of the owner, the caretaker or the club. It is published as you write it, and needs the box below. For `correct`, `none` removes the published contact."
+      description: "In one line, or in the fields below: the owner, the caretaker or the club. It is published as you write it, and needs a box below. For `correct`, `none` removes all published contacts of the place."
+  - type: input
+    id: contact-role
+    attributes:
+      label: Role of the contact
+      description: "`club`, `owner`, `caretaker`, `school`, `airfield` or `authority`."
+  - type: input
+    id: contact-name
+    attributes:
+      label: Name of the contact
+  - type: input
+    id: contact-phone
+    attributes:
+      label: Phone of the contact
+  - type: input
+    id: contact-email
+    attributes:
+      label: E-mail of the contact
+  - type: input
+    id: contact-url
+    attributes:
+      label: Link of the contact
   - type: checkboxes
     id: contact-consent
     attributes:
       label: Consent for the contact
-      description: "Only for a contact. The data is open and others copy it, so a contact cannot be taken back completely."
+      description: "Only for a contact. The data is open and others copy it, so a contact cannot be taken back completely. The second box is enough for a club, a school, an airfield or an authority."
       options:
         - label: "This is my own contact, or the person has agreed to its publication here."
+        - label: "The club or organisation itself publishes this contact."
   - type: input
     id: observed
     attributes:

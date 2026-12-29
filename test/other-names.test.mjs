@@ -4,13 +4,14 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { FORMAT } from "../site/contribute/form.js";
 import { writeSite } from "../src/build-site.mjs";
-import { checkFormat2 } from "../src/check-build.mjs";
+import { checkSet } from "../src/check-build.mjs";
 import { applyCorrections } from "../src/corrections.mjs";
 import { buildCsv, buildFiles } from "../src/formats/v2.mjs";
 import { mergeSites } from "../src/merge.mjs";
 
-const launch = (id, name) => ({ id, kind: "takeoff", ...(name && { name }), lat: 45, lon: 7 });
+const launch = (id, name) => ({ id, ...(name && { name }), lat: 45, lon: 7 });
 const landing = (id, name) => ({ id, name, lat: 45.02, lon: 7 });
 const merge = (...sites) => mergeSites(sites);
 const SOREZE = [launch("pge:1", "Soreze"), launch("ffvl:2", "SORÈZE - BERNIQUAUT")];
@@ -29,6 +30,13 @@ test("the other names are those of the members in their order, without another s
   assert.ok(!Object.hasOwn(merge(launch("pge:1", "Hill"), launch("ffvl:2", "HILL")), "otherNames"));
   // The name of a later member is the name when the first has none, so it is no other one.
   assert.ok(!Object.hasOwn(merge(launch("pge:1"), launch("ffvl:2", "Hill")), "otherNames"));
+});
+
+test("the other names of a member stay, with their language, once each", () => {
+  const names = [{ source: "pge", name: "富士山", lang: "ja" }, { source: "pge", name: "Berniquaut", lang: "fr" }];
+  const member = { ...launch("pge:1", "Soreze"), otherNames: names };
+  assert.deepEqual(merge(member).otherNames, names);
+  assert.deepEqual(merge(member, launch("ffvl:2", "BERNIQUAUT"), launch("own:3", "Other")).otherNames, [...names, { source: "own", name: "Other" }]);
 });
 
 test("a corrected name is the published one, and no other name is left when all members have it", () => {
@@ -69,26 +77,35 @@ test("a combined set has the other names in a file of their own and in a column 
 
   const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-names-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  await writeSite(dir, { folders: new Map([["v2/all", files]]), pages: new Map() });
-  const folder = path.join(dir, "v2/all");
-  const errorsOf = async () => (await checkFormat2(folder, { minLaunches: 1, minLandings: 1 })).errors.join("\n");
+  await writeSite(dir, { folders: new Map([[`${FORMAT}/all`, files]]), pages: new Map() });
+  const folder = path.join(dir, `${FORMAT}/all`);
+  const errorsOf = async () => (await checkSet(folder, { minLaunches: 1, minLandings: 1 })).errors.join("\n");
   assert.equal(await errorsOf(), "");
   const file = path.join(folder, "launches/other-names.tsv");
   await writeFile(file, (await readFile(file, "utf8")).replace("BERNIQUAUT", "BERNICAUT"));
   assert.match(await errorsOf(), /other-names\.tsv differs from the names in the tiles/u);
 });
 
-test("the table keeps the order of its columns, and has the kind, the status and the bad wind behind them", () => {
-  const old = "id,name,lat,lon,elevation,country,wind_good,wind_possible,sports,sources,link";
-  const facts = { status: "closed", wind: { good: ["S"], bad: ["N", "NE"] } };
-  const launches = [mergeSites([{ ...launch("pge:1", "Hill"), ...facts }])];
-  const landings = [{ ...landing("ffvl:landing-2", "Field"), ...facts }];
+test("the table has the facts of launches and landing places without the texts", () => {
+  const facts = {
+    official: false, surface: ["grass", "ramp"],
+    status: "closed", wind: { good: ["S"], bad: ["N", "NE"] }, sports: ["paragliding"], amenities: ["toilet", "windsock"], notFor: ["hanggliding"], accessBy: ["car", "4wd"], walkMinutes: 5,
+    radio: [{ source: "own", channel: "143.9875 MHz", use: "club" }, { source: "own", channel: "CB 20" }],
+    contacts: [{ source: "own", role: "club", phone: "+43 660 0100100" }],
+    level: [{ system: "ippi", value: "4" }, { system: "bhpa", value: "CP", sport: "paragliding" }],
+  };
+  const landingIds = [{ id: "ffvl:landing-2", main: true }, { id: "ffvl:landing-3" }];
+  const launches = [mergeSites([{ ...launch("pge:1", "Hill"), ...facts, launchBy: ["hill", "winch"], landings: landingIds }])];
+  const landings = [{ ...landing("ffvl:landing-2", "Field"), ...facts, kind: "top" }];
+  const common = "sports,not_for,level,wind_good,wind_possible,wind_bad,status,official,surface";
+  const values = "paragliding,hanggliding,ippi 4 | bhpa CP paragliding,S,,N NE,closed,false,grass ramp";
   assert.equal(
     buildCsv(launches, { kind: "launches", withOtherNames: true }),
-    `${old},landings,other_names,kind,status,wind_bad\npge:1,Hill,45,7,,,S,,,pge,,,,takeoff,closed,N NE\n`,
+    `id,name,other_names,lat,lon,elevation,height_difference,country,launch_by,${common},landings,access_by,walk_minutes,amenities,radio,sources,link\n` +
+      `pge:1,Hill,,45,7,,,,hill winch,${values},ffvl:landing-2 ffvl:landing-3,car 4wd,5,toilet windsock,143.9875 MHz (club) | CB 20,pge,\n`,
   );
   assert.equal(
     buildCsv(landings, { kind: "landings" }),
-    `${old},status,wind_bad\nffvl:landing-2,Field,45.02,7,,,S,,,ffvl,,closed,N NE\n`,
+    `id,name,lat,lon,elevation,country,kind,${common},access_by,walk_minutes,amenities,radio,sources,link\nffvl:landing-2,Field,45.02,7,,,top,${values},car 4wd,5,toilet windsock,143.9875 MHz (club) | CB 20,ffvl,\n`,
   );
 });

@@ -63,7 +63,7 @@ test("launches at one place are one dot, and the picture holds no country border
 });
 
 test("the site gets the map of the combined set only, and the page gives the script what a click needs", async () => {
-  const site = (id, lat, lon) => ({ id, kind: "takeoff", lat, lon });
+  const site = (id, lat, lon) => ({ id, lat, lon });
   const set = (id, kind, sites) => ({
     id,
     kind,

@@ -1,7 +1,7 @@
 // The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
 // issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
 
-import { ACTIONS, asText, cleanValues, CONSENT, CONTACT_CONSENT, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, POSITION_HINT, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, RULES_PROBLEM, STATUSES, SURFACES } from "./form.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -103,7 +103,7 @@ async function loadCatalog() {
   for (const id of new Set(LAYERS.map((layer) => layer.id))) {
     const entry = sets.find((set) => set.id === id);
     if (!entry) continue;
-    const manifestUrl = new URL(entry.formats.v2, ROOT);
+    const manifestUrl = new URL(entry.formats[FORMAT], ROOT);
     const manifest = await readJson(manifestUrl).catch(() => null);
     if (!manifest) {
       isComplete = false;
@@ -144,7 +144,7 @@ async function loadTile(layer, tile) {
   const Marker = layer.kind === "landings" ? SquareMarker : L.CircleMarker;
   for (const site of content[layer.kind]) {
     layer.sites.set(site.id, site);
-    if (site.name) for (const id of site.landings ?? []) launchNames.set(id, [...new Set(launchNames.get(id)).add(site.name)]);
+    if (site.name) for (const { id } of site.landings ?? []) launchNames.set(id, [...new Set(launchNames.get(id)).add(site.name)]);
     const marker = new Marker([site.lat, site.lon], { ...markerStyle(layer), bubblingMouseEvents: false });
     marker.on("click", ({ latlng }) => {
       if (current) tapMap(latlng, site);
@@ -330,22 +330,52 @@ const publishedText = ({ source, text }) => make("p", { className: "published" }
 const windText = (wind) =>
   ["good", "possible"].filter((name) => wind?.[name]?.length > 0).map((name) => `${name}: ${wind[name].join(", ")}`).join("; ");
 
+/** What is special about a landing place; the data can have kinds that this page does not know. */
+const LANDING_KINDS = { emergency: "For emergencies", top: "Top landing, at or above a launch" };
+/** What is known about a landing place beside its name, in a few words. */
+const LANDING_LIMITS = { top: "top landing", emergency: "for emergencies", closed: "closed", restricted: "restricted" };
+function landingName(site) {
+  const limits = [site.kind, site.status].filter((value) => value && value !== "open").map((value) => LANDING_LIMITS[value] ?? value);
+  return limits.length > 0 ? `${nameOf(site)} (${limits.join(", ")})` : nameOf(site);
+}
+const SPORT_NAMES = { paragliding: "Paragliding", hanggliding: "Hang gliding", rigid: "Rigid wings" };
+const namesFrom = (names, values = []) => values.map((value) => names[value] ?? value).join(", ");
+/** A level as its scale writes it, such as "IPPI 4". */
+const levelName = ({ system, value, sport }) => `${system.toUpperCase()} ${value}${sport ? ` (${namesFrom(SPORT_NAMES, [sport])})` : ""}`;
+
+/** The word of the form for `official`; undefined when it is unknown. */
+const officialOf = ({ official }) => Object.keys(OFFICIAL).find((word) => OFFICIAL[word] === official);
 const STATUS_QUESTIONS = { launch: "May anyone fly here?", landing: "May anyone land here?" };
-const contactOf = (site) => (site.texts?.contact ?? []).map(({ text }) => text).join("; ");
+const contactText = ({ role, name, phone, email, url, note }) => [CONTACT_ROLES[role] ?? role, name, phone, email, url, note].filter(Boolean).join(", ");
+/** A channel for people: "143.9875 MHz, club". */
+const channelText = ({ channel, use }) => [channel, (RADIO_USES[use] ?? use)?.toLowerCase()].filter(Boolean).join(", ");
 
 function showSite(site) {
   reset();
   const kind = kindOf(site);
   const rows = [
-    ["Kind", site.kind === "winch" ? "Launch by winch or tow" : { launch: "Launch", landing: "Landing place" }[kind]],
+    ["Kind", { launch: "Launch", landing: "Landing place" }[kind]],
+    ["How to launch", namesFrom(LAUNCH_METHODS, site.launchBy)],
+    ["Special", namesFrom(LANDING_KINDS, site.kind && [site.kind])],
     ["Other names", site.otherNames?.map(({ name }) => name).join("; ")],
     ["Id", site.id],
     ["Position", positionText(site)],
     ["Altitude", site.elevation === undefined ? undefined : `${site.elevation} m`],
+    ["Height difference", site.heightDifference && `${site.heightDifference} m`],
     ["Country", site.country && countryNames.of(site.country)],
+    ["Sports", namesFrom(SPORT_NAMES, site.sports)],
+    ["Not for", namesFrom(SPORT_NAMES, site.notFor)],
+    ["Level", site.level?.map(levelName).join("; ")],
     ["Wind", windText(site.wind)],
+    ["Main landing place", site.landings?.filter(({ main }) => main).map(({ id }) => landingName(loadedLanding(id) ?? { id, name: id })).join("; ")],
+    ["How to get there", namesFrom(ACCESS_WAYS, site.accessBy)],
+    ["Walk from parking", site.walkMinutes && `${site.walkMinutes} min`],
+    ["Surface", namesFrom(SURFACES, site.surface)],
+    ["What is there", namesFrom(AMENITIES, site.amenities)],
+    ["Radio", site.radio?.map(channelText).join("; ")],
     [STATUS_QUESTIONS[kind], STATUSES[site.status]],
-    ["Whom to ask", contactOf(site)],
+    ["Official place", { yes: "Yes", no: "No" }[officialOf(site)]],
+    ["Whom to ask", site.contacts?.map(contactText).join("; ")],
     ["Launches", kind === "landing" && launchNames.get(site.id)?.join(", ")],
   ].filter(([, value]) => value);
   const rules = site.texts?.rules ?? [];
@@ -576,12 +606,12 @@ function addParkingRow(row, content, name) {
   return removal;
 }
 
-/** A published parking place can only be removed: what else the source says about it belongs to this position. */
+/** A published parking place can only be removed; another position is a new one. */
 function showPublishedParking(place) {
   const icon = L.divIcon({ className: "sign", iconSize: [28, 28], html: "P" });
   const marker = L.marker([place.lat, place.lon], { icon, interactive: false, keyboard: false, alt: "Parking place" }).addTo(map);
   const text = positionText(place);
-  addParkingRow({ place, marker }, make("span", {}, text, place.for === "landing" ? " (for the landing place)" : ""), `the parking place ${text}`);
+  addParkingRow({ place, marker }, make("span", {}, text), `the parking place ${text}`);
 }
 
 function addParking() {
@@ -680,7 +710,7 @@ async function showLandings({ isFitted = false } = {}) {
   const lineColor = cssColor("--landing");
   byId("landing-list").replaceChildren(...landingIds.map((id) => {
     const site = loadedLanding(id);
-    const name = site ? nameOf(site) : id;
+    const name = site ? landingName(site) : id;
     if (site) {
       L.polyline([[place.lat, place.lon], [site.lat, site.lon]], { color: lineColor, weight: 3, interactive: false }).addTo(landingMarks);
       const icon = L.divIcon({ className: "pin landing", iconSize: [28, 28] });
@@ -693,7 +723,8 @@ async function showLandings({ isFitted = false } = {}) {
     });
     removal.setAttribute("aria-label", `Remove ${name}`);
     const distance = site && make("span", { className: "distance" }, `, ${distanceText(distanceToForm(site))}`);
-    return make("li", {}, make("div", { className: "row" }, make("span", {}, name, distance ?? ""), removal));
+    const isMain = about.site?.landings?.some((entry) => entry.id === id && entry.main);
+    return make("li", {}, make("div", { className: "row" }, make("span", {}, name, isMain ? " (main)" : "", distance ?? ""), removal));
   }));
 
   const near = nearCount > 0 ? sitesNear("landing", place, MAX_LANDING_METRES).filter(({ site }) => isInSetOfLaunch(site) && !landingIds.includes(site.id)) : [];
@@ -701,11 +732,11 @@ async function showLandings({ isFitted = false } = {}) {
   byId("landing-near").replaceChildren(...shown.map(({ site, distance }, index) => {
     const number = String(index + 1);
     const icon = L.divIcon({ className: "sign number", iconSize: [26, 26], html: number });
-    L.marker([site.lat, site.lon], { icon, title: nameOf(site), alt: `${number}: ${nameOf(site)}`, zIndexOffset: 500 }).on("click", () => chooseLanding(site)).addTo(landingMarks);
+    L.marker([site.lat, site.lon], { icon, title: landingName(site), alt: `${number}: ${landingName(site)}`, zIndexOffset: 500 }).on("click", () => chooseLanding(site)).addTo(landingMarks);
     const button = actionButton("", () => chooseLanding(site));
     button.append(
       make("span", { className: "number" }, number),
-      make("span", { className: "name" }, nameOf(site)),
+      make("span", { className: "name" }, landingName(site)),
       make("span", { className: "distance" }, distanceText(distance)),
     );
     return make("li", {}, button);
@@ -728,6 +759,68 @@ const form = byId("form");
 const control = (id) => form.elements.namedItem(id);
 const TEXTS = { "place-description": "description", "place-warnings": "warnings", "place-access": "access", "place-rules": "rules" };
 
+/** The fields that are a list of boxes, with their values; an emptied list removes the published one. */
+const CHECKED_LISTS = {
+  "place-access-by": ["accessBy", ACCESS_WAYS],
+  "place-surface": ["surface", SURFACES],
+  "place-amenities": ["amenities", AMENITIES],
+};
+/** The published contacts, radio channels and levels of the place that the person has not removed. */
+let kept = { contacts: [], radio: [], level: [] };
+const KEPT_LISTS = {
+  contacts: { list: "contact-list", field: "place-contact", textOf: contactText },
+  radio: { list: "radio-list", field: "place-radio", textOf: channelText },
+  level: { list: "level-list", field: "pilot-level", textOf: levelName },
+};
+
+/** Shows the published entries that are kept; each can only be removed. */
+function showKept(name) {
+  const { list, field, textOf } = KEPT_LISTS[name];
+  byId(list).replaceChildren(...kept[name].map((entry) => {
+    const removal = actionButton("Remove", () => {
+      kept[name] = kept[name].filter((it) => it !== entry);
+      showKept(name);
+      changed();
+      byId(field).focus();
+    });
+    removal.setAttribute("aria-label", `Remove ${textOf(entry)}`);
+    return make("li", {}, make("div", { className: "row" }, make("span", {}, textOf(entry)), removal));
+  }));
+}
+
+/** The published entries that the person has removed. */
+const removedOf = (name) => (current.site?.[name] ?? []).filter((entry) => !kept[name].includes(entry));
+
+const CONTACT_FIELDS = ["contact-role", "contact-name", "contact-phone", "contact-email", "contact-url"];
+/** A contact that is typed in needs a consent; a role alone is refused by the check. */
+const isContactNew = () => CONTACT_FIELDS.some((id) => byId(id).value.trim() !== "");
+const consentText = () => consentFor(byId("contact-role").value);
+
+function showContactBox() {
+  byId("contact-box").hidden = !isContactNew();
+  byId("contact-consent-text").textContent = consentText();
+}
+
+/** The new level as the form sends it, also one that is not complete, so that the check can say it. */
+function levelValue() {
+  const system = byId("level-system").value;
+  const name = system === "other" ? byId("level-name").value.trim().toLowerCase().replace(/\s+/gu, "-") : system;
+  return [system === "other" ? name || "?" : name, byId("level-value").value.trim()].filter(Boolean).join(" ");
+}
+
+function showLevelFields() {
+  const system = byId("level-system").value;
+  byId("level-name-box").hidden = system !== "other";
+  byId("level-value").placeholder = LEVELS[system]?.[2] ?? "";
+}
+byId("level-system").addEventListener("change", showLevelFields);
+
+const landingIdsOf = (site) => (site?.landings ?? []).map(({ id }) => id);
+
+/** The published values of a list without a box in the form: they stay. */
+const furtherValues = (name, site) => (site?.[name] ?? []).filter((value) => !form.querySelector(`input[name="${name}"][value="${CSS.escape(value)}"]`));
+const checkedValues = (name) => [...[...form.querySelectorAll(`input[name="${name}"]:checked`)].map(({ value }) => value), ...furtherValues(name, current.site)].join(", ");
+
 /** The values in the form as texts by the ids of the fields; empty ones are missing. */
 function formValues() {
   const values = {};
@@ -735,19 +828,25 @@ function formValues() {
     const element = byId(id);
     if (element?.name) values[id] = element.value.trim();
   }
-  values.sports = [...form.querySelectorAll('input[name="sports"]:checked')].map(({ value }) => value).join(", ");
+  values.sports = checkedValues("sports");
   values["wind-good"] = directionsOf("good").join(", ");
   values["wind-possible"] = directionsOf("possible").join(", ");
-  values["launch-type"] = byId("launch-type").checked ? "winch" : "hill";
+  values["launch-type"] = [...form.querySelectorAll('input[name="launch-by"]:checked')].map(({ value }) => value).join(", ");
   // Of the lists only what changes: other entries can have come since the page was loaded.
-  const { parking = [], landings = [] } = current.site ?? {};
+  const { parking = [] } = current.site ?? {};
+  const landings = landingIdsOf(current.site);
   const changesOf = (removed, added) => [...removed.map((text) => `remove ${text}`), ...added].filter(Boolean).join("; ");
   values["place-parking"] = changesOf(
     parking.filter((place) => !parkings.some((row) => row.place === place)).map(positionText),
     parkings.filter(({ input }) => input).map((row) => readPosition(parkingText(row))).filter(Boolean).map(positionText),
   );
   values["place-landings"] = changesOf(landings.filter((id) => !landingIds.includes(id)), landingIds.filter((id) => !landings.includes(id)));
-  values["contact-consent"] = byId("contact-consent").checked ? CONTACT_CONSENT : "";
+  for (const [id, [name]] of Object.entries(CHECKED_LISTS)) values[id] = checkedValues(name);
+  const [channel, use] = [byId("radio-channel").value.trim(), byId("radio-use").value];
+  values["place-radio"] = changesOf(removedOf("radio").map(radioText), [channel && radioText({ channel, use })]);
+  values["pilot-level"] = changesOf(removedOf("level").map(levelText), [levelValue()]);
+  values["place-contact"] = changesOf(removedOf("contacts").map(contactKey), []);
+  values["contact-consent"] = byId("contact-consent").checked ? consentText() : "";
   return values;
 }
 
@@ -763,9 +862,16 @@ function fillForm(site) {
   control("altitude").value = site.elevation ?? "";
   control("country").value = site.country ?? "";
   control("place-status").value = site.status ?? "";
-  control("place-contact").value = contactOf(site);
-  byId("launch-type").checked = site.kind === "winch";
+  control("place-official").value = officialOf(site) ?? "";
+  for (const [name] of Object.values(CHECKED_LISTS)) {
+    for (const box of form.querySelectorAll(`input[name="${name}"]`)) box.checked = Boolean(site[name]?.includes(box.value));
+  }
+  showLevelFields();
+  byId("more").open = false;
+  for (const box of form.querySelectorAll('input[name="launch-by"]')) box.checked = Boolean(site.launchBy?.includes(box.value));
   for (const box of form.querySelectorAll('input[name="sports"]')) box.checked = Boolean(site.sports?.includes(box.value));
+  const further = furtherValues("sports", site);
+  byId("sports-further").textContent = further.length > 0 ? `Also published: ${namesFrom(SPORT_NAMES, further)}` : "";
   for (const details of form.querySelectorAll(".published-texts")) details.remove();
   for (const [id, name] of Object.entries(TEXTS)) {
     const texts = site.texts?.[name] ?? [];
@@ -780,10 +886,13 @@ function openForm(action, kind, { site, place }) {
   if (site) removeMarker();
   map.closePopup();
   fillForm(target);
-  // A launch is from a hill unless the person says something else.
-  current = { action, kind, site, initial: { "launch-type": "hill" } };
+  current = { action, kind, site, initial: {} };
+  for (const name of Object.keys(KEPT_LISTS)) {
+    kept[name] = [...(target[name] ?? [])];
+    showKept(name);
+  }
   if (action !== "gone") for (const parking of target.parking ?? []) showPublishedParking(parking);
-  landingIds = [...(target.landings ?? [])];
+  landingIds = landingIdsOf(target);
   if (action === "add") {
     // The nearest launch tells the country, close to a border perhaps the wrong one: the person sees it in the form.
     const [neighbour] = sitesNear("launch", place, COUNTRY_METRES).filter((entry) => entry.site.country && !isOfOsm(entry.site));
@@ -794,8 +903,7 @@ function openForm(action, kind, { site, place }) {
   byId("form-title").textContent = site ? `${ACTIONS[action](kind)}: ${nameOf(site)}` : ACTIONS[action](kind);
   byId("form-intro").textContent = {
     add: "",
-    correct: "Change what is wrong. Only your changes are sent; a field that you empty changes nothing." +
-      (contactOf(target) ? " Only the contact is removed when you empty it." : ""),
+    correct: "Change what is wrong. Only your changes are sent; a field that you empty changes nothing.",
     gone: "Say when you saw it and what has changed, for example that the place is overgrown or built over.",
   }[action];
   form.dataset.action = action;
@@ -824,13 +932,6 @@ function openForm(action, kind, { site, place }) {
 async function sitesNearForm(kind, place, id) {
   const isChecked = await loadAround(place);
   return { near: sitesNear(kind, place, NEAR_METRES).filter(({ site }) => site.id !== id), isChecked };
-}
-
-/** A contact needs a consent when it is new or changed. */
-const isContactNew = () => !["", current.initial["place-contact"] ?? ""].includes(byId("place-contact").value.trim());
-
-function showContactBox() {
-  byId("contact-box").hidden = !isContactNew();
 }
 
 /** Shows which places of the same kind are close to a new one, again when it has moved, or to one that is gone. */
@@ -880,16 +981,16 @@ function valuesToSend() {
   const isWindChanged = ["wind-good", "wind-possible"].some((id) => all[id] !== (initial[id] ?? ""));
   if (isWindChanged) for (const id of ["wind-good", "wind-possible"]) values[id] = all[id] || NONE;
   if (!isContactNew()) delete values["contact-consent"];
-  if (initial["place-contact"] && !all["place-contact"]) values["place-contact"] = NONE;
+  for (const id of Object.keys(CHECKED_LISTS)) if (initial[id] && !all[id]) values[id] = NONE;
   return cleanValues(values);
 }
 
 /** What stands in the way of sending the form as it is now. */
 function problemsNow() {
-  const { contribution, problems } = readValues(valuesToSend());
+  const { contribution, problems } = readValues(valuesToSend(), new Date(), current.site);
   if (current.action === "correct" && lacksRules(contribution.fields, current.site)) problems.push(RULES_PROBLEM);
   const isFarLanding = (id) => {
-    const site = current.site?.landings?.includes(id) ? undefined : loadedLanding(id);
+    const site = landingIdsOf(current.site).includes(id) ? undefined : loadedLanding(id);
     return site && distanceToForm(site) > MAX_LANDING_METRES;
   };
   if (parkings.some((row) => row.input && parkingText(row) && !readPosition(parkingText(row)))) {
@@ -939,6 +1040,8 @@ function showProblems(problems) {
   for (const [id, text] of shownProblems) {
     const element = byId(id);
     if (!element) continue;
+    const details = element.closest("details");
+    if (details) details.open = true;
     element.setAttribute("aria-invalid", "true");
     element.closest(".field")?.append(make("p", { className: "problem", id: `problem-${id}` }, text));
     element.setAttribute("aria-describedby", [...describedBy(element), `problem-${id}`].join(" "));
@@ -960,7 +1063,7 @@ function changed() {
 }
 
 form.addEventListener("input", ({ target }) => {
-  if (target.id === "place-contact") {
+  if (CONTACT_FIELDS.includes(target.id)) {
     // The consent was for the contact that stood here before.
     byId("contact-consent").checked = false;
     showContactBox();
@@ -1041,6 +1144,12 @@ control("country").append(
     .map(({ code, name }) => make("option", { value: code }, name)),
 );
 control("place-status").append(...Object.entries(STATUSES).map(([value, text]) => make("option", { value }, text)));
-byId("contact-consent-text").textContent = CONTACT_CONSENT;
+const optionsOf = (names) => Object.entries(names).map(([value, text]) => make("option", { value }, text));
+control("contact-role").append(...optionsOf(CONTACT_ROLES));
+byId("radio-use").append(...optionsOf(RADIO_USES));
+for (const [id, [name, texts]] of Object.entries(CHECKED_LISTS)) {
+  byId(`${id}-list`).append(...Object.entries(texts).map(([value, text]) =>
+    make("label", { className: "check" }, make("input", { type: "checkbox", name, value }), text)));
+}
 control("observed").max = new Date().toLocaleDateString("sv");
 updateMap();

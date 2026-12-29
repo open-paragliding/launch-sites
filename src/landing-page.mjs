@@ -1,9 +1,11 @@
 // The page for people at the root of the published site. Every number, name, licence and address of a set comes from
 // the built sets; the styles, the script and the pictures are the static files of site/.
 
+import { FORMAT } from "../site/contribute/form.js";
 import { mapPart, MAP_VIEW } from "./landing-map.mjs";
 
 const REPOSITORY_URL = "https://github.com/CloudbasePredictor/launch-sites";
+const DOCS_URL = `${REPOSITORY_URL}/blob/master/docs/${FORMAT}`;
 /** Where the site is published: the address people give to an agent. */
 const SITE_URL = "https://cloudbasepredictor.github.io/launch-sites/";
 
@@ -94,7 +96,7 @@ function describe(entry, set, files) {
     area: areaOf(set.launches.length > 0 ? set.launches : set.landings),
     merged: set.launches.filter((site) => site.members?.length > 1).length,
     dataDate: set.sources[0].dataDate,
-    folder: `v2/${entry.id}`,
+    folder: `${FORMAT}/${entry.id}`,
   };
 }
 
@@ -236,7 +238,7 @@ function creditRow(entry, sources) {
 export function landingPage({ entries, sets, folders, hasMap = false }) {
   // A set that is still empty, such as the contributed launches at first, has nothing to take.
   const all = entries
-    .map((entry, index) => describe(entry, sets[index], folders.get(`v2/${entry.id}`)))
+    .map((entry, index) => describe(entry, sets[index], folders.get(`${FORMAT}/${entry.id}`)))
     .filter((entry) => entry.kinds.length > 0);
   const combined = all.filter((entry) => entry.kind === "combined");
   const sources = all.filter((entry) => entry.kind === "source");
@@ -276,7 +278,8 @@ ${licenceNote(combined, alone)}
     ${sources.map((entry) => sourceCard(entry, combined))}
   </ul>
   <p class="for-builders">For developers: <a href="index.json">index.json</a> lists every set with its licence,
-    attribution and files, and the <a href="${REPOSITORY_URL}#format-2">format description</a> explains the fields.<br>
+    attribution and files, the <a href="${DOCS_URL}/format.md">format description</a> explains the fields, and
+    <a href="${DOCS_URL}/caching.md">loading the data in an app</a> says how to store and update it.<br>
     Building an app? Tell your agent to use the data of <a href="${SITE_URL}">${SITE_URL}</a></p>
 </section>
 

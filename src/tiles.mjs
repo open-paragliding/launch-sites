@@ -1,4 +1,4 @@
-// The tiles of two by two degrees that both formats use.
+// The tiles of two by two degrees, for the published format and for the snapshot of src/build.mjs.
 
 import crypto from "node:crypto";
 

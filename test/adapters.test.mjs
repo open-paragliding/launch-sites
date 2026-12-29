@@ -30,7 +30,6 @@ test("ParaglidingEarth: a record becomes a launch, values that mean unknown are 
   assert.deepEqual(launchErrors(launch), []);
   assert.deepEqual(launch, {
     id: "pge:5",
-    kind: "takeoff",
     name: "Test hill",
     lat: 47,
     lon: 11,
@@ -39,14 +38,16 @@ test("ParaglidingEarth: a record becomes a launch, values that mean unknown are 
     sports: ["paragliding"],
     flying: ["thermal"],
     wind: { good: ["SE"], possible: ["E"], bad: ["N", "NE", "SW", "W", "NW"] },
-    landings: ["pge:landing-5"],
+    landings: [{ id: "pge:landing-5" }],
     parking: [{ lat: 47.01, lon: 11.01 }],
     texts: { description: [{ source: "pge", lang: "und", text: "Meadow\nbelow the hut" }] },
     links: [{ source: "pge", url: "http://example.org/?site=5" }],
     updated: "2024-05-01",
   });
   const unknown = pge.normalize(site("6", 47, 11, { takeoff_altitude: "-32768", E: "0", SE: "0", countryCode: "c " }));
-  for (const field of ["elevation", "wind", "country"]) assert.ok(!Object.hasOwn(unknown, field));
+  for (const field of ["elevation", "wind", "country", "launchBy"]) assert.ok(!Object.hasOwn(unknown, field));
+  // The flag for a winch does not say that nobody starts from the slope.
+  assert.deepEqual(pge.normalize(site("6", 47, 11, { winch: "1" })).launchBy, ["winch"]);
 });
 
 test("ParaglidingEarth: the landing place of a record is an object of its own, with its parking place", () => {
@@ -70,8 +71,9 @@ test("ParaglidingEarth: the landing place of a record is an object of its own, w
     updated: "2024-05-01",
   });
   assert.ok(!Object.hasOwn(pge.normalize(record), "parking"));
+  // Nobody knows where the landing place of this parking place is.
   const { landings, parking } = pge.normalize({ ...record, landing: undefined });
-  assert.deepEqual([landings, parking], [undefined, [{ lat: 47.11, lon: 11.11, for: "landing" }]]);
+  assert.deepEqual([landings, parking], [undefined, undefined]);
   assert.deepEqual(pge.landingsOf(site("6", 47, 11)), []);
 });
 
@@ -222,16 +224,17 @@ test("FFVL: kite sites and records of other databases are not stored, a record g
     terrain(5, { flying_functions_text: "treuil", latitude: -21.1, longitude: 55.3 }),
     terrain(6, { flying_functions_text: "décollage;atterrissage", warnings: "Arbres" }),
     terrain(7, { flying_functions_text: "pente-école" }),
+    terrain(8, { flying_functions_text: "décollage;treuil" }),
   );
-  assert.deepEqual(records.map((record) => record.id), ["1", "4", "5", "6", "7"]);
-  assert.deepEqual(records.map((record) => ffvl.normalize(record)?.kind), ["takeoff", undefined, "winch", "takeoff", undefined]);
+  assert.deepEqual(records.map((record) => record.id), ["1", "4", "5", "6", "7", "8"]);
+  assert.deepEqual(records.map((record) => ffvl.normalize(record)?.launchBy), [["hill"], undefined, ["winch"], ["hill"], undefined, ["hill", "winch"]]);
   const landings = records.flatMap(ffvl.landingsOf);
   assert.deepEqual(landings.map(({ id }) => id), ["ffvl:landing-4", "ffvl:landing-6"]);
   assert.deepEqual(landings.flatMap(landingErrors), []);
   assert.deepEqual(landings[1].texts, ffvl.normalize(records[3]).texts);
-  assert.deepEqual(ffvl.normalize(records[3]).landings, ["ffvl:landing-6"]);
-  assert.deepEqual(records.map(ffvl.dropReason), [null, null, null, null, "training slope"]);
-  assert.deepEqual(records.map(ffvl.fileOf), ["fr.json", "fr.json", "re.json", "fr.json", "fr.json"]);
+  assert.deepEqual(ffvl.normalize(records[3]).landings, [{ id: "ffvl:landing-6" }]);
+  assert.deepEqual(records.map(ffvl.dropReason), [null, null, null, null, "training slope", null]);
+  assert.deepEqual(records.map(ffvl.fileOf), ["fr.json", "fr.json", "re.json", "fr.json", "fr.json", "fr.json"]);
 });
 
 test("FFVL: French directions and the status are translated", () => {
@@ -248,6 +251,41 @@ test("FFVL: French directions and the status are translated", () => {
   assert.deepEqual(launch.texts, { rules: [{ source: "ffvl", lang: "fr", text: "Accord du club" }] });
 });
 
+test("FFVL: level, walk and date are taken only where the source says something", () => {
+  const launchOf = (changes) => ffvl.normalize(parseTerrains(terrain(1, changes))[0]);
+  const full = launchOf({
+    terrain_experience_conseillee: "ippi4",
+    walking_time_from_parking_minutes: 15,
+    last_modification_datetime: "2026-12-10T10:00:00+01:00",
+  });
+  assert.deepEqual(launchErrors(full), []);
+  const factsOf = ({ level, walkMinutes, updated }) => [level, walkMinutes, updated];
+  assert.deepEqual(factsOf(full), [[{ system: "ippi", value: "4" }], 15, "2026-12-10"]);
+  // A room, a changing room and a place to rinse the glider have no value.
+  assert.deepEqual(launchOf({ available_equipments_text: "wc;douches;rinçage;vestiaire;local" }).amenities, ["water", "toilet"]);
+  assert.equal(launchOf({ available_equipments_text: "accueil;local" }).amenities, undefined);
+  // 0 stands for an unknown time as well, and on 20 October the whole database was changed.
+  const empty = launchOf({ walking_time_from_parking_minutes: 0, last_modification_datetime: "2026-10-20T18:01:56+02:00" });
+  assert.deepEqual(factsOf(empty), [undefined, undefined, undefined]);
+});
+
+test("FFVL: the text about nature goes into the rules, only its empty lines and the charter with yes or no go", () => {
+  const recordOf = (text) => parseTerrains(terrain(1, { restrictions: "Accord du club", environmental_description: text }))[0];
+  const rulesOf = (text) => ffvl.normalize(recordOf(text)).texts.rules[0].text;
+  const rest = "Organisme(s) : Parc Exemple\nhttps://example.org/parc\nSurvol interdit du 15 février au 15 juin, tel. ";
+  assert.equal(rulesOf(`Charte : oui\r\n${rest}06 12 34 56 78\r\n`), `Accord du club\n\n${rest}[private phone removed, see the source record]`);
+  const kept = [
+    "Charte : VOL PROHIBÉ EN ÉTÉ", "Charte : non, vol interdit", "Charte signée", "Organisme(s) : autorisation obligatoire", "Organisme(s) : Club Exemple",
+  ];
+  for (const text of kept) assert.equal(rulesOf(text), `Accord du club\n\n${text}`);
+  // The same paragraph in several fields is there once.
+  assert.equal(rulesOf("Fermé en été\n\nAccord  du club\n\nFermé en été"), "Fermé en été\n\nAccord  du club");
+  for (const text of ["Charte : oui\r\nOrganisme(s) :\r\n", "Charte : NON", "Charte :"]) {
+    assert.ok(!Object.hasOwn(recordOf(text), "environmental_description"));
+    assert.equal(rulesOf(text), "Accord du club");
+  }
+});
+
 test("HPGT: launches of the club with the places of their site, without those taken from flightlog", () => {
   const feature = (kind, longitude, properties) => ({
     geometry: { type: "Point", coordinates: [longitude, 68] },
@@ -257,9 +295,9 @@ test("HPGT: launches of the club with the places of their site, without those ta
   const records = hpgt.parse(
     JSON.stringify({
       features: [
-        feature("launch", 16, { main: true, categories: ["PG"], directions_primary: ["W"], directions_possible: ["N", "S"], elevation_m: 400, launch_groups: groups }),
+        feature("launch", 16, { main: true, level: "PP2", categories: ["PG"], directions_primary: ["W"], directions_possible: ["N", "S"], elevation_m: 400, height_difference_m: 310.4, launch_groups: groups }),
         feature("launch", 16.1, { main: false, categories: ["PG"], directions: ["SE", "E"], source: "flightlog" }),
-        feature("launch", 16.2, { main: false, categories: ["PG"], directions: ["E", "SE"] }),
+        feature("launch", 16.2, { main: false, level: null, categories: ["PG", "WINCH"], directions: ["E", "SE"] }),
         feature("launch", 16.3, { main: false, categories: ["SPG"], directions: ["S"] }),
         feature("landing", 16.4, { primary: false, name: "Second" }),
         feature("landing", 16.5, { primary: true, name: "First" }),
@@ -273,12 +311,15 @@ test("HPGT: launches of the club with the places of their site, without those ta
   const [main, second, speedflying] = records.map(hpgt.normalize);
   assert.deepEqual(launchErrors(main), []);
   assert.deepEqual(main.wind, { good: ["W"], possible: ["N"] });
-  assert.deepEqual(main.landings, ["hpgt:landing-testfjell-68.000-16.500", "hpgt:landing-testfjell-68.000-16.400"]);
+  assert.deepEqual([main.launchBy, second.launchBy], [["hill"], ["hill", "winch"]]);
+  assert.deepEqual([main.level, second.level], [[{ system: "parapro", value: "PP2" }], undefined]);
+  assert.deepEqual([main.heightDifference, second.heightDifference], [310, undefined]);
+  assert.deepEqual(main.landings, [{ id: "hpgt:landing-testfjell-68.000-16.500", main: true }, { id: "hpgt:landing-testfjell-68.000-16.400" }]);
   assert.deepEqual(second.landings, main.landings);
   assert.deepEqual(hpgt.landingsOf(records[1]), hpgt.landingsOf(records[0]));
   assert.deepEqual(hpgt.landingsOf(records[0]).map(({ id, name }) => [id, name]), [
-    [main.landings[0], "First"],
-    [main.landings[1], "Second"],
+    [main.landings[0].id, "First"],
+    [main.landings[1].id, "Second"],
   ]);
   assert.deepEqual(second.wind, { good: ["E", "SE"] });
   assert.equal(speedflying, null);

@@ -15,7 +15,7 @@
   "attribution": "Paragliding launch site data is provided by ParaglidingEarth and licensed under Creative Commons Attribution-ShareAlike 3.0.",
   "attributionShort": "© ParaglidingEarth, CC BY-SA 3.0",
   "changes": "Broken letters in some texts are repaired. Phone numbers, e-mail addresses and names of persons to contact are removed from the texts, but contacts of organisations such as control towers and clubs stay. The word \"null\" in place of a text, the note \"initialy imported from\" another database and impossible altitudes are left out.",
-  "privacy": "No field for the contact of a person is imported. The free texts are stored as the source has them, so contact data in them is stored too, and format 1 shows it. In format 2 phone numbers, e-mail addresses and names of persons to contact are removed from the texts, except the contacts of organisations listed in src/organisation-contacts.mjs. A pattern cannot find every name: a new or changed text can bring one.",
+  "privacy": "No field for the contact of a person is imported. The free texts are stored as the source has them, so contact data in them is stored too, and the snapshot for Cloudbase Predictor shows it. In format 2 phone numbers, e-mail addresses and names of persons to contact are removed from the texts, except the contacts of organisations listed in src/organisation-contacts.mjs. A pattern cannot find every name: a new or changed text can bring one.",
   "fetch": {
     "schedule": "weekly",
     "minIntervalDays": 7,

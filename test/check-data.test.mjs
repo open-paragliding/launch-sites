@@ -64,13 +64,13 @@ test("wrong fields and values are named", async (t) => {
   });
   assert.deepEqual(errors, [
     "sites/at.json: site 1 has an invalid latitude: 90.1",
-    'sites/at.json: site 2 has an invalid longitude: "11"',
+    'sites/at.json: site 2 has an invalid longitude',
     "sites/at.json: site 3 has unknown fields: extra",
-    'sites/at.json: site 3 has an invalid S: "3"',
+    'sites/at.json: site 3 has an invalid S',
     "sites/at.json: site 4 misses name",
     "sites/at.json: site 5 has its fields in another order",
     "sites/at.json: site 6 has an id that differs from pge_site_id",
-    'sites/at.json: site 7 landing has an invalid landing_altitude: ""',
+    'sites/at.json: site 7 landing has an invalid landing_altitude',
   ]);
 });
 
@@ -105,14 +105,14 @@ test("invalid UTF-8 is found", async (t) => {
 test("the metadata files are checked", async (t) => {
   const files = { "at.json": [site("1", 47, 11)] };
   assert.deepEqual(await errorsOf(t, files, { dataset: { ...DATASET, license: "", generatedAt: "today" } }), [
-    'dataset.json has an invalid license: ""',
-    'dataset.json has an invalid generatedAt: "today"',
+    'dataset.json has an invalid license',
+    'dataset.json has an invalid generatedAt',
     "import.json and dataset.json have different dates",
   ]);
   const { maxRemoved: _maxRemoved, ...landings } = SOURCE.limits.landings;
   const source = { ...SOURCE, limits: { ...SOURCE.limits, landings }, fetch: { ...SOURCE.fetch, schedule: "daily" } };
   assert.deepEqual(await errorsOf(t, files, { source, lastImport: { recordCount: 2 } }), [
-    'source.json fetch has an invalid schedule: "daily"',
+    'source.json fetch has an invalid schedule',
     "source.json limits of landings misses maxRemoved",
     "import.json says 2 records, but there are 1",
   ]);

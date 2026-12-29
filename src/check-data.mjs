@@ -117,8 +117,9 @@ export async function checkData(dir, adapter) {
       // The bytes, not the texts: decoding hides invalid UTF-8.
       if (!Buffer.from(formatJson(value)).equals(bytes)) errors.push(`${file} is not in the canonical formatting`);
       return value;
-    } catch (error) {
-      errors.push(`${file} is not valid JSON: ${error.message}`);
+    } catch {
+      // The message of the parser shows a part of the file, which can be a contact.
+      errors.push(`${file} is not valid JSON`);
       return undefined;
     }
   }

@@ -1,0 +1,567 @@
+{
+  "about": "What format 2 promises to the apps that read it, as data; docs/v2/format.md says what it means. Kept by hand, never made from the code: a change here is a change of the promise.",
+  "format": 2,
+  "final": false,
+  "legend": {
+    "always": "true: always there; \"combined\": always in a combined set; without it the field can be missing",
+    "values": "the possible values; with \"open\": true others can be added, else the list is closed",
+    "closed": "no field is added to this object",
+    "include": "the fields of these types",
+    "only": "\"combined\": only in the combined sets",
+    "ref": "the type of that name",
+    "columns": "in this order; an empty cell is a missing value",
+    "separator": "between the values of a cell, else a space"
+  },
+  "types": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*:[A-Za-z0-9_.-]+$"},
+    "time": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"},
+    "sport": {"type": "string", "open": true, "values": ["paragliding", "hanggliding", "rigid"]},
+    "directions": {"type": "list", "of": {"type": "string", "values": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]}},
+    "status": {"type": "string", "values": ["open", "restricted", "closed"]},
+    "licence": {
+      "type": "object",
+      "fields": {
+        "id": {"always": true, "type": "string"},
+        "name": {"always": true, "type": "string"},
+        "url": {"always": true, "type": "string"}
+      }
+    },
+    "file": {
+      "type": "object",
+      "fields": {
+        "path": {"always": true, "type": "string"},
+        "bytes": {"always": true, "type": "integer"},
+        "sha256": {"always": true, "type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "text": {
+      "type": "object",
+      "fields": {
+        "source": {"always": true, "type": "string"},
+        "lang": {"always": true, "type": "string"},
+        "text": {"always": true, "type": "string"},
+        "machineTranslations": {"type": "map", "of": {"type": "string"}}
+      }
+    },
+    "position": {
+      "type": "object",
+      "fields": {
+        "id": {"always": true, "ref": "id"},
+        "lat": {"always": true, "type": "number"},
+        "lon": {"always": true, "type": "number"}
+      }
+    },
+    "details": {
+      "type": "object",
+      "fields": {
+        "name": {"type": "string"},
+        "otherNames": {
+          "type": "list",
+          "of": {
+            "type": "object",
+            "fields": {
+              "source": {"always": true, "type": "string"},
+              "name": {"always": true, "type": "string"},
+              "lang": {"type": "string"}
+            }
+          }
+        },
+        "elevation": {"type": "integer"},
+        "country": {"type": "string", "pattern": "^[A-Z]{2}$"},
+        "sports": {"type": "list", "of": {"ref": "sport"}},
+        "notFor": {"type": "list", "of": {"ref": "sport"}},
+        "level": {
+          "type": "list",
+          "of": {
+            "type": "object",
+            "fields": {
+              "system": {"always": true, "type": "string", "note": "free: people name other scales than ippi and parapro"},
+              "value": {"always": true, "type": "string"},
+              "sport": {"ref": "sport"}
+            }
+          }
+        },
+        "wind": {
+          "type": "object",
+          "closed": true,
+          "fields": {"good": {"ref": "directions"}, "possible": {"ref": "directions"}, "bad": {"ref": "directions"}}
+        },
+        "status": {"ref": "status"},
+        "official": {"type": "boolean"},
+        "surface": {
+          "type": "list",
+          "of": {
+            "type": "string",
+            "open": true,
+            "values": ["grass", "mat", "earth", "stones", "sand", "snow", "paved", "ramp"]
+          }
+        },
+        "parking": {
+          "type": "list",
+          "of": {
+            "type": "object",
+            "fields": {"lat": {"always": true, "type": "number"}, "lon": {"always": true, "type": "number"}}
+          }
+        },
+        "accessBy": {
+          "type": "list",
+          "of": {
+            "type": "string",
+            "open": true,
+            "values": ["car", "4wd", "foot", "publicTransport", "shuttle", "cableCar"]
+          }
+        },
+        "walkMinutes": {"type": "integer"},
+        "amenities": {
+          "type": "list",
+          "of": {
+            "type": "string",
+            "open": true,
+            "values": ["water", "drinkingWater", "toilet", "shelter", "food", "windsock"]
+          }
+        },
+        "radio": {
+          "type": "list",
+          "of": {
+            "type": "object",
+            "fields": {
+              "source": {"always": true, "type": "string"},
+              "channel": {"always": true, "type": "string"},
+              "use": {"type": "string", "open": true, "values": ["club", "air", "rescue"]}
+            }
+          }
+        },
+        "contacts": {
+          "type": "list",
+          "of": {
+            "type": "object",
+            "fields": {
+              "source": {"always": true, "type": "string"},
+              "role": {
+                "type": "string",
+                "open": true,
+                "values": ["club", "owner", "caretaker", "school", "airfield", "authority"]
+              },
+              "name": {"type": "string"},
+              "phone": {"type": "string"},
+              "email": {"type": "string"},
+              "url": {"type": "string"},
+              "note": {"type": "string"}
+            }
+          }
+        },
+        "texts": {
+          "type": "object",
+          "fields": {
+            "warnings": {"type": "list", "of": {"ref": "text"}},
+            "description": {"type": "list", "of": {"ref": "text"}},
+            "access": {"type": "list", "of": {"ref": "text"}},
+            "rules": {"type": "list", "of": {"ref": "text"}},
+            "weather": {"type": "list", "of": {"ref": "text"}},
+            "comments": {"type": "list", "of": {"ref": "text"}}
+          }
+        },
+        "links": {
+          "type": "list",
+          "of": {
+            "type": "object",
+            "fields": {"source": {"always": true, "type": "string"}, "url": {"always": true, "type": "string"}}
+          }
+        },
+        "updated": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+        "members": {"always": "combined", "type": "list", "of": {"ref": "id"}},
+        "from": {"always": "combined", "type": "map", "of": {"type": "list", "of": {"type": "string"}}}
+      }
+    },
+    "launchDetails": {
+      "type": "object",
+      "fields": {
+        "heightDifference": {"type": "integer"},
+        "launchBy": {"type": "list", "of": {"type": "string", "open": true, "values": ["hill", "winch"]}},
+        "flying": {
+          "type": "list",
+          "of": {"type": "string", "open": true, "values": ["thermal", "soaring", "xc", "flatland", "hike"]}
+        },
+        "landings": {
+          "type": "list",
+          "of": {
+            "type": "object",
+            "fields": {"id": {"always": true, "ref": "id"}, "main": {"type": "boolean", "values": [true]}}
+          }
+        }
+      }
+    },
+    "landingDetails": {"type": "object", "fields": {"kind": {"type": "string", "open": true, "values": ["emergency", "top"]}}},
+    "part": {
+      "type": "object",
+      "fields": {
+        "datasetId": {"always": true, "type": "string"},
+        "count": {"always": true, "type": "integer"},
+        "names": {
+          "always": true,
+          "type": "object",
+          "fields": {
+            "path": {"always": true, "type": "string"},
+            "entryCount": {"always": true, "type": "integer"},
+            "bytes": {"always": true, "type": "integer"},
+            "sha256": {"always": true, "type": "string"}
+          }
+        },
+        "otherNames": {"always": "combined", "ref": "file"},
+        "ids": {"always": "combined", "ref": "file"},
+        "geojson": {"always": true, "ref": "file"},
+        "csv": {"always": true, "ref": "file"},
+        "tiles": {
+          "always": true,
+          "type": "list",
+          "of": {
+            "type": "object",
+            "fields": {
+              "key": {"always": true, "type": "string"},
+              "path": {"always": true, "type": "string"},
+              "south": {"always": true, "type": "integer"},
+              "west": {"always": true, "type": "integer"},
+              "north": {"always": true, "type": "integer"},
+              "east": {"always": true, "type": "integer"},
+              "count": {"always": true, "type": "integer"},
+              "bytes": {"always": true, "type": "integer"},
+              "sha256": {"always": true, "type": "string"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "files": {
+    "index": {
+      "address": "index.json",
+      "kind": "json",
+      "content": {
+        "type": "object",
+        "fields": {
+          "catalogVersion": {"always": true, "type": "integer"},
+          "sets": {
+            "always": true,
+            "type": "list",
+            "of": {
+              "type": "object",
+              "fields": {
+                "id": {"always": true, "type": "string"},
+                "kind": {"always": true, "type": "string", "open": true, "values": ["source", "combined"]},
+                "title": {"always": true, "type": "string"},
+                "url": {"type": "string"},
+                "licence": {"always": true, "type": "string"},
+                "licenceUrl": {"always": true, "type": "string"},
+                "licences": {"always": true, "type": "list", "of": {"ref": "licence"}},
+                "attribution": {"always": true, "type": "string"},
+                "attributionShort": {"always": true, "type": "string"},
+                "sources": {"always": true, "type": "list", "of": {"type": "string"}},
+                "generatedAt": {"always": true, "ref": "time"},
+                "launchCount": {"always": true, "type": "integer"},
+                "landingCount": {"always": true, "type": "integer"},
+                "formats": {"always": true, "type": "object", "fields": {"v2": {"always": true, "type": "string"}}},
+                "files": {
+                  "always": true,
+                  "type": "object",
+                  "fields": {
+                    "launches": {
+                      "always": true,
+                      "type": "object",
+                      "fields": {"geojson": {"always": true, "type": "string"}, "csv": {"always": true, "type": "string"}}
+                    },
+                    "landings": {
+                      "always": true,
+                      "type": "object",
+                      "fields": {"geojson": {"always": true, "type": "string"}, "csv": {"always": true, "type": "string"}}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "manifest": {
+      "address": "v2/{set}/manifest.json",
+      "kind": "json",
+      "content": {
+        "type": "object",
+        "fields": {
+          "schemaVersion": {"always": true, "type": "integer", "values": [2]},
+          "set": {"always": true, "type": "string"},
+          "title": {"always": true, "type": "string"},
+          "licences": {"always": true, "type": "list", "of": {"ref": "licence"}},
+          "generatedAt": {"always": true, "ref": "time"},
+          "sourceCommit": {"type": "string"},
+          "tileSizeDegrees": {"always": true, "type": "integer", "values": [2]},
+          "sources": {
+            "always": true,
+            "type": "list",
+            "of": {
+              "type": "object",
+              "fields": {
+                "key": {"always": true, "type": "string"},
+                "name": {"always": true, "type": "string"},
+                "url": {"always": true, "type": "string"},
+                "licences": {"always": true, "type": "list", "of": {"ref": "licence"}},
+                "attribution": {"always": true, "type": "string"},
+                "attributionShort": {"always": true, "type": "string"},
+                "changes": {"always": true, "type": "string"},
+                "dataDate": {"always": true, "ref": "time"}
+              }
+            }
+          },
+          "launches": {"always": true, "ref": "part"},
+          "landings": {"always": true, "ref": "part"}
+        }
+      }
+    },
+    "launchTile": {
+      "address": "v2/{set}/launches/{lat}/{lon}.json",
+      "kind": "json",
+      "content": {
+        "type": "object",
+        "fields": {
+          "launches": {
+            "always": true,
+            "type": "list",
+            "of": {"type": "object", "include": ["position", "details", "launchDetails"]}
+          }
+        }
+      }
+    },
+    "launchNames": {
+      "address": "v2/{set}/launches/names.tsv",
+      "kind": "tsv",
+      "head": ["#launch-site-names", "#source", "#license"],
+      "columns": [
+        {"name": "id", "always": true, "ref": "id"},
+        {"name": "latitude", "always": true, "type": "number"},
+        {"name": "longitude", "always": true, "type": "number"},
+        {"name": "country", "type": "string"},
+        {"name": "name", "always": true, "type": "string"}
+      ]
+    },
+    "launchOtherNames": {
+      "address": "v2/{set}/launches/other-names.tsv",
+      "only": "combined",
+      "kind": "tsv",
+      "columns": [{"name": "id", "always": true, "ref": "id"}, {"name": "name", "always": true, "type": "string"}]
+    },
+    "launchIds": {
+      "address": "v2/{set}/launches/ids.tsv",
+      "only": "combined",
+      "kind": "tsv",
+      "columns": [{"name": "member", "always": true, "ref": "id"}, {"name": "id", "always": true, "ref": "id"}]
+    },
+    "launchGeoJson": {
+      "address": "v2/{set}/launches.geojson",
+      "kind": "json",
+      "content": {
+        "type": "object",
+        "fields": {
+          "type": {"always": true, "type": "string", "values": ["FeatureCollection"]},
+          "features": {
+            "always": true,
+            "type": "list",
+            "of": {
+              "type": "object",
+              "fields": {
+                "type": {"always": true, "type": "string", "values": ["Feature"]},
+                "id": {"always": true, "ref": "id"},
+                "geometry": {
+                  "always": true,
+                  "type": "object",
+                  "fields": {
+                    "type": {"always": true, "type": "string", "values": ["Point"]},
+                    "coordinates": {"always": true, "type": "list", "of": {"type": "number"}}
+                  }
+                },
+                "properties": {"always": true, "type": "object", "include": ["details", "launchDetails"]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "launchCsv": {
+      "address": "v2/{set}/launches.csv",
+      "kind": "csv",
+      "columns": [
+        {"name": "id", "always": true, "ref": "id"},
+        {"name": "name", "type": "string"},
+        {"name": "other_names", "type": "list", "of": {"type": "string"}, "separator": " | ", "only": "combined"},
+        {"name": "lat", "always": true, "type": "number"},
+        {"name": "lon", "always": true, "type": "number"},
+        {"name": "elevation", "type": "integer"},
+        {"name": "height_difference", "type": "integer"},
+        {"name": "country", "type": "string", "pattern": "^[A-Z]{2}$"},
+        {"name": "launch_by", "type": "list", "of": {"type": "string", "open": true, "values": ["hill", "winch"]}},
+        {"name": "sports", "type": "list", "of": {"ref": "sport"}},
+        {"name": "not_for", "type": "list", "of": {"ref": "sport"}},
+        {"name": "level", "type": "list", "of": {"type": "string"}, "separator": " | "},
+        {"name": "wind_good", "ref": "directions"},
+        {"name": "wind_possible", "ref": "directions"},
+        {"name": "wind_bad", "ref": "directions"},
+        {"name": "status", "ref": "status"},
+        {"name": "official", "type": "boolean"},
+        {
+          "name": "surface",
+          "type": "list",
+          "of": {
+            "type": "string",
+            "open": true,
+            "values": ["grass", "mat", "earth", "stones", "sand", "snow", "paved", "ramp"]
+          }
+        },
+        {"name": "landings", "type": "list", "of": {"ref": "id"}},
+        {
+          "name": "access_by",
+          "type": "list",
+          "of": {
+            "type": "string",
+            "open": true,
+            "values": ["car", "4wd", "foot", "publicTransport", "shuttle", "cableCar"]
+          }
+        },
+        {"name": "walk_minutes", "type": "integer"},
+        {
+          "name": "amenities",
+          "type": "list",
+          "of": {
+            "type": "string",
+            "open": true,
+            "values": ["water", "drinkingWater", "toilet", "shelter", "food", "windsock"]
+          }
+        },
+        {"name": "radio", "type": "list", "of": {"type": "string"}, "separator": " | "},
+        {"name": "sources", "always": true, "type": "list", "of": {"type": "string"}},
+        {"name": "link", "type": "string"}
+      ]
+    },
+    "landingTile": {
+      "address": "v2/{set}/landings/{lat}/{lon}.json",
+      "kind": "json",
+      "content": {
+        "type": "object",
+        "fields": {
+          "landings": {
+            "always": true,
+            "type": "list",
+            "of": {"type": "object", "include": ["position", "details", "landingDetails"]}
+          }
+        }
+      }
+    },
+    "landingNames": {
+      "address": "v2/{set}/landings/names.tsv",
+      "kind": "tsv",
+      "head": ["#landing-place-names", "#source", "#license"],
+      "columns": [
+        {"name": "id", "always": true, "ref": "id"},
+        {"name": "latitude", "always": true, "type": "number"},
+        {"name": "longitude", "always": true, "type": "number"},
+        {"name": "country", "type": "string"},
+        {"name": "name", "always": true, "type": "string"}
+      ]
+    },
+    "landingOtherNames": {
+      "address": "v2/{set}/landings/other-names.tsv",
+      "only": "combined",
+      "kind": "tsv",
+      "columns": [{"name": "id", "always": true, "ref": "id"}, {"name": "name", "always": true, "type": "string"}]
+    },
+    "landingIds": {
+      "address": "v2/{set}/landings/ids.tsv",
+      "only": "combined",
+      "kind": "tsv",
+      "columns": [{"name": "member", "always": true, "ref": "id"}, {"name": "id", "always": true, "ref": "id"}]
+    },
+    "landingGeoJson": {
+      "address": "v2/{set}/landings.geojson",
+      "kind": "json",
+      "content": {
+        "type": "object",
+        "fields": {
+          "type": {"always": true, "type": "string", "values": ["FeatureCollection"]},
+          "features": {
+            "always": true,
+            "type": "list",
+            "of": {
+              "type": "object",
+              "fields": {
+                "type": {"always": true, "type": "string", "values": ["Feature"]},
+                "id": {"always": true, "ref": "id"},
+                "geometry": {
+                  "always": true,
+                  "type": "object",
+                  "fields": {
+                    "type": {"always": true, "type": "string", "values": ["Point"]},
+                    "coordinates": {"always": true, "type": "list", "of": {"type": "number"}}
+                  }
+                },
+                "properties": {"always": true, "type": "object", "include": ["details", "landingDetails"]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "landingCsv": {
+      "address": "v2/{set}/landings.csv",
+      "kind": "csv",
+      "columns": [
+        {"name": "id", "always": true, "ref": "id"},
+        {"name": "name", "type": "string"},
+        {"name": "other_names", "type": "list", "of": {"type": "string"}, "separator": " | ", "only": "combined"},
+        {"name": "lat", "always": true, "type": "number"},
+        {"name": "lon", "always": true, "type": "number"},
+        {"name": "elevation", "type": "integer"},
+        {"name": "country", "type": "string", "pattern": "^[A-Z]{2}$"},
+        {"name": "kind", "type": "string", "open": true, "values": ["emergency", "top"]},
+        {"name": "sports", "type": "list", "of": {"ref": "sport"}},
+        {"name": "not_for", "type": "list", "of": {"ref": "sport"}},
+        {"name": "level", "type": "list", "of": {"type": "string"}, "separator": " | "},
+        {"name": "wind_good", "ref": "directions"},
+        {"name": "wind_possible", "ref": "directions"},
+        {"name": "wind_bad", "ref": "directions"},
+        {"name": "status", "ref": "status"},
+        {"name": "official", "type": "boolean"},
+        {
+          "name": "surface",
+          "type": "list",
+          "of": {
+            "type": "string",
+            "open": true,
+            "values": ["grass", "mat", "earth", "stones", "sand", "snow", "paved", "ramp"]
+          }
+        },
+        {
+          "name": "access_by",
+          "type": "list",
+          "of": {
+            "type": "string",
+            "open": true,
+            "values": ["car", "4wd", "foot", "publicTransport", "shuttle", "cableCar"]
+          }
+        },
+        {"name": "walk_minutes", "type": "integer"},
+        {
+          "name": "amenities",
+          "type": "list",
+          "of": {
+            "type": "string",
+            "open": true,
+            "values": ["water", "drinkingWater", "toilet", "shelter", "food", "windsock"]
+          }
+        },
+        {"name": "radio", "type": "list", "of": {"type": "string"}, "separator": " | "},
+        {"name": "sources", "always": true, "type": "list", "of": {"type": "string"}},
+        {"name": "link", "type": "string"}
+      ]
+    },
+    "licence": {"address": "v2/{set}/LICENSE.txt", "kind": "text"},
+    "notice": {"address": "v2/{set}/NOTICE.txt", "kind": "text"}
+  }
+}

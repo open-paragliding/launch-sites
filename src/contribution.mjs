@@ -6,11 +6,11 @@
 
 import { isDeepStrictEqual } from "node:util";
 
-import { CONSENT, CONSENT_LABEL, FAR_LANDING_PROBLEM, FIELDS, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
+import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, KINDS, labelOf, lacksRules, levelKey, MAX_LANDING_METRES, NONE, radioText, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
 import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, valueOf, withValue } from "./corrections.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
-import { sourceOf, withoutEmpty } from "./model.mjs";
-import { withoutHiddenPersonalData } from "./personal-data.mjs";
+import { freeTexts, sourceOf, withoutEmpty } from "./model.mjs";
+import { fieldsWithContact, withoutHiddenPersonalData } from "./personal-data.mjs";
 import { makeSets } from "./pipeline.mjs";
 import { formatJson } from "./source.mjs";
 import * as own from "./sources/own.mjs";
@@ -18,19 +18,19 @@ import * as own from "./sources/own.mjs";
 const NEAR_METRES = 300;
 const PLURALS = { launch: "launches", landing: "landing places" };
 const NO_ANSWER = "_No response_";
-const CONTACT = "texts.contact";
+const CONTACTS = "contacts";
 /** The fields of a correction by those of the form. */
 const CORRECTION_FIELDS = {
   description: "texts.description",
   warnings: "texts.warnings",
   access: "texts.access",
   rules: "texts.rules",
-  contact: CONTACT,
 };
 /** Fields that the form did not have at first: an issue made before has no headings for them, and says nothing about them. */
 const LATER_FIELDS = [
-  "launch-type", "place-warnings", "place-parking", "place-landings",
-  "place-status", "place-rules", "place-contact", "contact-consent",
+  "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
+  "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
+  "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
 ];
 /** The list in a source or set by the kind of the form. */
 const LISTS = { launch: "launches", landing: "landings" };
@@ -44,9 +44,12 @@ const TEXT_SOURCES = {
   basis: "basis",
 };
 
+/** Fields with short texts of their own form: contact data in them is not removed but refused. */
+const SHORT_TEXTS = { radio: "place-radio", level: "pilot-level" };
+
 /**
- * The ids of the fields with free text, in which contact data is looked for. The others allow only a few characters, but the
- * contact, which is published as it is written.
+ * The ids of the fields with free text, from which contact data is removed. The others allow only a few values, but
+ * SHORT_TEXTS and those of a contact, which is published as it is written.
  */
 export const TEXT_FIELDS = Object.values(TEXT_SOURCES);
 
@@ -75,16 +78,25 @@ export function readIssue(body, now = new Date()) {
   }
   const valueFor = ({ label, isBox }) => {
     const text = found.get(label) ?? "";
-    if (text === NO_ANSWER || (isBox && text.startsWith("- [ ] "))) return "";
-    return isBox ? text.replace(/^- \[[xX]\] /u, "") : text;
+    if (text === NO_ANSWER) return "";
+    if (!isBox) return text;
+    // Only the ticked boxes count. A line that is no box becomes a text that is refused.
+    const lines = text.split("\n").filter((line) => line.trim() !== "" && !line.startsWith("- [ ] "));
+    return lines.map((line) => /^- \[[xX]\] (.+)$/u.exec(line)?.[1] ?? "?").join(BOX_SEPARATOR);
   };
   const values = Object.fromEntries(FIELDS.map((field) => [field.id, valueFor(field)]));
   const { contribution, problems } = readValues(values, now);
-  const wrong = problems.map(({ text }) => text);
+  const wrong = [...problems.map(({ text }) => text), ...contactProblems(contribution)];
   if (!["x", "X"].some((mark) => found.get(CONSENT_LABEL) === `- [${mark}] ${CONSENT}`)) {
     wrong.push(`Tick the box below “${CONSENT_LABEL}” and leave its text as it is. Without this consent the data cannot be used.`);
   }
   return { contribution, problems: wrong, notes: wrong.length > 0 ? [] : cleanContribution(contribution) };
+}
+
+function contactProblems({ fields }) {
+  const entriesOf = (name) => [...(fields[name]?.added ?? []), ...(fields[name]?.removed ?? [])];
+  const texts = freeTexts({ radio: entriesOf("radio"), level: entriesOf("level") });
+  return fieldsWithContact(texts).map((name) => `“${labelOf(SHORT_TEXTS[name])}” has contact data or a name. Give a contact in the fields for it.`);
 }
 
 /** Removes contact data from the texts, in place. Returns what was done, for the contributor. */
@@ -103,12 +115,13 @@ function cleanContribution(contribution) {
 }
 
 const textEntry = (text) => text && [{ source: own.key, lang: "und", text }];
+const ownEntries = (entries = []) => entries.map((entry) => ({ source: own.key, ...entry }));
 /** The contact is not repeated in the pull request, so it can be removed in fewer places. */
 const CONTACT_LINE = "given, and its publication here is agreed to; see the changed file";
 
 function addPlace({ contribution, issue, sources, sets }) {
   const { kind, fields, observed } = contribution;
-  const { description, warnings, access, rules, contact, position, wind, parking, landings: chosen, ...rest } = fields;
+  const { description, warnings, access, rules, contacts, radio, level, position, wind, parking, landings: chosen, ...rest } = fields;
   const texts = withoutEmpty(Object.fromEntries(Object.entries({ warnings, description, access, rules }).map(([name, text]) => [name, textEntry(text)])));
   const landings = placesWith(landingsFor(sets), chosen?.added ?? []);
   if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
@@ -117,13 +130,16 @@ function addPlace({ contribution, issue, sources, sets }) {
   const record = own.recordOf(
     withoutEmpty({
       id: String(issue),
-      kind: kind === "landing" ? "landing" : "takeoff",
+      place: kind,
       ...rest,
       ...position,
       wind: withoutEmpty(wind ?? {}),
       parking: parking?.added,
-      landings: landingRecords.map(({ id }) => id),
-      texts: withoutEmpty({ ...texts, contact: textEntry(contact) }),
+      landings: landingRecords.map(({ id }) => ({ id })),
+      level: level?.added,
+      radio: ownEntries(radio?.added),
+      contacts: ownEntries(contacts?.added),
+      texts,
       observed,
       issue,
     }),
@@ -133,7 +149,7 @@ function addPlace({ contribution, issue, sources, sets }) {
   return {
     files: new Map([[`sources/${own.folder}/sites/${own.fileOf(record)}`, formatJson([record])]]),
     title: `Add a ${KINDS[kind]} from issue ${issue}`,
-    lines: Object.entries({ ...withoutEmpty({ ...record, texts, contact: contact && CONTACT_LINE }), reason: contribution.basis }).map(
+    lines: Object.entries({ ...record, ...(record.contacts && { contacts: CONTACT_LINE }), reason: contribution.basis }).map(
       ([name, value]) => `${name}: ${valueText(value)}`,
     ),
     places: [["Position", record], ...furtherPlaces(record.parking, landings)],
@@ -176,7 +192,7 @@ function nearestRecord({ id, members = [id] }, launch, sources) {
 const isFar = (launch, landing) => distanceOf(launch, landing) > MAX_LANDING_METRES;
 
 const isClash = ({ added, removed }, isSame) => added.some((entry) => removed.some((it) => isSame(entry, it)));
-const clashProblem = (id) => ({ problems: [`“${labelOf(id)}” names the same place to add and to remove.`] });
+const clashProblem = (id) => ({ problems: [`“${labelOf(id)}” names the same entry to add and to remove.`] });
 
 /**
  * The new list of each record: without the removed entries, wherever they are, and with the added ones, each in the record
@@ -202,6 +218,22 @@ function parkingLists(change, place, members) {
 }
 
 /**
+ * The lists of levels, radio channels or contacts. `keyOf` tells the entries apart, and `removed` are such keys. What no
+ * record has goes to the first one.
+ */
+function entryLists(field, { added, removed }, members, keyOf) {
+  const isSame = (entry, it) => keyOf(entry) === (typeof it === "string" ? it : keyOf(it));
+  const isKnown = (entry) => members.some((member) => member[field]?.some((it) => isSame(it, entry)));
+  const change = { added: added.filter((entry) => !isKnown(entry)), removed };
+  return changedLists(field, change, members, { isSame, receiverOf: () => members[0] });
+}
+
+function contactLists({ added, removed }, members) {
+  const all = members.flatMap(({ contacts = [] }) => contacts.map(contactKey));
+  return entryLists(CONTACTS, { added: ownEntries(added), removed: removed === NONE ? all : removed }, members, contactKey);
+}
+
+/**
  * The lists of landing places as `{ lists }`, or `{ problems }`. A new one goes to the record that names it already, else to
  * one of a source that has it, else to the first. `position` is the new one of the launch, if it moves.
  */
@@ -211,15 +243,16 @@ function landingLists({ added, removed }, { known, members, sources, position })
   const receivers = new Map();
   for (const landing of placesWith(known, added)) {
     const receiver =
-      members.find(({ landings = [] }) => landings.some((id) => isSame(id, landing.id))) ??
+      members.find(({ landings = [] }) => landings.some(({ id }) => isSame(id, landing.id))) ??
       members.find((member) => idIn(landing, sourceOf(member))) ??
       members[0];
     const record = nearestRecord(landing, position ?? receiver, sources);
     if (isFar(position ?? receiver, record)) return { problems: [FAR_LANDING_PROBLEM.text] };
     receivers.set(record.id, receiver);
   }
-  const change = { added: [...receivers.keys()], removed };
-  return { lists: changedLists("landings", change, members, { isSame, receiverOf: (id) => receivers.get(id) }) };
+  const entries = (ids) => ids.map((id) => ({ id }));
+  const change = { added: entries([...receivers.keys()]), removed: entries(removed) };
+  return { lists: changedLists("landings", change, members, { isSame: (a, b) => isSame(a.id, b.id), receiverOf: ({ id }) => receivers.get(id) }) };
 }
 
 /** The parking and landing places for the links to the maps. */
@@ -263,10 +296,9 @@ function correctionFiles(changes, sources) {
   return files;
 }
 
-/** The file of a record of our own with another contact, or without one. A correction would keep the old one in the record. */
-function withContact(site, contact) {
-  const { contact: old, ...texts } = site.texts ?? {};
-  const record = own.recordOfSite(withoutEmpty({ ...site, texts: withoutEmpty({ ...texts, contact }) }));
+/** The file of a record of our own with other contacts, or without one. A correction would keep the old ones in the record. */
+function withContacts(site, contacts) {
+  const record = own.recordOfSite(withoutEmpty({ ...site, contacts }));
   return [`sources/${own.folder}/sites/${own.fileOf(record)}`, formatJson([record])];
 }
 
@@ -297,10 +329,10 @@ function changePlace({ contribution, issue, sources, sets }) {
     // Nobody can choose the place any more to have its contact removed, so that goes now.
     const changes = members.flatMap(({ id: member }) => [
       { entry: { id: member, gone: true, ...origin }, isNeeded: true },
-      { entry: { id: member, field: CONTACT }, isNeeded: false },
+      { entry: { id: member, field: CONTACTS }, isNeeded: false },
     ]);
-    for (const site of members.filter(isOwn).map((member) => storedOf(member.id)).filter(({ texts }) => texts?.contact)) {
-      files.set(...withContact(site));
+    for (const site of members.filter(isOwn).map((member) => storedOf(member.id)).filter(({ contacts }) => contacts)) {
+      files.set(...withContacts(site));
     }
     for (const [name, text] of correctionFiles(changes, sources)) files.set(name, text);
     const lines = [...head, `reason: ${valueText(basis)}`, `observed: ${observed}`];
@@ -314,9 +346,21 @@ function changePlace({ contribution, issue, sources, sets }) {
   const landings = placesWith(known, fields.landings?.added ?? []);
   if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
   if (fields.parking && isClash(fields.parking, isSamePosition)) return clashProblem("place-parking");
+  const shortTexts = { radio: radioText, level: levelKey };
+  for (const [name, textOf] of Object.entries(shortTexts)) {
+    if (fields[name] && isClash(fields[name], (a, b) => textOf(a) === textOf(b))) return clashProblem(SHORT_TEXTS[name]);
+  }
+  const shortLists = (name, added) =>
+    fields[name] && entryLists(name, { added, removed: fields[name].removed.map(shortTexts[name]) }, members, shortTexts[name]);
   const named = fields.landings && landingLists(fields.landings, { known, members, sources, position: fields.position });
   if (named?.problems) return named;
-  const lists = { parking: fields.parking && parkingLists(fields.parking, place, members), landings: named?.lists };
+  const lists = {
+    parking: fields.parking && parkingLists(fields.parking, place, members),
+    landings: named?.lists,
+    radio: shortLists("radio", ownEntries(fields.radio?.added)),
+    level: shortLists("level", fields.level?.added),
+    contacts: fields.contacts && contactLists(fields.contacts, members),
+  };
   const changes = [];
   const lines = [...head];
   for (const [name, value] of Object.entries(fields)) {
@@ -333,15 +377,18 @@ function changePlace({ contribution, issue, sources, sets }) {
       const corrected = isEmptyList(wanted) ? null : wanted;
       const published = valueOf(site, field) ?? null;
       if (isDeepStrictEqual(published, corrected)) continue;
-      if (field === CONTACT) lines.push("", `${site.id} contact: ${corrected ? CONTACT_LINE : "removed"}`);
-      if (field === CONTACT && isOwn(site)) {
-        files.set(...withContact(storedOf(site.id), corrected ?? undefined));
+      if (field === CONTACTS) {
+        const isAdded = corrected?.some((contact) => !published?.some((it) => contactKey(it) === contactKey(contact)));
+        lines.push("", `${site.id} contacts: ${isAdded ? CONTACT_LINE : "removed"}`);
+      }
+      if (field === CONTACTS && isOwn(site)) {
+        files.set(...withContacts(storedOf(site.id), corrected ?? undefined));
         continue;
       }
       const was = valueOf(originalOf(site.id), field) ?? null;
       const entry = { id: site.id, field, was, value: wanted, ...origin };
       changes.push({ entry, isNeeded: !isDeepStrictEqual(was, corrected) });
-      if (field !== CONTACT) lines.push("", `${site.id} ${field}`, `  was: ${valueText(published)}`, `  new: ${valueText(corrected)}`);
+      if (field !== CONTACTS) lines.push("", `${site.id} ${field}`, `  was: ${valueText(published)}`, `  new: ${valueText(corrected)}`);
     }
   }
   if (changes.length + files.size === 0) return { problems: [`The published ${KINDS[kind]} has these values already.`] };

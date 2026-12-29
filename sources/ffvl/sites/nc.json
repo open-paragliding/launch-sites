@@ -8,6 +8,7 @@
     "longitude": 166.3544,
     "altitude": 99,
     "status": "actif",
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "warnings": "."
   },
   {
@@ -19,6 +20,7 @@
     "longitude": 165.378,
     "altitude": 112,
     "status": "actif",
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "warnings": "."
   },
   {
@@ -30,6 +32,7 @@
     "longitude": 166.4489,
     "altitude": 587,
     "status": "actif",
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "warnings": "."
   },
   {
@@ -41,6 +44,7 @@
     "longitude": 165.3446,
     "altitude": 51,
     "status": "actif",
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "warnings": "."
   },
   {
@@ -52,6 +56,7 @@
     "longitude": 166.457,
     "altitude": 6,
     "status": "actif",
+    "last_modification_datetime": "2026-10-20T18:01:57+02:00",
     "warnings": "."
   },
   {
@@ -63,6 +68,7 @@
     "longitude": 166.4468,
     "altitude": 599,
     "status": "actif",
+    "last_modification_datetime": "2026-10-20T18:01:57+02:00",
     "warnings": "."
   },
   {
@@ -76,6 +82,8 @@
     "status": "actif",
     "wind_orientations_ok": "E;SE;S",
     "wind_orientations_nok": "N;NE;SO;O;NO",
+    "walking_time_from_parking_minutes": 10,
+    "last_modification_datetime": "2026-10-20T18:01:57+02:00",
     "description": "Voir www.avlnc.nc",
     "warnings": "Voir www.avlnc.nc"
   },
@@ -90,6 +98,8 @@
     "status": "actif_autorisation_systematique_requise",
     "wind_orientations_ok": "N;E;SE;S;O;NO",
     "wind_orientations_nok": "NE;SO",
+    "available_equipments_text": "wc",
+    "last_modification_datetime": "2026-12-21T07:09:06+01:00",
     "ideal_conditions_description": "Vent nul jusqu'à jolie brise",
     "flying_rules_description": "Notam à poser, radio aéronautique sur fréquence aérodrome 118.85 avec phraséologie définie.\r\nVoir procédure."
   }
