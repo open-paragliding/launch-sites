@@ -2,6 +2,9 @@
 
 export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
+/** The key of the source of a launch or landing place, from its id. */
+export const sourceOf = ({ id }) => id.slice(0, id.indexOf(":"));
+
 /** Trims a text and unifies its line ends; undefined when it says nothing. */
 export function cleanText(value) {
   const text = String(value ?? "").replace(/\r\n?/gu, "\n").trim();
