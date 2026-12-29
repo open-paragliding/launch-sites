@@ -78,7 +78,7 @@ any other field is missing when its value is unknown.
 | `flying` | launches: `thermal`, `soaring`, `xc`, `flatland`, `hike` |
 | `wind` | lists of the directions `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`: `good`, `possible`, `bad`. FFVL lists a direction as bad on purpose; ParaglidingEarth rates every direction, so its `bad` only means “not suitable”. HPGT and OpenStreetMap name no bad ones |
 | `status` | `open`, `restricted` (ask or look at the rules first), `closed`, also for a time |
-| `landings` | launches: ids of the landing places, where the source names them |
+| `landings` | launches: ids of the landing places, where the source names them or people have added them here |
 | `parking` | parking places: `lat`, `lon`; `for` is `landing` at a launch when the source has a parking place for a landing place that it does not give |
 | `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`, `contact`: lists of `{ source, lang, text }`; `contact` says whom to ask before flying and is there only when people have contributed it here with a consent; other contact data only of the organisations in [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs) |
 | `links` | pages of the place: `{ source, url }` |
@@ -385,6 +385,7 @@ says what happens then and under which licence. The files are:
 ```json
 [
   { "id": "pge:1", "field": "elevation", "was": 900, "value": 950, "reason": "read on the map board", "date": "2027-02-01", "issue": 12 },
+  { "id": "pge:1", "field": "landings", "was": ["pge:landing-1"], "value": ["pge:landing-1", "ffvl:landing-8"], "reason": "I land there", "date": "2027-02-01", "issue": 12 },
   { "id": "pge:2", "gone": true, "reason": "overgrown", "date": "2027-02-01", "issue": 13 },
   { "id": "pge:landing-3", "gone": true, "reason": "built over", "date": "2027-02-01", "issue": 14 }
 ]
@@ -397,6 +398,13 @@ Maintainers can add one without `issue`, in a pull request, when the source itse
 `reason` then says where. A removal always needs an issue.
 Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
 launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
+
+`landings` and `parking` are lists, and `value` is the whole new list; an empty one, `[]`, takes away what the source has. A
+contribution says only what is added and what is removed, such as `47.1, 11.1; remove 47.2, 11.2`: a removed entry leaves every
+record of the place, a new one goes into one record, and all others stay. `landings` can name a landing place of another
+source, at most 20 km away. The link is published in the sets that have both; the landing places of OpenStreetMap are in no
+combined set, so only its own launches can name them. When a landing place that people have added no longer exists,
+`outdated.tsv` lists it, and so does the pull request of the next import.
 
 **To have a contact removed**, choose the place on the page, press “Correct it”, empty “Whom to ask before flying” and send
 it, or [open an issue](https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml) with `none` in

@@ -83,7 +83,10 @@
 <label class="check"><input type="checkbox" name="sports" value="paragliding"> Paragliding</label>
 <label class="check"><input type="checkbox" name="sports" value="hanggliding"> Hang gliding</label>
 </fieldset>
-<fieldset class="field" id="wind-good" tabindex="-1">
+<div class="field for-launch">
+<label class="check"><input type="checkbox" id="launch-type" name="launch-type"> Launch by winch or tow</label>
+</div>
+<fieldset class="field for-launch" id="wind-good" tabindex="-1">
 <legend>Wind <span class="optional">optional</span></legend>
 <p class="hint" id="rose-hint">Where the wind comes from. Tap a direction once for good, twice for possible.</p>
 <svg id="rose" viewBox="-100 -100 200 200" role="group" aria-label="Wind directions" aria-describedby="rose-hint"></svg>
@@ -95,10 +98,34 @@
 <p id="description-hint" class="hint">In your own words. Leave out phone numbers, e-mail addresses and names of persons; they are removed. A contact has a field of its own.</p>
 </div>
 <div class="field">
+<label for="place-warnings">Warnings <span class="optional">optional</span></label>
+<textarea id="place-warnings" name="place-warnings" rows="2" maxlength="1500" aria-describedby="warnings-hint"></textarea>
+<p id="warnings-hint" class="hint">Dangers at the place, for example power lines, turbulence or a dangerous wind.</p>
+</div>
+<div class="field">
 <label for="place-access">Access <span class="optional">optional</span></label>
 <textarea id="place-access" name="place-access" rows="3" maxlength="1500" aria-describedby="access-hint"></textarea>
 <p id="access-hint" class="hint">The way there, in your own words.</p>
 </div>
+<fieldset class="field" id="place-parking" tabindex="-1">
+<legend>Parking <span class="optional">optional</span></legend>
+<ul id="parking-list" class="entries"></ul>
+<button type="button" id="parking-add">Add a parking place</button>
+</fieldset>
+<fieldset class="field for-launch" id="place-landings" tabindex="-1">
+<legend>Landing place <span class="optional">optional</span></legend>
+<ul id="landing-list" class="entries"></ul>
+<button type="button" id="landing-choose" aria-expanded="false" aria-controls="landing-choice">Choose a landing place</button>
+<div id="landing-choice" hidden>
+<p id="landing-state" class="hint" role="status"></p>
+<ol id="landing-near" class="sites"></ol>
+<div class="row">
+<button type="button" id="landing-more">Show more</button>
+<button type="button" id="landing-map" class="for-phone">Show the map</button>
+</div>
+<p class="hint">Is it missing here? Add it as a place of its own. Once it is published, you can choose it here.</p>
+</div>
+</fieldset>
 <div class="field">
 <label for="place-status"><span id="status-label">May anyone fly here?</span> <span class="optional">optional</span></label>
 <select id="place-status" name="place-status"><option value="">Not known</option></select>

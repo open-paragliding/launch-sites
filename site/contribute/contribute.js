@@ -1,7 +1,7 @@
 // The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
 // issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
 
-import { ACTIONS, asText, CONSENT, CONTACT_CONSENT, COUNTRIES, DIRECTIONS, FIELDS, issueUrl, isLandingId, KINDS, labelOf, lacksRules, NONE, POSITION_HINT, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
+import { ACTIONS, asText, cleanValues, CONSENT, CONTACT_CONSENT, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, POSITION_HINT, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -146,8 +146,9 @@ async function loadTile(layer, tile) {
     layer.sites.set(site.id, site);
     if (site.name) for (const id of site.landings ?? []) launchNames.set(id, [...new Set(launchNames.get(id)).add(site.name)]);
     const marker = new Marker([site.lat, site.lon], { ...markerStyle(layer), bubblingMouseEvents: false });
-    marker.on("click", () => {
-      if (!current) showSite(site);
+    marker.on("click", ({ latlng }) => {
+      if (current) tapMap(latlng, site);
+      else showSite(site);
     });
     marker.addTo(layer.group);
     layer.markers.push(marker);
@@ -216,7 +217,8 @@ const shownKinds = () => Object.keys(MIN_ZOOMS).filter((kind) => map.getZoom() >
 
 function showHint() {
   const lines = [];
-  if (picksLanding) lines.push("Tap the landing place");
+  if (pick) lines.push(pick.hint);
+  else if (picksLanding) lines.push("Tap the landing place");
   else if (current && current.action !== "gone") lines.push(`Drag the marker to move the ${KINDS[current.kind]}`);
   // Whenever launches or landing places of this view are missing on the map, the map says so.
   const textFor = (kinds) => Object.keys(LISTS).filter((kind) => kinds.includes(LISTS[kind])).map((kind) => PLURALS[kind]).join(" and ");
@@ -266,6 +268,8 @@ async function updateMap() {
 let current = null;
 /** Whether the person looks for the landing place of a launch that was just added. */
 let picksLanding = false;
+/** What a tap on the map means while the form is open: `{ hint, onTap(place, site) }`; `site` is what was tapped, if any. */
+let pick = null;
 let placeMarker = null;
 
 function show(id, title) {
@@ -306,11 +310,12 @@ function reset() {
   current = null;
   picksLanding = false;
   removeMarker();
+  clearLists();
   showHint();
 }
 
-function dragMarker(latlng, className, title, onMove) {
-  const icon = L.divIcon({ className: `pin ${className}`, iconSize: [28, 28] });
+function dragMarker(latlng, className, title, onMove, sign = "") {
+  const icon = L.divIcon({ className, iconSize: [28, 28], html: sign });
   const marker = L.marker(latlng, { draggable: true, icon, title, alt: title, zIndexOffset: 1000 }).addTo(map);
   marker.on("drag", () => {
     const { lat, lng } = marker.getLatLng().wrap();
@@ -332,7 +337,7 @@ function showSite(site) {
   reset();
   const kind = kindOf(site);
   const rows = [
-    ["Kind", { launch: "Launch", landing: "Landing place" }[kind]],
+    ["Kind", site.kind === "winch" ? "Launch by winch or tow" : { launch: "Launch", landing: "Landing place" }[kind]],
     ["Other names", site.otherNames?.map(({ name }) => name).join("; ")],
     ["Id", site.id],
     ["Position", positionText(site)],
@@ -376,7 +381,7 @@ async function showPlace(place) {
   reset();
   map.closePopup();
   map.setView([place.lat, place.lon], Math.max(map.getZoom(), PLACE_ZOOM));
-  placeMarker = dragMarker([place.lat, place.lon], kinds.length === 1 ? "landing" : "", "The new place", (moved) => {
+  placeMarker = dragMarker([place.lat, place.lon], kinds.length === 1 ? "pin landing" : "pin", "The new place", (moved) => {
     Object.assign(place, moved);
     byId("place-title").textContent = positionText(place);
   });
@@ -411,15 +416,19 @@ function nearNotice(kind, near, isChecked) {
   return isChecked ? [make("p", {}, `No ${KINDS[kind]} is known within ${NEAR_METRES} m.`)] : [];
 }
 
-/** Loads what is around a place, wide enough for the country as well. */
+/** Loads what is around a place, wide enough for the country and the landing places: at least 27 km to each side. */
 function loadAround({ lat, lon }) {
-  return loadArea({ south: lat - 0.25, north: lat + 0.25, west: lon - 0.4, east: lon + 0.4 });
+  const width = Math.min(180, 0.25 / Math.cos((lat * Math.PI) / 180));
+  return loadArea({ south: lat - 0.25, north: lat + 0.25, west: lon - width, east: lon + width });
 }
 
 map.on("click", ({ latlng }) => {
   const { lat, lng: lon } = latlng.wrap();
   // An open form has data in it: a tap beside the marker does not throw it away.
-  if (current) return;
+  if (current) {
+    tapMap(latlng);
+    return;
+  }
   if (map.getZoom() < MIN_ZOOMS.launches) map.setView(latlng, map.getZoom() + 3);
   else showPlace({ lat, lon });
 });
@@ -487,11 +496,237 @@ function showWind() {
   byId("rose-text").textContent = windText({ good: directionsOf("good"), possible: directionsOf("possible") }) || "No direction chosen";
 }
 
+// --- The parking and landing places in the form ---
+
+/** Where the launch or landing place of the form is now; while the position cannot be read, where its marker is. */
+const formPlace = () => {
+  const { lat, lng: lon } = placeMarker.getLatLng();
+  return readPosition(control("position").value) ?? { lat, lon };
+};
+
+function setPick(next) {
+  pick = next;
+  showHint();
+}
+
+function tapMap(latlng, site) {
+  const { lat, lng: lon } = latlng.wrap();
+  pick?.onTap({ lat, lon }, site);
+}
+
+/** On a phone the map is above the form: goes there, and back to what the tap has changed. */
+const goToMap = () => byId("map-box").scrollIntoView({ block: "start" });
+function goBackTo(element) {
+  element.focus({ preventScroll: true });
+  element.scrollIntoView({ block: isSmall ? "center" : "nearest" });
+}
+
+/** The rows of the parking places: `{ item, marker }`, a published one also with `place`, a new one with `input`. */
+let parkings = [];
+/** The ids of the landing places of the launch. An id stays also when its landing place could not be loaded. */
+let landingIds = [];
+const landingMarks = L.layerGroup().addTo(map);
+const NEAR_STEP = 5;
+/** How many landing places there are to choose from; 0 while the choice is closed. */
+let nearCount = 0;
+
+function clearLists() {
+  for (const { marker, item } of parkings) {
+    marker?.remove();
+    item.remove();
+  }
+  parkings = [];
+  landingIds = [];
+  nearCount = 0;
+  pick = null;
+  landingMarks.clearLayers();
+}
+
+/** What is in the row of a new parking place, as it is checked; only a position is sent. */
+const parkingText = ({ input }) => cleanValues({ "place-parking": input.value })["place-parking"] ?? "";
+
+/** Puts the marker of a new parking place where its row says. */
+function showParking(row) {
+  const place = readPosition(parkingText(row));
+  if (!place) {
+    row.marker?.remove();
+    row.marker = null;
+  } else if (row.marker) row.marker.setLatLng([place.lat, place.lon]);
+  else {
+    row.marker = dragMarker([place.lat, place.lon], "sign", "Parking place", (moved) => {
+      row.input.value = positionText(moved);
+    }, "P");
+  }
+}
+
+/** Adds a row with `content` and a button that takes it away. */
+function addParkingRow(row, content, name) {
+  const removal = actionButton("Remove", () => {
+    row.marker?.remove();
+    row.item.remove();
+    parkings = parkings.filter((it) => it !== row);
+    if (pick?.row === row) setPick(null);
+    changed();
+    byId("parking-add").focus();
+  });
+  removal.setAttribute("aria-label", `Remove ${name}`);
+  row.item = make("li", {}, make("div", { className: "row" }, content, removal));
+  parkings.push(row);
+  byId("parking-list").append(row.item);
+  return removal;
+}
+
+/** A published parking place can only be removed: what else the source says about it belongs to this position. */
+function showPublishedParking(place) {
+  const icon = L.divIcon({ className: "sign", iconSize: [28, 28], html: "P" });
+  const marker = L.marker([place.lat, place.lon], { icon, interactive: false, keyboard: false, alt: "Parking place" }).addTo(map);
+  const text = positionText(place);
+  addParkingRow({ place, marker }, make("span", {}, text, place.for === "landing" ? " (for the landing place)" : ""), `the parking place ${text}`);
+}
+
+function addParking() {
+  const input = make("input", { autocomplete: "off", maxLength: 40, placeholder: "47.12345, 11.12345" });
+  input.setAttribute("aria-label", "Position of the parking place");
+  const row = { input, marker: null };
+  const removal = addParkingRow(row, input, "this parking place");
+  input.addEventListener("change", () => {
+    showParking(row);
+    if (row.marker && pick?.row === row) endPick();
+  });
+  const toMap = actionButton("Show the map", goToMap, "for-phone");
+  const hint = make("p", { className: "hint" }, "Tap it on the map, or type its position.");
+  input.after(toMap);
+  row.item.append(hint);
+  const endPick = () => {
+    toMap.remove();
+    hint.remove();
+    setPick(null);
+  };
+  pick?.stop?.();
+  closeChoice();
+  setPick({
+    row,
+    hint: "Tap the parking place",
+    stop: endPick,
+    onTap(tapped) {
+      input.value = positionText(tapped);
+      endPick();
+      showParking(row);
+      changed();
+      goBackTo(removal);
+    },
+  });
+  (isSmall ? toMap : input).focus();
+}
+byId("parking-add").addEventListener("click", addParking);
+
+/** A launch of OpenStreetMap can name only landing places from there, and the others only the others: the sets are apart. */
+const isInSetOfLaunch = (site) => isOfOsm(site) === Boolean(current.site && isOfOsm(current.site));
+const loadedLanding = (id) => layers.map(({ sites }) => sites.get(id)).find(Boolean);
+const distanceToForm = (site) => map.distance(formPlace(), site);
+
+function closeChoice() {
+  if (nearCount === 0) return;
+  nearCount = 0;
+  setPick(null);
+  showLandings();
+}
+
+async function chooseLanding({ id }) {
+  landingIds = [...landingIds, id];
+  nearCount = 0;
+  setPick(null);
+  await changed();
+  goBackTo(byId("landing-list").lastElementChild.querySelector("button"));
+}
+
+function openChoice() {
+  pick?.stop?.();
+  nearCount = NEAR_STEP;
+  setPick({
+    hint: "Tap the landing place",
+    onTap(place, site) {
+      if (!site || kindOf(site) !== "landing" || landingIds.includes(site.id)) return;
+      if (!isInSetOfLaunch(site)) byId("map-hint").textContent = "This one cannot be chosen here: the data of OpenStreetMap is kept apart";
+      else if (distanceToForm(site) > MAX_LANDING_METRES) byId("map-hint").textContent = FAR_LANDING_PROBLEM.text;
+      else chooseLanding(site);
+    },
+  });
+  showLandings({ isFitted: true });
+}
+byId("landing-choose").addEventListener("click", () => (nearCount > 0 ? closeChoice() : openChoice()));
+byId("landing-map").addEventListener("click", goToMap);
+byId("landing-more").addEventListener("click", async () => {
+  const before = nearCount;
+  nearCount += NEAR_STEP;
+  await showLandings({ isFitted: true });
+  byId("landing-near").children[before]?.querySelector("button").focus();
+});
+
+/** Shows the chosen landing places, and while the choice is open the nearest others, in the list and on the map. */
+async function showLandings({ isFitted = false } = {}) {
+  const about = current;
+  if (about?.kind !== "launch" || about.action === "gone") return;
+  const isOpen = nearCount > 0;
+  byId("landing-choice").hidden = !isOpen;
+  byId("landing-choose").setAttribute("aria-expanded", String(isOpen));
+  if (isOpen && byId("landing-near").children.length === 0) byId("landing-state").textContent = "Looking for landing places …";
+  const isChecked = !isOpen && landingIds.every(loadedLanding) ? true : await loadAround(formPlace());
+  if (current !== about) return;
+
+  const place = formPlace();
+  byId("landing-choose").textContent = nearCount > 0 ? "Close the list" : landingIds.length > 0 ? "Add another landing place" : "Choose a landing place";
+  landingMarks.clearLayers();
+  const lineColor = cssColor("--landing");
+  byId("landing-list").replaceChildren(...landingIds.map((id) => {
+    const site = loadedLanding(id);
+    const name = site ? nameOf(site) : id;
+    if (site) {
+      L.polyline([[place.lat, place.lon], [site.lat, site.lon]], { color: lineColor, weight: 3, interactive: false }).addTo(landingMarks);
+      const icon = L.divIcon({ className: "pin landing", iconSize: [28, 28] });
+      L.marker([site.lat, site.lon], { icon, interactive: false, keyboard: false, alt: name }).addTo(landingMarks);
+    }
+    const removal = actionButton("Remove", () => {
+      landingIds = landingIds.filter((it) => it !== id);
+      changed();
+      byId("landing-choose").focus();
+    });
+    removal.setAttribute("aria-label", `Remove ${name}`);
+    const distance = site && make("span", { className: "distance" }, `, ${distanceText(distanceToForm(site))}`);
+    return make("li", {}, make("div", { className: "row" }, make("span", {}, name, distance ?? ""), removal));
+  }));
+
+  const near = nearCount > 0 ? sitesNear("landing", place, MAX_LANDING_METRES).filter(({ site }) => isInSetOfLaunch(site) && !landingIds.includes(site.id)) : [];
+  const shown = near.slice(0, nearCount);
+  byId("landing-near").replaceChildren(...shown.map(({ site, distance }, index) => {
+    const number = String(index + 1);
+    const icon = L.divIcon({ className: "sign number", iconSize: [26, 26], html: number });
+    L.marker([site.lat, site.lon], { icon, title: nameOf(site), alt: `${number}: ${nameOf(site)}`, zIndexOffset: 500 }).on("click", () => chooseLanding(site)).addTo(landingMarks);
+    const button = actionButton("", () => chooseLanding(site));
+    button.append(
+      make("span", { className: "number" }, number),
+      make("span", { className: "name" }, nameOf(site)),
+      make("span", { className: "distance" }, distanceText(distance)),
+    );
+    return make("li", {}, button);
+  }));
+  byId("landing-more").hidden = near.length <= nearCount;
+  byId("landing-state").textContent = [
+    near.length > 0 ? "Tap the landing place here or on the map." : `No ${landingIds.length > 0 ? "other " : ""}published landing place is within ${MAX_LANDING_METRES / 1000} km.`,
+    isChecked ? "" : "Some landing places could not be loaded. Close the list and open it to try again.",
+  ].filter(Boolean).join(" ");
+  if (isFitted && shown.length > 0) {
+    // On a wide screen the list of the layers is open at the left.
+    const paddingTopLeft = [isSmall ? 30 : 280, 30];
+    map.fitBounds([[place.lat, place.lon], ...shown.map(({ site }) => [site.lat, site.lon])], { paddingTopLeft, paddingBottomRight: [30, 30], maxZoom: map.getZoom() });
+  }
+}
+
 // --- The form ---
 
 const form = byId("form");
 const control = (id) => form.elements.namedItem(id);
-const TEXTS = { "place-description": "description", "place-access": "access", "place-rules": "rules" };
+const TEXTS = { "place-description": "description", "place-warnings": "warnings", "place-access": "access", "place-rules": "rules" };
 
 /** The values in the form as texts by the ids of the fields; empty ones are missing. */
 function formValues() {
@@ -503,12 +738,22 @@ function formValues() {
   values.sports = [...form.querySelectorAll('input[name="sports"]:checked')].map(({ value }) => value).join(", ");
   values["wind-good"] = directionsOf("good").join(", ");
   values["wind-possible"] = directionsOf("possible").join(", ");
+  values["launch-type"] = byId("launch-type").checked ? "winch" : "hill";
+  // Of the lists only what changes: other entries can have come since the page was loaded.
+  const { parking = [], landings = [] } = current.site ?? {};
+  const changesOf = (removed, added) => [...removed.map((text) => `remove ${text}`), ...added].filter(Boolean).join("; ");
+  values["place-parking"] = changesOf(
+    parking.filter((place) => !parkings.some((row) => row.place === place)).map(positionText),
+    parkings.filter(({ input }) => input).map((row) => readPosition(parkingText(row))).filter(Boolean).map(positionText),
+  );
+  values["place-landings"] = changesOf(landings.filter((id) => !landingIds.includes(id)), landingIds.filter((id) => !landings.includes(id)));
   values["contact-consent"] = byId("contact-consent").checked ? CONTACT_CONSENT : "";
   return values;
 }
 
 function fillForm(site) {
   form.reset();
+  clearLists();
   for (const direction of DIRECTIONS) {
     wind[direction] = ["good", "possible"].find((state) => site.wind?.[state]?.includes(direction)) ?? "none";
   }
@@ -519,6 +764,7 @@ function fillForm(site) {
   control("country").value = site.country ?? "";
   control("place-status").value = site.status ?? "";
   control("place-contact").value = contactOf(site);
+  byId("launch-type").checked = site.kind === "winch";
   for (const box of form.querySelectorAll('input[name="sports"]')) box.checked = Boolean(site.sports?.includes(box.value));
   for (const details of form.querySelectorAll(".published-texts")) details.remove();
   for (const [id, name] of Object.entries(TEXTS)) {
@@ -534,7 +780,10 @@ function openForm(action, kind, { site, place }) {
   if (site) removeMarker();
   map.closePopup();
   fillForm(target);
-  current = { action, kind, site, initial: {} };
+  // A launch is from a hill unless the person says something else.
+  current = { action, kind, site, initial: { "launch-type": "hill" } };
+  if (action !== "gone") for (const parking of target.parking ?? []) showPublishedParking(parking);
+  landingIds = [...(target.landings ?? [])];
   if (action === "add") {
     // The nearest launch tells the country, close to a border perhaps the wrong one: the person sees it in the form.
     const [neighbour] = sitesNear("launch", place, COUNTRY_METRES).filter((entry) => entry.site.country && !isOfOsm(entry.site));
@@ -553,7 +802,6 @@ function openForm(action, kind, { site, place }) {
   form.dataset.kind = kind;
   byId("status-label").textContent = STATUS_QUESTIONS[kind];
   showContactBox();
-  byId("wind-good").hidden = kind === "landing";
   byId("data-fields").hidden = action === "gone";
   byId("near").hidden = action === "correct";
   byId("near").replaceChildren();
@@ -561,12 +809,14 @@ function openForm(action, kind, { site, place }) {
   if (action !== "gone") {
     if (site) map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
     placeMarker?.remove();
-    placeMarker = dragMarker([target.lat, target.lon], kind === "landing" ? "landing" : "", `Position of the ${KINDS[kind]}`, (moved) => {
+    placeMarker = dragMarker([target.lat, target.lon], kind === "landing" ? "pin landing" : "pin", `Position of the ${KINDS[kind]}`, (moved) => {
       control("position").value = positionText(moved);
     });
   }
   showHint();
   updateNear();
+  byId("landing-near").replaceChildren();
+  showLandings();
   show("form", byId("form-title"));
 }
 
@@ -602,10 +852,10 @@ async function updateNear() {
 }
 
 /** What can follow: after a new launch its landing place, after a report that one is gone the others close to it. */
-async function showNext(about) {
+async function showNext(about, values) {
   byId("send-next").hidden = true;
   byId("send-near").replaceChildren();
-  if (about.action === "add" && about.kind === "launch") {
+  if (about.action === "add" && about.kind === "launch" && !values["place-landings"]) {
     byId("send-near").replaceChildren(
       make("p", {}, "Do you know its landing place? It is a contribution of its own:"),
       actionButton("Add its landing place", showLandingChoice),
@@ -625,19 +875,27 @@ function valuesToSend() {
   const { action, kind, site, initial } = current;
   const all = formValues();
   const values = { "change-type": action, "place-kind": kind, "place-id": site?.id, observed: all.observed, basis: all.basis };
-  if (action === "gone") return values;
+  if (action === "gone") return cleanValues(values);
   for (const { id } of FIELDS) if (!(id in values) && all[id] && all[id] !== initial[id]) values[id] = all[id];
   const isWindChanged = ["wind-good", "wind-possible"].some((id) => all[id] !== (initial[id] ?? ""));
   if (isWindChanged) for (const id of ["wind-good", "wind-possible"]) values[id] = all[id] || NONE;
   if (!isContactNew()) delete values["contact-consent"];
   if (initial["place-contact"] && !all["place-contact"]) values["place-contact"] = NONE;
-  return values;
+  return cleanValues(values);
 }
 
 /** What stands in the way of sending the form as it is now. */
 function problemsNow() {
   const { contribution, problems } = readValues(valuesToSend());
   if (current.action === "correct" && lacksRules(contribution.fields, current.site)) problems.push(RULES_PROBLEM);
+  const isFarLanding = (id) => {
+    const site = current.site?.landings?.includes(id) ? undefined : loadedLanding(id);
+    return site && distanceToForm(site) > MAX_LANDING_METRES;
+  };
+  if (parkings.some((row) => row.input && parkingText(row) && !readPosition(parkingText(row)))) {
+    problems.unshift({ field: "place-parking", text: `“${labelOf("place-parking")}” cannot be read. ${POSITION_HINT}` });
+  }
+  if (current.action !== "gone" && landingIds.some(isFarLanding)) problems.push(FAR_LANDING_PROBLEM);
   return problems;
 }
 
@@ -693,11 +951,12 @@ function showProblems(problems) {
   byId("problems").replaceChildren(make("p", {}, "It cannot be sent like this:"), make("ul", {}, ...items));
 }
 
-/** What was prepared for sending is old once something changes. */
+/** What was prepared for sending is old once something changes. The promise ends when the landing places are shown anew. */
 function changed() {
   byId("send").hidden = true;
   updateProblems();
   updateNear();
+  return showLandings();
 }
 
 form.addEventListener("input", ({ target }) => {
@@ -715,6 +974,7 @@ control("position").addEventListener("change", () => {
   placeMarker?.setLatLng([place.lat, place.lon]);
   map.panTo([place.lat, place.lon]);
   updateNear();
+  showLandings();
 });
 byId("cancel").addEventListener("click", showStart);
 
@@ -737,10 +997,10 @@ form.addEventListener("submit", (event) => {
   byId("copy").onclick = () => copy(asText(values));
   byId("omitted").replaceChildren(
     ...omitted.map((id) =>
-      make("p", {}, `“${labelOf(id)}” is too long for the address. Copy it and paste it into this field on GitHub. `, actionButton(`Copy “${labelOf(id)}”`, () => copy(values[id]))),
+      make("p", {}, `“${labelOf(id)}” is too long for the address. Copy it and paste it into this field on GitHub. `, actionButton(`Copy “${labelOf(id)}”`, () => copy(issueText(values[id])))),
     ),
   );
-  showNext(current);
+  showNext(current, values);
   show("send", byId("send-title"));
   // account.js offers to send them without GitHub.
   byId("send").dispatchEvent(new CustomEvent("prepared", { detail: { values, title } }));
@@ -750,9 +1010,7 @@ form.addEventListener("submit", (event) => {
 byId("send").addEventListener("sent", () => {
   form.hidden = true;
   byId("send-next").hidden = false;
-  current = null;
-  removeMarker();
-  showHint();
+  reset();
   byId("send-title").focus({ preventScroll: true });
   byId("send-title").scrollIntoView({ block: "start" });
 });

@@ -55,6 +55,11 @@ body:
       label: Sports
       description: "`paragliding`, `hanggliding` or both."
   - type: input
+    id: launch-type
+    attributes:
+      label: Kind of launch
+      description: "Only for a launch. `winch`: by winch or tow. `hill`, or empty for a new launch: from a hill."
+  - type: input
     id: wind-good
     attributes:
       label: Good wind directions
@@ -69,10 +74,25 @@ body:
       label: Description
       description: "In your own words."
   - type: textarea
+    id: place-warnings
+    attributes:
+      label: Warnings
+      description: "Dangers at the place, for example power lines, turbulence or a dangerous wind."
+  - type: textarea
     id: place-access
     attributes:
       label: Access
       description: "The way there, in your own words."
+  - type: input
+    id: place-parking
+    attributes:
+      label: Parking
+      description: "A parking place to add, in latitude and longitude like the position. For `correct`, `remove` before it takes a published one away. Put a semicolon between two: `47.1, 11.1; remove 47.2, 11.2`. The others stay."
+  - type: input
+    id: place-landings
+    attributes:
+      label: Landing places of this launch
+      description: "Only for a launch: the id of a published landing place at most 20 km away. For `correct`, `remove` before it takes one away. Put a semicolon between two: `pge:landing-1; remove pge:landing-2`. The others stay."
   - type: input
     id: place-status
     attributes:

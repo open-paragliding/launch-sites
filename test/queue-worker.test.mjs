@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 
 import { FIREBASE } from "../site/contribute/firebase-config.js";
-import { CONSENT, CONTACT_CONSENT, FIELDS, readValues } from "../site/contribute/form.js";
+import { cleanValues, CONSENT, CONTACT_CONSENT, FIELDS, readValues } from "../site/contribute/form.js";
 import { leaveQueue, openQueue, sendEntry } from "../site/contribute/queue.js";
 import { readIssue } from "../src/contribution.mjs";
 import { contributorOf, personOf } from "../src/contribution-pull-request.mjs";
@@ -475,7 +475,23 @@ test("rules and a contact go through the queue; without its consent a contact ge
   assert.doesNotMatch(JSON.stringify([entry, log]), /1234567|Berger/u);
 });
 
-test("the longest contribution fits into the queue", () => {
+test("the longest valid form fits into the queue, also with characters that are not visible", () => {
+  // In JSON a control character takes six characters, a quotation mark two.
+  const full = (length) => `a${'"'.repeat(length - 1)}`.replaceAll('"', '"\u0001\u0002');
+  const long = Object.fromEntries(FIELDS.filter(({ isLong }) => isLong).map(({ id, max }) => [id, full(max)]));
+  const values = cleanValues({
+    ...long, "change-type": "correct", "place-kind": "launch", "place-id": `pge:${"1".repeat(60)}`, "site-name": full(100), position: "-47.123456, -111.123456",
+    altitude: "-100", country: "AT", sports: "paragliding, hanggliding", "launch-type": "winch", "wind-good": "N, NE, E, SE", "wind-possible": "S, SW, W, NW",
+    "place-parking": Array.from({ length: 6 }, (_, index) => `remove 47.12345${index}, 111.123456`).join("; "),
+    "place-landings": Array.from({ length: 6 }, (_, index) => `remove pge:landing-${String(index).repeat(43)}`).join("; "),
+    "place-status": "restricted", "place-contact": full(200), "contact-consent": CONTACT_CONSENT, observed: "2026-08-15",
+  });
+  assert.deepEqual(readValues(values, NOW).problems, []);
+  assert.deepEqual(Object.keys(values).sort(), FIELDS.map(({ id }) => id).sort());
+  assert.ok(JSON.stringify(values).length <= 20_000);
+});
+
+test("no field of the longest length is too much for the queue", () => {
   // Two characters for each: a line feed or a quotation mark in JSON.
   const content = JSON.stringify(Object.fromEntries(FIELDS.map(({ id, max }) => [id, '"'.repeat(max)])));
   assert.ok(content.length <= 20_000);

@@ -10,6 +10,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 import { importBranch, repositoryApi } from "./github.mjs";
+import { readSources } from "./pipeline.mjs";
 import { BASE_BRANCH, check, POLL_MS, pushBranch, runGit, runWorkflow } from "./pull-request.mjs";
 import { loadAdapter, readJson, SOURCE_FILE, SOURCES_DIR } from "./source.mjs";
 
@@ -60,12 +61,22 @@ export async function proposeImport({ api, git = runGit, wait = sleep, key, fold
   return `${pull.html_url} is merged and published`;
 }
 
+/** The corrections that do not hold with the new data, for the description of the pull request; empty without one. */
+export function outdatedText(sources) {
+  const outdated = sources.flatMap(({ report }) => report.outdated);
+  if (outdated.length === 0) return "";
+  const lines = outdated.map(({ id, field, state, issue }) => `- ${id} ${field}: ${state}${issue ? `, issue ${issue}` : ""}`);
+  return `\n**Contributions that do not hold any more.** They need a person.\n\n${lines.join("\n")}\n`;
+}
+
 async function main() {
   const [key, outcome, summaryFile] = process.argv.slice(2);
   if (!summaryFile) throw new Error("Usage: node src/import-pull-request.mjs <key> <outcome> <file with the summary>");
   const { folder } = await loadAdapter(key);
   const { name } = await readJson(path.join(SOURCES_DIR, folder, SOURCE_FILE));
-  const summary = await readFile(summaryFile, "utf8");
+  // Data that cannot be read is found by the checks of the pull request.
+  const outdated = await readSources(".").then(({ sources }) => outdatedText(sources), () => "");
+  const summary = (await readFile(summaryFile, "utf8")) + outdated;
   console.log(await proposeImport({ api: repositoryApi(), key, folder, name, outcome, summary }));
 }
 

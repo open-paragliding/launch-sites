@@ -250,7 +250,10 @@ test("an issue of the form before it had the rules and the contact stays valid; 
   const without = (body, ...ids) =>
     FIELDS.filter(({ id }) => ids.includes(id)).reduce((text, { label }) => text.replace(new RegExp(`### ${label}\\n\\n[^#]*`, "u"), ""), body);
   const planBody = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW });
-  const later = ["place-status", "place-rules", "place-contact", "contact-consent"];
+  const later = [
+    "launch-type", "place-warnings", "place-parking", "place-landings",
+    "place-status", "place-rules", "place-contact", "contact-consent",
+  ];
   const old = without(issueBody(ADD), ...later);
   assert.doesNotMatch(old, /May anyone|Rules and|Whom to ask|Consent for/u);
   assert.deepEqual(planBody(old).problems, []);
@@ -277,6 +280,14 @@ test("no text of an issue mentions somebody, names an issue or leaves its code b
   assert.doesNotMatch(summary.replace("Closes #12", ""), /@|(?:fixes|closes) #/iu);
   assert.doesNotMatch(title, /[@#`]/u);
   assert.equal(JSON.parse(files.get("sources/own/sites/12.json"))[0].texts.description[0].text, hostile);
+});
+
+test("a line of a text that looks like a heading of the form stays in its text", () => {
+  const text = "Hill\n### Parking\nAt the gate\n### Warnings";
+  const filled = Object.fromEntries(new URL(issueUrl({ ...ADD, "place-description": text }, "Title").url).searchParams);
+  const { problems, files } = plan(filled);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(JSON.parse(files.get("sources/own/sites/12.json"))[0].texts, { description: [{ source: "own", lang: "und", text }] });
 });
 
 test("wrong issues are refused with our own words", () => {
@@ -381,6 +392,58 @@ test("a landing place is added, corrected and reported as gone like a launch, wi
   const gone = plan({ "change-type": "gone", ...about });
   assert.equal(gone.title, "Remove a landing place that is gone, from issue 12");
   assert.deepEqual(Object.values(correctionsOf(gone)).map(([{ id }]) => id), ["pge:landing-1", "ffvl:landing-8"]);
+});
+
+const DETAILS = {
+  "launch-type": "winch",
+  "place-warnings": "Power line in the east, call +43 660 0100100",
+  "place-parking": "48.501, 12.251; 48.502, 12.252; 48.501,12.251",
+};
+
+test("a new launch has a winch, warnings, parking places and a published landing place; a landing place has no winch", () => {
+  const sites = { launches: PGE.launches, landings: [...PGE.landings, landing("pge:2", { lat: 48.6, lon: 12.25 })] };
+  const input = inputOf({ ...sites, originals: sites });
+  const { problems, files, notes, summary } = plan({ ...ADD, ...DETAILS, "place-landings": "pge:landing-2" }, { input });
+  assert.deepEqual(problems, []);
+  const [record] = JSON.parse(files.get("sources/own/sites/12.json"));
+  assert.equal(record.kind, "winch");
+  assert.deepEqual(record.texts, { warnings: [{ source: "own", lang: "und", text: "Power line in the east, call [phone removed]" }] });
+  assert.deepEqual(notes, ["Contact data or a name was removed from “Warnings”."]);
+  assert.deepEqual(record.parking, [{ lat: 48.501, lon: 12.251 }, { lat: 48.502, lon: 12.252 }]);
+  assert.deepEqual(record.landings, ["pge:landing-2"]);
+  assert.match(summary, /- Parking: .+mlat=48\.501000.+\n- Parking: .+\n- Landing place: .+mlat=48\.600000/u);
+
+  const place = { ...ADD, "place-kind": "landing", ...DETAILS, "launch-type": undefined };
+  const [landingRecord] = JSON.parse(plan(place).files.get("sources/own/sites/12.json"));
+  assert.deepEqual([landingRecord.kind, landingRecord.parking.length], ["landing", 2]);
+  for (const [id, value] of [["launch-type", "winch"], ["place-landings", "pge:landing-1"]]) {
+    assert.match(plan({ ...place, [id]: value }).problems.join(), /empty for a landing place/u);
+  }
+  const wrong = [
+    [{ "launch-type": "takeoff" }, /Use hill or winch/u],
+    [{ "place-parking": "48.5; 12.25" }, /“Parking” cannot be read/u],
+    [{ "place-parking": "remove 48.5, 12.25" }, /Nothing can be removed from “Parking”/u],
+    [{ "place-landings": "pge:landing-1, pge:landing-2" }, /“Landing places of this launch” cannot be read/u],
+    [{ "place-landings": "pge:1" }, /“Landing places of this launch” cannot be read/u],
+    [{ "place-landings": "pge:landing-99" }, /not one of a published landing place/u],
+    // OpenStreetMap is not in the combined set.
+    [{ "place-landings": "osm:landing-n9" }, /not one of a published landing place/u],
+    [{ "place-landings": "pge:landing-1" }, /at most 20 km/u],
+  ];
+  for (const [values, expected] of wrong) assert.match(plan({ ...ADD, ...values }, { input }).problems.join(), expected);
+});
+
+test("a correction of one field leaves the lists of several parking and landing places as they are", () => {
+  const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", "place-warnings": "Rotor in the lee", "launch-type": "winch" }));
+  const short = Object.values(files).flat().map(({ id, field, value }) => [id, field, value]);
+  const text = [{ source: "own", lang: "und", text: "Rotor in the lee" }];
+  assert.deepEqual(short, [["pge:1", "kind", "winch"], ["pge:1", "texts.warnings", text], ["ffvl:7", "kind", "winch"]]);
+});
+
+test("an empty list as a correction takes the value away", () => {
+  const sites = { launches: [launch("pge:2", { parking: [{ lat: 47, lon: 11 }] })], landings: [] };
+  const entry = { id: "pge:2", field: "parking", was: sites.launches[0].parking, value: [], reason: "x", date: "2026-08-15", issue: 12 };
+  assert.ok(!Object.hasOwn(applyCorrections(sites, [entry], "pge").launches[0], "parking"));
 });
 
 test("a second correction replaces the first, and one back to the source deletes it", () => {

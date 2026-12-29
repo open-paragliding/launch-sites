@@ -21,6 +21,7 @@
   --launch-line: #ffffff;
   --new-place: #17313a;
   --landing: #3f7d2c;
+  --parking: #1f5fa8;
   --tiles: none;
   --radius: 0.6rem;
 }
@@ -40,6 +41,7 @@
     --launch-line: #0f2027;
     --new-place: #f1eadb;
     --landing: #93d17c;
+    --parking: #8fc1ff;
     --tiles: brightness(0.62) contrast(1.1) saturate(0.7);
   }
 }
@@ -84,6 +86,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 label, legend { display: block; font-weight: 600; margin-bottom: 0.25rem; padding: 0; }
 .optional { color: var(--ink-soft); font-weight: 400; font-size: 0.85rem; }
 #form:not([data-action="add"]) .optional, #form[data-kind="launch"] .for-landing { display: none; }
+#form[data-kind="landing"] .for-launch { display: none; }
 .hint { color: var(--ink-soft); font-size: 0.85rem; margin: 0.25rem 0 0; }
 .problem { color: var(--problem); }
 .problem:empty { display: none; }
@@ -112,6 +115,9 @@ button, .button {
   border: 1.5px solid var(--rule); border-radius: var(--radius); margin-bottom: 0.35rem; overflow-wrap: anywhere;
 }
 .sites .distance { color: var(--ink-soft); white-space: nowrap; }
+.sites .number { flex: none; font-weight: 700; color: var(--landing); }
+.sites .name { flex: 1; }
+@media (min-width: 60rem) { .for-phone { display: none; } }
 dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 1rem; margin: 0 0 1rem; }
 dt { color: var(--ink-soft); }
 dd { margin: 0; overflow-wrap: anywhere; }
@@ -134,6 +140,12 @@ blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid va
 /* A ring, so the exact place stays visible. */
 .pin { border-radius: 50%; border: 5px solid var(--new-place); box-shadow: 0 0 0 2px var(--launch-line), inset 0 0 0 2px var(--launch-line); }
 .pin.landing { border-color: var(--landing); border-radius: 4px; }
+/* A parking place, and the number of a landing place in the list to choose from. */
+.sign {
+  display: flex; align-items: center; justify-content: center; border: 2px solid var(--launch-line); border-radius: 4px;
+  background: var(--parking); color: var(--launch-line); font-weight: 700; font-size: 0.95rem;
+}
+.sign.number { background: var(--landing); }
 .leaflet-tile-pane { filter: var(--tiles); }
 .leaflet-container { font: inherit; font-size: 0.8rem; }
 .leaflet-container .leaflet-control-attribution, .leaflet-container .leaflet-control-layers, .leaflet-bar a, .leaflet-bar a:hover {
@@ -168,5 +180,12 @@ h3:focus { outline: none; }
 .entries li { border-top: 1px solid var(--rule); padding: 0.5rem 0; overflow-wrap: anywhere; }
 .entries p { margin: 0; }
 .entries .state { color: var(--ink-soft); font-size: 0.9rem; }
+fieldset .entries .row { align-items: center; margin: 0; }
+fieldset .entries .row > span { flex: 1 1 11rem; }
+fieldset .entries li:first-child { border-top: 0; padding-top: 0; }
+#landing-state { margin: 0.5rem 0; }
+fieldset .entries .hint { margin: 0.25rem 0 0; }
+fieldset .entries button { margin-top: 0; }
+.entries:empty { display: none; }
 .entries button { min-height: 2.75rem; margin-top: 0.35rem; }
 button:disabled { opacity: 0.55; cursor: default; }
