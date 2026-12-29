@@ -643,7 +643,8 @@ form.addEventListener("submit", (event) => {
     return;
   }
   const { action, kind, site } = current;
-  const { url, omitted } = issueUrl(values, `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}`);
+  const title = `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}`;
+  const { url, omitted } = issueUrl(values, title);
   byId("open-issue").href = url;
   byId("consent").textContent = CONSENT;
   byId("copy-result").textContent = "";
@@ -655,6 +656,8 @@ form.addEventListener("submit", (event) => {
   );
   showNext(current);
   show("send", byId("send-title"));
+  // account.js offers to send them without GitHub.
+  byId("send").dispatchEvent(new CustomEvent("prepared", { detail: { values, title } }));
 });
 
 async function copy(text) {

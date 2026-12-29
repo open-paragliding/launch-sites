@@ -3,13 +3,19 @@
 ## Launches and landing places
 
 Add a launch or a landing place that is missing, correct one, or report that one is gone on the
-[page with the map](https://cloudbasepredictor.github.io/launch-sites/contribute/). It fills in an issue on GitHub, so you
-need an account there. The [form](https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml) can
-also be filled in by hand.
+[page with the map](https://cloudbasepredictor.github.io/launch-sites/contribute/). There are two ways to send it:
+
+- On the page, signed in with Google, GitHub or a link by e-mail. It waits in a queue and then becomes an issue on GitHub
+  that shows your contributor number. The page shows what became of it. You can send five a day.
+- With a GitHub account, as an issue that the page fills in. The
+  [form](https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml) can also be filled in by hand.
+
+What happens then:
 
 - A launch and its landing place are two contributions. After a new launch the page offers to add its landing place.
 - A pull request is made from the issue. A person looks at it and merges it; then the issue is closed.
-- To change something, edit the issue. The pull request follows. If something is wrong, a comment says what to fix.
+- To change something, edit your issue. The pull request follows. If something is wrong, a comment says what to fix. What
+  you have sent on the page you can withdraw while it waits.
 - Five of your contributions can be open at the same time.
 - Send what you have seen yourself or may share. Do not copy from other maps, guides or websites.
 - Everybody can read the issue. Leave out phone numbers, e-mail addresses and names of persons; they are removed from the

@@ -1,7 +1,7 @@
 // Makes the pull request of a contribution, one for each issue, and answers in the issue. It never merges.
 //
 // Usage: node src/contribution-pull-request.mjs <step>     the steps are the jobs of contribution.yml, each with its rights
-//   read      checks the issue of the event; the output `outcome` is valid or invalid
+//   read      checks the issue of the event, or the one of the input `issue`; the output `outcome` is valid or invalid
 //   propose   writes the files, pushes the branch contribution/<issue> and creates or updates the pull request; the output
 //             `sha` is its commit
 //   check     runs the checks on SHA and reports them on the commit
@@ -14,6 +14,7 @@ import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
+import { ACTIONS } from "../site/contribute/form.js";
 import { planContribution } from "./contribution.mjs";
 import { AUTHOR, listAll, repositoryApi } from "./github.mjs";
 import { BASE_BRANCH, check, pushBranch, ROOT, runGit } from "./pull-request.mjs";
@@ -21,11 +22,24 @@ import { readSources } from "./sets.mjs";
 import { readJson } from "./source.mjs";
 
 const BRANCH_PREFIX = "contribution/";
-const MAX_OPEN_PULLS = 5;
+export const MAX_OPEN_PULLS = 5;
 const MARKER = "<!-- contribution -->";
 
 export const contributionBranch = (issue) => `${BRANCH_PREFIX}${issue}`;
 const sameText = (a, b) => String(a ?? "").replace(/\r\n?/gu, "\n") === String(b ?? "").replace(/\r\n?/gu, "\n");
+
+/** The title of an issue that src/queue-worker.mjs makes for somebody without an account here. No two are the same. */
+export const contributorTitle = ({ action, kind }, number, count) =>
+  `${ACTIONS[action](kind)} (contributor ${number}, contribution ${count})`;
+/** The number of the contributor in the title of such an issue; undefined for the issue of anybody else. */
+export const contributorOf = ({ user, title }) =>
+  user?.login === AUTHOR ? /\(contributor (\d+), contribution \d+\)$/u.exec(title ?? "")?.[1] : undefined;
+/** Whose contribution an issue is. */
+export function personOf(issue) {
+  const number = contributorOf(issue);
+  return number ? `contributor ${number}` : issue.user?.id;
+}
+
 /** The pull requests from a branch of this repository, not from a fork that uses the same name. */
 const ownPulls = (pulls) => pulls.filter(({ head, base }) => head.repo?.id === base.repo.id);
 const listOf = (texts) => texts.map((text) => `- ${text}`).join("\n");
@@ -41,7 +55,7 @@ const FAILED_ANSWER =
 export const answerText = (output) => (output ? JSON.parse(output) : FAILED_ANSWER);
 
 /** An issue; null when it is deleted or in another repository now. */
-async function readIssue(api, number) {
+export async function readIssue(api, number) {
   try {
     return await api("GET", `issues/${number}`);
   } catch (error) {
@@ -59,14 +73,22 @@ async function isCurrent(api, { number, body }) {
   return current?.state === "open" && sameText(current.body, body);
 }
 
-/** How many contributions of a person are open. The issue behind a pull request tells whose it is. */
-async function countOpenPulls(api, userId) {
-  const issues = ownPulls(await listAll(api, "pulls?state=open"))
+/** How many contributions of each person are open. The issue behind a pull request tells whose it is. */
+export async function openPullsByPerson(api) {
+  const numbers = ownPulls(await listAll(api, "pulls?state=open"))
     .map(({ head }) => new RegExp(`^${BRANCH_PREFIX}(\\d+)$`, "u").exec(head.ref)?.[1])
     .filter(Boolean);
-  let count = 0;
-  for (const number of issues) if ((await readIssue(api, number))?.user?.id === userId) count += 1;
-  return count;
+  const counts = new Map();
+  for (const number of numbers) {
+    const issue = await readIssue(api, number);
+    if (issue) counts.set(personOf(issue), (counts.get(personOf(issue)) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** All pull requests of an issue, also closed ones. */
+export async function pullsOf(api, { owner, issue }) {
+  return ownPulls(await listAll(api, `pulls?state=all&head=${encodeURIComponent(`${owner}:${contributionBranch(issue)}`)}`));
 }
 
 /** Takes back the approvals of earlier commits: nobody has seen the new one. */
@@ -86,7 +108,7 @@ export async function proposeContribution({ api, git = runGit, write = writePlan
   if (!(await isCurrent(api, issue))) return {};
 
   const branch = contributionBranch(issue.number);
-  const pulls = ownPulls(await listAll(api, `pulls?state=all&head=${encodeURIComponent(`${owner}:${branch}`)}`));
+  const pulls = await pullsOf(api, { owner, issue: issue.number });
   let pull = pulls.find(({ state }) => state === "open");
   if (!pull && pulls.length > 0) {
     const { number } = pulls[0];
@@ -96,7 +118,7 @@ export async function proposeContribution({ api, git = runGit, write = writePlan
     // Its next commit would be merged without a look at it.
     return { answer: `#${pull.number} is about to be merged as it is. For another change open a new issue.` };
   }
-  if (!pull && (await countOpenPulls(api, issue.user.id)) >= MAX_OPEN_PULLS) {
+  if (!pull && ((await openPullsByPerson(api)).get(personOf(issue)) ?? 0) >= MAX_OPEN_PULLS) {
     const text = `You have ${MAX_OPEN_PULLS} open contributions, and more are not possible. Edit this issue when one of them is done.`;
     return { answer: text };
   }
@@ -140,9 +162,18 @@ async function writeOutputs(outputs) {
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, lines.join(""));
 }
 
+/** The issue that was opened or edited, or the one whose number the workflow was started with. */
+async function eventIssue({ issue, inputs }) {
+  if (issue) return issue;
+  if (!/^[1-9]\d{0,9}$/u.test(inputs?.issue ?? "")) throw new Error("The input is not the number of an issue");
+  const found = await repositoryApi()("GET", `issues/${inputs.issue}`);
+  if (found.state !== "open" || found.pull_request) throw new Error("This is not an open issue");
+  return found;
+}
+
 async function main() {
   const [step] = process.argv.slice(2);
-  const { issue } = await readJson(process.env.GITHUB_EVENT_PATH);
+  const issue = await eventIssue(await readJson(process.env.GITHUB_EVENT_PATH));
   const planOf = async () => planContribution({ body: issue.body, issue: issue.number, input: await readSources(ROOT) });
   const steps = {
     async read() {

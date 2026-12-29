@@ -1,0 +1,48 @@
+name: Rules of the queue
+
+# Tests firestore.rules and the worker of the queue in the emulator of Firestore. It needs no account and reaches no project.
+on:
+  pull_request:
+    paths:
+      - firestore.rules
+      - site/contribute/queue.js
+      - src/queue-checker.mjs
+      - src/queue-worker.mjs
+      - test/queue-store.mjs
+      - test/queue-worker.test.mjs
+      - test/rules.test.mjs
+      - .github/workflows/rules.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    name: Rules of the queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Fetch the emulator
+        env:
+          URL: https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.23.0.jar
+          SHA256: 05fc86a1b77fd2c2cb145b54a23755a48fdd990699aff2916b8d560bff55867a
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/emulator.jar" "$URL"
+          echo "$SHA256  $RUNNER_TEMP/emulator.jar" | sha256sum --check
+      - name: Test the rules
+        run: EMULATOR_JAR="$RUNNER_TEMP/emulator.jar" node --test test/rules.test.mjs test/queue-worker.test.mjs

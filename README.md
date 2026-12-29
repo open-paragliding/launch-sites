@@ -283,6 +283,46 @@ Maintainers can add one without `issue`, in a pull request, when the source itse
 Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
 launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
 
+### The queue of the page
+
+Whoever signs in on the page sends the contribution into a queue in Firestore, the database of the Firebase project
+`open-launches`. The workflow [Queue](.github/workflows/queue.yml) empties it every hour: it checks each entry like an
+issue, makes the issue under the number of the contributor and starts the workflow
+[Contribution](.github/workflows/contribution.yml), which makes the pull request. It takes 20 entries in 24 hours; an
+account sends five a day. [firestore.rules](firestore.rules) decides what an account may do.
+
+For the maintainers:
+
+- **See the queue:** [entries](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/data/~2Fqueue),
+  [contributors](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/data/~2Fpeople). The id
+  of a contributor is the id of the account.
+- **Take the queue now:** `gh workflow run queue.yml -R CloudbasePredictor/launch-sites`
+- **Ban contributor 7:** `gh workflow run queue.yml -R CloudbasePredictor/launch-sites -f step=ban -f contributor=7`. The next
+  run refuses what waits; what is taken already goes on, so close its pull requests and issues by hand. The number is in the
+  title of the issue, and in the log of the queue when an entry could not be checked. Without a number, open or
+  add the document with the id of the account under contributors and set its field `banned` to `true`. Also disable the account in the
+  [list of accounts](https://console.firebase.google.com/project/open-launches/authentication/users), else the person can
+  delete it and sign in anew.
+- **Take the ban back:** the same command with `step=unban`; enable the account again.
+- **Publish the rules:** after a change of `firestore.rules` is merged, paste the
+  [file](https://raw.githubusercontent.com/CloudbasePredictor/launch-sites/master/firestore.rules) into the
+  [editor](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/rules) and press Publish.
+- **Change the key:** add a key of type JSON to the
+  [service account](https://console.cloud.google.com/iam-admin/serviceaccounts?project=open-launches) `queue-worker`, put
+  the text of the file into the secret `FIRESTORE_KEY` of the
+  [environment](https://github.com/CloudbasePredictor/launch-sites/settings/environments) `contributions`, start the
+  queue, then delete the old key and the file. The account has the role Cloud Datastore User and no other.
+
+The rules are tested in the emulator of Firestore, which needs Java 25:
+`EMULATOR_JAR=<file> node --test test/rules.test.mjs`. The workflow [Rules of the queue](.github/workflows/rules.yml)
+fetches it and does this. Without `EMULATOR_JAR` these tests are skipped.
+
+The page signs in with the [Firebase JavaScript SDK](https://github.com/firebase/firebase-js-sdk) 13.5.1, Apache-2.0, in
+`site/contribute/firebase-13.5.1/`: two files of its npm package, of which only the import of one by the other is changed. It is
+loaded when somebody signs in.
+
+### The map
+
 The map of the page is [Leaflet](https://leafletjs.com/) 1.9.4, unchanged from its npm package, in
 `site/contribute/leaflet-1.9.4/`. Its tiles come from OpenStreetMap under the
 [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).

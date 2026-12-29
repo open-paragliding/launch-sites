@@ -52,6 +52,8 @@ export const COUNTRIES = (
 
 /** Stands for an empty list of wind directions in a correction. */
 export const NONE = "none";
+/** A text may be this much longer than its field once it is written with plain letters. */
+const PLAIN_FACTOR = 2;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FIRST_DAY = "1970-01-01";
 /** Control characters without the line feed, and all that are not visible: they hide something or turn the direction. */
@@ -108,9 +110,11 @@ export function readValues(values, now = new Date()) {
   };
   const given = new Map();
   for (const { id, label, max, isLong } of FIELDS) {
-    const raw = visibleText(String(values[id] ?? "").replace(/\r\n?/gu, "\n"));
+    const raw = visibleText(String(values[id] ?? "").toWellFormed().replace(/\r\n?/gu, "\n"));
     const text = (isLong ? raw : raw.replace(/\s+/gu, " ")).trim();
     if (text.length > max) problem(id, `“${label}” is too long: ${text.length} characters, at most ${max} are possible.`);
+    // A sign such as ㌖ stands for a whole word, and the search for contact data spells it out.
+    else if (text.normalize("NFKC").length > PLAIN_FACTOR * max) problem(id, `“${label}” is too long when its signs are spelled out.`);
     else if (text !== "") given.set(id, text);
   }
   const read = (id, reader, hint) => {

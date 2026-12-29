@@ -1,0 +1,328 @@
+// Sending without a GitHub account: sign-in with Firebase and the queue. The rest of the page works without this file and
+// without Firebase, which is loaded only when somebody wants to sign in or comes back from the link in an e-mail.
+
+import { FIREBASE } from "./firebase-config.js";
+import { asText, CONSENT } from "./form.js";
+import { isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, sendEntry, withdrawEntry } from "./queue.js";
+
+const SDK = "./firebase-13.5.1/";
+const REPOSITORY = "https://github.com/CloudbasePredictor/launch-sites/";
+/** For the way through the e-mail: the address, and the contribution that was ready to be sent. */
+const STORED = "launch-sites-sign-in";
+/** Firebase deletes an account only shortly after a sign-in: within five minutes. */
+const FRESH_MS = 4 * 60 * 1000;
+
+const byId = (id) => document.getElementById(id);
+const GITHUB_WAY = "You can send it with a GitHub account instead.";
+const PROBLEMS = {
+  "auth/popup-blocked": "The browser has blocked the window for signing in. Allow it for this page and try again.",
+  "auth/popup-closed-by-user": "The window for signing in was closed. Try again.",
+  "auth/cancelled-popup-request": "",
+  "auth/quota-exceeded": "Today no more links can be sent by e-mail. Sign in with Google or GitHub, or send it with a GitHub account instead.",
+  "auth/too-many-requests": "There were too many tries. Sign in in another way, or try again later.",
+  "auth/account-exists-with-different-credential": "You have signed in with this e-mail address in another way before. Use that one.",
+  "auth/invalid-email": "This is not the e-mail address that the link was sent to, or it has a mistake.",
+  "auth/missing-email": "Write your e-mail address.",
+  "auth/invalid-action-code": "This link has been used or is too old. Get a new one.",
+  "auth/expired-action-code": "This link is too old. Get a new one.",
+  "auth/user-disabled": "This account cannot send contributions.",
+  "auth/operation-not-allowed": `This way to sign in is switched off. ${GITHUB_WAY}`,
+  "auth/unauthorized-domain": `Signing in is switched off for this address. ${GITHUB_WAY}`,
+  "auth/user-token-expired": "Sign in again.",
+  UNAUTHENTICATED: "Sign in again.",
+  PERMISSION_DENIED: `The queue does not take it. ${GITHUB_WAY}`,
+  RESOURCE_EXHAUSTED: `The queue takes no more today. ${GITHUB_WAY}`,
+};
+const UNREACHABLE = `The sign-in cannot be reached. Try again later. ${GITHUB_WAY}`;
+
+let firebase;
+let auth;
+let queue;
+/** What the form has prepared: `{ key, values, title, isSent }`. The key stays the same for the same contribution. */
+let draft = null;
+/** Whether the draft comes from before the e-mail, so the form does not show it. */
+let isRestored = false;
+let cameByLink = isLink();
+
+function isLink() {
+  const query = new URLSearchParams(location.search);
+  return query.get("mode") === "signIn" && query.has("oobCode");
+}
+
+// --- Storage of the browser; it can be switched off ---
+
+function readStored() {
+  try {
+    return JSON.parse(localStorage.getItem(STORED)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function store(value) {
+  try {
+    if (value) localStorage.setItem(STORED, JSON.stringify(value));
+    else localStorage.removeItem(STORED);
+  } catch {
+    // Then the page asks for the address again.
+  }
+}
+
+// --- What the page shows ---
+
+const report = (text) => (byId("account-result").textContent = text);
+const showProblem = (text) => (byId("account-problem").textContent = text);
+
+function showError(error) {
+  showProblem(PROBLEMS[error.code] ?? UNREACHABLE);
+  if (!(error.code in PROBLEMS)) console.warn("Sign-in:", error.code ?? error.name);
+}
+
+/** Runs an action of a button: one at a time, with a plain text for what goes wrong. */
+async function run(action) {
+  const buttons = [...document.querySelectorAll("#account button")].filter(({ disabled }) => !disabled);
+  for (const button of buttons) button.disabled = true;
+  showProblem("");
+  report("");
+  try {
+    await action();
+  } catch (error) {
+    showError(error);
+  } finally {
+    for (const button of buttons) button.disabled = false;
+  }
+}
+
+function render() {
+  const user = auth?.currentUser;
+  const isReady = Boolean(auth);
+  byId("account-start").hidden = isReady;
+  byId("sign-in").hidden = !isReady || Boolean(user);
+  byId("signed-in").hidden = !user;
+  const inForm = Boolean(draft) && !isRestored;
+  byId("account-title").textContent = draft ? (draft.isSent ? "Sent" : "Send it here") : "Your contributions";
+  byId("account-text").textContent = draft
+    ? "Sign in with Google, GitHub or a link by e-mail."
+    : "Sign in to see what became of a contribution that you have sent here.";
+  byId("draft").hidden = !draft || draft.isSent;
+  byId("send-github").hidden = inForm && draft.isSent;
+  byId("draft-text").hidden = !isRestored;
+  byId("draft-licence").hidden = !isRestored;
+  if (isRestored) {
+    byId("draft-text").textContent = asText(draft.values).slice(0, -CONSENT.length - 2).trim();
+    byId("draft-licence").textContent = CONSENT;
+  }
+  // Beside the prepared contribution, else at the end of the panel.
+  const place = inForm ? byId("send-here") : byId("panel");
+  if (byId("account").parentElement !== place) place.append(byId("account"));
+  if (user) byId("account-name").textContent = user.email ?? user.displayName ?? "a person without an e-mail address";
+}
+
+const STATES = {
+  waiting: () => ["Waiting to be taken"],
+  taken: ({ issue }) => (issue ? ["On GitHub as ", link(`issues/${issue}`, `issue #${issue}`), ", the pull request is being made"] : ["Being taken"]),
+  pull: ({ pull }) => ["Became ", link(`pull/${pull}`, `pull request #${pull}`), ", a person looks at it there"],
+  refused: ({ reasons = [], issue }) => ["Not taken: ", reasons.join(" "), ...(issue ? [" See ", link(`issues/${issue}`, `issue #${issue}`)] : [])],
+};
+
+function link(path, text) {
+  return Object.assign(document.createElement("a"), { href: REPOSITORY + path, target: "_blank", rel: "noopener", textContent: text });
+}
+
+function paragraph(className, ...children) {
+  const element = Object.assign(document.createElement("p"), { className });
+  element.append(...children);
+  return element;
+}
+
+async function showEntries() {
+  const { uid } = auth.currentUser;
+  const entries = await readEntries(queue, uid);
+  if (auth.currentUser?.uid !== uid) return;
+  const items = entries.map((entry) => {
+    const item = document.createElement("li");
+    item.append(paragraph("", entry.label), paragraph("state", ...(STATES[entry.state]?.(entry) ?? [])));
+    if (entry.notes?.length > 0) item.append(paragraph("state", entry.notes.join(" ")));
+    if (isWaiting(entry)) {
+      const button = Object.assign(document.createElement("button"), { type: "button", textContent: "Withdraw" });
+      button.addEventListener("click", () =>
+        run(async () => {
+          try {
+            await withdrawEntry(queue, entry);
+          } catch (error) {
+            if (error.code !== "PERMISSION_DENIED") throw error;
+            showProblem("It has been taken meanwhile.");
+          }
+          await showEntries();
+        }),
+      );
+      item.append(button);
+    }
+    return item;
+  });
+  const list = Object.assign(document.createElement("ul"), { className: "entries" });
+  list.append(...items);
+  // Beside a contribution that is ready to be sent an empty list says nothing.
+  byId("entries").replaceChildren(...(items.length > 0 ? [list] : draft ? [] : [paragraph("state", "You have sent nothing here yet.")]));
+}
+
+// --- Signing in ---
+
+async function loadFirebase() {
+  if (auth) return;
+  const [{ initializeApp }, sdk] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-auth.js`)]);
+  firebase = sdk;
+  const loaded = sdk.initializeAuth(initializeApp(FIREBASE), {
+    persistence: [sdk.indexedDBLocalPersistence, sdk.browserLocalPersistence],
+    popupRedirectResolver: sdk.browserPopupRedirectResolver,
+  });
+  await loaded.authStateReady();
+  auth = loaded;
+  queue = openQueue({ projectId: FIREBASE.projectId, token: () => auth.currentUser.getIdToken() });
+  // Also when the link of the e-mail was opened in another tab: this one, with the form, is signed in as well.
+  auth.onAuthStateChanged((user) => {
+    render();
+    byId("entries").replaceChildren();
+    if (user) showEntries().catch(showError);
+  });
+}
+
+async function signInWith(provider) {
+  await firebase.signInWithPopup(auth, provider);
+  store(null);
+}
+
+async function sendLink(email) {
+  await firebase.sendSignInLinkToEmail(auth, email, { url: `${location.origin}${location.pathname}`, handleCodeInApp: true });
+  store({ email, draft });
+  report("The link is on its way. Open it in this browser, then you are signed in here too.");
+}
+
+/** The link works once; from here on the form sends a new one. */
+function forgetLink() {
+  cameByLink = false;
+  history.replaceState(null, "", location.pathname);
+  byId("email-button").textContent = "Send the link";
+}
+
+/** Finishes the sign-in with the link of the e-mail that has opened this page. */
+async function finishLink(email) {
+  const { draft: stored } = readStored();
+  try {
+    await firebase.signInWithEmailLink(auth, email, location.href);
+  } catch (error) {
+    if (["auth/invalid-action-code", "auth/expired-action-code"].includes(error.code)) forgetLink();
+    throw error;
+  }
+  forgetLink();
+  store(null);
+  if (stored?.key && stored.values && !draft) {
+    draft = stored;
+    isRestored = true;
+  }
+  render();
+  report("You are signed in.");
+}
+
+byId("account-open").addEventListener("click", () =>
+  run(async () => {
+    await loadFirebase();
+    render();
+  }),
+);
+byId("sign-in-google").addEventListener("click", () => run(() => signInWith(new firebase.GoogleAuthProvider())));
+byId("sign-in-github").addEventListener("click", () => run(() => signInWith(new firebase.GithubAuthProvider())));
+byId("sign-in-email").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const email = byId("email").value.trim();
+  if (email === "") showProblem(PROBLEMS["auth/missing-email"]);
+  else run(() => (cameByLink ? finishLink(email) : sendLink(email)));
+});
+byId("sign-out").addEventListener("click", () =>
+  run(async () => {
+    await firebase.signOut(auth);
+    store(null);
+  }),
+);
+
+// --- Sending ---
+
+byId("send").addEventListener("prepared", ({ detail }) => {
+  const isSame = JSON.stringify(detail.values) === JSON.stringify(draft?.values);
+  draft = isSame ? draft : { key: crypto.randomUUID(), isSent: false, ...detail };
+  isRestored = false;
+  if (!isSame) byId("agree").checked = false;
+  showProblem("");
+  report("");
+  render();
+});
+/** The form is left or changed: the account goes back to the end of the panel. */
+new MutationObserver(() => {
+  if (!byId("send").hidden || isRestored || !draft) return;
+  draft = null;
+  render();
+}).observe(byId("send"), { attributes: true, attributeFilter: ["hidden"] });
+
+byId("queue-send").addEventListener("click", () => {
+  if (!byId("agree").checked) {
+    showProblem("Tick the box for the licence first.");
+    byId("agree").focus();
+    return;
+  }
+  run(async () => {
+    const { uid } = auth.currentUser;
+    const { key, values, title } = draft;
+    let result;
+    try {
+      result = await sendEntry(queue, { uid, key, label: title, consent: CONSENT, values });
+    } catch (error) {
+      if (error.code !== "PERMISSION_DENIED" || !(await isBanned(queue, uid))) throw error;
+      showProblem(PROBLEMS["auth/user-disabled"]);
+      return;
+    }
+    if (result === "limit") {
+      showProblem(`You have sent ${PER_DAY} contributions today, more are not possible here. ${GITHUB_WAY}`);
+      return;
+    }
+    draft = { ...draft, isSent: true };
+    render();
+    await showEntries();
+    report("Thank you. It is in the queue, and a pull request will be made from it. Come back to see what became of it.");
+  });
+});
+
+byId("delete-account").addEventListener("click", () => {
+  const user = auth.currentUser;
+  run(async () => {
+    if (Date.now() - Date.parse(user.metadata.lastSignInTime) > FRESH_MS) {
+      await firebase.signOut(auth);
+      showProblem("Sign in once more to show that it is you, then press “Delete my account” again.");
+      return;
+    }
+    if (!confirm("Delete your account and what is waiting? What is on GitHub already stays there.")) return;
+    await leaveQueue(queue, user.uid);
+    await firebase.deleteUser(user);
+    store(null);
+    report("Your account is deleted.");
+  });
+});
+
+render();
+if (cameByLink) {
+  byId("account-title").scrollIntoView({ block: "center" });
+  run(async () => {
+    await loadFirebase();
+    render();
+    if (auth.currentUser) {
+      forgetLink();
+      return;
+    }
+    const { email } = readStored();
+    if (email) await finishLink(email);
+    else {
+      byId("email-button").textContent = "Finish";
+      report("Write your e-mail address once more to finish signing in.");
+      byId("email").focus();
+    }
+  });
+}

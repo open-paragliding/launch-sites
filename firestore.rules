@@ -1,0 +1,72 @@
+rules_version = '2';
+
+// The queue of contributions. People reach it only through these rules; src/queue-worker.mjs has a key and is not bound by
+// them. Whatever is not allowed here is refused. Tests: test/rules.test.mjs.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // An account with a password proves nothing about its address; a link sent by e-mail does.
+    function isPerson() {
+      return request.auth != null
+        && (request.auth.token.firebase.sign_in_provider in ['google.com', 'github.com']
+          || (request.auth.token.firebase.sign_in_provider == 'password' && request.auth.token.email_verified == true));
+    }
+
+    function isMine(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isBanned() {
+      let person = /databases/$(database)/documents/people/$(request.auth.uid);
+      return exists(person) && get(person).data.get('banned', false) != false;
+    }
+
+    function isToday(day) {
+      return day is int
+        && timestamp.value(day * 86400000) <= request.time
+        && request.time < timestamp.value((day + 1) * 86400000);
+    }
+
+    // The number of a contributor and the ban. Only the key writes them.
+    match /people/{uid} {
+      allow get: if isMine(uid);
+    }
+
+    // The id is made of the account, the day (UTC, counted from 1970) and a slot from 1 to 5. A slot is never free again
+    // on its day: the person can withdraw an entry, which empties it, but not delete it. So an account has 5 entries a day.
+    match /queue/{id} {
+      allow read: if isMine(resource.data.uid);
+
+      allow create: if isPerson()
+        && request.resource.data.keys().hasOnly(['uid', 'day', 'slot', 'state', 'sent', 'key', 'label', 'consent', 'content'])
+        && request.resource.data.uid == request.auth.uid
+        && isToday(request.resource.data.day)
+        && request.resource.data.slot is int && request.resource.data.slot >= 1 && request.resource.data.slot <= 5
+        && id == request.auth.uid + '-' + string(request.resource.data.day) + '-' + string(request.resource.data.slot)
+        && request.resource.data.state == 'waiting'
+        && request.resource.data.sent == request.time
+        && request.resource.data.key is string && request.resource.data.key.matches('^[0-9a-f-]{36}$')
+        && request.resource.data.label is string && request.resource.data.label.size() <= 200
+        && request.resource.data.consent is string && request.resource.data.consent.size() <= 1000
+        && request.resource.data.content is string && request.resource.data.content.size() <= 20000
+        && !exists(/databases/$(database)/documents/leaving/$(request.auth.uid))
+        && !isBanned();
+
+      allow update: if isMine(resource.data.uid)
+        && resource.data.state == 'waiting'
+        && request.resource.data.keys().hasOnly(['uid', 'day', 'slot', 'state', 'finished'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.day == resource.data.day
+        && request.resource.data.slot == resource.data.slot
+        && request.resource.data.state == 'withdrawn'
+        && request.resource.data.finished == request.time;
+    }
+
+    // Asks to delete all that is stored about the account, once. From then on it cannot send.
+    match /leaving/{uid} {
+      allow get: if isMine(uid);
+      allow create: if isPerson() && isMine(uid)
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+    }
+  }
+}

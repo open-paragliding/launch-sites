@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.opentopomap.org; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com/js/ https://apis.google.com/_/scs/; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.opentopomap.org; connect-src 'self' https://identitytoolkit.googleapis.com/v1/ https://securetoken.googleapis.com/v1/token https://firestore.googleapis.com/v1/projects/open-launches/; frame-src https://open-launches.firebaseapp.com/__/auth/; base-uri 'none'; form-action 'none'">
 <title>Add or correct a launch or landing place</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="leaflet-1.9.4/leaflet.css">
 <link rel="stylesheet" href="contribute.css">
 <script src="leaflet-1.9.4/leaflet.js" defer></script>
 <script src="contribute.js" type="module"></script>
+<script src="account.js" type="module"></script>
 </head>
 <body>
 <header>
@@ -28,7 +29,7 @@
 <section id="start">
 <h2 id="start-title" tabindex="-1">Choose a launch, a landing place or a new place</h2>
 <p id="start-intro">Tap a launch (circle) or a landing place (square) to correct it or to report that it is gone. Tap the map where one is missing.</p>
-<p>You send the data with a GitHub account. A person looks at it before it is published.</p>
+<p>You send the data here after signing in, or with a GitHub account. A person looks at it before it is published.</p>
 <form id="go" novalidate>
 <label for="go-position">Or type a position</label>
 <div class="row">
@@ -117,17 +118,70 @@
 </form>
 
 <section id="send" hidden>
-<h2 id="send-title" tabindex="-1">Send it on GitHub</h2>
-<p>GitHub opens with the form filled in. You need an account there. Tick the box for the licence and press the button at the end. Everybody can read what you send.</p>
-<p>The text at the box is:</p>
+<h2 id="send-title" tabindex="-1">Send it</h2>
+<p>Everybody can read what you send. You send it under this licence:</p>
 <blockquote id="consent"></blockquote>
+<div id="send-here"></div>
+<div id="send-github">
+<h3>Send it with a GitHub account</h3>
+<p>GitHub opens with the form filled in. Tick the box for the licence and press the button at the end.</p>
 <div id="omitted"></div>
 <div class="row">
-<a id="open-issue" class="button primary" target="_blank" rel="noopener">Open GitHub</a>
+<a id="open-issue" class="button" target="_blank" rel="noopener">Open GitHub</a>
 <button type="button" id="copy">Copy as text</button>
 </div>
 <p id="copy-result" role="status"></p>
+</div>
 <div id="send-near"></div>
+</section>
+
+<section id="account">
+<h3 id="account-title" tabindex="-1">Your contributions</h3>
+<p id="account-problem" class="problem" role="alert"></p>
+<p id="account-result" role="status"></p>
+
+<div id="account-start">
+<p id="account-text">Sign in to see what became of a contribution that you have sent here.</p>
+<div class="row"><button type="button" id="account-open">Sign in</button></div>
+</div>
+
+<div id="sign-in" hidden>
+<p>Sign in with one of these. On GitHub others see only your contributor number.</p>
+<div class="row">
+<button type="button" id="sign-in-google">Google</button>
+<button type="button" id="sign-in-github">GitHub</button>
+</div>
+<form id="sign-in-email" novalidate>
+<label for="email">Or get a link by e-mail</label>
+<div class="row">
+<input id="email" type="email" autocomplete="email" maxlength="254">
+<button id="email-button">Send the link</button>
+</div>
+</form>
+</div>
+
+<div id="signed-in" hidden>
+<p>Signed in as <strong id="account-name"></strong></p>
+<div id="draft" hidden>
+<p id="draft-text" class="published" hidden></p>
+<blockquote id="draft-licence" hidden></blockquote>
+<label class="check"><input type="checkbox" id="agree"> <span>I agree to this licence</span></label>
+<div class="row"><button type="button" id="queue-send" class="primary">Send</button></div>
+</div>
+<div id="entries"></div>
+<div class="row">
+<button type="button" id="sign-out">Sign out</button>
+<button type="button" id="delete-account">Delete my account</button>
+</div>
+</div>
+
+<details>
+<summary>What is stored</summary>
+<p>Firebase, a service of Google, does the signing in. It stores your e-mail address, the name and the address of the picture from your Google or GitHub account, and when you have signed in, and it logs your IP address. Nothing of it is loaded before you press “Sign in” or open the link of the e-mail. Until then your browser keeps the address and the contribution.</p>
+<p>What you send waits in a database of Firebase together with the id of your account. Once it is an issue on GitHub or is refused, the database keeps only its title and what became of it, for a while, so you can see it here. It also keeps your number and how many contributions you have sent. You and the people who run this project can read this.</p>
+<p>On GitHub everybody can read the contribution and your number. Your name, your e-mail address and the id of your account do not get there.</p>
+<p>“Delete my account” deletes the account and what is waiting at once, and the rest from the database after the end of the day. Only a ban stays. What is on GitHub stays there.</p>
+</details>
 </section>
 </div>
 </main>

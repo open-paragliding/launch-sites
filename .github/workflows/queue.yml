@@ -1,0 +1,60 @@
+name: Queue
+
+# Takes the contributions of people without a GitHub account from Firestore: it makes an issue from each and starts the
+# workflow “Contribution” for it, which checks the issue and makes the pull request. Nothing is merged. Only the step with
+# FIRESTORE_KEY can reach the queue; it reads what people have sent as data and runs none of it. Without the secret it
+# does nothing.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      step:
+        description: What to do
+        type: choice
+        options: [take, ban, unban]
+        default: take
+      contributor:
+        description: Number of the contributor, for ban and unban
+        type: string
+
+permissions: {}
+
+# One after another, and none is dropped: a ban must not get lost behind the run of the next hour.
+concurrency:
+  group: queue
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  queue:
+    name: Take the queue
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # It has the secret and allows only master, so no workflow on another branch can read it.
+    environment:
+      name: contributions
+      deployment: false
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Take the queue
+        env:
+          FIRESTORE_KEY: ${{ secrets.FIRESTORE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          STEP: ${{ inputs.step || 'take' }}
+          CONTRIBUTOR: ${{ inputs.contributor }}
+        run: node src/queue-worker.mjs "$STEP" "$CONTRIBUTOR"
