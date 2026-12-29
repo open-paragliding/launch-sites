@@ -1,0 +1,19 @@
+[
+  {
+    "rule": "nullTexts",
+    "note": "the word alone is removed, in any case and with spaces; other texts stay",
+    "site": { "texts": { "description": [" NULL\n"], "access": ["By bus"], "comments": ["null", "Nice"] } },
+    "expected": { "texts": { "access": ["By bus"], "comments": ["Nice"] } }
+  },
+  {
+    "rule": "nullTexts",
+    "note": "a site without other texts has none",
+    "site": { "texts": { "description": ["null"] } },
+    "expected": {}
+  },
+  {
+    "rule": "nullTexts",
+    "note": "the word in a text stays",
+    "site": { "texts": { "weather": ["Null wind or SW winter conditions."] } }
+  }
+]

@@ -14,7 +14,7 @@
   ],
   "attribution": "Paragliding launch site data is provided by ParaglidingEarth and licensed under Creative Commons Attribution-ShareAlike 3.0.",
   "attributionShort": "© ParaglidingEarth, CC BY-SA 3.0",
-  "changes": "Broken letters in some texts are repaired.",
+  "changes": "Broken letters in some texts are repaired. Phone numbers, e-mail addresses and names of persons to contact are removed from the texts, but contacts of organisations such as control towers and clubs stay. The word \"null\" in place of a text, the note \"initialy imported from\" another database and impossible altitudes are left out.",
   "privacy": "No field with personal data is imported.",
   "fetch": {
     "schedule": "weekly",
