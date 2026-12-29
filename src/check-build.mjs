@@ -1,5 +1,5 @@
 // Checks the built site. In each set: the manifest, the size, hash and number of sites of every tile, coordinates inside
-// the tile, unique ids, and the name index against the one rebuilt from the tiles. In format 2 also the fields of the
+// the tile, unique ids, and the name index against the one rebuilt from the tiles. In format 2 also the other names, the fields of the
 // launches and landing places, the links between them and the licences of the sources.
 //
 // Usage: node src/check-build.mjs <folder of the site>
@@ -11,7 +11,7 @@ import process from "node:process";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 
-import { buildNames, KINDS, SCHEMA_VERSION } from "./formats/v2.mjs";
+import { buildNames, buildOtherNames, KINDS, SCHEMA_VERSION } from "./formats/v2.mjs";
 import { landingErrors, launchErrors } from "./model.mjs";
 import { buildNameIndex } from "./name-index.mjs";
 import { sourceOf } from "./sets.mjs";
@@ -83,7 +83,7 @@ async function checkTiles(dir, part, { minimum, folder, countOf, sitesOf, positi
     errors.push(`The tiles in ${folder} have ${allSites.length} sites, the manifest says ${part.count}`);
   }
 
-  const listed = new Set([...part.tiles, part.names, ...(part.ids ? [part.ids] : [])].map((entry) => entry?.path));
+  const listed = new Set([...part.tiles, part.names, ...[part.ids, part.otherNames].filter(Boolean)].map((entry) => entry?.path));
   // Without launches or landing places there is no tile.
   const written = await readdir(path.join(dir, folder), { recursive: true, withFileTypes: true }).catch((error) => {
     if (isMissing(error)) return [];
@@ -178,6 +178,11 @@ export async function checkFormat2(dir, { minLaunches, minLandings, accepts }) {
       errors,
     );
     for (const file of [part.geojson, part.csv, part.ids].filter(Boolean)) await readListed(dir, file, errors);
+    const isCombined = objects[kind].some(({ members }) => members);
+    if (isCombined && !part.otherNames) errors.push(`The manifest does not name the other names of the ${kind}`);
+    if (part.otherNames && (await readListed(dir, part.otherNames, errors)) !== buildOtherNames(objects[kind])) {
+      errors.push(`${part.otherNames.path} differs from the names in the tiles`);
+    }
     errors.push(...objectErrors(kind, objects[kind], sourceKeys));
     lines.push(`${part.count} ${kind} in ${part.tiles.length} tiles, dataset ${part.datasetId}`);
   }

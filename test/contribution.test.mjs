@@ -245,6 +245,15 @@ test("a second correction replaces the first, and one back to the source deletes
   assert.match(correct("Wrong hill").problems.join(), /these values already/u);
 });
 
+test("a corrected name replaces the published one in every record that has it and leaves the other names", () => {
+  const input = { ...inputOf(), decisions: [{ same: ["pge:1", "ffvl:7", "ffvl:8"], date: "2026-01-01", note: "x" }] };
+  input.sources[0] = source("pge", "CC-BY-SA-3.0", { launches: [launch("pge:1", { name: "Tset hill" })] });
+  const others = [launch("ffvl:7", { name: "TSET-HILL" }), launch("ffvl:8", { name: "Beach" })];
+  input.sources[1] = source("ffvl", "etalab-2.0", { launches: others });
+  const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", "site-name": "Test hill" }, { input }));
+  assert.deepEqual(Object.values(files).flat().map(({ id, value }) => [id, value]), [["pge:1", "Test hill"], ["ffvl:7", "Test hill"]]);
+});
+
 test("a contributed altitude takes effect when the record of the chosen position has none", () => {
   const ffvl = launch("ffvl:7", { lat: 47.3 });
   const input = { ...inputOf(), decisions: [{ same: ["pge:1", "ffvl:7"], position: "ffvl:7", date: "2026-01-01", note: "x" }] };

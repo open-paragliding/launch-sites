@@ -327,6 +327,7 @@ function showSite(site) {
   const kind = kindOf(site);
   const rows = [
     ["Kind", { launch: "Launch", landing: "Landing place" }[kind]],
+    ["Other names", site.otherNames?.map(({ name }) => name).join("; ")],
     ["Id", site.id],
     ["Position", positionText(site)],
     ["Altitude", site.elevation === undefined ? undefined : `${site.elevation} m`],

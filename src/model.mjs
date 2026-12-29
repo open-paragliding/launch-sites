@@ -69,6 +69,7 @@ const LAUNCH_FIELDS = {
   id: isId,
   kind: isOneOf("takeoff", "winch"),
   name: isFilled,
+  otherNames: isList((entry) => hasOnly(entry, ["source", "name"]) && isFilled(entry.source) && isFilled(entry.name)),
   lat: Number.isFinite,
   lon: Number.isFinite,
   elevation: Number.isInteger,

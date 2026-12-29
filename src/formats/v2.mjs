@@ -10,6 +10,7 @@ export const SCHEMA_VERSION = 2;
 /** The two lists of a set; an app can read one without the other. */
 export const KINDS = ["launches", "landings"];
 const NAMES_TITLES = { launches: "launch-site-names", landings: "landing-place-names" };
+const otherNamesPath = (kind) => `${kind}/other-names.tsv`;
 const byId = (a, b) => (a.id < b.id ? -1 : 1);
 
 export const namesOf = (licences) => licences.map((licence) => licence.name).join(" or ");
@@ -30,6 +31,12 @@ export function buildIds(sites) {
   return tsvText(["member", "id"], rows.sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
+/** The other names of joined launches or landing places, one on a line, for the search; names.tsv has one line for an id. */
+export function buildOtherNames(sites) {
+  const rows = [...sites].sort(byId).flatMap(({ id, otherNames = [] }) => otherNames.map(({ name }) => [id, name]));
+  return tsvText(["id", "name"], rows);
+}
+
 /** One site on a line, so the file stays readable for line tools. */
 export function buildGeoJson(sites) {
   const features = sites.map(({ id, lat, lon, ...properties }) =>
@@ -38,9 +45,11 @@ export function buildGeoJson(sites) {
   return `{"type":"FeatureCollection","features":[\n${features.join(",\n")}\n]}\n`;
 }
 
-export function buildCsv(sites, { withLandings }) {
+export function buildCsv(sites, { withLandings, withOtherNames }) {
   const columns = ["id", "name", "lat", "lon", "elevation", "country", "wind_good", "wind_possible", "sports", "sources", "link"];
   if (withLandings) columns.push("landings");
+  // Always the last one: some programs read the columns by their position.
+  if (withOtherNames) columns.push("other_names");
   const rows = sites.map((site) => [
     site.id,
     site.name,
@@ -54,6 +63,7 @@ export function buildCsv(sites, { withLandings }) {
     [...new Set((site.members ?? [site.id]).map((id) => id.split(":")[0]))].join(" "),
     site.links?.[0].url,
     ...(withLandings ? [site.landings?.join(" ")] : []),
+    ...(withOtherNames ? [site.otherNames?.map(({ name }) => name).join(" | ")] : []),
   ]);
   return csvText(columns, rows);
 }
@@ -108,13 +118,17 @@ function buildKind(kind, set, source) {
     return { path, bytes: Buffer.byteLength(text, "utf8"), sha256: sha256(text) };
   };
   files.set(names.entry.path, names.text);
+  const isCombined = set.kind === "combined";
   const entry = {
     datasetId: tiles.datasetId,
     count: objects.length,
     names: names.entry,
-    ...(set.kind === "combined" && { ids: add(`${kind}/ids.tsv`, buildIds(objects)) }),
+    ...(isCombined && {
+      otherNames: add(otherNamesPath(kind), buildOtherNames(objects)),
+      ids: add(`${kind}/ids.tsv`, buildIds(objects)),
+    }),
     geojson: add(`${kind}.geojson`, buildGeoJson(objects)),
-    csv: add(`${kind}.csv`, buildCsv(objects, { withLandings: kind === "launches" })),
+    csv: add(`${kind}.csv`, buildCsv(objects, { withLandings: kind === "launches", withOtherNames: isCombined })),
     tiles: tiles.entries,
   };
   return { files, entry };
