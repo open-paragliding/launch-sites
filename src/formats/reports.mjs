@@ -25,12 +25,12 @@ function filesOf(kind, report) {
 /** Builds the reports of a combined set. Returns a map from the path of each file to its text. */
 export function buildReports({ report }) {
   const unlinked = report.unlinked.map(({ launch, landing, metres }) => [launch, landing, Math.round(metres)]);
-  const positions = report.positions.map(({ position, same, note }) => [position, same.join(" "), note]);
+  const positions = report.positions.map(({ position, state, same, note }) => [position, state, same.join(" "), note]);
   return new Map([
     ...filesOf("launches", report.launches),
     ...filesOf("landings", report.landings),
     ["landings/unlinked.tsv", tsvText(["launch", "landing", "metres"], unlinked)],
-    ["positions.tsv", tsvText(["missing", "same", "note"], positions)],
+    ["positions.tsv", tsvText(["position", "state", "same", "note"], positions)],
     ["dropped.tsv", tsvText(["record", "reason"], report.dropped.map(({ id, reason }) => [id, reason]))],
   ]);
 }

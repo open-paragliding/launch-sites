@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 
 import { CORRECTIONS_FOLDER, correctionsFileErrors } from "./corrections.mjs";
 import { count, day, fieldErrors, filledText, isObject, matches, optional, text, timestamp, valueErrors } from "./fields.mjs";
-import { missingPositions, readSources, sourceOf } from "./sets.mjs";
+import { makeSets, positionNotices, readSources, sourceOf } from "./sets.mjs";
 import {
   compareIds,
   DATASET_FILE,
@@ -227,12 +227,11 @@ async function main() {
   printResult(CORRECTIONS_FOLDER, await checkCorrections(path.join(root, CORRECTIONS_FOLDER), keys));
   printResult("sets.json", minimumErrors(await readJson(path.join(root, "sets.json")), sources));
   if (process.exitCode) return;
-  const { decisions, sources: records } = await readSources(root);
-  printResult("matching/decisions.json", decisionErrors(decisions, keys));
-  // Only a notice: a source may lose a record at any time.
-  for (const { position, same } of missingPositions(decisions, records)) {
-    console.warn(`  - ${position}, whose position counts for ${same.join(", ")}, is missing`);
-  }
+  const input = await readSources(root);
+  const errors = decisionErrors(input.decisions, keys);
+  printResult("matching/decisions.json", errors);
+  // Only notices: an import can cause them.
+  if (errors.length === 0) for (const notice of makeSets(input).flatMap(positionNotices)) console.warn(`  - ${notice}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

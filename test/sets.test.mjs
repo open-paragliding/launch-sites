@@ -118,7 +118,30 @@ test("the position that a decision names counts with its elevation, follows its 
   assert.deepEqual(resultOf({ lat: 45.3, elevation: 850 }), [["pge:2", 45.3, 850, 2], ["ffvl", "ffvl"], []]);
   // The position of one record never gets the elevation of another one.
   assert.deepEqual(resultOf({ elevation: undefined })[0], ["pge:2", 45.2, undefined, 2]);
-  assert.deepEqual(resultOf(undefined), [["pge:2", 45.1, 700, 1], [undefined, undefined], [decision]]);
+  assert.deepEqual(resultOf(undefined), [["pge:2", 45.1, 700, 1], [undefined, undefined], [{ ...decision, state: "missing" }]]);
+});
+
+test("a second position in a group, also in one that the rules made, is reported; one of a source outside the set is not", () => {
+  const sources = [
+    source("pge", ["CC-BY-SA-3.0"], [launch("pge:1"), launch("pge:2", { lat: 45.1 })]),
+    source("ffvl", ["etalab-2.0"], [launch("ffvl:7", { lat: 45.2 })]),
+    source("osm", ["ODbL-1.0"], [launch("osm:n1", { lat: 45.3 })]),
+  ];
+  const positionsOf = (...decisions) => {
+    const { launches, report } = setOf("combined-by-sa", sources, decisions);
+    return [launches[0].lat, report.positions.map(({ position, state }) => [position, state])];
+  };
+  const first = { same: ["pge:1", "ffvl:7"], position: "ffvl:7" };
+  const second = { same: ["pge:1", "pge:2"], position: "pge:2" };
+  const expected = [45.1, [["ffvl:7", "pge:2 of another decision counts"]]];
+  assert.deepEqual(positionsOf(first, second), expected);
+  assert.deepEqual(positionsOf(second, first), expected);
+  assert.deepEqual(positionsOf(first), [45.2, []]);
+  // The rules join hpgt:a with pge:1, so an import can bring two decisions together.
+  sources.push(source("hpgt", ["CC-BY-4.0"], [launch("hpgt:a"), launch("hpgt:b", { lat: 45.4 })]));
+  const byRules = positionsOf(first, { same: ["hpgt:a", "hpgt:b"], position: "hpgt:b" });
+  assert.deepEqual(byRules, [45.2, [["hpgt:b", "ffvl:7 of another decision counts"]]]);
+  assert.deepEqual(positionsOf({ same: ["pge:1", "osm:n1"], position: "osm:n1" })[1], []);
 });
 
 test("bad winds of all members stay, unless the chosen wind calls them good or possible, and their sources are named", () => {

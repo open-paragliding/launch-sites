@@ -236,11 +236,29 @@ function conflictsOf(members) {
   return conflicts;
 }
 
-/** The decisions whose record with the position is not there; for these the ordinary merge applies. */
-export function missingPositions(decisions, sources) {
-  const ids = new Set(sources.flatMap(({ launches, landings }) => [...launches, ...landings].map(({ id }) => id)));
-  return decisions.filter(({ position }) => position && !ids.has(position));
+/**
+ * The decisions whose `position` does not count, with the reason as `state`: its record is missing, so the ordinary merge
+ * applies, or the group has a second decision with another one. An import can cause both. `groups` are the lists of
+ * members, `keys` the sources of the set; a position from another source is no case for people.
+ */
+function unusedPositions(decisions, groups, keys) {
+  const groupOf = new Map(groups.flatMap((members) => members.map((id) => [id, members])));
+  const places = placesOf(decisions);
+  return decisions.flatMap((decision) => {
+    const { position } = decision;
+    if (!position || !keys.includes(sourceOf({ id: position }))) return [];
+    const counting = groupOf.get(position)?.find((id) => places.has(id));
+    if (counting === position) return [];
+    return [{ ...decision, state: counting ? `${counting} of another decision counts` : "missing" }];
+  });
 }
+
+/** What the build and the check say about the decisions whose position does not count. */
+export const positionNotices = ({ id, report }) =>
+  (report?.positions ?? []).map(({ position, same, state }) => `${id}: position ${position} for ${same.join(", ")}: ${state}`);
+
+/** The ids of the records whose position people have chosen. */
+const placesOf = (decisions) => new Set(decisions.flatMap(({ position }) => position ?? []));
 
 /**
  * Joins the launches or the landing places of several sources.
@@ -255,7 +273,7 @@ function joinRecords(records, { rules, decisions, seniority, prefer, fieldNames 
       .map((id) => byId.get(id))
       .sort((a, b) => seniority.get(sourceOf(a)) - seniority.get(sourceOf(b)) || compareIds(a.id, b.id)),
   );
-  const places = new Set(decisions.map(({ position }) => position));
+  const places = placesOf(decisions);
   const placeOf = (members) => members.find(({ id }) => places.has(id));
   return {
     merged: memberLists.map((members) => mergeSites(members, prefer, fieldNames, placeOf(members))),
@@ -317,7 +335,11 @@ function combinedSet(definition, { config, sources, decisions, changedAt }) {
     report: {
       launches: launches.report,
       landings: landings.report,
-      positions: missingPositions(decisions, accepted.map(({ source }) => source)),
+      positions: unusedPositions(
+        decisions,
+        [...launches.merged, ...landings.merged].map(({ members }) => members),
+        accepted.map(({ source }) => source.key),
+      ),
       unlinked: accepted.flatMap(({ source }) => source.unlinked ?? []),
       dropped: accepted.flatMap(({ source }) => source.dropped),
     },

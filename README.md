@@ -136,8 +136,9 @@ also for landing places with their ids:
 ```
 
 `position` names the record whose position and altitude count for the joined launch, instead of those of the first source.
-They are read at every build, so they follow the source. When the record is missing, the usual order applies, and the
-check, the build and `positions.tsv` in the reports say so.
+They are read at every build, so they follow the source. When it has no altitude, the launch has none: that of another
+spot would mislead. When the record is missing, the usual order applies; when two decisions of one group name different
+records, the first member counts. The check, the build and `positions.tsv` in the reports say so.
 
 The open cases are published in `/reports/combined-by-sa/`, in `launches/` and `landings/`: `candidates.tsv` (perhaps the
 same place) and `conflicts.tsv` (values that differ a lot). `landings/unlinked.tsv` has

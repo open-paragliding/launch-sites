@@ -14,7 +14,7 @@ import { buildCorrectionReport, buildReports } from "./formats/reports.mjs";
 import * as v2 from "./formats/v2.mjs";
 import { launchMap } from "./landing-map.mjs";
 import { landingPage, MAP_FILE } from "./landing-page.mjs";
-import { makeSets, readSources } from "./sets.mjs";
+import { makeSets, positionNotices, readSources } from "./sets.mjs";
 import { formatJson, readSource } from "./source.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -136,9 +136,7 @@ async function main() {
       console.log(`${id}: ${set[kind].length} ${kind}${details}`);
     }
     if (report) console.log(`${id}: ${report.dropped.length} records are neither`);
-    for (const { position, same } of report?.positions ?? []) {
-      console.warn(`${id}: ${position}, whose position a decision wants for ${same.join(", ")}, is missing; the ordinary merge applies`);
-    }
+    for (const notice of positionNotices({ id, report })) console.warn(notice);
   }
   const sum = (countOf) => input.sources.reduce((total, source) => total + countOf(source), 0);
   console.log(`corrections: ${sum(({ corrected }) => corrected)} applied, ${sum(({ outdated }) => outdated.length)} outdated`);
