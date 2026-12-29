@@ -40,10 +40,7 @@ async function prepareSource(root, entry) {
     // As the source gives them: a correction compares its `was` with these.
     originals,
     corrections,
-    dropped,
-    corrected: applied,
-    outdated,
-    unlinked: linked.unlinked,
+    report: { dropped, applied, outdated, unlinked: linked.unlinked },
   };
 }
 
@@ -96,8 +93,8 @@ function combine(sources, { definition, config, decisions }) {
       launches: launches.report,
       landings: landings.report,
       positions: unusedPositions(decisions, memberLists, sources.map(({ key }) => key)),
-      unlinked: sources.flatMap(({ unlinked = [] }) => unlinked),
-      dropped: sources.flatMap(({ dropped }) => dropped),
+      unlinked: sources.flatMap(({ report }) => report.unlinked),
+      dropped: sources.flatMap(({ report }) => report.dropped),
     },
   };
 }

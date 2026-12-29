@@ -3,10 +3,6 @@
 
 import { correctionsFile } from "./corrections.mjs";
 
-export { mergeSites, positionNotices } from "./merge.mjs";
-export { sourceOf } from "./model.mjs";
-export { makeSets, readSources } from "./pipeline.mjs";
-
 /** The licences a source is offered under, the recipient's choice. */
 function grantedLicences(source, licences) {
   for (const { licence, scope } of source.grants) {
@@ -62,7 +58,7 @@ export function describeSourceSet(source, { config, changedAt }) {
     licences,
     sources: [sourceEntry(source, licences, config)],
     inputs: inputsOf(source),
-    corrected: source.corrected,
+    corrected: source.report.applied,
     config,
     changedAt,
   });
@@ -89,7 +85,7 @@ export function describeCombinedSet(definition, accepted, { config, changedAt })
     licences: [definition.licence],
     sources: present.map(({ source, licences }) => sourceEntry(source, licences, config)),
     inputs: ["matching", ...accepted.flatMap(({ source }) => inputsOf(source))],
-    corrected: accepted.reduce((sum, { source }) => sum + (source.corrected ?? 0), 0),
+    corrected: accepted.reduce((sum, { source }) => sum + source.report.applied, 0),
     config,
     changedAt,
   });

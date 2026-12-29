@@ -17,8 +17,8 @@ import { pathToFileURL } from "node:url";
 import { ACTIONS } from "../site/contribute/form.js";
 import { planContribution } from "./contribution.mjs";
 import { AUTHOR, listAll, repositoryApi } from "./github.mjs";
+import { readSources } from "./pipeline.mjs";
 import { BASE_BRANCH, check, pushBranch, ROOT, runGit } from "./pull-request.mjs";
-import { readSources } from "./sets.mjs";
 import { readJson } from "./source.mjs";
 
 const BRANCH_PREFIX = "contribution/";

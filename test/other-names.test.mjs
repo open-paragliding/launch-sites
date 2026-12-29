@@ -8,7 +8,7 @@ import { writeSite } from "../src/build-site.mjs";
 import { checkFormat2 } from "../src/check-build.mjs";
 import { applyCorrections } from "../src/corrections.mjs";
 import { buildCsv, buildFiles } from "../src/formats/v2.mjs";
-import { mergeSites } from "../src/sets.mjs";
+import { mergeSites } from "../src/merge.mjs";
 
 const launch = (id, name) => ({ id, kind: "takeoff", ...(name && { name }), lat: 45, lon: 7 });
 const landing = (id, name) => ({ id, name, lat: 45.02, lon: 7 });

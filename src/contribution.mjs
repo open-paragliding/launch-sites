@@ -9,9 +9,9 @@ import { isDeepStrictEqual } from "node:util";
 import { CONSENT, CONSENT_LABEL, FIELDS, KINDS, labelOf, lacksRules, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
 import { compareCorrections, correctionErrors, correctionsFile, valueOf, withValue } from "./corrections.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
-import { withoutEmpty } from "./model.mjs";
+import { sourceOf, withoutEmpty } from "./model.mjs";
 import { withoutHiddenPersonalData } from "./personal-data.mjs";
-import { makeSets, sourceOf } from "./sets.mjs";
+import { makeSets } from "./pipeline.mjs";
 import { formatJson } from "./source.mjs";
 import * as own from "./sources/own.mjs";
 

@@ -9,7 +9,7 @@ import { checkSite } from "../src/check-build.mjs";
 import { checkCorrections, checkData, decisionErrors } from "../src/check-data.mjs";
 import { applyCorrections } from "../src/corrections.mjs";
 import { importSource } from "../src/import.mjs";
-import { makeSets, readSources } from "../src/sets.mjs";
+import { makeSets, readSources } from "../src/pipeline.mjs";
 import { formatJson } from "../src/source.mjs";
 import * as own from "../src/sources/own.mjs";
 import { LANDING, site, SOURCE } from "./sites.mjs";

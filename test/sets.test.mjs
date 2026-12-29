@@ -8,7 +8,8 @@ import process from "node:process";
 
 import { buildSite, commitTime, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
-import { makeSets, mergeSites } from "../src/sets.mjs";
+import { mergeSites } from "../src/merge.mjs";
+import { makeSets } from "../src/pipeline.mjs";
 import * as ffvl from "../src/sources/ffvl.mjs";
 
 const CONFIG = JSON.parse(await readFile(new URL("../sets.json", import.meta.url), "utf8"));
@@ -43,7 +44,7 @@ const source = (key, licences, launches, dataDate = "2026-01-02T03:04:05.678Z", 
   dataDate,
   launches,
   landings,
-  dropped: [],
+  report: { dropped: [], applied: 0, outdated: [], unlinked: [] },
 });
 
 const SOURCES = [

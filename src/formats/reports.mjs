@@ -37,6 +37,6 @@ export function buildReports({ report }) {
 
 /** The corrections that do not hold, of all sources. */
 export function buildCorrectionReport(sources) {
-  const rows = sources.flatMap(({ outdated = [] }) => outdated.map(({ id, field, state, issue, reason }) => [id, field, state, issue, reason]));
+  const rows = sources.flatMap(({ report }) => report.outdated.map(({ id, field, state, issue, reason }) => [id, field, state, issue, reason]));
   return new Map([["outdated.tsv", tsvText(["record", "field", "state", "issue", "reason"], rows)]]);
 }

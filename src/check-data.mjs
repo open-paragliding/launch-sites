@@ -11,7 +11,9 @@ import { pathToFileURL } from "node:url";
 
 import { CORRECTIONS_FOLDER, correctionsFileErrors } from "./corrections.mjs";
 import { count, day, fieldErrors, filledText, isObject, matches, optional, text, timestamp, valueErrors } from "./fields.mjs";
-import { makeSets, positionNotices, readSources, sourceOf } from "./sets.mjs";
+import { positionNotices } from "./merge.mjs";
+import { sourceOf } from "./model.mjs";
+import { makeSets, readSources } from "./pipeline.mjs";
 import {
   compareIds,
   DATASET_FILE,

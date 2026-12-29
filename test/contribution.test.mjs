@@ -14,7 +14,7 @@ import { planContribution } from "../src/contribution.mjs";
 import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution, withdrawContribution } from "../src/contribution-pull-request.mjs";
 import { applyCorrections, correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
 import { launchErrors } from "../src/model.mjs";
-import { makeSets } from "../src/sets.mjs";
+import { makeSets } from "../src/pipeline.mjs";
 import { checkRecord, landingsOf, normalize } from "../src/sources/own.mjs";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
@@ -47,7 +47,7 @@ const source = (key, licence, { launches = [], landings = [] }, changes = {}) =>
   landings,
   originals: { launches, landings },
   corrections: [],
-  dropped: [],
+  report: { dropped: [], applied: 0, outdated: [], unlinked: [] },
   ...changes,
 });
 const PGE = {
