@@ -28,7 +28,7 @@ Landing places are published too, in files apart from those of the launches.
 ## Published files
 
 Every change on `master` is published at <https://cloudbasepredictor.github.io/launch-sites/>. The addresses have the
-form `/<format>/<set>/`. Those of format 1 stay as they are, a new format gets a new address.
+form `/<format>/<set>/`. Those of format 1 stay as they are; a new format gets a new address.
 **Format 2 is not final yet:** it can still change at the same address; see [what can change](#what-can-change-in-format-2).
 [`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json) lists the sets with their licences,
 attributions and addresses. The page there shows the sets for people;
