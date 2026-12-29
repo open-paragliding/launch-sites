@@ -49,7 +49,7 @@ test("the merged launch takes the value of another member for one that the clean
   const input = await readSources(root);
   const [merged] = makeSets(input).find(({ kind }) => kind === "combined").launches;
   assert.deepEqual(merged.members, ["pge:1", "own:12"]);
-  assert.deepEqual([merged.elevation, merged.from.elevation, merged.texts], [1240, "own", undefined]);
+  assert.deepEqual([merged.elevation, merged.from.elevation, merged.texts], [1240, ["own"], undefined]);
   assert.deepEqual(
     input.sources[0].report.cleaned.map(({ rule, field }) => [rule, field]),
     [["importNotes", "texts.comments"], ["nullTexts", "texts.description"], ["impossibleElevation", "elevation"]],

@@ -28,8 +28,8 @@ Landing places are published too, in files apart from those of the launches.
 ## Published files
 
 Every change on `master` is published at <https://cloudbasepredictor.github.io/launch-sites/>. The addresses have the
-form `/<format>/<set>/`. Those of format 1 stay as they are, and so do those of format 2 as they are since 29 December
-2026; a new format gets a new address.
+form `/<format>/<set>/`. Those of format 1 stay as they are; a new format gets a new address.
+**Format 2 is not final yet:** it can still change at the same address; see [what can change](#what-can-change-in-format-2).
 [`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json) lists the sets with their licences,
 attributions and addresses. The page there shows the sets for people;
 [`src/landing-page.mjs`](src/landing-page.mjs) fills it from the built sets, and [`src/landing-map.mjs`](src/landing-map.mjs)
@@ -55,15 +55,16 @@ is under the ODbL, so it stays out of it and has only its own set.
 |---|---|
 | `manifest.json` | licence, sources with attribution and date; under `launches` and `landings` the number, the files and tiles with their hashes |
 | `launches/<lat>/<lon>.json` | `{ "launches": [ ... ] }`, the launches of 2 by 2 degrees |
-| `launches/names.tsv` | id, position, country and name of every launch, for the search |
+| `launches/names.tsv` | id, position, country and name of every launch that has a name, for the search |
 | `launches/other-names.tsv` | combined set only: id and name, a line for each entry of `otherNames`, for the search; `names.tsv` has one line for an id |
 | `launches/ids.tsv` | combined set only: the launch that holds a record of a source |
-| `launches.geojson`, `launches.csv` | all launches in one file, the CSV without the long texts; in the combined set its last column has the other names |
-| `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places; `names.tsv` has only those with a name |
+| `launches.geojson`, `launches.csv` | all launches in one file; the CSV has the main fields without the long texts, and `other_names` in the combined set |
+| `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places |
 | `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and our changes |
 
 `generatedAt` in the manifest is the time of the last commit that changed the set, `dataDate` of a source is the age of
-its data. A field without a value is missing. Readers ignore fields they do not know.
+its data. `id`, `lat`, `lon` and the `kind` of a launch are always there, in the combined set `members` and `from` too;
+any other field is missing when its value is unknown.
 
 | Field | Meaning |
 |---|---|
@@ -75,21 +76,57 @@ its data. A field without a value is missing. Readers ignore fields they do not 
 | `country` | ISO 3166-1, two letters |
 | `sports` | `paragliding`, `hanggliding` |
 | `flying` | launches: `thermal`, `soaring`, `xc`, `flatland`, `hike` |
-| `wind` | lists of directions: `good`, `possible`, `bad` |
+| `wind` | lists of the directions `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`: `good`, `possible`, `bad`. FFVL lists a direction as bad on purpose; ParaglidingEarth rates every direction, so its `bad` only means “not suitable”. HPGT and OpenStreetMap name no bad ones |
 | `status` | `open`, `restricted` (ask or look at the rules first), `closed`, also for a time |
 | `landings` | launches: ids of the landing places, where the source names them |
 | `parking` | parking places: `lat`, `lon`; `for` is `landing` at a launch when the source has a parking place for a landing place that it does not give |
 | `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`, `contact`: lists of `{ source, lang, text }`; `contact` says whom to ask before flying and is there only when people have contributed it here with a consent; other contact data only of the organisations in [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs) |
 | `links` | pages of the place: `{ source, url }` |
-| `updated` | date of the last change in the source |
+| `updated` | date of the last change in the source; for a place contributed here the day of the observation; for a joined place the date of one of its sources, not of all values |
 | `members` | combined set: the records this launch or landing place is made of |
-| `from` | combined set: the source of each field; `*` is the source of all others, `position` stands for `lat` and `lon`; `wind.bad` is there when other sources add bad directions to those of the source of `wind`, and names all sources of that list, such as `ffvl pge` |
+| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`. `wind.bad` is there when other sources add bad directions, and names all sources of that list together; without it `bad` is from the source of `wind`, without that from `*`. Texts, links and other names have their `source` with them; `landings` are those of all members |
 
 The id of a landing place is `<source>:landing-<id>`. FFVL and OpenStreetMap have records of landing places, whose id it
 is. ParaglidingEarth has one in the record of a launch, without a number, so it is the number of the launch; HPGT names
 them by site, so it is `<site>-<lat>-<lon>`. A record that is a launch and a landing place gives one of each, and the
 launch names the landing place. Beyond that FFVL and OpenStreetMap do not say which landing places belong to a launch, and
 we do not guess it. A landing place more than 25 km from its launch is as a rule an error, so the launch does not name it.
+
+#### What can change in format 2
+
+**Format 2 is not final yet.** Until it is declared final here, anything in it can change at the same address. From then on
+these rules hold.
+
+**Added without notice:**
+
+- optional fields at any level of the JSON files, the manifest and `index.json`;
+- files, sets and sources;
+- columns at the end of the CSV files;
+- values of `sports`, `flying` and `for` in `parking`, and topics in `texts`.
+
+**So a reader:**
+
+- skips fields and values it does not know, and keeps the record;
+- takes a missing field as unknown, never as “none” or “open”; a wind direction in none of the lists is unknown too;
+- takes an id as a whole; only the source key before the colon and `landing-` after it have a meaning;
+- finds a saved favourite again by `members` or `ids.tsv`, as its place can get another id when records are joined or
+  separated. An id stands for a record of the source: save the position too, because a source can move a record or
+  delete it;
+- shows texts as plain text, never as HTML;
+- may choose one of several `licences`: they are alternatives;
+- finds CSV columns by their names in the first line; the file is UTF-8 without a byte-order mark.
+
+**Only in a format 3:**
+
+- a field, file or column is removed or renamed, or gets another type or meaning;
+- a new value of `kind` or `status`, a new wind direction or a new list beside `good`, `possible` and `bad`. A finer fact
+  comes as a new field, while the old one keeps the cautious value;
+- other columns in `names.tsv`, `other-names.tsv` or `ids.tsv`;
+- another division into tiles;
+- ids that are made in another way.
+
+**The end of a format** is announced here and in new fields of its manifest. It is still updated for
+12 months after the new format is published, and its addresses stay.
 
 ### Format 1
 

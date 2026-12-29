@@ -1,6 +1,7 @@
 // Format 2: the launches and the landing places of a set in the common model, each as tiles with a name index and as whole
 // files, with one manifest.
 
+import { sourceOf } from "../model.mjs";
 import { buildNameIndex, NAME_INDEX_PATH } from "../name-index.mjs";
 import { formatJson } from "../source.mjs";
 import { buildTiles, sha256, TILE_SIZE_DEGREES } from "../tiles.mjs";
@@ -45,27 +46,28 @@ export function buildGeoJson(sites) {
   return `{"type":"FeatureCollection","features":[\n${features.join(",\n")}\n]}\n`;
 }
 
-export function buildCsv(sites, { withLandings, withOtherNames }) {
-  const columns = ["id", "name", "lat", "lon", "elevation", "country", "wind_good", "wind_possible", "sports", "sources", "link"];
-  if (withLandings) columns.push("landings");
-  // Always the last one: some programs read the columns by their position.
-  if (withOtherNames) columns.push("other_names");
-  const rows = sites.map((site) => [
-    site.id,
-    site.name,
-    site.lat,
-    site.lon,
-    site.elevation,
-    site.country,
-    site.wind?.good?.join(" "),
-    site.wind?.possible?.join(" "),
-    site.sports?.join(" "),
-    [...new Set((site.members ?? [site.id]).map((id) => id.split(":")[0]))].join(" "),
-    site.links?.[0].url,
-    ...(withLandings ? [site.landings?.join(" ")] : []),
-    ...(withOtherNames ? [site.otherNames?.map(({ name }) => name).join(" | ")] : []),
-  ]);
-  return csvText(columns, rows);
+/** The columns are found by their names: those that are there keep their order, and new ones are added at the end. */
+export function buildCsv(sites, { kind, withOtherNames }) {
+  const isLaunches = kind === "launches";
+  const columns = [
+    ["id", (site) => site.id],
+    ["name", (site) => site.name],
+    ["lat", (site) => site.lat],
+    ["lon", (site) => site.lon],
+    ["elevation", (site) => site.elevation],
+    ["country", (site) => site.country],
+    ["wind_good", (site) => site.wind?.good?.join(" ")],
+    ["wind_possible", (site) => site.wind?.possible?.join(" ")],
+    ["sports", (site) => site.sports?.join(" ")],
+    ["sources", (site) => [...new Set((site.members ?? [site.id]).map((id) => sourceOf({ id })))].join(" ")],
+    ["link", (site) => site.links?.[0].url],
+    ...(isLaunches ? [["landings", (site) => site.landings?.join(" ")]] : []),
+    ...(withOtherNames ? [["other_names", (site) => site.otherNames?.map(({ name }) => name).join(" | ")]] : []),
+    ...(isLaunches ? [["kind", (site) => site.kind]] : []),
+    ["status", (site) => site.status],
+    ["wind_bad", (site) => site.wind?.bad?.join(" ")],
+  ];
+  return csvText(columns.map(([name]) => name), sites.map((site) => columns.map(([, valueOf]) => valueOf(site))));
 }
 
 function licenceText(set) {
@@ -129,7 +131,7 @@ function buildKind(kind, set, source) {
       ids: add(`${kind}/ids.tsv`, buildIds(objects)),
     }),
     geojson: add(`${kind}.geojson`, buildGeoJson(objects)),
-    csv: add(`${kind}.csv`, buildCsv(objects, { withLandings: kind === "launches", withOtherNames: isCombined })),
+    csv: add(`${kind}.csv`, buildCsv(objects, { kind, withOtherNames: isCombined })),
     tiles: tiles.entries,
   };
   return { files, entry };
