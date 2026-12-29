@@ -40,6 +40,7 @@ const source = (key, licence, { launches = [], landings = [] }, changes = {}) =>
   launches,
   landings,
   originals: { launches, landings },
+  stored: { launches, landings },
   corrections: [],
   report: { dropped: [], applied: 0, outdated: [], unlinked: [] },
   ...changes,
@@ -145,6 +146,12 @@ test("the rules of a place are added and corrected; a permission needs a text th
   assert.deepEqual(plan({ ...CORRECT, "place-id": "pge:2", "place-status": "restricted" }, { input }).problems, []);
   const landing = { ...CORRECT, "place-kind": "landing", "place-id": "pge:landing-1", "place-status": "restricted" };
   assert.match(plan(landing, { input }).problems.join(), /^Write under “Rules and permission”/u);
+});
+
+test("a text that is only the word null is not given, so it is no rule for a permission", () => {
+  const rules = { "place-status": "restricted", "place-rules": " Null " };
+  assert.match(plan({ ...ADD, ...rules }).problems.join(), /what to do before flying/u);
+  assert.match(plan({ ...CORRECT, "place-id": "pge:1", "place-description": "null" }).problems.join(), /Nothing is changed/u);
 });
 
 test("whoever adds a place need not say how it is known; a correction and a report do", () => {

@@ -6,6 +6,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 
+import { isNullText } from "../site/contribute/form.js";
 import { FIELDS, valueOf } from "./corrections.mjs";
 import { isPossibleElevation, withoutEmpty } from "./model.mjs";
 
@@ -18,23 +19,27 @@ function withTexts(site, change) {
   return withoutEmpty({ ...site, texts: withoutEmpty(Object.fromEntries(texts)) });
 }
 
-/** A text that is only the word "null": some program has written it for "no text". */
-const nullTexts = (site) => withTexts(site, (text) => (/^\s*null\s*$/iu.test(text) ? "" : text));
-
+/** Where the notes in the data are from, as they are written there. */
+const ORIGINS = [
+  ...["International", "DHV XC Contest", "Brasilian", "Brasilian ABVL", "Bulgarian Skynomad", "Greek", "Ukrainian", "Turkish"],
+  ...["NHPC", "Israeli", "Chilian", "Australian", "Czesh"],
+].map((name) => `${name} Leonardo`).concat("Liga XC Portugal", "FAVL Argentina League", "an unidentified web source");
+const NOTE = `initiall?y imported from (?:${ORIGINS.join("|")})`;
 /**
- * The note of an old import at the begin of a comment, "initialy imported from International Leonardo", also in brackets.
- * The origins are listed: a text or an address after them on the same line stays, and so does a note with a new origin.
+ * The note of an old import at the begin of a comment, also in brackets, with its full stop. A text or an address after
+ * it stays, and so does a note with another origin.
  */
-const IMPORT_NOTE =
-  /^[([]?initiall?y imported from (?:(?:\p{L}+ ){0,3}?Leonardo|Liga XC Portugal|FAVL Argentina League|an unidentified web source)(?!\p{L})[\s.)\]]*/iu;
+const IMPORT_NOTE = new RegExp(String.raw`^(?:${NOTE}|\(${NOTE}\)|\[${NOTE}\])\.?(?:\s+|$)`, "iu");
 const importNotes = (site) => withTexts(site, (text, name) => (name === "comments" ? text.replace(IMPORT_NOTE, "") : text));
+
+const nullTexts = (site) => withTexts(site, (text) => (isNullText(text) ? "" : text));
 
 /** A wrong unit is not converted: nobody knows it for certain. */
 const impossibleElevation = (site) =>
   site.elevation === undefined || isPossibleElevation(site.elevation) ? site : withoutEmpty({ ...site, elevation: undefined });
 
-/** They run from top to bottom. */
-export const RULES = [nullTexts, importNotes, impossibleElevation];
+/** They run from top to bottom: a note can stand above a "null". */
+export const RULES = [importNotes, nullTexts, impossibleElevation];
 
 /** Applies all rules. `changes` has every changed field as `{ rule, id, field, was, now }`. */
 export function cleanSites({ launches, landings }) {

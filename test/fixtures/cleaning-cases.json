@@ -100,5 +100,26 @@
     "rule": "impossibleElevation",
     "note": "a launch at the Dead Sea stays",
     "site": { "elevation": -390 }
+  },
+  {
+    "rule": "importNotes",
+    "note": "the punctuation of the text below stays",
+    "site": { "texts": { "comments": ["initialy imported from International Leonardo\n.5 km to launch"] } },
+    "expected": { "texts": { "comments": [".5 km to launch"] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "without an end after the origin it is another sentence, so it stays",
+    "site": { "texts": { "comments": ["initialy imported from International Leonardo.5 km to launch"] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "words that are no known origin before Leonardo stay",
+    "site": { "texts": { "comments": ["initialy imported from my club near Leonardo. No guests"] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "a bracket that holds more than the note stays",
+    "site": { "texts": { "comments": ["(initialy imported from Greek Leonardo in 2012) No guests"] } }
   }
 ]

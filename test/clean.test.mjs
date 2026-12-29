@@ -22,6 +22,11 @@ for (const { rule, note, site, expected } of CASES) {
   });
 }
 
+test("a null below the note about an old import goes as well", () => {
+  const site = siteOf({ texts: { comments: ["initialy imported from International Leonardo\nnull"] } });
+  assert.deepEqual(cleanSites({ launches: [site], landings: [] }).launches, [siteOf({})]);
+});
+
 test("every rule has a case that it changes and one that it leaves alone", () => {
   for (const { name } of RULES) {
     const kinds = CASES.filter(({ rule }) => rule === name).map(({ expected }) => Boolean(expected));

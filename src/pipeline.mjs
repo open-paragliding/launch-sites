@@ -36,7 +36,7 @@ async function prepareSource(root, entry) {
   const corrections = await readCorrections(root, entry.key);
   const { launches, landings, applied, outdated } = applyCorrections(originals, corrections, entry.key); // 4, src/corrections.mjs
   const linked = linkLandings(launches, landings, adapter.farLandings); // 5
-  assertNoContacts([...linked.launches, ...landings]);
+  assertNoContacts([normalized, originals, { launches: linked.launches, landings }]);
   return {
     ...source,
     ...entry,
@@ -45,6 +45,8 @@ async function prepareSource(root, entry) {
     landings,
     // Before the corrections: `was` of a correction is compared with these.
     originals,
+    // Before the cleaning, for a new version of a stored record.
+    stored: normalized,
     corrections,
     report: { dropped, cleaned, applied, outdated, unlinked: linked.unlinked },
   };
@@ -162,18 +164,21 @@ function linkLandings(launches, landings, farLandings = new Set()) {
 }
 
 /**
- * The end of step 5: the adapters have removed contact data from the texts, and nothing they have missed may get into a
- * set. Contacts of listed organisations and `texts.contact`, given with a consent, are meant to be there. Names are not
- * checked: some look like a contact. The message goes into public logs, so it does not repeat the contact.
+ * The end of step 5: the adapters have removed contact data from the texts, and nothing they have missed may be published,
+ * neither in a set nor in the report of the cleaning, which also shows removed values and places that are gone. So the
+ * sites of every step are checked. Contacts of listed organisations and `texts.contact`, given with a consent, are meant
+ * to be there. Names are not checked: some look like a contact. The message goes into public logs, so it does not repeat
+ * the contact.
  */
-function assertNoContacts(sites) {
+function assertNoContacts(stages) {
+  const sites = stages.flatMap(({ launches, landings }) => [...launches, ...landings]);
   const found = sites.flatMap(({ id, texts = {} }) => {
     const isPublic = isOrganisationOf(id.replace(":landing-", ":"));
     const hasContact = ({ text }) => [text, plainText(text)].some((it) => hasPersonalData(it, isPublic));
     return Object.keys(texts).filter((name) => name !== "contact" && texts[name].some(hasContact)).map((name) => `${id} texts.${name}`);
   });
   if (found.length > 0) {
-    throw new Error(`Contact data is left in ${found.join(", ")}. See “When the check finds a contact” in README.md`);
+    throw new Error(`Contact data is left in ${[...new Set(found)].join(", ")}. See “When the check finds a contact” in README.md`);
   }
 }
 

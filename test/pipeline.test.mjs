@@ -18,6 +18,15 @@ test("a contact that the removal misses stops the build; the message names the r
   });
 });
 
+test("a contact stops the build also when only the cleaning report would show it", async (t) => {
+  const comments = "initialy imported from International Leonardo\nCall ＋４３ ６６０ ０１００１００";
+  const root = await repository(t, {
+    [PGE_FILE]: [site("1", 47, 11, { comments })],
+    "corrections/pge.json": [{ id: "pge:1", gone: true, reason: "built over", date: "2026-08-15", issue: 7 }],
+  });
+  await assert.rejects(readSources(root), /Contact data is left in pge:1 texts\.comments\. See/u);
+});
+
 test("a contact given for publication and a name that looks like a contact pass; a contact that the adapter removes too", async (t) => {
   const contact = [{ source: "own", lang: "und", text: "Club office, +43 660 0100100" }];
   const root = await repository(t, {
@@ -43,8 +52,21 @@ test("the merged launch takes the value of another member for one that the clean
   assert.deepEqual([merged.elevation, merged.from.elevation, merged.texts], [1240, "own", undefined]);
   assert.deepEqual(
     input.sources[0].report.cleaned.map(({ rule, field }) => [rule, field]),
-    [["nullTexts", "texts.description"], ["importNotes", "texts.comments"], ["impossibleElevation", "elevation"]],
+    [["importNotes", "texts.comments"], ["nullTexts", "texts.description"], ["impossibleElevation", "elevation"]],
   );
+});
+
+test("a new contact in a record of our own leaves the stored values that the cleaning removes", async (t) => {
+  const entry = (text) => [{ source: "own", lang: "und", text }];
+  const record = { id: "12", ...OWN, texts: { description: entry("null"), contact: entry("The old club") }, issue: 12 };
+  const input = await readSources(await repository(t, { "sources/own/sites/12.json": [record] }));
+  const about = { "place-kind": "launch", "place-id": "own:12", observed: "2026-08-15", basis: "asked there" };
+  for (const values of [{ "change-type": "correct", "place-contact": "none" }, { "change-type": "gone" }]) {
+    const { problems, files } = planContribution({ body: issueBody({ ...about, ...values }), issue: 13, input });
+    assert.deepEqual(problems, []);
+    const { contact, ...texts } = record.texts;
+    assert.deepEqual(JSON.parse(files.get("sources/own/sites/12.json")), [{ ...record, texts }]);
+  }
 });
 
 test("a value that the cleaning has removed is corrected from the page, and the correction holds", async (t) => {
