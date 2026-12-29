@@ -288,7 +288,7 @@ launch or landing place with several `members`, each record needs its own correc
 **To have a contact removed**, choose the place on the page, press “Correct it”, empty “Whom to ask before flying” and send
 it, or [open an issue](https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml) with `none` in
 that field. Maintainers can also delete `texts.contact` from the record in `sources/own/` or its entry in `corrections/`,
-and delete the issue that gave the contact. The next publication is without it; the history of git, closed pull requests and the
+and delete the issue that gave the contact, after closing its pull request if that is still open. The next publication is without it; the history of git, closed pull requests and the
 copies of others keep it. A report that the place is gone removes its contact too.
 
 The pull request of a contribution is open only while its issue is open and valid. After five for one issue start the next one:
