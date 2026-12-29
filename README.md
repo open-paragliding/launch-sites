@@ -97,6 +97,48 @@ we do not guess it. A landing place more than 25 km from its launch is as a rule
 [`manifest.json`](https://cloudbasepredictor.github.io/launch-sites/v1/pge/manifest.json), `tiles/`, `names.tsv` and
 `LICENSE.txt`. It gets no data of other sources.
 
+## How the data is made
+
+[`src/pipeline.mjs`](src/pipeline.mjs) shows the whole way from the stored records to the sets; read it first.
+
+| Step | What happens | File |
+|---|---|---|
+| Import | once a week the records of a source are fetched and stored in `sources/<source>/sites/` | [`src/import.mjs`](src/import.mjs) |
+| 1 Read | the stored records and their date are read | [`src/pipeline.mjs`](src/pipeline.mjs) |
+| 2 Normalise | the adapter of the source turns its notation into the common fields and removes contact data of persons | [`src/sources/`](src/sources/) |
+| 3 Clean | rules for all sources remove junk: texts that are only “null”, notes about an old import, impossible altitudes | [`src/clean.mjs`](src/clean.mjs) |
+| 4 Correct | corrections of people are applied; they come after the rules and win | [`src/corrections.mjs`](src/corrections.mjs) |
+| 5 Link and check | launches are linked with their landing places; a contact left in a text stops the build | [`src/pipeline.mjs`](src/pipeline.mjs) |
+| 6 Deduplicate | records of the same place are grouped | [`src/match.mjs`](src/match.mjs) |
+| 7 Merge | each group becomes one launch or landing place | [`src/merge.mjs`](src/merge.mjs) |
+| 8 Write | the files of the sets and the reports are written | [`src/build-site.mjs`](src/build-site.mjs), [`src/formats/`](src/formats/) |
+
+Format 1 is made from the stored records alone, by [`src/build.mjs`](src/build.mjs).
+
+| Source | Download code | Address |
+|---|---|---|
+| ParaglidingEarth | [`src/sources/pge.mjs`](src/sources/pge.mjs), its step 2 is in [`src/model/pge.mjs`](src/model/pge.mjs) | <https://www.paragliding.earth/api/geojson/getBoundingBoxSites.php> |
+| FFVL | [`src/sources/ffvl.mjs`](src/sources/ffvl.mjs) | <https://www.data.gouv.fr/api/1/datasets/r/4375c95d-cf26-4e71-b72d-2e09be5a0e36> |
+| HPGT flysteder | [`src/sources/hpgt.mjs`](src/sources/hpgt.mjs) | <https://flysteder.hpgt.com/flysteder.geojson> |
+| OpenStreetMap | [`src/sources/osm.mjs`](src/sources/osm.mjs) | <https://overpass.private.coffee/api/interpreter> |
+| Contributed here | none, people write the records: [`src/sources/own.mjs`](src/sources/own.mjs) | |
+
+A cleaning rule only removes a value, it never guesses a better one. What the rules have changed is published in
+`/reports/cleaning/changes.tsv`. A new rule is a function in `src/clean.mjs` with cases in
+[`test/fixtures/cleaning-cases.json`](test/fixtures/cleaning-cases.json).
+
+### When the check finds a contact
+
+A new text can have a contact that the removal misses. Then `npm run check` fails, also in the pull request of the
+import, so nothing is merged. The message names the record and the field. A maintainer:
+
+1. looks at the text in `sources/<source>/sites/`;
+2. in a pull request of its own, extends the patterns in [`src/personal-data.mjs`](src/personal-data.mjs), or adds the
+   contact to [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs) if an organisation publishes it;
+3. merges that, presses “Update branch” in the pull request of the import and merges it when its checks pass. The source
+   is not asked again. FFVL is stored without contacts, so there the contact is also taken out of the record in the pull
+   request of the import.
+
 ## How launches are matched
 
 [`src/match.mjs`](src/match.mjs) compares launches of different sources by distance, name, wind and altitude:
@@ -111,7 +153,8 @@ Opposed winds and other directions or numbers in the names (north and south, 1 a
 one source are never merged by the rules. [`matching/cases.json`](matching/cases.json) has examples for programs that use
 the same rules: pairs with their verdict, and groups.
 
-A merged launch has the id of the source that comes first in `sets.json`; new sources are added at the end, so ids stay.
+[`src/merge.mjs`](src/merge.mjs) makes one launch of a group. It has the id of the source that comes first in
+`sets.json`; new sources are added at the end, so ids stay.
 Each value comes from one source, nothing is averaged: position, name and altitude from the first source, kind and wind
 from the national database, the strictest `status`, and all texts and links. Only `bad` of the wind is put together: a
 direction that another source calls bad is added unless the source of the wind calls it good or possible.
@@ -152,12 +195,12 @@ the landing places that are too far from their launch, `dropped.tsv` has the rec
 |---|---|
 | `sources/<source>/source.json` | written by people: licence, attribution, rules of the import and its limits for launches and landing places |
 | `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import |
-| `sources/<source>/sites/` | the records as the source has them, one file for each country |
+| `sources/<source>/sites/` | the records with the values of the source, one file for each country or area; FFVL and OpenStreetMap without contact data of persons |
 | `sources/<source>/LICENSE.md` | licence of this data and our changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
 | `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contribute](#contribute) |
 | `site/` | pages, copied into the published site as they are |
-| `src/`, `test/` | scripts and their tests; `src/sources/` has one adapter for each source |
+| `src/`, `test/` | scripts and their tests, see [How the data is made](#how-the-data-is-made); `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: styles, script and pictures of the page |
 | `src/map/` | outlines of the land for the map of the page, from Natural Earth |
 
@@ -242,7 +285,7 @@ numbers. An empty text or `null` means that nothing is known.
 | `landing` | only in sites with a landing place: site name, name, position, altitude and description of the landing |
 
 The values are kept as the source has them, wrong ones too: some altitudes are `-32768`, and site 6938 has an
-impossible longitude for its parking place.
+impossible longitude for its parking place. Only broken letters are repaired. Format 1 shows these values; format 2 is cleaned.
 
 ## Build and check
 
@@ -250,7 +293,7 @@ Node 20.12 or later, no packages, no network.
 
 ```sh
 npm test             # tests of the scripts
-npm run check        # of the data: fields, coordinates, ids, files, order, formatting
+npm run check        # of the data: fields, coordinates, ids, files, order, formatting, contacts left in texts
 npm run build        # the site to publish, into build/site/
 npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers
 ```
@@ -282,7 +325,8 @@ says what happens then and under which licence. The files are:
 ]
 ```
 
-A correction holds while the source still has the value `was`; `null` means no value. When the source changes it, the
+A correction holds while the source still has the value `was`; `null` means no value, also one that the
+[cleaning](#how-the-data-is-made) has removed. When the source changes it, the
 source wins, and `/reports/corrections/outdated.tsv` lists the correction. Corrections count in all sets of format 2.
 Maintainers can add one without `issue`, in a pull request, when the source itself gives the value in a text or a name;
 `reason` then says where. A removal always needs an issue.
