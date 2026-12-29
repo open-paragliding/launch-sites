@@ -117,7 +117,7 @@ body:
     id: place-amenities
     attributes:
       label: Amenities
-      description: "What is there: `toilet`, `water`, `food`, `shelter`, `shower`, `lodging`, `windsock`. For `correct`, your list replaces the published one, and `none` empties it."
+      description: "What is there: `water` (for ballast, not known to be drinkable), `drinkingWater`, `toilet`, `shelter`, `food`, `shower`, `lodging`, `windsock`. For `correct`, your list replaces the published one, and `none` empties it."
   - type: input
     id: place-radio
     attributes:

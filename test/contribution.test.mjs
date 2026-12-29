@@ -279,9 +279,9 @@ test("a contact in a record of our own is changed in its file, so no old one sta
 });
 
 test("amenities, a radio channel and the pilot level are added and corrected", () => {
-  const values = { "place-amenities": "windsock, toilet", "place-radio": "143.9875 MHz (club); UHF CB 20", "pilot-level": "IPPI 4" };
+  const values = { "place-amenities": "windsock, toilet, drinkingWater, water", "place-radio": "143.9875 MHz (club); UHF CB 20", "pilot-level": "IPPI 4" };
   const record = recordFrom(values);
-  assert.deepEqual([record.amenities, record.level], [["toilet", "windsock"], [{ system: "ippi", value: "4" }]]);
+  assert.deepEqual([record.amenities, record.level], [["water", "drinkingWater", "toilet", "windsock"], [{ system: "ippi", value: "4" }]]);
   assert.deepEqual(record.radio, [own({ channel: "143.9875 MHz", use: "club" }), own({ channel: "UHF CB 20" })]);
   assert.deepEqual(recordFrom({ "place-kind": "landing", ...values }).amenities, record.amenities);
   for (const [text, level] of [["parapro 3", ["parapro", "PP3"]], ["BHPA CP + 10 h", ["bhpa", "CP + 10 h"]]]) {
