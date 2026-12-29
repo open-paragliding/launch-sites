@@ -49,7 +49,7 @@ missing when its value is unknown.
 |---|---|
 | `id` | `<source>:<id in the source>`, such as `pge:11216`; `hpgt:<site>-<lat>-<lon>` for a further launch of a site. After the colon only letters, digits, `_`, `.` and `-` |
 | `name` | as people have written it, in no stated language |
-| `otherNames` | further names of the place: `{ source, name }`, and `lang` when the language is known. In the combined set those of the members that differ from `name` in more than case, accents and punctuation |
+| `otherNames` | further names of the place: `{ source, name }`, and `lang` when the language is known. In the combined set those of the members that differ from `name` in more than case, accents and punctuation; one with a `lang` is there whatever its spelling |
 | `lat`, `lon` | position in degrees, WGS 84 |
 | `elevation` | metres above sea level |
 | `heightDifference` | launches: metres from the launch down to the landing place or the foot of the slope, a whole number, as the source says it. We do not compute it |
