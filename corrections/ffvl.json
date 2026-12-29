@@ -1,5 +1,397 @@
 [
   {
+    "id": "ffvl:64",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is closed in the hunting season, from 1 October to 28 February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:66",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from 1 October to 28 February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:70",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from 1 October to 28 February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:72",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from 1 October to 28 February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:76",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:85",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the tower must be called before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:90",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is allowed only after the harvest, from mid-July to the end of March",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:146",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that the launch is used only from 1 March to 31 October and from 11 to 18 h",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:172",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that the launch opens at the beginning of May",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:234",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the military air base must allow it before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:240",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the tower must allow each flight",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:242",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that only the club can use it, from 15 July to 1 October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:278",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it must not be used during hunts",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:348",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is forbidden on Sundays in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:354",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that there is no flying on the days of the hunts",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:356",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying close to the cliffs is forbidden from 15 February to 15 June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:408",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is forbidden in the hunting season in October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:423",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is not possible while a flock is there, in May and in October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:591",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that an agreement with the hunters is needed in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:620",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that launching on open pistes is forbidden and an order sets the rules for the winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:666",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is forbidden before 13:30 from 1 October to 8 November",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:667",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is forbidden before 13:30 from 1 October to 8 November",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:680",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it must not be used from March to the hay harvest in June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:686",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that launching in the ski area is forbidden in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:701",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is closed for the hunt from 15 October to 31 December",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:706",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own warnings say that launching is forbidden in winter while the piste is open",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:710",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that its use is limited in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:793",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying close to the cliffs is forbidden from 15 February to 15 June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:823",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed for the hunt from 15 October to 15 November",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:860",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is to be avoided on Sundays from 1 October to 31 January because of the hunt",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:896",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is limited to some hours, which change with the season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:919",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that a permission is needed",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:982",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is only for the winter, from 20 December to 30 April",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:983",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is only for the summer, from 1 May to 31 October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:985",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is forbidden in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1000",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that launching is forbidden in the ski season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1052",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed for the hunt from 15 October to 15 November",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1094",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that there are restrictions while sheep graze there",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1098",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the owner allows it only to registered pilots, with limits in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1099",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that there is no flying at weekends in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1104",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that the military air base must allow the flights",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1105",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the tower must allow the flights",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1110",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that launching on the pistes is forbidden in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1112",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that launching is forbidden in July and August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1124",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying in the core of the national park is forbidden or limited from 1 November to 30 June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1136",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that a member of the club must be contacted",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1137",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that a member of the club must be contacted",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1138",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that a member of the club must be contacted",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1189",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own warnings say that launching to the south-west is forbidden in winter",
+    "date": "2026-12-29"
+  },
+  {
     "id": "ffvl:1219",
     "field": "wind",
     "was": {
@@ -32,6 +424,910 @@
     "date": "2026-12-29"
   },
   {
+    "id": "ffvl:1267",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is forbidden in the ski season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1303",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is forbidden on Sundays in the hunting season, from September to February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1307",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is forbidden around high tide in July and August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1313",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that launching is forbidden in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1347",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is forbidden on Sundays in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1355",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying needs a permission by radio",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1365",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the tower must allow each flight and that there are limits in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1372",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed on Sundays in the hunting season, from September to February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1378",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed on Sundays and some Saturdays in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1420",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed on Sundays and some Saturdays in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1483",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is forbidden from 10 to 30 September",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1498",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club must be asked from 1 May to 31 October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1523",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own warnings say that it is forbidden in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1541",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that the military air base must allow the flights",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1542",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that an agreement is needed before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1554",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is forbidden before 13 h from 1 September to 31 December",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1576",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is limited to some hours, which change with the season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1599",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it can be used only when there are no crops",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1614",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is forbidden from 14 July to 15 August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1619",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden while the crops are high, from May to August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1648",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is forbidden during hunts",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1650",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying in the core of the national park is forbidden or limited from 1 November to 30 June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1653",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that launching is possible only from 11 h in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1693",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying in the ski season is allowed only under conditions",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1728",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is only for weekends and public holidays",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1749",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is forbidden on the days of events, which the town sets",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1752",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is only for the time outside the hunting season, with the agreement of the club",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1764",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying to Savoillan is allowed only from January to July",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1770",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that there are rules in July and August because of the risk of fire",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1774",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the area is regulated in July and August for the mountain rescue",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1787",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own warnings say that an agreement with the hunters is needed in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1820",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that the harvest season is to be avoided",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1834",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that the access to the hills is limited from 1 June to 30 September because of the risk of fire",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1875",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying from 1 June to 30 September depends on the risk of fire",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1920",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that the military air base must allow the flights",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1973",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that winch launches in July need a permission",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1974",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that winch launches in July need a permission",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:2315",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own warnings say that it is only for people with reduced mobility",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:2323",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that launching and landing on the pistes is forbidden in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:2376",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is to be avoided on the first three weekends of the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:3057",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that launching is forbidden from 15 January to 15 July",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:3075",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is forbidden in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:5127",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that a part of the beach is closed for launching and flying from 15 June to 15 September, from 9 to 19 h",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13072",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that there is no flying in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13075",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that flying is forbidden on Sundays in the hunting season, from September to February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13092",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from October to March",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13098",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club must agree",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13103",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the hunting season from mid-October to mid-November is to be avoided",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13118",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from 1 October to 31 January",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13152",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club must agree",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13204",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden in winter, and in July and August before 17:30",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13219",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own warnings say that launching on open pistes is forbidden in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13244",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the president of the club must allow it",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13265",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the owners must allow it because of the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13289",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the operator of the airfield must agree to winch launches",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13296",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the military air base must allow the flights",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13312",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed until the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13323",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that only the members of the club are allowed to use it",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13324",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that only the members of the club are allowed to use it",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13342",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club must agree",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13344",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club must agree",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13345",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club must agree",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13346",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club must agree",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13359",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that pilots of other clubs need a permission",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13388",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that only the members of the club or their guests are allowed to use it",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13405",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13440",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it must not be used during hunts",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13458",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the farmers must allow it",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13459",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that there is no flying while the landing place is closed, between 15 May and 15 June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13469",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that the access is forbidden in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13476",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the owner must allow each use, because of the crops",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13489",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13502",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it can be used only before and after the crops",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13507",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed from 1 December to 1 May",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13543",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the aviation authority must allow it",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13562",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that launching is forbidden from September to the third Sunday of October because of the hunt",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13643",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that launching is forbidden from 1 to 31 August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13644",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is open only from 30 May until the ski area is prepared",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13645",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is forbidden in August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13658",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that it is forbidden while sheep are there, from mid-July to mid-August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13660",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is forbidden on Sundays before 13 h in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13667",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it can be used only while the ski resort is open in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13677",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club does not use it from 1 July to 31 August, by agreement with the owners",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13692",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed before 13:30 from 1 October to 8 November",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13702",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is open only in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:13703",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that it can be reached only while the ski lifts are open",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14087",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is available only from November to March",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14104",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that the owner must allow flying, with no flying on Sunday mornings in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14105",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that launching is forbidden in July and August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14106",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club must agree",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14137",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden from 1 June to 15 November",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14141",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is only for the winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14143",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is only for the summer",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14145",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is only for the summer",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14148",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden from 1 June to 30 October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14168",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that only the members of the club can reach it",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:14200",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club must agree",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1013",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is to be avoided in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1029",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is forbidden from mid-June to mid-July and from mid-August to mid-September",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1037",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden in the hay season, from 15 May to June or July",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1063",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is allowed only from Friday 15 h to Sunday evening",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1106",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing on the beach is allowed only until 11 h from 1 May to 30 September",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1125",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying in the core of the national park is forbidden or limited from 1 November to 30 June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1135",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that a member of the club must be contacted",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1168",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1174",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden from 1 April to 1 October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1224",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing is possible only while the windsock is there, because of the crops",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1304",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden on Sundays in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1307",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is forbidden around high tide in July and August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13082",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from 1 November to 28 February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13085",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from 1 October to 28 February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13088",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from 1 October to 28 February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13089",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from 1 October to 28 February",
+    "date": "2026-12-29"
+  },
+  {
     "id": "ffvl:landing-13097",
     "field": "status",
     "was": "open",
@@ -40,11 +1336,787 @@
     "date": "2026-12-29"
   },
   {
+    "id": "ffvl:landing-13119",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from 1 October to 28 February",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1315",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden in the hay season, while there is no windsock",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13152",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the club must agree",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13186",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season, from October to March",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13188",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that there is no flying after 12 h from April to October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13194",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that it is closed in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13204",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden in winter, and in July and August before 17:30",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1322",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is forbidden from 1 March to 15 June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13298",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the military air base must allow the flights",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13307",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed until the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13308",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed until the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13309",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed until the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13311",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed until the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13317",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that there is no landing while the crops are high",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13320",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden from 15 June to 31 July",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13347",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing is forbidden from 15 May to 15 September",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13373",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own warnings say that there is no landing in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13416",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it can be used only in winter, on snow",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13466",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden in the hay season, from April to June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13467",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden in the hay season, from April to June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13470",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it must not be used in the hay season, in June and at the beginning of July",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13499",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed from 1 December to 30 March",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1355",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying needs a permission by radio, and landing among the bathers is forbidden from 15 July to 15 September",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13555",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13593",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden in high grass or with cattle there",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13596",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own warnings say that landing is forbidden in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1361",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing on the beach is forbidden from 15 June to 31 August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13610",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the owner allows it only to registered pilots, with limits in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13616",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that there is no landing in high grass",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1362",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing on the beach is forbidden from 15 June to 31 August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13669",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is used only while the ski lifts are open in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13704",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that it is only for the winter, on skis",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13705",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that it can be reached only while the ski lifts are open in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13706",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is only for professionals",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13724",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that flying is forbidden before 13 h from 1 September to 31 December",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13735",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that there is no landing while the grass grows",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1379",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed on Sundays and some Saturdays in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-138",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is only for the summer",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14087",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is available only from November to March",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14088",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden from 15 May to June or July",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14093",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing needs an agreement from April to June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14104",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that the owner must allow flying, with no flying on Sunday mornings in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14138",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden from 1 June to 15 November",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14201",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden in spring and summer until the hay is taken away",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14208",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is available only in winter",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14276",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed for about two weeks before the hay harvest",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14278",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it must not be used while the grass is high",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14298",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in spring until the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-14315",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it can be used only while the ski lifts are open in winter",
+    "date": "2026-12-29"
+  },
+  {
     "id": "ffvl:landing-1502",
     "field": "status",
     "was": "open",
     "value": "restricted",
     "reason": "its own rules ask for a permission from 15 March to 15 November",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1555",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that its first field is forbidden from mid-April to the hay harvest in June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1576",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is limited to some hours, which change with the season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1615",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is forbidden from 14 July to 15 August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-162",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is forbidden in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-163",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that it is forbidden from May to October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1649",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is forbidden during hunts",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1747",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing is forbidden before the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1750",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is forbidden on the days of events, which the town sets",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1755",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden while the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1765",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing is forbidden while winter sports use the place",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1766",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying to Savoillan is allowed only from January to July",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1790",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing on the beach is forbidden in July and August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1817",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden from 15 May to the hay harvest at the end of June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-185",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden until the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-187",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden until the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1885",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden on the second Sunday of August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1888",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that there is no landing in high grass, in June and at the end of August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1890",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed from 15 September to 15 June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1891",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed from 15 June to 15 September",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1921",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the military air base must allow the flights",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1922",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing is forbidden after 15 May",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1952",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it must not be used in the hay season, from May to September",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1956",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it cannot be used while there are crops",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-2319",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-2364",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is forbidden in the hay season, from May to June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-240",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the tower must allow each flight and that landing on the beach is forbidden in July and August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-248",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-317",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is closed until the hay is cut, from before the beginning of June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-33",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is forbidden from 20 June to 7 July",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-373",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it must not be used in May and June, in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-423",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is not possible while a flock is there, in May and in October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-481",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that a permission is needed for each landing",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-482",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that a permission is needed for landing",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-600",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing is tolerated only outside the farming season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-627",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing is forbidden in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-652",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is closed from 15 December to the end of April",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-658",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that landing is regulated in the hay season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-681",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it must not be used from March to the hay harvest in June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-688",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own warnings say that it must not be used while the hay is cut",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-698",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed from 1 July to 31 August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-756",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is forbidden from 1 October to 15 November because of the hunt",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-77",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that it is closed in the hunting season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-818",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that there is no flying while the landing place is closed, between 15 May and 15 June",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-832",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the hunting season from mid-October to mid-November is to be avoided",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-851",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that it is to be avoided in summer",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-897",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own description says that flying is limited to some hours, which change with the season",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-91",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that flying is allowed only after the harvest, from mid-July to the end of March",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-920",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that a permission is needed",
     "date": "2026-12-29"
   }
 ]
