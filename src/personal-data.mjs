@@ -88,6 +88,16 @@ export function withoutPersonalData(text, isPublic) {
   return hidden.restore(hidden.text);
 }
 
+/**
+ * For the published texts of a source: the notes say that the contact is private and where to look. They do not say that
+ * the source shows it. A hidden name gets the longer note only where no other note leads there; not in an address of a page.
+ */
+export function withSourceHint(text) {
+  const hint = "removed, see the source record]";
+  const hinted = text.replace(/\[(phone|e-mail|contact) removed\]/gu, `[private $1 ${hint}`);
+  return hinted.includes(hint) ? hinted : hinted.replace(/(?<!\/)\[name removed\]/gu, `[private name ${hint}`);
+}
+
 export function hasPersonalData(text, isPublic) {
   return withoutPersonalData(text, isPublic) !== text;
 }

@@ -36,7 +36,7 @@ test("a contact given for publication and a name that looks like a contact pass;
   const [{ launches }] = makeSets(await readSources(root)).filter(({ kind }) => kind === "combined");
   assert.deepEqual(launches.map(({ name }) => name), [undefined, "Hill@Valley"]);
   assert.deepEqual(launches[0].texts, { contact });
-  assert.equal(launches[1].texts.access[0].text, "Call [phone removed]");
+  assert.equal(launches[1].texts.access[0].text, "Call [private phone removed, see the source record]");
 });
 
 test("the merged launch takes the value of another member for one that the cleaning has removed", async (t) => {

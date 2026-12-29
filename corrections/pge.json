@@ -1,10 +1,218 @@
 [
   {
+    "id": "pge:4635",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own comment says that it is private property and to make contact before entering",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:6118",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own text about the access says that a permission and a key are needed for the track",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:7202",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for the permission of the owner",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:7342",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own comment says that the hill is private and asks for a permission to go up",
+    "date": "2026-12-29"
+  },
+  {
     "id": "pge:10172",
     "field": "elevation",
     "was": 4536,
     "value": 4810,
     "reason": "its own comment gives 4810 m as the true altitude of the launch",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:10466",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for a permission before going up the hill, every day",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:10960",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own comment asks for a permit of the park before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:11348",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own description and comment ask for a permit",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:11630",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask pilots to contact the owner before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:12256",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules allow flying only with a permission",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:14870",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own comment says that the owner must be contacted before going there",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:15054",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules and comment allow the use only with a permission",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:15164",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own comment says that the owner must be called before arriving",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:15912",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for an authorisation to fly",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:19314",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for an approval of the civil aviation authority before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:19622",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules say that it is a private site and ask for a permission",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:19737",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own text about the access asks for the permission of the park ranger",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:19816",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for the permission of a flying school",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:21572",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for an approval of the civil aviation authority before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:21998",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own description and text about the access say that it is private and that the site manager must be contacted before",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:22272",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own description asks for a permission, its rules for a clearance by the owner",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:22755",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for an approval of the civil aviation authority before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:23504",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for an approval of the civil aviation authority before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:23513",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for an approval of the civil aviation authority before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:23519",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for an approval of the civil aviation authority before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:23523",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own rules ask for an approval of the civil aviation authority before flying",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "pge:landing-11348",
+    "field": "status",
+    "was": null,
+    "value": "restricted",
+    "reason": "its own description asks for a permit",
     "date": "2026-12-29"
   }
 ]

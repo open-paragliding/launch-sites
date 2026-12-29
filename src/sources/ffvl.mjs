@@ -4,7 +4,7 @@
 import { fieldErrors, filledFields, filledText, optional, text, within } from "../fields.mjs";
 import { cleanText, sortDirections, textsOf, withoutEmpty } from "../model.mjs";
 import { isOrganisationIn } from "../organisation-contacts.mjs";
-import { hasPersonalData, withoutPersonalData } from "../personal-data.mjs";
+import { hasPersonalData, withoutPersonalData, withSourceHint } from "../personal-data.mjs";
 
 export const key = "ffvl";
 export const folder = "ffvl";
@@ -166,8 +166,9 @@ export function dropReason(record) {
   return hasFunction(record, "pente-école") ? "training slope" : "no function given";
 }
 
+/** The stored texts have the short notes; the published ones say where to look. */
 const joined = (...texts) =>
-  texts.map(cleanText).filter((text) => text !== undefined && !NOTHING.test(text)).join("\n\n");
+  withSourceHint(texts.map(cleanText).filter((text) => text !== undefined && !NOTHING.test(text)).join("\n\n"));
 const directionsOf = (value) => sortDirections(listOf(value).map((name) => DIRECTIONS[name]));
 
 /** The source has some directions in both lists: they are not good. If none stays good, the wind is unknown. */

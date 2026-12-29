@@ -30,5 +30,21 @@
     },
     "reason": "its own texts describe a north-south runway with a north and a south launch",
     "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-13097",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules ask for a permission from 15 March to 15 October",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1502",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules ask for a permission from 15 March to 15 November",
+    "date": "2026-12-29"
   }
 ]

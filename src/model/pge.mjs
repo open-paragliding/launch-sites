@@ -2,7 +2,7 @@
 
 import { cleanText, DIRECTIONS, positionOf, textsOf, withoutEmpty } from "../model.mjs";
 import { isOrganisationIn } from "../organisation-contacts.mjs";
-import { hideContacts } from "../personal-data.mjs";
+import { hideContacts, withSourceHint } from "../personal-data.mjs";
 
 const FLYING = { thermals: "thermal", soaring: "soaring", xc: "xc", flatland: "flatland" };
 const RATINGS = { good: "2", possible: "1", bad: "0" };
@@ -77,7 +77,7 @@ const namePatternsOf = (id) => [
 function textOf(record, field, value = record[field]) {
   const { text, restore } = hideContacts(String(value ?? ""), isOrganisationIn(`pge:${record.id}`, field));
   const named = namePatternsOf(record.id).reduce((result, name) => result?.replace(name, "[name removed]"), cleanText(text));
-  return named === undefined ? undefined : restore(named);
+  return named === undefined ? undefined : withSourceHint(restore(named));
 }
 
 /** The texts that do not belong to the landing place of the record. */
