@@ -134,6 +134,34 @@ these rules hold.
 [`manifest.json`](https://cloudbasepredictor.github.io/launch-sites/v1/pge/manifest.json), `tiles/`, `names.tsv` and
 `LICENSE.txt`. It gets no data of other sources.
 
+### Private contacts
+
+Format 2 is for flying, not a phone book. A phone number or address that pilots have posted in a database does not mean
+that the person agrees to its publication here.
+
+- **Shown:** contacts of organisations, such as clubs, schools, control towers, weather stations and offices, that are listed in
+  [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs); and `texts.contact`, given here with the consent of the person.
+- **Hidden:** phone numbers, e-mail addresses, messenger contacts and names of private persons to contact. A note stands in
+  their place: `[private phone removed, see the source record]`. `links` leads to that record. It may say more about whom
+  to ask, but not every source shows the contact. A name right before such a note
+  has no note of its own, elsewhere it is `[name removed]`. Where a text hides only names, the first note is the long one.
+- **A permission is needed:** the texts still say so, and `status` is `restricted` where the source says it in a field of its
+  own or a maintainer has [corrected](#contribute) it from the text. Where `status` is missing, read the texts.
+
+Patterns find the contacts, so one can be missed, a name above all. Contacts of organisations that are not on the list are hidden too.
+Format 1 and the stored records of ParaglidingEarth in `sources/paraglidingearth/sites/` show the texts as the source has
+them, with the contacts in them. The stored records of FFVL and OpenStreetMap have no contacts of persons.
+
+**To have your contact or name removed:**
+
+- From format 2: [open an issue](https://github.com/CloudbasePredictor/launch-sites/issues/new) that names the place, by its
+  link or id, and the text in which it stands. Issues are public, so do not repeat the contact or the name. A maintainer
+  hides it as [described below](#when-the-check-finds-a-contact), a name by the lists in [`src/model/pge.mjs`](src/model/pge.mjs)
+  and [`src/sources/ffvl.mjs`](src/sources/ffvl.mjs). For `texts.contact` see [Contribute](#contribute).
+- From format 1 and the stored records: ask ParaglidingEarth to change its record. The next import that is merged takes the change over.
+
+The history of git and the copies of others keep what was published before.
+
 ## How the data is made
 
 [`src/pipeline.mjs`](src/pipeline.mjs) shows the whole way from the stored records to the sets; read it first.

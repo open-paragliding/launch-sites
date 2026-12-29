@@ -2,7 +2,7 @@
 
 import { cleanText, DIRECTIONS, positionOf, textsOf, withoutEmpty } from "../model.mjs";
 import { isOrganisationIn } from "../organisation-contacts.mjs";
-import { hideContacts } from "../personal-data.mjs";
+import { hideContacts, withSourceHint } from "../personal-data.mjs";
 
 const FLYING = { thermals: "thermal", soaring: "soaring", xc: "xc", flatland: "flatland" };
 const RATINGS = { good: "2", possible: "1", bad: "0" };
@@ -17,21 +17,49 @@ const PLACES = { 23304: "Arbas Herran" };
 
 /** Names of persons in the texts of these records, found by the words around them. */
 const NAMES_IN_TEXTS = {
+  2766: [/\p{L}+'s(?= land\. tel)/gu],
+  6118: [/(?<=Site record [\d.]+km )\p{L}+ \p{L}+/gu],
+  7202: [/(?<=property owner, )Sr \p{L}+ \p{L}+/gu],
+  7261: [/\p{L}+ \p{L}+(?= for the details)/gu],
+  7342: [/(?<=permission from )\p{L}+/gu, /\p{L}+ \p{L}+(?=\s+\[phone removed\] Home)/gu],
+  9773: [/(?<=contact )\p{L}+ \p{L}+(?= \(paragliding)/gu],
+  9837: [/(?<=contac )\p{L}+/gu],
+  9896: [/\p{L}+(?='s briefings)/gu],
   10128: [/\w+ \w+(?= runs the weather station)/gu, /(?<=site manager )\w+ \w+/gu],
+  10147: [/(?<=Contact: )\p{L}+ \p{L}+/gu],
+  10195: [/\p{L}+ \p{L}+(?=\s+\[e-mail removed\])/gu],
+  10271: [/(?<=\[phone removed\], )\p{L}+/gu],
+  10466: [/(?<=his son, )\p{L}+/gu, /(?<=The )\p{L}+'s(?= live at)/gu],
   11348: [
-    /(?<=administrators:\s+)\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+(?:\s*\n\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+(?=\s*\n))*/gu,
+    /(?<=administrators:\s+)\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+(?:\s*\n\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+(?=\s*(?:\n|$)))*/gu,
     /\w+ \w+(?= is the site administrator)/gu,
     /(?<=Contact )\w+(?= \(cell| ahead)/gu,
     /\w+(?= can give you directions)/gu,
     /(?<=however, )\w+(?= has an air-band)/gu,
   ],
   11558: [/'[^'\n]+'(?=,? (?:the land owner|dueño))/gu],
+  12256: [/(?<=permission from )\p{L}+ \p{L}+/gu, /\p{L}+ \p{L}+(?=, Gin Rebel)/gu],
+  12509: [/\p{L}+(?= can pick you up)/gu],
+  12909: [/(?<=ask )\p{L}+ \p{L}+(?= for actual)/gu],
   14513: [/(?<=You can call )\w+/gu, /\d[\d ]+eleven \d+/gu],
   14870: [/(?<=The owner )\w+ \w+/gu],
+  15054: [/(?<=to contact )\p{L}+/gu, /(?<=permission of )\p{L}+ \p{L}+/gu],
   15164: [/\w+(?= \[phone removed\])/gu, /(?<=His name is )\w+/gu],
   15912: [/\p{L}+ \p{L}+(?= \[phone removed\])/gu],
   15915: [/\p{L}+ \p{L}+(?= \[phone removed\])/gu],
+  15970: [
+    /(?<=(?:payable|paid) to )\p{L}+ \p{L}+(?= at Kimmeridge|\s+\(Flight)/gu,
+    /(?<=(?:find|is) the )\p{L}+(?= farm)/gu,
+    /(?<=The )\p{L}+(?= family)/gu,
+  ],
+  16475: [/(?<=\[phone removed\] \()\p{L}+/gu],
+  17401: [/^\p{L}+(?=\s+tel:)/gu],
+  19203: [/\p{L}+ \p{L}+(?= \[phone removed\])/gu],
   19651: [/(?<=(?:Colonel|General|Principal) )\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+)*/gu, /\w+(?= is head at police)/gu],
+  19816: [/(?<=schule\s+)\p{L}+ \p{L}+/gu],
+  21405: [/^\p{L}+(?= can help)/gu],
+  21413: [/(?<=man named )\p{L}+/gu],
+  22128: [/\[name removed\] \p{L}+(?=,)/gu],
   23788: [/(?<=explored by pilot )\w+ \w+/gu],
 };
 
@@ -77,7 +105,7 @@ const namePatternsOf = (id) => [
 function textOf(record, field, value = record[field]) {
   const { text, restore } = hideContacts(String(value ?? ""), isOrganisationIn(`pge:${record.id}`, field));
   const named = namePatternsOf(record.id).reduce((result, name) => result?.replace(name, "[name removed]"), cleanText(text));
-  return named === undefined ? undefined : restore(named);
+  return named === undefined ? undefined : withSourceHint(restore(named));
 }
 
 /** The texts that do not belong to the landing place of the record. */

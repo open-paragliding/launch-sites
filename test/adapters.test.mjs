@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { digestOf, isOrganisationIn } from "../src/organisation-contacts.mjs";
 import { landingErrors, launchErrors } from "../src/model.mjs";
-import { withoutPersonalData } from "../src/personal-data.mjs";
+import { withoutPersonalData, withSourceHint } from "../src/personal-data.mjs";
 import * as ffvl from "../src/sources/ffvl.mjs";
 import * as hpgt from "../src/sources/hpgt.mjs";
 import * as pge from "../src/sources/pge.mjs";
@@ -65,7 +65,7 @@ test("ParaglidingEarth: the landing place of a record is an object of its own, w
     country: "AT",
     sports: ["paragliding"],
     parking: [{ lat: 47.11, lon: 11.11 }],
-    texts: { description: [{ source: "pge", lang: "und", text: "Meadow, tel. [phone removed]" }] },
+    texts: { description: [{ source: "pge", lang: "und", text: "Meadow, tel. [private phone removed, see the source record]" }] },
     links: [{ source: "pge", url: "http://example.org/?site=5" }],
     updated: "2024-05-01",
   });
@@ -93,12 +93,23 @@ test("ParaglidingEarth: a launch has no contact data, other numbers stay", () =>
   const { texts } = pge.normalize(site("5", 47, 11, { going_there: text }));
   assert.equal(
     texts.access[0].text,
-    "Call [name removed] [phone removed], [e-mail removed]. Gate 0900-1700, GPS N 49 02 42.8, 1400-1500-1800 m, 143.987.5 MHz",
+    "Call [private phone removed, see the source record], [private e-mail removed, see the source record]. Gate 0900-1700, GPS N 49 02 42.8, 1400-1500-1800 m, 143.987.5 MHz",
   );
   const named = pge.normalize(site("14870", 47, 11, { comments: "The owner Jo Example tel: 0555 010 012 MUST be contacted." }));
-  assert.equal(named.texts.comments[0].text, "The owner [name removed] tel: [phone removed] MUST be contacted.");
+  assert.equal(named.texts.comments[0].text, "The owner [name removed] tel: [private phone removed, see the source record] MUST be contacted.");
+  const owner = pge.normalize(site("15054", 47, 11, { flight_rules: "Call 0555 010 012 to contact Jo.", comments: "With permission of Jo Example of Test School." }));
+  assert.equal(owner.texts.rules[0].text, "Call [private phone removed, see the source record] to contact [name removed].");
+  assert.equal(owner.texts.comments[0].text, "With permission of [private name removed, see the source record] of Test School.");
   const contacts = pge.normalize(site("9896", 47, 11, { going_there: "Ask Jo before you enter Nepal. Contact Jo Example on 0555 010 012" }));
-  assert.equal(contacts.texts.access[0].text, "Ask [name removed] before you enter Nepal. Contact [name removed] on [phone removed]");
+  assert.equal(contacts.texts.access[0].text, "Ask [name removed] before you enter Nepal. Contact [name removed] on [private phone removed, see the source record]");
+  // A name hidden in one text is hidden in the other texts of the record too.
+  const repeated = [
+    ["9896", "Jo's briefings are short.", "[private name removed, see the source record]'s briefings are short."],
+    ["6118", "Site record 92.8km Jo Example May 2001", "Site record 92.8km [private name removed, see the source record] May 2001"],
+  ];
+  for (const [id, comments, published] of repeated) {
+    assert.equal(pge.normalize(site(id, 47, 11, { comments })).texts.comments[0].text, published);
+  }
 });
 
 test("contact data is found in unusual groupings and right after a word, other numbers stay", () => {
@@ -128,6 +139,25 @@ test("contact data is found in unusual groupings and right after a word, other n
   }
 });
 
+test("the published notes lead to the source record; a hidden name only without another note, once, never in an address", () => {
+  const hint = "removed, see the source record]";
+  for (const [text, expected] of [
+    ["Ask [name removed], [phone removed]", `Ask [name removed], [private phone ${hint}`],
+    ["Join [contact removed]", `Join [private contact ${hint}`],
+    ["Ask [name removed]: [phone removed]", `Ask [private phone ${hint}`],
+    ["Ask [name removed] first, or [name removed]", `Ask [private name ${hint} first, or [name removed]`],
+    ["https://example.org/[name removed]/14", "https://example.org/[name removed]/14"],
+  ]) {
+    assert.equal(withSourceHint(text), expected);
+    assert.equal(withSourceHint(expected), expected);
+    assert.equal(withoutPersonalData(expected), expected);
+  }
+  // FFVL is stored with the short notes, so another wording changes no stored record.
+  const [record] = parseTerrains(terrain(1, { description: "Appeler le 06 12 34 56 78" }));
+  assert.equal(record.description, "Appeler le [phone removed]");
+  assert.equal(ffvl.normalize(record).texts.description[0].text, `Appeler le [private phone ${hint}`);
+});
+
 test("a contact on the list of organisations stays; a changed one, one of another field and a private one are hidden", () => {
   const known = new Set([`pge:5 weather ${digestOf("pge:5", "weather", "0555 010 012")}`]);
   const publicIn = (field, text) => withoutPersonalData(text, isOrganisationIn("pge:5", field, known));
@@ -141,8 +171,8 @@ test("a contact on the list of organisations stays; a changed one, one of anothe
 test("both adapters publish the listed contacts only", () => {
   const launchText = (id, text) => pge.normalize(site(id, 47, 11, { takeoff_description: text })).texts.description[0].text;
   const guide = "See the site guide @ www.centeroflift.org or ask jo@example.org";
-  assert.equal(launchText("16152", guide), "See the site guide @ www.centeroflift.org or ask [e-mail removed]");
-  assert.equal(launchText("16153", guide), "See the site [e-mail removed] or ask [e-mail removed]");
+  assert.equal(launchText("16152", guide), "See the site guide @ www.centeroflift.org or ask [private e-mail removed, see the source record]");
+  assert.equal(launchText("16153", guide), "See the site [private e-mail removed, see the source record] or ask [private e-mail removed, see the source record]");
 
   const [record] = parseTerrains(terrain(1285, { restrictions: "Mairie sport@ville-cilaos.fr, Jo 06 12 34 56 78" }));
   assert.equal(record.restrictions, "Mairie sport@ville-cilaos.fr, Jo [phone removed]");
@@ -164,6 +194,11 @@ test("FFVL: no contact person, phone number, e-mail address or titled name is st
     "Appeler [name removed] au [phone removed] ou [phone removed], [e-mail removed]. Altitude 1200 m, fréquence 143.9875.",
   );
   assert.equal(record.warnings, "CONTACTER [name removed] avant le vol");
+  const address = "https://example.org/track/informations/";
+  for (const name of ["jo-example", "[name removed]"]) {
+    const [linked] = parseTerrains(terrain(677, { description: `${address}${name}/14` }));
+    assert.equal(linked.description, `${address}[name removed]/14`);
+  }
   assert.equal(record.restrictions, "[name removed] [phone removed] ou tel [phone removed]");
   assert.ok(!Object.hasOwn(record, "terrain_coordonnes_referent") && !Object.hasOwn(record, "tourist_info"));
   assert.deepEqual(ffvl.checkRecord(record), []);
