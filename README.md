@@ -62,6 +62,10 @@ is under the ODbL, so it stays out of it and has only its own set.
 | `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places |
 | `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and our changes |
 
+**To update a copy:** read `index.json`, which is small. When `generatedAt` of the set has changed, read its manifest and load only
+the files whose `sha256` differs from yours. Do not rely on `ETag` or `Last-Modified` for this: each publication renews
+them for every file. If a file does not match its `sha256`, the site has just been published: read the manifest again.
+
 `generatedAt` in the manifest is the time of the last commit that changed the set, `dataDate` of a source is the age of
 its data. Only `id`, `lat` and `lon` are always there, in the combined set `members` and `from` too; any other field is
 missing when its value is unknown.
