@@ -12,7 +12,8 @@ import { promisify } from "node:util";
 import { CONSENT, CONSENT_LABEL, FIELDS, issueUrl, readPosition, readValues } from "../site/contribute/form.js";
 import { planContribution } from "../src/contribution.mjs";
 import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution } from "../src/contribution-pull-request.mjs";
-import { correctionsFileErrors } from "../src/corrections.mjs";
+import { applyCorrections, correctionsFileErrors } from "../src/corrections.mjs";
+import { makeSets } from "../src/sets.mjs";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
 const KNOWN = { observed: "2026-08-15", basis: "I flew there" };
@@ -242,6 +243,23 @@ test("a second correction replaces the first, and one back to the source deletes
   assert.deepEqual([entry.was, entry.value, entry.issue, others.length], ["Test hill", "Right hill", 12, 0]);
   assert.equal(correct("Test hill").files.get("corrections/pge.json"), null);
   assert.match(correct("Wrong hill").problems.join(), /these values already/u);
+});
+
+test("a contributed altitude takes effect when the record of the chosen position has none", () => {
+  const ffvl = launch("ffvl:7", { lat: 47.3 });
+  const input = { ...inputOf(), decisions: [{ same: ["pge:1", "ffvl:7"], position: "ffvl:7", date: "2026-01-01", note: "x" }] };
+  input.sources[1] = source("ffvl", "etalab-2.0", { launches: [ffvl] });
+  const setOf = (sources) => makeSets({ ...input, sources }).find(({ id }) => id === "combined-by-sa").launches.find(({ id }) => id === "pge:1");
+  assert.equal(setOf(input.sources).elevation, undefined);
+  // 900 is the altitude of pge:1, which is not published.
+  for (const altitude of ["900", "950"]) {
+    const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", altitude }, { input }));
+    const corrected = input.sources.map((it) => ({
+      ...it,
+      ...applyCorrections(it.originals, files[`corrections/${it.key}.json`] ?? [], it.key),
+    }));
+    assert.equal(setOf(corrected).elevation, Number(altitude));
+  }
 });
 
 test("a report about a launch that is gone names the launches close to it in other sets, which stay", () => {

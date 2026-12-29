@@ -178,7 +178,9 @@ function changePlace({ contribution, issue, sources, sets }) {
     const field = CORRECTION_FIELDS[name] ?? name;
     // Every record that has the field, else the first one gets it.
     const holders = members.filter((site) => valueOf(site, field) !== undefined);
-    const receivers = holders.length > 0 ? holders : members.slice(0, 1);
+    // A launch without a published altitude can have records with one: that of the chosen position decides, see mergeSites.
+    const isHidden = field === "elevation" && place.elevation === undefined;
+    const receivers = isHidden ? members : holders.length > 0 ? holders : members.slice(0, 1);
     for (const site of receivers) {
       const corrected = correctedValue(name, value, site);
       const published = valueOf(site, field);

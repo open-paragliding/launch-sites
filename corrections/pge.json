@@ -1,0 +1,10 @@
+[
+  {
+    "id": "pge:10172",
+    "field": "elevation",
+    "was": 4536,
+    "value": 4810,
+    "reason": "its own comment gives 4810 m as the true altitude of the launch",
+    "date": "2026-12-29"
+  }
+]

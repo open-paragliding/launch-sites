@@ -37,7 +37,7 @@ draws its map, `launches.svg`, from the combined set.
 
 | Set | Content | Launches | Landing places | Licence |
 |---|---|---|---|---|
-| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,086 | 5,327 | CC BY-SA 4.0 |
+| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,061 | 5,299 | CC BY-SA 4.0 |
 | `pge` | ParaglidingEarth | 11,477 | 4,807 | CC BY-SA 3.0 |
 | `ffvl` | FFVL | 1,282 | 912 | Licence Ouverte 2.0 |
 | `hpgt` | HPGT flysteder | 17 | 21 | CC BY 4.0 |
@@ -81,7 +81,7 @@ its data. A field without a value is missing. Readers ignore fields they do not 
 | `links` | pages of the place: `{ source, url }` |
 | `updated` | date of the last change in the source |
 | `members` | combined set: the records this launch or landing place is made of |
-| `from` | combined set: the source of each field; `*` is the source of all others, `position` stands for `lat` and `lon` |
+| `from` | combined set: the source of each field; `*` is the source of all others, `position` stands for `lat` and `lon`; `wind.bad` is there when other sources add bad directions to those of the source of `wind`, and names all sources of that list, such as `ffvl pge` |
 
 The id of a landing place is `<source>:landing-<id>`. FFVL and OpenStreetMap have records of landing places, whose id it
 is. ParaglidingEarth has one in the record of a launch, without a number, so it is the number of the launch; HPGT names
@@ -111,7 +111,8 @@ the same rules: pairs with their verdict, and groups.
 
 A merged launch has the id of the source that comes first in `sets.json`; new sources are added at the end, so ids stay.
 Each value comes from one source, nothing is averaged: position, name and altitude from the first source, kind and wind
-from the national database, the strictest `status`, and all texts and links.
+from the national database, the strictest `status`, and all texts and links. Only `bad` of the wind is put together: a
+direction that another source calls bad is added unless the source of the wind calls it good or possible.
 
 Landing places have rules of their own, without wind. Their names are compared, and those of the launches that lead there:
 
@@ -129,9 +130,15 @@ also for landing places with their ids:
 ```json
 [
   { "same": ["pge:1", "ffvl:2"], "date": "2027-02-01", "note": "one launch, the names differ" },
+  { "same": ["pge:5", "ffvl:6"], "position": "ffvl:6", "date": "2027-02-01", "note": "equal name and wind" },
   { "different": ["pge:3", "ffvl:4"], "date": "2027-02-01", "note": "north and south launch" }
 ]
 ```
+
+`position` names the record whose position and altitude count for the joined launch, instead of those of the first source.
+They are read at every build, so they follow the source. When it has no altitude, the launch has none: that of another
+spot would mislead. When the record is missing, the usual order applies; when two decisions of one group name different
+records, the first member counts. The check, the build and `positions.tsv` in the reports say so.
 
 The open cases are published in `/reports/combined-by-sa/`, in `launches/` and `landings/`: `candidates.tsv` (perhaps the
 same place) and `conflicts.tsv` (values that differ a lot). `landings/unlinked.tsv` has
@@ -271,6 +278,8 @@ says what happens then and under which licence. The files are:
 
 A correction holds while the source still has the value `was`; `null` means no value. When the source changes it, the
 source wins, and `/reports/corrections/outdated.tsv` lists the correction. Corrections count in all sets of format 2.
+Maintainers can add one without `issue`, in a pull request, when the source itself gives the value in a text or a name;
+`reason` then says where. A removal always needs an issue.
 Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
 launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
 
