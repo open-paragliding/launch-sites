@@ -634,32 +634,79 @@ function valuesToSend() {
   return values;
 }
 
+/** What stands in the way of sending the form as it is now. */
+function problemsNow() {
+  const { contribution, problems } = readValues(valuesToSend());
+  if (current.action === "correct" && lacksRules(contribution.fields, current.site)) problems.push(RULES_PROBLEM);
+  return problems;
+}
+
+const describedBy = (element) => (element.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
+
+/** Takes the message away from a field, and out of the list above the button. */
+function removeProblem(id) {
+  const list = byId("problems");
+  list.querySelector(`[data-field="${id}"]`)?.remove();
+  if (!list.querySelector("li")) list.replaceChildren();
+  byId(`problem-${id}`)?.remove();
+  const element = byId(id);
+  if (!element) return;
+  element.removeAttribute("aria-invalid");
+  const others = describedBy(element).filter((it) => it !== `problem-${id}`);
+  if (others.length > 0) element.setAttribute("aria-describedby", others.join(" "));
+  else element.removeAttribute("aria-describedby");
+}
+
+/** The problems that are shown, as `[id of the field, text]`. */
+let shownProblems = [];
+
+/** After a change: what is solved goes away. What is new is said when the person goes on. */
+function updateProblems() {
+  if (!current || shownProblems.length === 0) return;
+  const now = new Map(problemsNow().map(({ field, text }) => [field, text]));
+  for (const [id] of shownProblems) {
+    if (!now.has(id)) removeProblem(id);
+    else for (const element of [byId(`problem-${id}`), byId("problems").querySelector(`[data-field="${id}"]`)]) {
+      if (element && element.textContent !== now.get(id)) element.textContent = now.get(id);
+    }
+  }
+  shownProblems = shownProblems.filter(([id]) => now.has(id));
+}
+
 /** Each problem stands at its field, and all of them above the button. */
 function showProblems(problems) {
-  for (const element of form.querySelectorAll("[aria-invalid]")) element.removeAttribute("aria-invalid");
-  for (const element of form.querySelectorAll(".field .problem")) element.remove();
-  for (const { field, text } of problems) {
-    byId(field)?.setAttribute("aria-invalid", "true");
-    byId(field)?.closest(".field")?.append(make("p", { className: "problem" }, text));
+  for (const [id] of shownProblems) removeProblem(id);
+  shownProblems = [...new Map(problems.map(({ field, text }) => [field, text]))];
+  if (shownProblems.length === 0) return;
+  for (const [id, text] of shownProblems) {
+    const element = byId(id);
+    if (!element) continue;
+    element.setAttribute("aria-invalid", "true");
+    element.closest(".field")?.append(make("p", { className: "problem", id: `problem-${id}` }, text));
+    element.setAttribute("aria-describedby", [...describedBy(element), `problem-${id}`].join(" "));
   }
-  byId("problems").replaceChildren(...(problems.length > 0 ? [make("p", {}, "It cannot be sent like this:"), make("ul", {}, ...problems.map(({ text }) => make("li", {}, text)))] : []));
+  const items = shownProblems.map(([id, text]) => {
+    const item = make("li", {}, text);
+    item.dataset.field = id;
+    return item;
+  });
+  byId("problems").replaceChildren(make("p", {}, "It cannot be sent like this:"), make("ul", {}, ...items));
 }
 
 /** What was prepared for sending is old once something changes. */
 function changed() {
   byId("send").hidden = true;
+  updateProblems();
   updateNear();
 }
 
 form.addEventListener("input", ({ target }) => {
-  target.closest("[aria-invalid]")?.removeAttribute("aria-invalid");
-  target.closest(".field")?.querySelector(".problem")?.remove();
   if (target.id === "place-contact") {
     // The consent was for the contact that stood here before.
     byId("contact-consent").checked = false;
     showContactBox();
   }
-  if (!form.querySelector("[aria-invalid]")) showProblems([]);
+  updateProblems();
   byId("send").hidden = true;
 });
 control("position").addEventListener("change", () => {
@@ -674,8 +721,7 @@ byId("cancel").addEventListener("click", showStart);
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   const values = valuesToSend();
-  const { contribution, problems } = readValues(values);
-  if (current.action === "correct" && lacksRules(contribution.fields, current.site)) problems.push(RULES_PROBLEM);
+  const problems = problemsNow();
   showProblems(problems);
   if (problems.length > 0) {
     byId("send").hidden = true;

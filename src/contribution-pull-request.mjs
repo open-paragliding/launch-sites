@@ -3,7 +3,7 @@
 // Usage: node src/contribution-pull-request.mjs <step>     the steps are the jobs of contribution.yml, each with its rights
 //   read      checks the issue of the event, or the one of the input `issue`; the output `outcome` is valid or invalid
 //   propose   writes the files, pushes the branch contribution/<issue> and creates or updates the pull request; the output
-//             `sha` is its commit
+//             `sha` is its commit. For an invalid issue it closes the pull request and deletes the branch
 //   check     runs the checks on SHA and reports them on the commit
 //   answer    creates or updates the one comment in the issue from ANSWER; without it a job has failed
 // The first two give the output `answer`: JSON with the text of the comment, made of our own sentences only.
@@ -44,9 +44,15 @@ export function personOf(issue) {
 const ownPulls = (pulls) => pulls.filter(({ head, base }) => head.repo?.id === base.repo.id);
 const listOf = (texts) => texts.map((text) => `- ${text}`).join("\n");
 
-export function problemsAnswer(problems) {
-  return `Please edit the issue:\n\n${listOf(problems)}\n\nUntil then nothing changes. The checks run again after each edit.`;
+/** `closed` is the number of the pull request that was closed because of the problems. */
+export function problemsAnswer(problems, closed) {
+  const state = closed ? `#${closed} is closed until then; a valid edit makes a new pull request.` : "Until then nothing changes.";
+  return `Please edit the issue:\n\n${listOf(problems)}\n\n${state} The checks run again after each edit.`;
 }
+
+const CLOSED_COMMENT =
+  "The issue is not valid any more, for example because a consent was taken back, so this change must not be merged. A valid " +
+  "edit of the issue makes a new pull request.";
 
 const FAILED_ANSWER =
   "The pull request could not be made or updated because of an error on our side. Edit the issue to try again.";
@@ -100,6 +106,38 @@ async function dismissApprovals(api, { number, sha }) {
   }
 }
 
+/** Whether withdrawContribution has closed a pull request, not a person. */
+async function isWithdrawn(api, { number, state, merged_at: merged }) {
+  return state === "closed" && !merged && (await readIssue(api, number))?.closed_by?.login === AUTHOR;
+}
+
+/**
+ * Closes the pull request of an issue that is not valid any more, and deletes its branch with everything on it, like an edit
+ * replaces it. `problemsOf` gives the problems of a text. Returns `{ answer }`.
+ */
+export async function withdrawContribution({ api, owner, issue, problemsOf }) {
+  const current = await readIssue(api, issue.number);
+  if (current?.state !== "open") return {};
+  // A newer text counts. Not every edit starts a run, so one that is invalid too is not left to the next run.
+  const problems = problemsOf(current.body);
+  if (problems.length === 0) return {};
+  const pulls = await pullsOf(api, { owner, issue: issue.number });
+  const pull = pulls.find(({ state }) => state === "open") ?? pulls[0];
+  // A pull request that this has closed before can still have its branch, when the run stopped in between.
+  if (!pull || !(pull.state === "open" || (await isWithdrawn(api, pull)))) return { answer: problemsAnswer(problems) };
+  if (pull.state === "open") {
+    await api("PATCH", `pulls/${pull.number}`, { state: "closed" });
+    await api("POST", `issues/${pull.number}/comments`, { body: CLOSED_COMMENT });
+  }
+  try {
+    await api("DELETE", `git/refs/heads/${contributionBranch(issue.number)}`);
+  } catch (error) {
+    // GitHub answers 422 when the branch is not there.
+    if (error.status !== 404 && error.status !== 422) throw error;
+  }
+  return { answer: problemsAnswer(problems, pull.number) };
+}
+
 /**
  * Creates or updates the pull request of an issue. `issue` is that of the event, `plan` the result of planContribution,
  * `write` writes its files. Returns `{ sha, answer }`; without `sha` nothing has changed.
@@ -110,7 +148,7 @@ export async function proposeContribution({ api, git = runGit, write = writePlan
   const branch = contributionBranch(issue.number);
   const pulls = await pullsOf(api, { owner, issue: issue.number });
   let pull = pulls.find(({ state }) => state === "open");
-  if (!pull && pulls.length > 0) {
+  if (!pull && pulls.length > 0 && !(await isWithdrawn(api, pulls[0]))) {
     const { number } = pulls[0];
     return { answer: `The pull request of this issue, #${number}, is closed. For another change open a new issue.` };
   }
@@ -174,19 +212,21 @@ async function eventIssue({ issue, inputs }) {
 async function main() {
   const [step] = process.argv.slice(2);
   const issue = await eventIssue(await readJson(process.env.GITHUB_EVENT_PATH));
-  const planOf = async () => planContribution({ body: issue.body, issue: issue.number, input: await readSources(ROOT) });
+  const input = ["read", "propose"].includes(step) ? await readSources(ROOT) : null;
+  const planOf = (body) => planContribution({ body, issue: issue.number, input });
+  const owner = process.env.GITHUB_REPOSITORY_OWNER;
   const steps = {
     async read() {
-      const { problems } = await planOf();
+      const { problems } = planOf(issue.body);
       if (problems.length === 0) await writeOutputs({ outcome: "valid" });
       else await writeOutputs({ outcome: "invalid", answer: JSON.stringify(problemsAnswer(problems)) });
     },
     async propose() {
-      const plan = await planOf();
-      // The data can have changed since the first job.
-      if (plan.problems.length > 0) throw new Error("The issue is not valid any more; run the workflow again");
-      const owner = process.env.GITHUB_REPOSITORY_OWNER;
-      const { sha = "", answer } = await proposeContribution({ api: repositoryApi(), owner, issue, plan });
+      const plan = planOf(issue.body);
+      const { sha = "", answer } =
+        plan.problems.length > 0
+          ? await withdrawContribution({ api: repositoryApi(), owner, issue, problemsOf: (body) => planOf(body).problems })
+          : await proposeContribution({ api: repositoryApi(), owner, issue, plan });
       await writeOutputs({ sha, answer: answer === undefined ? "" : JSON.stringify(answer) });
     },
     async check() {

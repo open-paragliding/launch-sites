@@ -38,7 +38,7 @@ const UNREACHABLE = `The sign-in cannot be reached. Try again later. ${GITHUB_WA
 let firebase;
 let auth;
 let queue;
-/** What the form has prepared: `{ key, values, title, isSent, isOnGithub }`. The key stays the same for the same contribution. */
+/** What the form has prepared: `{ key, values, title, isSending, isSent, isOnGithub }`. The key stays the same for the same contribution. */
 let draft = null;
 /** Whether the draft comes from before the e-mail, so the form does not show it. */
 let isRestored = false;
@@ -96,11 +96,22 @@ async function run(action) {
   }
 }
 
+/** All that could change or leave the contribution. */
+const OTHER_PARTS = ["map-box", "start", "place", "form", "send-github", "send-next"];
+
+/** While it is sent nothing else can be used, so the answer finds the page as it was. */
+function setSending(isSending) {
+  for (const id of OTHER_PARTS) byId(id).inert = isSending;
+  draft = { ...draft, isSending };
+  render();
+}
+
 /** Whether the draft is sent, and what is to be done until it is: a title and a text. */
 function stateOfDraft() {
   if (draft.isSent) {
     return ["Sent", "Thank you. It is in the queue, and a pull request will be made from it. Come back to see what became of it."];
   }
+  if (draft.isSending) return ["Not sent yet", "Sending …"];
   if (draft.isOnGithub) {
     const text = "It is sent when you have pressed the button at the end of the form there. Then GitHub shows it with a number.";
     return ["Finish it on GitHub", text];
@@ -315,12 +326,15 @@ byId("queue-send").addEventListener("click", () => {
     const { uid } = auth.currentUser;
     const { key, values, title } = draft;
     let result;
+    setSending(true);
     try {
       result = await sendEntry(queue, { uid, key, label: title, consent: CONSENT, values });
     } catch (error) {
       if (error.code !== "PERMISSION_DENIED" || !(await isBanned(queue, uid))) throw error;
       showProblem(PROBLEMS["auth/user-disabled"]);
       return;
+    } finally {
+      setSending(false);
     }
     if (result === "limit") {
       showProblem(`You have sent ${PER_DAY} contributions today, more are not possible here. ${GITHUB_WAY}`);
@@ -331,6 +345,9 @@ byId("queue-send").addEventListener("click", () => {
     if (isRestored) byId("account-title").scrollIntoView({ block: "start" });
     else byId("send").dispatchEvent(new CustomEvent("sent"));
     await showEntries().catch(() => showProblem("It is sent, but the list of your contributions cannot be loaded now."));
+  }).then(() => {
+    // A button that was switched off meanwhile has lost the focus.
+    if (draft && !draft.isSent) byId("queue-send").focus({ preventScroll: true });
   });
 });
 

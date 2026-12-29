@@ -11,7 +11,7 @@ import { promisify } from "node:util";
 
 import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, FIELDS, issueUrl, readPosition, readValues } from "../site/contribute/form.js";
 import { planContribution } from "../src/contribution.mjs";
-import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution } from "../src/contribution-pull-request.mjs";
+import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution, withdrawContribution } from "../src/contribution-pull-request.mjs";
 import { applyCorrections, correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
 import { launchErrors } from "../src/model.mjs";
 import { makeSets } from "../src/sets.mjs";
@@ -221,6 +221,41 @@ test("a contact is corrected and removed, and no old one stays in a file", () =>
   }
 });
 
+test("a report that a place is gone takes its contact out of the files", () => {
+  const entry = { id: "pge:2", field: "texts.contact", was: null, value: contactEntry(CONTACT), reason: "x", date: "2026-01-01", issue: 3 };
+  const other = { ...entry, field: "name", was: "Test hill", value: "Hill" };
+  const { problems, files } = plan({ ...GONE, "place-id": "pge:2" }, { input: inputOf({ corrections: [other, entry] }) });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(JSON.parse(files.get("corrections/pge.json")).map((it) => it.field ?? "gone"), ["gone", "name"]);
+
+  for (const kind of ["launch", "landing"]) {
+    const [record] = JSON.parse(plan({ ...ADD, "place-kind": kind, ...WITH_CONTACT }).files.get("sources/own/sites/12.json"));
+    const sites = { launches: [normalize(record)].filter(Boolean), landings: landingsOf(record) };
+    const input = inputOf();
+    input.sources.push(source("own", "CC-BY-SA-4.0", sites));
+    const { id } = sites.launches[0] ?? sites.landings[0];
+    const gone = plan({ ...GONE, "place-kind": kind, "place-id": id }, { input });
+    const { texts, ...rest } = record;
+    assert.deepEqual(JSON.parse(gone.files.get("sources/own/sites/12.json")), [rest]);
+    assert.doesNotMatch([...gone.files.values(), gone.summary].join(), /1234567/u);
+    assert.match(gone.files.get("corrections/own.json"), /"gone": true/u);
+  }
+});
+
+test("an issue of the form before it had the rules and the contact stays valid; no other heading may be missing", () => {
+  const without = (body, ...ids) =>
+    FIELDS.filter(({ id }) => ids.includes(id)).reduce((text, { label }) => text.replace(new RegExp(`### ${label}\\n\\n[^#]*`, "u"), ""), body);
+  const planBody = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW });
+  const later = ["place-status", "place-rules", "place-contact", "contact-consent"];
+  const old = without(bodyOf(ADD), ...later);
+  assert.doesNotMatch(old, /May anyone|Rules and|Whom to ask|Consent for/u);
+  assert.deepEqual(planBody(old).problems, []);
+  assert.deepEqual([...planBody(old).files], [...plan(ADD).files]);
+  for (const { id } of FIELDS.filter((field) => !later.includes(field.id))) assert.match(planBody(without(old, id)).problems.join(), /headings/u, id);
+  assert.match(planBody(without(bodyOf({ ...ADD, ...WITH_CONTACT }), "contact-consent")).problems.join(), /Tick the box for the contact/u);
+  assert.match(planBody(`${old}\n\n### Rules and permission\n\nx`).problems.join(), /headings/u);
+});
+
 test("a contact comes only from a contribution", () => {
   const ofSource = launch("pge:1", { texts: { contact: [{ source: "pge", lang: "en", text: "x" }] } });
   assert.match(launchErrors(ofSource).join(), /invalid texts/u);
@@ -424,7 +459,7 @@ const pull = (number, ref, changes = {}) => ({
 });
 
 /** Runs proposeContribution on a repository with these pull requests, issues and reviews. */
-async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {} } = {}) {
+async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {}, closers = {}, problemsOf } = {}) {
   const issue = { number: 12, state: "open", body: bodyOf(ADD), user: USER };
   const calls = [];
   const api = async (method, path, body) => {
@@ -432,14 +467,21 @@ async function propose({ pulls = [], current = {}, owners = {}, reviews = [], mi
     const [name, query = ""] = path.split("?");
     if (method === "GET" && missing[name]) throw Object.assign(new Error("missing"), { status: missing[name] });
     if (method === "GET" && name === "issues/12") return { ...issue, ...current };
-    if (method === "GET" && name.startsWith("issues/")) return { user: { id: owners[name.slice(7)] ?? USER.id } };
+    if (method === "GET" && name.startsWith("issues/")) {
+      const number = name.slice(7);
+      return { user: { id: owners[number] ?? USER.id }, closed_by: { login: closers[number] ?? "maintainer" } };
+    }
     if (method === "GET" && name === "pulls") {
       const head = new URLSearchParams(query).get("head");
       return pulls.filter(({ state, head: { ref } }) => (head ? head === `owner:${ref}` : state === "open"));
     }
     if (method === "GET" && name.endsWith("/reviews")) return reviews;
     if (method === "POST" && name === "pulls") return { number: 50 };
-    if (method === "PATCH" || method === "PUT") return {};
+    if (method === "PATCH" || method === "PUT" || name.endsWith("/comments")) return {};
+    if (method === "DELETE") {
+      if (missing[name]) throw Object.assign(new Error("missing"), { status: missing[name] });
+      return null;
+    }
     throw new Error(`Unexpected ${method} ${path}`);
   };
   const commands = [];
@@ -448,7 +490,7 @@ async function propose({ pulls = [], current = {}, owners = {}, reviews = [], mi
     return "abc";
   };
   const written = [];
-  const result = await proposeContribution({
+  const result = problemsOf ? await withdrawContribution({ api, owner: "owner", issue, problemsOf }) : await proposeContribution({
     api,
     git,
     write: async (files) => written.push(...files.keys()),
@@ -497,6 +539,48 @@ test("nothing is pushed for an old text, a closed pull request, or one that merg
     if (expected) assert.match(answer, expected);
     else assert.equal(answer, undefined);
   }
+});
+
+test("a contribution whose consent is taken back closes its pull request; a valid edit makes a new one", async () => {
+  const text = bodyOf({ ...ADD, ...WITH_CONTACT, "contact-consent": undefined });
+  const problemsOf = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW }).problems;
+  const withdraw = (options) => propose({ problemsOf, current: { body: text }, ...options });
+  const remove = `DELETE git/refs/heads/${BRANCH}`;
+
+  // Also one that is about to be merged.
+  for (const changes of [{}, { auto_merge: {} }]) {
+    const { answer, changes: calls, commands } = await withdraw({ pulls: [pull(40, BRANCH, changes)] });
+    assert.deepEqual(calls.map(([call]) => call), ["PATCH pulls/40", "POST issues/40/comments", remove]);
+    assert.deepEqual(calls[0][1], { state: "closed" });
+    assert.match(answer, /Tick the box for the contact[^]+#40 is closed until then/u);
+    assert.doesNotMatch(JSON.stringify([answer, calls]), /1234567|Berger/u);
+    assert.deepEqual(commands, []);
+  }
+  // Without the form in it the text is as invalid.
+  assert.equal((await withdraw({ pulls: [pull(40, BRANCH)], current: { body: "" } })).changes.length, 3);
+
+  const closed = pull(40, BRANCH, { state: "closed" });
+  const closers = { 40: "github-actions[bot]" };
+  // A run that stopped after the closing is finished by the next one, also when the branch is gone.
+  const again = await withdraw({ pulls: [closed], closers, missing: { [`git/refs/heads/${BRANCH}`]: 422 } });
+  assert.deepEqual(again.changes.map(([call]) => call), [remove]);
+  const failing = withdraw({ pulls: [closed], closers, missing: { [`git/refs/heads/${BRANCH}`]: 500 } });
+  await assert.rejects(failing, /missing/u);
+  // Nothing to close: none yet, one that a person has closed or merged, a newer text that is valid, a closed issue.
+  for (const options of [{}, { pulls: [closed] }, { pulls: [{ ...closed, merged_at: "x" }], closers }]) {
+    const { answer, changes } = await withdraw(options);
+    assert.deepEqual(changes, []);
+    assert.match(answer, /Until then nothing changes/u);
+  }
+  for (const current of [{ body: bodyOf(ADD) }, { body: text, state: "closed" }]) {
+    const { answer, changes } = await withdraw({ pulls: [pull(40, BRANCH)], current });
+    assert.deepEqual([answer, changes], [undefined, []]);
+  }
+
+  const { answer, changes } = await propose({ pulls: [closed], closers });
+  assert.deepEqual(changes.map(([call]) => call), ["POST pulls"]);
+  assert.match(answer, /#50 has your data/u);
+  assert.match((await propose({ pulls: [{ ...closed, merged_at: "x" }], closers })).answer, /#40, is closed/u);
 });
 
 test("a person has at most five open contributions; those of others and of forks do not count", async () => {

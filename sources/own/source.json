@@ -22,7 +22,7 @@
   "attribution": "CloudbasePredictor launch-sites contributors",
   "attributionShort": "© CloudbasePredictor launch-sites contributors",
   "changes": "None.",
-  "privacy": "A record names only the number of its issue. Contact data is removed from the texts.",
+  "privacy": "A record names only the number of its issue. Contact data is removed from the texts. A contact that was given for publication, with a consent, is in texts.contact.",
   "fetch": {
     "schedule": "paused",
     "minIntervalDays": 1,

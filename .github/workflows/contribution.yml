@@ -2,7 +2,7 @@ name: Contribution
 
 # Turns an issue of the form launch.yml into a pull request, one for each issue, and says in the issue what became of it.
 # It never merges. The text of an issue comes from anybody: the scripts read it from the event file, and nothing of it is
-# used in this file but the question whether it begins like the form.
+# used in this file but the question whether it begins like the form, or did before an edit.
 on:
   issues:
     types: [opened, edited]
@@ -21,7 +21,8 @@ jobs:
     name: Read the issue
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
-      (github.event.issue.state == 'open' && startsWith(github.event.issue.body, '### What to do'))
+      (github.event.issue.state == 'open' && (startsWith(github.event.issue.body, '### What to do') ||
+      startsWith(github.event.changes.body.from, '### What to do')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -51,7 +52,8 @@ jobs:
   propose:
     name: Propose the change
     needs: read
-    if: needs.read.outputs.outcome == 'valid'
+    # Also for an invalid issue: a pull request that it had before must not be merged any more.
+    if: needs.read.outputs.outcome != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One after another for each person, so the limit of open contributions counts and two edits do not mix. The issues of
@@ -78,7 +80,7 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: Create or update the pull request
+      - name: Create, update or close the pull request
         id: propose
         env:
           GH_TOKEN: ${{ github.token }}
