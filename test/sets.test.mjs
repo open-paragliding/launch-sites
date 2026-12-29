@@ -97,8 +97,31 @@ test("a merged launch takes each value from one source and names it", () => {
 test("a wind with a good direction counts more than the preferred source, else any wind is taken", () => {
   const members = [launch("pge:1", { wind: { good: ["W"] } }), launch("ffvl:7", { wind: { bad: ["E"] } })];
   const prefer = { wind: ["ffvl", "pge"] };
-  assert.deepEqual(mergeSites(members, prefer).wind, { good: ["W"] });
+  assert.deepEqual(mergeSites(members, prefer).wind, { good: ["W"], bad: ["E"] });
   assert.deepEqual(mergeSites([launch("pge:1"), members[1]], prefer).wind, { bad: ["E"] });
+});
+
+test("bad winds of all members stay, unless the chosen wind calls them good or possible, and their sources are named", () => {
+  const prefer = { wind: ["ffvl", "pge"] };
+  const merge = (...winds) => {
+    const ids = ["pge:1", "ffvl:7", "hpgt:hill"];
+    const { wind, from } = mergeSites(winds.map((wind, index) => launch(ids[index], { wind })), prefer);
+    return [wind, from];
+  };
+  const pge = { good: ["S"], bad: ["N", "E", "SW", "W"] };
+  assert.deepEqual(merge(pge, { good: ["SW"], possible: ["W"] }), [
+    { good: ["SW"], possible: ["W"], bad: ["N", "E"] },
+    { "*": "pge", wind: "ffvl", "wind.bad": "pge" },
+  ]);
+  assert.deepEqual(merge(pge, { good: ["SW"], bad: ["NW"] }, { good: ["SW"], bad: ["NE"] }), [
+    { good: ["SW"], bad: ["N", "NE", "E", "W", "NW"] },
+    { "*": "pge", wind: "ffvl", "wind.bad": "ffvl pge hpgt" },
+  ]);
+  // Nothing to add: the list has one source.
+  assert.deepEqual(merge({ good: ["S"], bad: ["N"] }, { good: ["S"], bad: ["N", "E"] })[1], { "*": "pge", wind: "ffvl" });
+  // The added directions can come from the source that all other fields have.
+  const two = [launch("pge:1", { wind: { good: ["S"], bad: ["N"] } }), launch("pge:2", { wind: { good: ["S"], bad: ["E"] } })];
+  assert.deepEqual([mergeSites(two).wind.bad, mergeSites(two).from], [["N", "E"], { "*": "pge" }]);
 });
 
 test("texts of all members stay, and the strictest status wins", () => {

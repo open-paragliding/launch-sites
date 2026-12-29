@@ -297,30 +297,6 @@
     "date": "2026-12-29"
   },
   {
-    "id": "pge:2806",
-    "field": "position",
-    "was": {
-      "lat": 46.3333,
-      "lon": 5.66667
-    },
-    "value": {
-      "lat": 46.3392,
-      "lon": 5.659
-    },
-    "from": "ffvl",
-    "reason": "value of FFVL, record ffvl:778: equal name and wind; the old position is rounded to minutes",
-    "date": "2026-12-29"
-  },
-  {
-    "id": "pge:2806",
-    "field": "elevation",
-    "was": 456,
-    "value": 660,
-    "from": "ffvl",
-    "reason": "value of FFVL, record ffvl:778: equal name and wind; the old position is rounded to minutes",
-    "date": "2026-12-29"
-  },
-  {
     "id": "pge:2874",
     "field": "position",
     "was": {
@@ -381,21 +357,6 @@
     "value": 776,
     "from": "ffvl",
     "reason": "value of FFVL, record ffvl:443: equal name and winds",
-    "date": "2026-12-29"
-  },
-  {
-    "id": "pge:2935",
-    "field": "position",
-    "was": {
-      "lat": 42.5897,
-      "lon": 2.03056
-    },
-    "value": {
-      "lat": 42.5714,
-      "lon": 2.0564
-    },
-    "from": "ffvl",
-    "reason": "value of FFVL, record ffvl:1414: equal name and wind, altitude 9 m apart; pge:19999 with the same name lies there too",
     "date": "2026-12-29"
   },
   {
@@ -558,24 +519,6 @@
     "value": 609,
     "from": "hpgt",
     "reason": "value of HPGT, record hpgt:storhornet: equal name and all winds",
-    "date": "2026-12-29"
-  },
-  {
-    "id": "pge:9691",
-    "field": "name",
-    "was": "Harstad- Samai¿½sen",
-    "value": "Samaåsen",
-    "from": "hpgt",
-    "reason": "value of HPGT, record hpgt:samaasen: equal name, 20 m apart; the letters of the old name are broken",
-    "date": "2026-12-29"
-  },
-  {
-    "id": "pge:9691",
-    "field": "elevation",
-    "was": 80,
-    "value": 171,
-    "from": "hpgt",
-    "reason": "value of HPGT, record hpgt:samaasen: equal name, 20 m apart; the letters of the old name are broken",
     "date": "2026-12-29"
   },
   {

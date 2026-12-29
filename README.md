@@ -37,7 +37,7 @@ draws its map, `launches.svg`, from the combined set.
 
 | Set | Content | Launches | Landing places | Licence |
 |---|---|---|---|---|
-| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,054 | 5,298 | CC BY-SA 4.0 |
+| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,057 | 5,298 | CC BY-SA 4.0 |
 | `pge` | ParaglidingEarth | 11,477 | 4,807 | CC BY-SA 3.0 |
 | `ffvl` | FFVL | 1,282 | 912 | Licence Ouverte 2.0 |
 | `hpgt` | HPGT flysteder | 17 | 21 | CC BY 4.0 |
@@ -81,7 +81,7 @@ its data. A field without a value is missing. Readers ignore fields they do not 
 | `links` | pages of the place: `{ source, url }` |
 | `updated` | date of the last change in the source |
 | `members` | combined set: the records this launch or landing place is made of |
-| `from` | combined set: the source of each field; `*` is the source of all others, `position` stands for `lat` and `lon` |
+| `from` | combined set: the source of each field; `*` is the source of all others, `position` stands for `lat` and `lon`; `wind.bad` is there when other sources add bad directions to those of the source of `wind`, and names all sources of that list, such as `ffvl pge` |
 
 The id of a landing place is `<source>:landing-<id>`. FFVL and OpenStreetMap have records of landing places, whose id it
 is. ParaglidingEarth has one in the record of a launch, without a number, so it is the number of the launch; HPGT names
@@ -111,7 +111,8 @@ the same rules: pairs with their verdict, and groups.
 
 A merged launch has the id of the source that comes first in `sets.json`; new sources are added at the end, so ids stay.
 Each value comes from one source, nothing is averaged: position, name and altitude from the first source, kind and wind
-from the national database, the strictest `status`, and all texts and links.
+from the national database, the strictest `status`, and all texts and links. Only `bad` of the wind is put together: a
+direction that another source calls bad is added unless the source of the wind calls it good or possible.
 
 Landing places have rules of their own, without wind. Their names are compared, and those of the launches that lead there:
 

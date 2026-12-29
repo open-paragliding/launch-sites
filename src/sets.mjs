@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { applyCorrections, correctionsFile, originOf, readCorrections } from "./corrections.mjs";
 import { compareWinds, distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
-import { LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, TEXT_NAMES, withoutEmpty } from "./model.mjs";
+import { DIRECTIONS, LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, TEXT_NAMES, withoutEmpty } from "./model.mjs";
 import { compareIds as compareRecordIds, IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
 
 export const sourceOf = ({ id }) => id.slice(0, id.indexOf(":"));
@@ -166,8 +166,28 @@ const unique = (values) => [...new Map(values.map((value) => [JSON.stringify(val
 const STRICTEST = ["closed", "restricted", "open"];
 
 /**
+ * The bad directions of a merged wind: those of `chosen`, the member whose wind counts, and those of the other members
+ * that `chosen` does not call good or possible. `sources` are the sources of the list, that of `chosen` first; they are
+ * left out when it is the only one.
+ */
+function mergeBadWinds(members, chosen) {
+  const suitable = [...(chosen.wind.good ?? []), ...(chosen.wind.possible ?? [])];
+  const bad = new Set(chosen.wind.bad);
+  const windSource = (member) => member.origins?.wind ?? sourceOf(member);
+  const main = windSource(chosen);
+  const sources = new Set(bad.size > 0 ? [main] : []);
+  for (const member of members) {
+    const added = (member.wind?.bad ?? []).filter((direction) => !bad.has(direction) && !suitable.includes(direction));
+    for (const direction of added) bad.add(direction);
+    if (added.length > 0) sources.add(windSource(member));
+  }
+  const isMixed = [...sources].some((key) => key !== main);
+  return { bad: DIRECTIONS.filter((direction) => bad.has(direction)), sources: isMixed ? [...sources] : undefined };
+}
+
+/**
  * Makes one launch, or with LANDING_FIELD_NAMES one landing place, from its members, given in the order of the sources.
- * No value is mixed from two members.
+ * No value is mixed from two members, except the bad wind directions, which are warnings.
  */
 export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES) {
   const [senior] = members;
@@ -186,7 +206,13 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
   for (const name of single.filter((field) => fieldNames.includes(field))) {
     // A wind that only says what is not suitable is less than one with a good direction.
     const hasBest = name === "wind" && members.some(({ wind }) => wind?.good) ? ({ wind }) => wind?.good : (member) => member[name];
-    site[name] = pick(name, (member) => hasBest(member) !== undefined)?.[name];
+    const chosen = pick(name, (member) => hasBest(member) !== undefined);
+    site[name] = chosen?.[name];
+    if (name === "wind" && chosen) {
+      const { bad, sources } = mergeBadWinds(members, chosen);
+      if (bad.length > 0) site.wind = { ...chosen.wind, bad };
+      if (sources) from["wind.bad"] = sources.join(" ");
+    }
   }
   site.status = STRICTEST.find((status) => members.some((member) => member.status === status));
   if (site.status) pick("status", (member) => member.status === site.status);
