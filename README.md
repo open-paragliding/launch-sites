@@ -28,8 +28,8 @@ Landing places are published too, in files apart from those of the launches.
 ## Published files
 
 Every change on `master` is published at <https://cloudbasepredictor.github.io/launch-sites/>. The addresses have the
-form `/<format>/<set>/`. Those of format 1 stay as they are, those of format 2 change only by the
-[rules below](#what-can-change-in-format-2); a new format gets a new address.
+form `/<format>/<set>/`. Those of format 1 stay as they are, a new format gets a new address.
+**Format 2 is not final yet:** it can still change at the same address; see [what can change](#what-can-change-in-format-2).
 [`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json) lists the sets with their licences,
 attributions and addresses. The page there shows the sets for people;
 [`src/landing-page.mjs`](src/landing-page.mjs) fills it from the built sets, and [`src/landing-map.mjs`](src/landing-map.mjs)
@@ -94,7 +94,8 @@ we do not guess it. A landing place more than 25 km from its launch is as a rule
 
 #### What can change in format 2
 
-No released app reads format 2 yet, so until one does it can still change at the same address. From then on these rules hold.
+**Format 2 is not final yet.** Until it is declared final here, anything in it can change at the same address. From then on
+these rules hold.
 
 **Added without notice:**
 
