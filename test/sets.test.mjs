@@ -173,7 +173,7 @@ test("each value of `from` must be a list of source keys", () => {
   const [merged] = setOf("combined-by-sa").launches.filter((site) => site.id === "pge:1");
   const errorsOf = (from) => launchErrors({ ...merged, from }).join();
   assert.equal(errorsOf({ "*": ["pge"], "wind.bad": ["ffvl", "pge"] }), "");
-  for (const from of [{ "*": "pge" }, { "*": ["ffvl pge"] }, { "*": [] }, { wind: ["ffvl"] }, ["pge"]]) {
+  for (const from of [{ "*": "pge" }, { "*": ["ffvl pge"] }, { "*": [null] }, { "*": [["pge"]] }, { "*": [] }, { wind: ["ffvl"] }, ["pge"]]) {
     assert.match(errorsOf(from), /invalid from/u);
   }
 });

@@ -55,11 +55,11 @@ is under the ODbL, so it stays out of it and has only its own set.
 |---|---|
 | `manifest.json` | licence, sources with attribution and date; under `launches` and `landings` the number, the files and tiles with their hashes |
 | `launches/<lat>/<lon>.json` | `{ "launches": [ ... ] }`, the launches of 2 by 2 degrees |
-| `launches/names.tsv` | id, position, country and name of every launch, for the search |
+| `launches/names.tsv` | id, position, country and name of every launch that has a name, for the search |
 | `launches/other-names.tsv` | combined set only: id and name, a line for each entry of `otherNames`, for the search; `names.tsv` has one line for an id |
 | `launches/ids.tsv` | combined set only: the launch that holds a record of a source |
 | `launches.geojson`, `launches.csv` | all launches in one file; the CSV has the main fields without the long texts, and `other_names` in the combined set |
-| `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places; `names.tsv` has only those with a name |
+| `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places |
 | `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and our changes |
 
 `generatedAt` in the manifest is the time of the last commit that changed the set, `dataDate` of a source is the age of
@@ -84,7 +84,7 @@ any other field is missing when its value is unknown.
 | `links` | pages of the place: `{ source, url }` |
 | `updated` | date of the last change in the source; for a place contributed here the day of the observation; for a joined place the date of one of its sources, not of all values |
 | `members` | combined set: the records this launch or landing place is made of |
-| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`; `wind.bad` is there when other sources add bad directions to those of the source of `wind`. Texts, links and other names have their `source` with them; `landings` are those of all members |
+| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`. `wind.bad` is there when other sources add bad directions, and names all sources of that list together; without it `bad` is from the source of `wind`, without that from `*`. Texts, links and other names have their `source` with them; `landings` are those of all members |
 
 The id of a landing place is `<source>:landing-<id>`. FFVL and OpenStreetMap have records of landing places, whose id it
 is. ParaglidingEarth has one in the record of a launch, without a number, so it is the number of the launch; HPGT names
@@ -105,8 +105,10 @@ we do not guess it. A landing place more than 25 km from its launch is as a rule
 
 - skips fields and values it does not know, and keeps the record;
 - takes a missing field as unknown, never as “none” or “open”; a wind direction in none of the lists is unknown too;
-- takes an id as a whole; only the source key before the colon has a meaning;
-- finds a saved favourite again by `members` or `ids.tsv`, as its place can get another id when records are joined or separated;
+- takes an id as a whole; only the source key before the colon and `landing-` after it have a meaning;
+- finds a saved favourite again by `members` or `ids.tsv`, as its place can get another id when records are joined or
+  separated. An id stands for a record of the source: save the position too, because a source can move a record or
+  delete it;
 - shows texts as plain text, never as HTML;
 - may choose one of several `licences`: they are alternatives;
 - finds CSV columns by their names in the first line; the file is UTF-8 without a byte-order mark.
@@ -118,7 +120,7 @@ we do not guess it. A landing place more than 25 km from its launch is as a rule
   comes as a new field, while the old one keeps the cautious value;
 - other columns in `names.tsv`, `other-names.tsv` or `ids.tsv`;
 - another division into tiles;
-- an id that is used again for another place.
+- ids that are made in another way.
 
 **The end of a format** is announced here and in new fields of its manifest. Its addresses stay. How long it is still
 updated after that is not decided yet.

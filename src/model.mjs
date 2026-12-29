@@ -60,7 +60,7 @@ const isObject = (value) => typeof value === "object" && value !== null && !Arra
 const isList = (check) => (value) => Array.isArray(value) && value.length > 0 && value.every(check);
 const isOneOf = (...values) => (value) => values.includes(value);
 const isId = (value) => /^[a-z][a-z0-9]*:[\w.-]+$/u.test(value);
-const isSourceKey = (value) => /^[a-z][a-z0-9]*$/u.test(value);
+const isSourceKey = (value) => typeof value === "string" && /^[a-z][a-z0-9]*$/u.test(value);
 const isPosition = (value) => Math.abs(value?.lat) <= 90 && Math.abs(value?.lon) <= 180;
 const isFilled = (value) => typeof value === "string" && value.trim() !== "";
 const hasOnly = (value, names) => isObject(value) && Object.keys(value).every((name) => names.includes(name));
