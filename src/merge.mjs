@@ -54,13 +54,13 @@ function otherNamesOf(members, name) {
  */
 export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES, place = undefined) {
   const [senior] = members;
-  const from = { "*": sourceOf(senior) };
+  const from = { "*": [sourceOf(senior)] };
   const pick = (group, has) => {
     const order = prefer[group] ?? [];
     const rank = (site) => (order.includes(sourceOf(site)) ? order.indexOf(sourceOf(site)) : order.length);
     const candidates = place && ["position", "elevation"].includes(group) ? [place] : [...members];
     const chosen = candidates.sort((a, b) => rank(a) - rank(b)).find(has);
-    if (chosen && sourceOf(chosen) !== from["*"]) from[group] = sourceOf(chosen);
+    if (chosen && sourceOf(chosen) !== sourceOf(senior)) from[group] = [sourceOf(chosen)];
     return chosen;
   };
   const position = pick("position", () => true);
@@ -74,7 +74,7 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
     if (name === "wind" && chosen) {
       const { bad, sources } = mergeBadWinds(members, chosen);
       if (bad.length > 0) site.wind = { ...chosen.wind, bad };
-      if (sources) from["wind.bad"] = sources.join(" ");
+      if (sources) from["wind.bad"] = sources;
     }
   }
   site.otherNames = otherNamesOf(members, site.name);

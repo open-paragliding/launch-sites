@@ -9,6 +9,7 @@ import process from "node:process";
 import { buildSite, commitTime, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
 import { mergeSites } from "../src/merge.mjs";
+import { launchErrors } from "../src/model.mjs";
 import { makeSets } from "../src/pipeline.mjs";
 import * as ffvl from "../src/sources/ffvl.mjs";
 
@@ -91,7 +92,7 @@ test("a merged launch takes each value from one source and names it", () => {
   assert.deepEqual(merged.members, ["pge:1", "ffvl:7"]);
   assert.equal(merged.elevation, 900);
   assert.deepEqual(merged.wind, { good: ["NW", "W"] });
-  assert.deepEqual(merged.from, { "*": "pge", kind: "ffvl", wind: "ffvl" });
+  assert.deepEqual(merged.from, { "*": ["pge"], kind: ["ffvl"], wind: ["ffvl"] });
   assert.deepEqual(merged.links.map((link) => link.source), ["pge", "ffvl"]);
 });
 
@@ -114,9 +115,9 @@ test("the position that a decision names counts with its elevation, follows its 
     const [{ id, lat, elevation, members, from }] = set.launches;
     return [[id, lat, elevation, members.length], [from.position, from.elevation], set.report.positions];
   };
-  assert.deepEqual(resultOf({}), [["pge:2", 45.2, 800, 2], ["ffvl", "ffvl"], []]);
+  assert.deepEqual(resultOf({}), [["pge:2", 45.2, 800, 2], [["ffvl"], ["ffvl"]], []]);
   // Far away as well: the word of people counts more than the distance.
-  assert.deepEqual(resultOf({ lat: 45.3, elevation: 850 }), [["pge:2", 45.3, 850, 2], ["ffvl", "ffvl"], []]);
+  assert.deepEqual(resultOf({ lat: 45.3, elevation: 850 }), [["pge:2", 45.3, 850, 2], [["ffvl"], ["ffvl"]], []]);
   // The position of one record never gets the elevation of another one.
   assert.deepEqual(resultOf({ elevation: undefined })[0], ["pge:2", 45.2, undefined, 2]);
   assert.deepEqual(resultOf(undefined), [["pge:2", 45.1, 700, 1], [undefined, undefined], [{ ...decision, state: "missing" }]]);
@@ -155,17 +156,26 @@ test("bad winds of all members stay, unless the chosen wind calls them good or p
   const pge = { good: ["S"], bad: ["N", "E", "SW", "W"] };
   assert.deepEqual(merge(pge, { good: ["SW"], possible: ["W"] }), [
     { good: ["SW"], possible: ["W"], bad: ["N", "E"] },
-    { "*": "pge", wind: "ffvl", "wind.bad": "pge" },
+    { "*": ["pge"], wind: ["ffvl"], "wind.bad": ["pge"] },
   ]);
   assert.deepEqual(merge(pge, { good: ["SW"], bad: ["NW"] }, { good: ["SW"], bad: ["NE"] }), [
     { good: ["SW"], bad: ["N", "NE", "E", "W", "NW"] },
-    { "*": "pge", wind: "ffvl", "wind.bad": "ffvl pge hpgt" },
+    { "*": ["pge"], wind: ["ffvl"], "wind.bad": ["ffvl", "pge", "hpgt"] },
   ]);
   // Nothing to add: the list has one source.
-  assert.deepEqual(merge({ good: ["S"], bad: ["N"] }, { good: ["S"], bad: ["N", "E"] })[1], { "*": "pge", wind: "ffvl" });
+  assert.deepEqual(merge({ good: ["S"], bad: ["N"] }, { good: ["S"], bad: ["N", "E"] })[1], { "*": ["pge"], wind: ["ffvl"] });
   // The added directions can come from the source that all other fields have.
   const two = [launch("pge:1", { wind: { good: ["S"], bad: ["N"] } }), launch("pge:2", { wind: { good: ["S"], bad: ["E"] } })];
-  assert.deepEqual([mergeSites(two).wind.bad, mergeSites(two).from], [["N", "E"], { "*": "pge" }]);
+  assert.deepEqual([mergeSites(two).wind.bad, mergeSites(two).from], [["N", "E"], { "*": ["pge"] }]);
+});
+
+test("each value of `from` must be a list of source keys", () => {
+  const [merged] = setOf("combined-by-sa").launches.filter((site) => site.id === "pge:1");
+  const errorsOf = (from) => launchErrors({ ...merged, from }).join();
+  assert.equal(errorsOf({ "*": ["pge"], "wind.bad": ["ffvl", "pge"] }), "");
+  for (const from of [{ "*": "pge" }, { "*": ["ffvl pge"] }, { "*": [] }, { wind: ["ffvl"] }, ["pge"]]) {
+    assert.match(errorsOf(from), /invalid from/u);
+  }
 });
 
 test("texts of all members stay, and the strictest status wins", () => {
@@ -176,7 +186,7 @@ test("texts of all members stay, and the strictest status wins", () => {
   ]);
   assert.deepEqual(merged.texts.description.map((entry) => entry.source), ["pge", "ffvl"]);
   assert.equal(merged.status, "closed");
-  assert.equal(merged.from.status, "ffvl");
+  assert.deepEqual(merged.from.status, ["ffvl"]);
 });
 
 test("the id is that of the senior source, stays when a source joins or leaves, and splits into the old ids", () => {
@@ -217,7 +227,7 @@ test("a landing place that launches and sources share appears once, and the laun
   ]);
   const [shared] = landings;
   assert.deepEqual([shared.name, shared.status, shared.lat], ["TEST HILL - LES PRES", "closed", 45.1]);
-  assert.deepEqual(shared.from, { "*": "pge", name: "ffvl", status: "ffvl" });
+  assert.deepEqual(shared.from, { "*": ["pge"], name: ["ffvl"], status: ["ffvl"] });
   assert.deepEqual(shared.texts.description.map((entry) => entry.text), ["Meadow", "Pré"]);
   assert.deepEqual(launches.map((it) => [it.id, it.landings]), [
     ["ffvl:7", undefined],

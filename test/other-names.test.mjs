@@ -43,7 +43,7 @@ test("a corrected name is the published one, and no other name is left when all 
   assert.deepEqual([first.name, first.otherNames], ["Berniquaut", [{ source: "ffvl", name: "SORÈZE - BERNIQUAUT" }]]);
 });
 
-test("a combined set has the other names in a file of their own and at the end of the table; names.tsv keeps one line for an id", async (t) => {
+test("a combined set has the other names in a file of their own and in a column of the table; names.tsv keeps one line for an id", async (t) => {
   const licence = { id: "CC-BY-SA-4.0", name: "CC BY-SA 4.0", url: "https://example.org/" };
   const source = (key) => ({ key, name: key, url: "https://example.org/", licences: [licence], attribution: key, dataDate: "2026-01-01T00:00:00.000Z", changes: "None." });
   const set = {
@@ -60,9 +60,12 @@ test("a combined set has the other names in a file of their own and at the end o
   assert.equal(files.get("launches/other-names.tsv"), "id\tname\npge:1\tSORÈZE - BERNIQUAUT\n");
   assert.equal(files.get("landings/other-names.tsv"), "id\tname\npge:landing-1\tAbbaye\n");
   assert.equal(files.get("launches/names.tsv").split("\n").filter((line) => line.startsWith("pge:1\t")).length, 1);
-  assert.match(files.get("launches.csv"), /,landings,other_names\n.*,SORÈZE - BERNIQUAUT\n$/u);
-  assert.match(files.get("landings.csv"), /,link,other_names\n/u);
-  assert.doesNotMatch(buildCsv(set.launches, { withLandings: true }), /other_names/u);
+  const rowOf = (file) => files.get(file).split("\n").slice(0, 2).map((line) => line.split(","));
+  for (const file of ["launches.csv", "landings.csv"]) {
+    const [columns, values] = rowOf(file);
+    assert.equal(values[columns.indexOf("other_names")], file === "launches.csv" ? "SORÈZE - BERNIQUAUT" : "Abbaye");
+  }
+  assert.doesNotMatch(buildCsv(set.launches, { kind: "launches" }), /other_names/u);
 
   const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-names-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -73,4 +76,19 @@ test("a combined set has the other names in a file of their own and at the end o
   const file = path.join(folder, "launches/other-names.tsv");
   await writeFile(file, (await readFile(file, "utf8")).replace("BERNIQUAUT", "BERNICAUT"));
   assert.match(await errorsOf(), /other-names\.tsv differs from the names in the tiles/u);
+});
+
+test("the table keeps the order of its columns, and has the kind, the status and the bad wind behind them", () => {
+  const old = "id,name,lat,lon,elevation,country,wind_good,wind_possible,sports,sources,link";
+  const facts = { status: "closed", wind: { good: ["S"], bad: ["N", "NE"] } };
+  const launches = [mergeSites([{ ...launch("pge:1", "Hill"), ...facts }])];
+  const landings = [{ ...landing("ffvl:landing-2", "Field"), ...facts }];
+  assert.equal(
+    buildCsv(launches, { kind: "launches", withOtherNames: true }),
+    `${old},landings,other_names,kind,status,wind_bad\npge:1,Hill,45,7,,,S,,,pge,,,,takeoff,closed,N NE\n`,
+  );
+  assert.equal(
+    buildCsv(landings, { kind: "landings" }),
+    `${old},status,wind_bad\nffvl:landing-2,Field,45.02,7,,,S,,,ffvl,,closed,N NE\n`,
+  );
 });
