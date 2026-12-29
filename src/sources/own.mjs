@@ -4,8 +4,8 @@
 
 import { isLandingId } from "../../site/contribute/form.js";
 import { count, day, isObject } from "../fields.mjs";
-import { FIELD_NAMES, isTranslated, landingErrors, launchErrors, textValues } from "../model.mjs";
-import { hasHiddenPersonalData } from "../personal-data.mjs";
+import { FIELD_NAMES, freeTexts, isTranslated, landingErrors, launchErrors } from "../model.mjs";
+import { fieldsWithContact } from "../personal-data.mjs";
 
 export const key = "own";
 export const folder = "own";
@@ -50,13 +50,13 @@ export function checkRecord(record) {
   const errors = [];
   if (Object.keys(record).join() !== Object.keys(recordOf(record)).join()) errors.push("has its fields in another order");
   if (!count(record.issue) || record.id !== String(record.issue)) errors.push("has an id that is not the number of its issue");
-  if (!day(record.observed)) errors.push(`has an invalid observed: ${JSON.stringify(record.observed)}`);
-  if (!PLACES.includes(record.place)) return [...errors, `has an invalid place: ${JSON.stringify(record.place)}`];
+  if (!day(record.observed)) errors.push("has an invalid observed");
+  if (!PLACES.includes(record.place)) return [...errors, "has an invalid place"];
   if (record.texts !== undefined && !isObject(record.texts)) return [...errors, "has invalid texts"];
   const [landing] = landingsOf(record);
   errors.push(...(landing ? landingErrors(landing) : launchErrors(normalize(record))));
   if (Object.values(record.texts ?? {}).some(isTranslated)) errors.push("has a machine translation");
-  if (textValues(record).some(hasHiddenPersonalData)) errors.push("has contact data in a text");
+  errors.push(...fieldsWithContact(freeTexts(record)).map((field) => `has contact data in ${field}`));
   return errors;
 }
 

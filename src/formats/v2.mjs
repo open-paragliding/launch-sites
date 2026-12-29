@@ -61,6 +61,7 @@ export function buildCsv(sites, { kind, withOtherNames }) {
     ["lat", (site) => site.lat],
     ["lon", (site) => site.lon],
     ["elevation", (site) => site.elevation],
+    ...(isLaunches ? [["height_difference", (site) => site.heightDifference]] : []),
     ["country", (site) => site.country],
     isLaunches ? ["launch_by", (site) => site.launchBy?.join(" ")] : ["kind", (site) => site.kind],
     ["sports", (site) => site.sports?.join(" ")],

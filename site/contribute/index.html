@@ -82,6 +82,7 @@
 <legend>Sports</legend>
 <label class="check"><input type="checkbox" name="sports" value="paragliding"> Paragliding</label>
 <label class="check"><input type="checkbox" name="sports" value="hanggliding"> Hang gliding</label>
+<p id="sports-further" class="hint"></p>
 </fieldset>
 <fieldset class="field for-launch" id="launch-type">
 <legend>How to launch <span class="optional">optional</span></legend>
@@ -188,6 +189,7 @@
 </fieldset>
 <fieldset class="field" id="pilot-level" tabindex="-1" aria-describedby="level-hint">
 <legend>Pilot level</legend>
+<ul id="level-list" class="entries"></ul>
 <div class="columns">
 <div class="field">
 <label for="level-system">Scale</label>
@@ -199,10 +201,10 @@
 </div>
 <div class="field">
 <label for="level-value">Level</label>
-<input id="level-value" autocomplete="off" maxlength="14">
+<input id="level-value" autocomplete="off" maxlength="40">
 </div>
 </div>
-<p id="level-hint" class="hint">The least experience that is recommended or needed here.</p>
+<p id="level-hint" class="hint">The least experience that is enough here without a further condition.</p>
 </fieldset>
 </details>
 </div>

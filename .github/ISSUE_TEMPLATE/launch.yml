@@ -53,7 +53,7 @@ body:
     id: sports
     attributes:
       label: Sports
-      description: "`paragliding`, `hanggliding` or both."
+      description: "`paragliding`, `hanggliding`, or both. For rigid wings also `rigid`."
   - type: input
     id: launch-type
     attributes:
@@ -117,7 +117,7 @@ body:
     id: pilot-level
     attributes:
       label: Pilot level
-      description: "The least experience that is recommended or needed, as scale and value: `ippi 4`, `parapro PP3`, or another scale such as `bhpa CP`."
+      description: "The least experience that is enough without a further condition, as scale and value: `ippi 4`, `parapro PP3`, or another scale such as `bhpa CP`. For `correct`, `remove ippi 3; ippi 4` changes a published one."
   - type: input
     id: place-contact
     attributes:

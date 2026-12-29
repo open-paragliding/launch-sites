@@ -265,7 +265,7 @@ function sportsOf(tags) {
   if (allows("free_flying:paragliding") || (sports.includes("paragliding") && !isNo(tags["free_flying:paragliding"]))) {
     result.push("paragliding");
   }
-  if (allows("free_flying:hanggliding") || allows("free_flying:rigid")) result.push("hanggliding");
+  for (const sport of ["hanggliding", "rigid"]) if (allows(`free_flying:${sport}`)) result.push(sport);
   return result;
 }
 

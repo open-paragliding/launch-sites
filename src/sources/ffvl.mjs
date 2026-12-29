@@ -55,6 +55,7 @@ const TEXTS_WITH_NAMES = {
   13097: ["flying_rules_description"],
   13180: ["environmental_description"],
   13358: ["description"],
+  13591: ["environmental_description"],
   13670: ["description"],
   13678: ["restrictions"],
   14270: ["description"],
@@ -82,12 +83,26 @@ const PLACES = {
 const GOOD_BY_TEXT = { 5311: "SE" };
 /** Texts that say "nothing to report". */
 const NOTHING = /^(?:ras|aucune?|n[ée]ant|rien|non|sans objet)\P{L}*$/iu;
-/** Lines of the form about nature that name only a charter or an organisation, but no ban. */
-const FORMAL_LINE = /^\s*(?:charte(?: :.*|[\p{L} ]*\.?)|organisme\(s\)(?!.*interdi).*)$/iu;
+/** Lines of the form about nature that say whether there is a charter, or name an organisation. */
+const FORMAL_LINE = /^\s*(?:charte|organisme\(s\))\s*:?(.*)$/iu;
+/** Words that the names in these lines have, beside those with a capital, in the import of December 2026. */
+const NAME_WORDS = new Set(
+  ("de des du la le les et en ar oui non bon bonne bonnes pratique pratiques environnementale national nationale régional régionale " +
+    "regional départemental naturel naturelle naturels parc réserve conservatoire littoral espace espaces site sites grand mixte dunaire " +
+    "sensibles protégé vol libre envol air parapente kite club mairie agglo chemins fonciers propriétaire défense maritime onf nord sud " +
+    "ardennes aveyron bard bed chapelle herault isere ordanais penn pioupiou planetair treh volensud vosges zeld").split(" "),
+);
+/** Words of a rule, also in capitals: a line with one of them stays, and so does one with any other word. */
+const RULE_WORD =
+  /interdi|autori|oblig|permi|accord|contact|demand|ferm[ée]|(?<!\p{L})ouver|uniq|seul|limit|respect|[ée]vit|survol|d[ée]coll|atterri|r[ée]serv[ée]e?s? (?:à|aux?)|(?<!\p{L})(?:pas|ne|avant|apr[èe]s|sauf|janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)(?!\p{L})/iu;
+const isNameWord = (word) => isAddress(word) || /^\p{Lu}/u.test(word) || NAME_WORDS.has(word);
+const NOTE = /\[[a-z-]+ removed\]/gu;
 const isAddress = (word) => /^(?:https?:\/\/|www\.)|^[\w.-]+\.[a-z]{2,3}$|^\P{L}*$/iu.test(word);
-/** A way up on foot from the landing place, and words that speak against it. */
-const ON_FOOT = /(?<!\p{L})(?:sentiers?|chemins?|[àa] pieds?|marche|randonn[ée]e|rando-vol|itin[ée]raires?|(?:re)?mont(?:er|[ée]e)|GR)(?!\p{L})/iu;
-const NOT_ON_FOOT = /(?<!\p{L})(?:pas (?:d['’]|de |aller)|interdi|d[ée]conseill|impossible)/iu;
+/** Words that say for certain that people walk up, and those that leave a doubt: then nothing is said. */
+const ON_FOOT =
+  /(?<!\p{L})(?:marche[ -](?:et[ -])?vol|rando-vol|sentiers?|(?:chemins?|itin[ée]raires?) (?:p[ée]destres?|de (?:randonn[ée]e|montagne)|forestiers?|balis[ée]s?|fl[ée]ch[ée]s?)|chemins? (?:qui )?(?:re)?monte|(?:acc[èe]s|(?:re)?mont(?:er|[ée]e)|retour)(?: au d[ée]co(?:llage)?)? (?:[àa] pieds?|p[ée]destre))(?!\p{L})/iu;
+const ON_FOOT_DOUBT =
+  /(?<!\p{L})(?:aucun|pas|jamais|sans|ne|non|trop|peu|risque|compliqu|interdi|d[ée]conseill|impossible|dangereu|en voiture|voiture (?:uniquement|seulement)|v[ée]hicule|4 ?x ?4|ski|t[ée]l[ée](?:ph|si|ca))|(?<!\p{L})n['’]/iu;
 /** Overseas territories: south, north, west, east. The postcodes are not reliable enough. */
 const TERRITORIES = {
   RE: [-21.6, -20.7, 55, 56],
@@ -122,10 +137,16 @@ const FIELDS = {
 const sportsOf = ({ possible_usages_text: usages }) =>
   [["parapente", "paragliding"], ["delta", "hanggliding"]].filter(([name]) => listOf(usages).includes(name)).map(([, sport]) => sport);
 
+function isFormal(line) {
+  const [, rest] = FORMAL_LINE.exec(line.replace(NOTE, "")) ?? [];
+  if (rest === undefined || RULE_WORD.test(rest)) return false;
+  return rest.replace(/(?<!\p{L})[dl]['’]/giu, "").split(/[\s,;"«»()]+|\.(?=\s|$)/u).every(isNameWord);
+}
+
 /** The text about nature without what is only formal, and without notes where a contact was; "" when nothing else is in it. */
 function natureLimits(text) {
-  const lines = text.split(/\r?\n/u).filter((line) => !FORMAL_LINE.test(line));
-  const words = lines.join(" ").replace(/\[[a-z-]+ removed\]/gu, "").split(/\s+/u);
+  const lines = text.split(/\r?\n/u).filter((line) => !isFormal(line));
+  const words = lines.join(" ").replace(NOTE, "").split(/\s+/u);
   return words.every(isAddress) ? "" : lines.join("\n").trim();
 }
 
@@ -191,9 +212,23 @@ export function dropReason(record) {
   return hasFunction(record, "pente-école") ? "training slope" : "no function given";
 }
 
+const plainLines = (text) => `\n${text.replace(/[^\S\n]+/gu, " ").replace(/ ?\n ?/gu, "\n").trim()}\n`;
+/**
+ * The texts of several fields as one, each paragraph once: the source often repeats a paragraph, or in one field the
+ * whole text of another. Other repeated lines stay, they can stand below different headings.
+ */
+function joinTexts(texts) {
+  const plain = texts.map(plainLines);
+  const isRepeated = (lines, index) => plain.some((other, at) => at !== index && other.includes(lines) && (other !== lines || at < index));
+  const text = texts.filter((_, index) => !isRepeated(plain[index], index)).join("\n\n");
+  const paragraphs = text.split(/\n[^\S\n]*\n/u);
+  const keys = paragraphs.map(plainLines);
+  const kept = paragraphs.filter((_, index) => keys[index].trim() === "" || keys.indexOf(keys[index]) === index);
+  return kept.length < paragraphs.length ? kept.join("\n\n") : text;
+}
 /** The stored texts have the short notes; the published ones say where to look. */
 const joined = (...texts) =>
-  withSourceHint(texts.map(cleanText).filter((text) => text !== undefined && !NOTHING.test(text)).join("\n\n"));
+  withSourceHint(joinTexts(texts.map(cleanText).filter((text) => text !== undefined && !NOTHING.test(text))));
 const directionsOf = (value) => sortDirections(listOf(value).map((name) => DIRECTIONS[name]));
 
 /** The source has some directions in both lists: they are not good. If none stays good, the wind is unknown. */
@@ -213,7 +248,7 @@ function levelOf({ terrain_experience_conseillee: advice = "" }) {
 const amenitiesOf = ({ available_equipments_text: equipment }) =>
   [["wc", "toilet"], ["douches", "shower"]].filter(([name]) => listOf(equipment).includes(name)).map(([, amenity]) => amenity);
 
-const isHike = ({ hike_and_fly_description: text = "" }) => ON_FOOT.test(text) && !NOT_ON_FOOT.test(text);
+const isHike = ({ hike_and_fly_description: text = "" }) => ON_FOOT.test(text) && !ON_FOOT_DOUBT.test(text);
 
 /** What a record says about its place, as a launch and as a landing place. */
 function placeOf(record) {

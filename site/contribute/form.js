@@ -41,7 +41,7 @@ export const FIELDS = [
   { id: "place-rules", label: "Rules and permission", max: 1500, isLong: true },
   { id: "place-amenities", label: "Amenities", max: 60 },
   { id: "place-radio", label: "Radio", max: 100 },
-  { id: "pilot-level", label: "Pilot level", max: 30 },
+  { id: "pilot-level", label: "Pilot level", max: 120 },
   { id: "place-contact", label: "Whom to ask before flying", max: 200 },
   { id: "contact-role", label: "Role of the contact", max: 10 },
   { id: "contact-name", label: "Name of the contact", max: 60 },
@@ -91,7 +91,8 @@ export const RULES_PROBLEM = {
 /** Whether an id is that of a landing place, such as pge:landing-123. */
 export const isLandingId = (id) => /^[a-z][a-z0-9]*:landing-/u.test(id);
 export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-export const SPORTS = ["paragliding", "hanggliding"];
+/** `rigid` is hang gliding with a rigid wing. The page does not ask for it, but keeps it. */
+export const SPORTS = ["paragliding", "hanggliding", "rigid"];
 /** The codes of ISO 3166-1, and XK, which is in use for Kosovo. */
 export const COUNTRIES = (
   "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD " +
@@ -122,6 +123,18 @@ const FIRST_DAY = "1970-01-01";
 /** Control characters without the line feed, and all that are not visible: they hide something or turn the direction. */
 const INVISIBLE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\ufff9-\ufffb\p{Default_Ignorable_Code_Point}]/gu;
 export const withoutInvisible = (text) => text.replace(INVISIBLE, "");
+/** The value of a digit of any script. Unicode has the ten digits of each script in a row, and rows follow each other whole. */
+function digitValue(digit) {
+  const code = digit.codePointAt(0);
+  let first = code;
+  while (/\p{Nd}/u.test(String.fromCodePoint(first - 1))) first -= 1;
+  return String((code - first) % 10);
+}
+/**
+ * The text as it looks: without invisible characters, with plain letters for full-width and similar ones, and with 0 to 9
+ * for the digits of all scripts. For all checks of what people send.
+ */
+export const plainText = (text) => withoutInvisible(text).normalize("NFKC").replace(/(?![0-9])\p{Nd}/gu, digitValue);
 /** A letter of a script such as Arabic or Devanagari, which is spelled with the joiners U+200C and U+200D. */
 const JOINED_LETTER = /(?![\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])[\p{L}\p{M}]/u;
 /** A text as a person sees it: like `withoutInvisible`, but the joiners between such letters stay. */
@@ -169,9 +182,13 @@ function readEntries(text, reader) {
  * Whether a text can be a radio channel, such as "143.9875 MHz" or "UHF CB 20". Between two words is one number or a few
  * digits, so it is no phone number: that would need a consent.
  */
-export const isChannel = (text) =>
-  /^[\p{L}\p{N} .,/+-]{1,40}$/u.test(text) && /\d/u.test(text) &&
-  text.match(/\d\P{L}*/gu).every((part) => /^\d{1,3}(?:[.,]\d{1,5})?[^\d]*$/u.test(part) || part.replace(/\D/gu, "").length <= 4);
+export function isChannel(text) {
+  const plain = plainText(text);
+  return (
+    /^[\p{L}\p{N} .,/+-]{1,40}$/u.test(text) && /\d/u.test(plain) &&
+    plain.match(/\d\P{L}*/gu).every((part) => /^\d{1,3}(?:[.,]\d{1,5})?[^\d]*$/u.test(part) || part.replace(/\D/gu, "").length <= 4)
+  );
+}
 
 /** A channel from a text such as "143.9875 MHz (club)", as `radioText` writes it. */
 function readRadio(text) {
@@ -181,19 +198,21 @@ function readRadio(text) {
 }
 export const radioText = ({ channel, use }) => (use ? `${channel} (${use})` : channel);
 
-/** A scale and a value of it: at most three digits, so it is no phone number. */
+/** A scale and a value of it: at most four digits, such as "P3 + 100 h", so it is no phone number. */
 export const isLevelSystem = (text) => /^\p{Ll}[\p{Ll}\d-]{1,14}$/u.test(text) && !/\d{2}/u.test(text);
-export const isLevelValue = (text) => /^(?!(?:.*\d){4})[\p{L}\p{N}][\p{L}\p{N} +.-]{0,13}$/u.test(text);
+export const isLevelValue = (text) => /^[\p{L}\p{N}][\p{L}\p{N} +.,/-]{0,39}$/u.test(text) && !/(?:\d\D*){5}/u.test(plainText(text));
 
-/** A level from a text such as "ippi 4" or "bhpa CP + 10 h". */
+/** A level from a text such as "ippi 4" or "bhpa CP + 10 h (hanggliding)", as `levelText` writes it. */
 function readLevel(text) {
-  const [, name, rest] = /^(\S+) (.+)$/u.exec(text) ?? [];
+  const [, name, rest, sport] = /^(\S+) ([^()]+?)\s*(?:\((\w+)\))?$/u.exec(text) ?? [];
   const system = name?.toLowerCase();
-  if (!system || !isLevelSystem(system)) return undefined;
+  if (!system || !isLevelSystem(system) || (sport && !SPORTS.includes(sport))) return undefined;
   const value = system === "parapro" ? rest.toUpperCase().replace(/^(?=\d$)/u, "PP") : rest;
   const isValid = Object.hasOwn(LEVELS, system) ? LEVELS[system].includes(value) : isLevelValue(value);
-  return isValid ? [{ system, value }] : undefined;
+  if (!isValid) return undefined;
+  return sport ? { system, value, sport } : { system, value };
 }
+export const levelText = ({ system, value, sport }) => `${system} ${value}${sport ? ` (${sport})` : ""}`;
 
 const readPhone = (text) => (/^\+?[\d\s()/.-]{3,}$/u.test(text) && /\d{2}/u.test(text) ? text : undefined);
 const readEmail = (text) => (/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(text) ? text : undefined);
@@ -288,7 +307,7 @@ export function readValues(values, now = new Date()) {
     rules: readText("place-rules"),
     amenities: read("place-amenities", (text) => readList(text, Object.keys(AMENITIES)), `Use ${Object.keys(AMENITIES).join(", ")}.`),
     radio: read("place-radio", (text) => readEntries(text, readRadio), `Write it like this: 143.9875 MHz (club). ${ENTRIES_HINT}`),
-    level: read("pilot-level", readLevel, "Write the scale and the value, for example: ippi 4, or parapro PP3."),
+    level: read("pilot-level", (text) => readEntries(text, readLevel), `Write the scale and the value, for example: ippi 4, or parapro PP3. ${ENTRIES_HINT}`),
     contacts: readContacts(),
   };
   /** The changes of the contacts as `{ added, removed }`: at most one is added; `removed` are keys, or NONE for all of them. */
@@ -338,7 +357,7 @@ export function readValues(values, now = new Date()) {
   for (const field of ["change-type", "place-kind", ...required, "observed", ...reason]) {
     if (!wasGiven(field)) problem(field, `“${labelOf(field)}” is missing.`);
   }
-  for (const [name, field] of [["parking", "place-parking"], ["landings", "place-landings"], ["radio", "place-radio"]]) {
+  for (const [name, field] of [["parking", "place-parking"], ["landings", "place-landings"], ["radio", "place-radio"], ["level", "pilot-level"]]) {
     if (action === "add" && fields[name]?.removed.length > 0) problem(field, `Nothing can be removed from “${labelOf(field)}” of a new place.`);
   }
   if (action === "add" && lacksRules(fields)) problems.push(RULES_PROBLEM);

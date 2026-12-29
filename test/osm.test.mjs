@@ -100,7 +100,8 @@ test("a site has only what the tags tell", () => {
   assert.deepEqual(full.wind, { good: ["S"], possible: ["SE", "SW"] });
   assert.deepEqual([full.sports, full.notFor], [["paragliding"], ["hanggliding"]]);
   const rigid = siteOf({ "free_flying:rigid": "yes", "free_flying:hanggliding": "no" });
-  assert.deepEqual([rigid.sports, rigid.notFor], [["hanggliding"], undefined]);
+  assert.deepEqual([rigid.sports, rigid.notFor], [["rigid"], ["hanggliding"]]);
+  assert.deepEqual(siteOf({ "free_flying:rigid": "no" }).notFor, ["rigid"]);
   assert.equal(full.status, undefined);
 });
 

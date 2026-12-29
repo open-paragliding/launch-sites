@@ -268,7 +268,11 @@ test("FFVL: level, walk, date and hike and fly are taken only where the source s
   // 0 stands for an unknown time as well, and on 20 October the whole database was changed.
   const empty = launchOf({ walking_time_from_parking_minutes: 0, last_modification_datetime: "2026-10-20T18:01:56+02:00" });
   assert.deepEqual(factsOf(empty), [undefined, undefined, undefined, undefined]);
-  for (const text of ["Pas de remontée possible depuis la plage", "Atterrissage au sommet", "Sentier interdit"]) {
+  const unclear = [
+    "Pas de remontée possible depuis la plage", "Atterrissage au sommet", "Sentier interdit", "Aucun sentier depuis l’atterrissage", "Ne pas monter à pied",
+    "Remonter en voiture uniquement", "100 m de marche",
+  ];
+  for (const text of unclear) {
     assert.equal(launchOf({ hike_and_fly_description: text }).flying, undefined, text);
   }
 });
@@ -279,8 +283,14 @@ test("FFVL: the text about nature gives rules without its formal lines", () => {
   const formal = "Charte : oui\r\nOrganisme(s) : Parc Exemple\r\nhttps://example.org/parc\r\n";
   assert.equal(rulesOf(`${formal}Survol interdit du 15 février au 15 juin, tel. 06 12 34 56 78\r\n`),
     "Accord du club\n\nhttps://example.org/parc\nSurvol interdit du 15 février au 15 juin, tel. [private phone removed, see the source record]");
-  assert.equal(rulesOf("Organisme(s) : ONF (feux interdits)"), "Accord du club\n\nOrganisme(s) : ONF (feux interdits)");
-  for (const text of [formal, "Organisme(s) : Club Exemple\r\na.b@example.org\r\n"]) {
+  const rules = [
+    "Organisme(s) : ONF (feux interdits)", "Charte : décollage interdit en été", "Organisme(s) : autorisation obligatoire", "ORGANISME(S) : AUTORISATION OBLIGATOIRE",
+    "Organisme(s) : vols après la récolte",
+  ];
+  for (const text of rules) assert.equal(rulesOf(text), `Accord du club\n\n${text}`);
+  // The same paragraph in several fields is there once.
+  assert.equal(rulesOf("Fermé en été\n\nAccord  du club\n\nFermé en été"), "Fermé en été\n\nAccord  du club");
+  for (const text of [formal, "Organisme(s) : Réserve naturelle d’Exemple", "Charte : non", "Organisme(s) : Club Exemple\r\na.b@example.org\r\n"]) {
     assert.ok(!Object.hasOwn(recordOf(text), "environmental_description"));
     assert.equal(rulesOf(text), "Accord du club");
   }
@@ -295,7 +305,7 @@ test("HPGT: launches of the club with the places of their site, without those ta
   const records = hpgt.parse(
     JSON.stringify({
       features: [
-        feature("launch", 16, { main: true, level: "PP2", categories: ["PG"], directions_primary: ["W"], directions_possible: ["N", "S"], elevation_m: 400, launch_groups: groups }),
+        feature("launch", 16, { main: true, level: "PP2", categories: ["PG"], directions_primary: ["W"], directions_possible: ["N", "S"], elevation_m: 400, height_difference_m: 310.4, launch_groups: groups }),
         feature("launch", 16.1, { main: false, categories: ["PG"], directions: ["SE", "E"], source: "flightlog" }),
         feature("launch", 16.2, { main: false, level: null, categories: ["PG", "WINCH"], directions: ["E", "SE"] }),
         feature("launch", 16.3, { main: false, categories: ["SPG"], directions: ["S"] }),
@@ -313,6 +323,7 @@ test("HPGT: launches of the club with the places of their site, without those ta
   assert.deepEqual(main.wind, { good: ["W"], possible: ["N"] });
   assert.deepEqual([main.launchBy, second.launchBy], [["hill"], ["hill", "winch"]]);
   assert.deepEqual([main.level, second.level], [[{ system: "parapro", value: "PP2" }], undefined]);
+  assert.deepEqual([main.heightDifference, second.heightDifference], [310, undefined]);
   assert.deepEqual(main.landings, [{ id: "hpgt:landing-testfjell-68.000-16.500", main: true }, { id: "hpgt:landing-testfjell-68.000-16.400" }]);
   assert.deepEqual(second.landings, main.landings);
   assert.deepEqual(hpgt.landingsOf(records[1]), hpgt.landingsOf(records[0]));

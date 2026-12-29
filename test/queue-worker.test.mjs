@@ -495,8 +495,14 @@ test("the longest valid form fits into the queue, also with characters that are 
 });
 
 test("no field of the longest length is too much for the queue", () => {
-  // Two characters for each: a line feed or a quotation mark in JSON.
-  const content = JSON.stringify(Object.fromEntries(FIELDS.map(({ id, max }) => [id, '"'.repeat(max)])));
+  const max = (id) => FIELDS.find((field) => field.id === id).max;
+  // A line feed, a quotation mark or a backslash is two characters in JSON; many fields can have none of them.
+  const takes = (id, text) => !readValues({ [id]: text }, NOW).problems.some((problem) => problem.field === id && problem.text.includes("cannot be read"));
+  const wide = FIELDS.filter(({ id }) => ['a"', "a\\@b.cd", "b.cd/\\"].some((text) => text.length <= max(id) && takes(id, text))).map(({ id }) => id);
+  assert.deepEqual(wide, [
+    "site-name", "place-description", "place-warnings", "place-access", "place-rules", "place-contact", "contact-name", "contact-email", "contact-url", "basis",
+  ]);
+  const content = JSON.stringify(Object.fromEntries(FIELDS.map(({ id, max }) => [id, (wide.includes(id) ? '"' : "a").repeat(max)])));
   assert.ok(content.length <= 20_000);
 });
 

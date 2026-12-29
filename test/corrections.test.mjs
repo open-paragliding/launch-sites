@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 
 import { buildSite, writeSite } from "../src/build-site.mjs";
@@ -145,6 +147,26 @@ test("corrections count in every set of format 2, are named in its notice, and a
     text("reports/corrections", "outdated.tsv"),
     "record\tfield\tstate\tissue\treason\npge:1\televation\tthe source has changed the value\t7\tseen there\n",
   );
+});
+
+test("no message of the check repeats a contact or a text", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-"));
+  t.after(() => rm(dir, { recursive: true }));
+  const secret = "Anna 0660 1234567";
+  const contacts = [{ source: "own", role: "friend", phone: secret }];
+  const errorsOf = async (content) => {
+    await writeFile(path.join(dir, "pge.json"), content);
+    return (await checkCorrections(dir, ["pge"])).join("\n");
+  };
+  for (const value of [{ field: "contacts", value: contacts }, { field: "texts.rules", value: secret }, { field: "level", value: [{ system: "ippi", value: secret }] }]) {
+    const errors = await errorsOf(JSON.stringify([{ id: "pge:1", field: value.field, was: null, value: value.value, ...ORIGIN }]));
+    assert.match(errors, new RegExp(`\"pge:1\".*invalid ${value.field.split(".")[0]}`, "u"));
+    assert.doesNotMatch(errors, /1234567|Anna/u);
+  }
+  const broken = await errorsOf(`[{ "phone": ${secret} }]`);
+  assert.match(broken, /not valid JSON/u);
+  assert.doesNotMatch(broken, /066|Anna/u);
+  assert.doesNotMatch(own.checkRecord({ ...RECORD, contacts, texts: secret, observed: secret }).join(), /1234567/u);
 });
 
 test("the check finds wrong decisions; a position has to be that of a record of the decision", () => {

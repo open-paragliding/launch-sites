@@ -6,11 +6,11 @@
 
 import { isDeepStrictEqual } from "node:util";
 
-import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, radioText, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
+import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, KINDS, labelOf, lacksRules, levelText, MAX_LANDING_METRES, NONE, radioText, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
 import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, valueOf, withValue } from "./corrections.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
-import { sourceOf, withoutEmpty } from "./model.mjs";
-import { withoutHiddenPersonalData } from "./personal-data.mjs";
+import { freeTexts, sourceOf, withoutEmpty } from "./model.mjs";
+import { fieldsWithContact, withoutHiddenPersonalData } from "./personal-data.mjs";
 import { makeSets } from "./pipeline.mjs";
 import { formatJson } from "./source.mjs";
 import * as own from "./sources/own.mjs";
@@ -44,9 +44,12 @@ const TEXT_SOURCES = {
   basis: "basis",
 };
 
+/** Fields with short texts of their own form: contact data in them is not removed but refused. */
+const SHORT_TEXTS = { radio: "place-radio", level: "pilot-level" };
+
 /**
- * The ids of the fields with free text, in which contact data is looked for. The others allow only a few characters, but those
- * of a contact, which is published as it is written.
+ * The ids of the fields with free text, from which contact data is removed. The others allow only a few values, but
+ * SHORT_TEXTS and those of a contact, which is published as it is written.
  */
 export const TEXT_FIELDS = Object.values(TEXT_SOURCES);
 
@@ -77,16 +80,23 @@ export function readIssue(body, now = new Date()) {
     const text = found.get(label) ?? "";
     if (text === NO_ANSWER) return "";
     if (!isBox) return text;
-    // Without the boxes that are not ticked. A line that is no box stays, so it is refused.
-    return text.split("\n").filter((line) => !line.startsWith("- [ ] ")).map((line) => line.replace(/^- \[[xX]\] /u, "")).join(BOX_SEPARATOR);
+    // Only the ticked boxes count. A line that is no box becomes a text that is refused.
+    const lines = text.split("\n").filter((line) => line.trim() !== "" && !line.startsWith("- [ ] "));
+    return lines.map((line) => /^- \[[xX]\] (.+)$/u.exec(line)?.[1] ?? "?").join(BOX_SEPARATOR);
   };
   const values = Object.fromEntries(FIELDS.map((field) => [field.id, valueFor(field)]));
   const { contribution, problems } = readValues(values, now);
-  const wrong = problems.map(({ text }) => text);
+  const wrong = [...problems.map(({ text }) => text), ...contactProblems(contribution)];
   if (!["x", "X"].some((mark) => found.get(CONSENT_LABEL) === `- [${mark}] ${CONSENT}`)) {
     wrong.push(`Tick the box below “${CONSENT_LABEL}” and leave its text as it is. Without this consent the data cannot be used.`);
   }
   return { contribution, problems: wrong, notes: wrong.length > 0 ? [] : cleanContribution(contribution) };
+}
+
+function contactProblems({ fields }) {
+  const entriesOf = (name) => [...(fields[name]?.added ?? []), ...(fields[name]?.removed ?? [])];
+  const texts = freeTexts({ radio: entriesOf("radio"), level: entriesOf("level") });
+  return fieldsWithContact(texts).map((name) => `“${labelOf(SHORT_TEXTS[name])}” has contact data or a name. Give a contact in the fields for it.`);
 }
 
 /** Removes contact data from the texts, in place. Returns what was done, for the contributor. */
@@ -111,7 +121,7 @@ const CONTACT_LINE = "given, and its publication here is agreed to; see the chan
 
 function addPlace({ contribution, issue, sources, sets }) {
   const { kind, fields, observed } = contribution;
-  const { description, warnings, access, rules, contacts, radio, position, wind, parking, landings: chosen, ...rest } = fields;
+  const { description, warnings, access, rules, contacts, radio, level, position, wind, parking, landings: chosen, ...rest } = fields;
   const texts = withoutEmpty(Object.fromEntries(Object.entries({ warnings, description, access, rules }).map(([name, text]) => [name, textEntry(text)])));
   const landings = placesWith(landingsFor(sets), chosen?.added ?? []);
   if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
@@ -126,6 +136,7 @@ function addPlace({ contribution, issue, sources, sets }) {
       wind: withoutEmpty(wind ?? {}),
       parking: parking?.added,
       landings: landingRecords.map(({ id }) => ({ id })),
+      level: level?.added,
       radio: ownEntries(radio?.added),
       contacts: ownEntries(contacts?.added),
       texts,
@@ -181,7 +192,7 @@ function nearestRecord({ id, members = [id] }, launch, sources) {
 const isFar = (launch, landing) => distanceOf(launch, landing) > MAX_LANDING_METRES;
 
 const isClash = ({ added, removed }, isSame) => added.some((entry) => removed.some((it) => isSame(entry, it)));
-const clashProblem = (id) => ({ problems: [`“${labelOf(id)}” names the same place to add and to remove.`] });
+const clashProblem = (id) => ({ problems: [`“${labelOf(id)}” names the same entry to add and to remove.`] });
 
 /**
  * The new list of each record: without the removed entries, wherever they are, and with the added ones, each in the record
@@ -207,19 +218,19 @@ function parkingLists(change, place, members) {
 }
 
 /**
- * The lists of radio channels or contacts. `keyOf` tells the entries apart, and `removed` are such keys. What no record has
- * goes to the first one.
+ * The lists of levels, radio channels or contacts. `keyOf` tells the entries apart, and `removed` are such keys. What no
+ * record has goes to the first one.
  */
 function entryLists(field, { added, removed }, members, keyOf) {
   const isSame = (entry, it) => keyOf(entry) === (typeof it === "string" ? it : keyOf(it));
   const isKnown = (entry) => members.some((member) => member[field]?.some((it) => isSame(it, entry)));
-  const change = { added: ownEntries(added).filter((entry) => !isKnown(entry)), removed };
+  const change = { added: added.filter((entry) => !isKnown(entry)), removed };
   return changedLists(field, change, members, { isSame, receiverOf: () => members[0] });
 }
 
 function contactLists({ added, removed }, members) {
   const all = members.flatMap(({ contacts = [] }) => contacts.map(contactKey));
-  return entryLists(CONTACTS, { added, removed: removed === NONE ? all : removed }, members, contactKey);
+  return entryLists(CONTACTS, { added: ownEntries(added), removed: removed === NONE ? all : removed }, members, contactKey);
 }
 
 /**
@@ -335,13 +346,19 @@ function changePlace({ contribution, issue, sources, sets }) {
   const landings = placesWith(known, fields.landings?.added ?? []);
   if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
   if (fields.parking && isClash(fields.parking, isSamePosition)) return clashProblem("place-parking");
-  if (fields.radio && isClash(fields.radio, (a, b) => radioText(a) === radioText(b))) return clashProblem("place-radio");
+  const shortTexts = { radio: radioText, level: levelText };
+  for (const [name, textOf] of Object.entries(shortTexts)) {
+    if (fields[name] && isClash(fields[name], (a, b) => textOf(a) === textOf(b))) return clashProblem(SHORT_TEXTS[name]);
+  }
+  const shortLists = (name, added) =>
+    fields[name] && entryLists(name, { added, removed: fields[name].removed.map(shortTexts[name]) }, members, shortTexts[name]);
   const named = fields.landings && landingLists(fields.landings, { known, members, sources, position: fields.position });
   if (named?.problems) return named;
   const lists = {
     parking: fields.parking && parkingLists(fields.parking, place, members),
     landings: named?.lists,
-    radio: fields.radio && entryLists("radio", { ...fields.radio, removed: fields.radio.removed.map(radioText) }, members, radioText),
+    radio: shortLists("radio", ownEntries(fields.radio?.added)),
+    level: shortLists("level", fields.level?.added),
     contacts: fields.contacts && contactLists(fields.contacts, members),
   };
   const changes = [];

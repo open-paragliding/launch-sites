@@ -212,6 +212,16 @@ test("a contact is published as it is written, only with its consent, and the pu
   }
 });
 
+test("only a ticked box is a consent for a contact", () => {
+  const ticked = issueBody({ ...ADD, ...WITH_LINE });
+  const TICKED = ticked.split("\n").find((line) => line.endsWith(CONTACT_CONSENT));
+  const problemsOf = (line) => planContribution({ body: ticked.replace(TICKED, line), issue: 12, input: inputOf(), now: NOW }).problems;
+  assert.deepEqual([problemsOf(`- [x] ${CONTACT_CONSENT}`), problemsOf(`- [X] ${CONTACT_CONSENT}`)], [[], []]);
+  for (const line of [CONTACT_CONSENT, `- ${CONTACT_CONSENT}`, `- [ ] ${CONTACT_CONSENT}`, `- [ ]${CONTACT_CONSENT}`, `* [x] ${CONTACT_CONSENT}`]) {
+    assert.match(problemsOf(line).join(), /Tick the box for the contact|“Consent for the contact” cannot be read/u, line);
+  }
+});
+
 test("both boxes for a contact can be ticked on GitHub", () => {
   const body = issueBody({ ...ADD, ...WITH_CONTACT }).replace(`- [ ] ${CONTACT_CONSENT}`, `- [x] ${CONTACT_CONSENT}`);
   assert.deepEqual(planContribution({ body, issue: 12, input: inputOf(), now: NOW }).problems, []);
@@ -277,9 +287,12 @@ test("amenities, a radio channel and the pilot level are added and corrected", (
     assert.deepEqual(recordFrom({ "pilot-level": text }).level.map(({ system, value }) => [system, value]), [level]);
   }
   // A phone number is no channel and no level: it would be published without a consent.
-  for (const phone of ["0660 1234567", "+43 660 123 45 67", "06 12 34 56 78", "Tel 660 1234"]) {
+  for (const phone of ["0660 1234567", "+43 660 123 45 67", "06 12 34 56 78", "Tel 660 1234", "０６６０ １２３４５６７", "٠٦٦٠ ١٢٣٤٥٦٧", "०६६० १२३४५६७", "𝟎𝟔𝟔𝟎 𝟏𝟐𝟑𝟒𝟓𝟔𝟕"]) {
     assert.match(plan({ ...ADD, "place-radio": phone }).problems.join(), /“Radio” cannot be read/u, phone);
     assert.match(plan({ ...ADD, "pilot-level": `club ${phone}` }).problems.join(), /“Pilot level” cannot be read/u, phone);
+  }
+  for (const [id, text] of [["place-radio", "Mr Miller 145.5"], ["pilot-level", "remove club Mr Miller"]]) {
+    assert.match(plan({ ...CORRECT, "place-id": "pge:2", [id]: text }).problems.join(), /has contact data or a name/u);
   }
   for (const wrong of [{ "place-amenities": "sauna" }, { "pilot-level": "ippi" }, { "pilot-level": "ippi 9" }, { "place-radio": "CB 20 (friends)" }]) {
     assert.match(plan({ ...ADD, ...wrong }).problems.join(), /cannot be read/u);
@@ -295,6 +308,25 @@ test("amenities, a radio channel and the pilot level are added and corrected", (
     ["amenities", ["toilet"], []],
     ["radio", place.radio, [own({ channel: "143.9875 MHz" })]],
   ]);
+});
+
+test("a level is added to those of a joined place or removed, and the others stay with their sport", () => {
+  const [low, high, wings] = [{ system: "ippi", value: "3" }, { system: "ippi", value: "5" }, { system: "bhpa", value: "CP", sport: "hanggliding" }];
+  const at = (site, level) => ({ ...site, level });
+  const launches = [at(PGE.launches[0], [low, wings]), PGE.launches[1]];
+  const input = inputOf({ launches, originals: { ...PGE, launches } });
+  const [joined] = FFVL.launches.map((launch) => at(launch, [low, high]));
+  input.sources[1] = source("ffvl", "etalab-2.0", { ...FFVL, launches: [joined] });
+  const published = makeSets(input).find(({ id }) => id === "combined-by-sa").launches.find(({ id }) => id === "pge:1");
+  assert.deepEqual([published.level, published.from.level], [[low, wings, high], ["pge", "ffvl"]]);
+
+  const change = (text) => {
+    const result = plan({ ...CORRECT, "place-id": "pge:1", "pilot-level": text }, { input });
+    return Object.fromEntries(Object.values(correctionsOf(result)).flat().map(({ id, value }) => [id, value]));
+  };
+  assert.deepEqual(change("ippi 4"), { "pge:1": [low, wings, { system: "ippi", value: "4" }] });
+  assert.deepEqual(change("remove ippi 3"), { "pge:1": [wings], "ffvl:7": [high] });
+  assert.deepEqual(change("remove bhpa CP (hanggliding); ippi 4 (paragliding)"), { "pge:1": [low, { system: "ippi", value: "4", sport: "paragliding" }] });
 });
 
 test("a report that a place is gone takes its contact out of the files", () => {

@@ -37,21 +37,25 @@ function mergeBadWinds(members, chosen) {
   return { bad: DIRECTIONS.filter((direction) => bad.has(direction)), sources: isMixed ? [...sources] : undefined };
 }
 
-/** The names of the members that are not only another spelling of `name` or of one before, with their sources. */
+/**
+ * The names of the members, and their other names, that are not only another spelling of `name` or of one before, with
+ * their sources.
+ */
 function otherNamesOf(members, name) {
   const keys = new Set(["", nameKey(name)]);
-  return members.flatMap((member) => {
-    const key = nameKey(member.name);
-    if (keys.has(key)) return [];
+  const entries = members.flatMap((member) => [{ source: sourceOf(member), name: member.name }, ...(member.otherNames ?? [])]);
+  return entries.filter((entry) => {
+    const key = nameKey(entry.name);
+    if (keys.has(key)) return false;
     keys.add(key);
-    return [{ source: sourceOf(member), name: member.name }];
+    return true;
   });
 }
 
 /**
  * Makes one launch, or with LANDING_FIELD_NAMES one landing place, from its members, given in the order of the sources.
  * No value is mixed from two members, except the bad wind directions, which are warnings, and `launchBy`, `flying`,
- * `amenities` and `notFor`: what one source lists there does not contradict another one. `place` is the member whose
+ * `amenities` and `notFor`: what one source lists there does not contradict another one. All levels stay, for the reader to compare. `place` is the member whose
  * position and elevation count, if people have chosen one; without an elevation of its own there is none.
  */
 export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES, place = undefined) {
@@ -67,7 +71,7 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
   };
   const position = pick("position", () => true);
   const site = { id: senior.id, lat: position.lat, lon: position.lon };
-  const single = ["name", "elevation", "country", "kind", "sports", "level", "wind", "parking", "walkMinutes", "updated"];
+  const single = ["name", "elevation", "heightDifference", "country", "kind", "sports", "wind", "parking", "walkMinutes", "updated"];
   for (const name of single.filter((field) => fieldNames.includes(field))) {
     // A wind that only says what is not suitable is less than one with a good direction.
     const hasBest = name === "wind" && members.some(({ wind }) => wind?.good) ? ({ wind }) => wind?.good : (member) => member[name];
@@ -79,16 +83,21 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
       if (sources) from["wind.bad"] = sources;
     }
   }
+  const noteGivers = (name, givers) => {
+    const sources = unique(givers.map(sourceOf));
+    if (sources.some((key) => key !== sourceOf(senior))) from[name] = sources;
+  };
   const collect = (name, allowed) => {
     const givers = members.filter((member) => member[name]?.some((value) => allowed.includes(value)));
     site[name] = allowed.filter((value) => givers.some((member) => member[name].includes(value)));
-    const sources = unique(givers.map(sourceOf));
-    if (sources.some((key) => key !== sourceOf(senior))) from[name] = sources;
+    noteGivers(name, givers);
   };
   collect("launchBy", LAUNCH_METHODS);
   collect("flying", FLYING);
   collect("amenities", Object.keys(AMENITIES));
   collect("notFor", SPORTS.filter((sport) => !site.sports?.includes(sport)));
+  site.level = unique(members.flatMap((member) => member.level ?? []));
+  noteGivers("level", members.filter(({ level }) => level));
   site.otherNames = otherNamesOf(members, site.name);
   site.status = STRICTEST.find((status) => members.some((member) => member.status === status));
   if (site.status) pick("status", (member) => member.status === site.status);

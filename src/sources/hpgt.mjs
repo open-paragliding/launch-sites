@@ -34,6 +34,7 @@ const FIELDS = {
   directions_primary: optional(listOf(DIRECTIONS)),
   directions_possible: optional(listOf(DIRECTIONS)),
   elevation_m: optional(Number.isFinite),
+  height_difference_m: optional(Number.isFinite),
   landings: optional(isPlaces),
   parking: optional(isPlaces),
 };
@@ -148,6 +149,7 @@ export function normalize(record) {
     name: record.site_name,
     ...placeOf(record),
     elevation: record.elevation_m === undefined ? undefined : Math.round(record.elevation_m),
+    heightDifference: record.height_difference_m >= 1 ? Math.round(record.height_difference_m) : undefined,
     country: "NO",
     launchBy: [["PG", "hill"], ["WINCH", "winch"]].filter(([category]) => record.categories.includes(category)).map(([, method]) => method),
     sports: ["paragliding"],

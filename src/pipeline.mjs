@@ -14,9 +14,9 @@ import { cleanSites } from "./clean.mjs";
 import { applyCorrections, readCorrections } from "./corrections.mjs";
 import { distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
 import { compareSiteIds, mergeGroups, unusedPositions } from "./merge.mjs";
-import { LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, sourceOf, textsOfEntry, uniqueLandings, withoutEmpty } from "./model.mjs";
+import { freeTexts, LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, sourceOf, uniqueLandings, withoutEmpty } from "./model.mjs";
 import { isOrganisationOf } from "./organisation-contacts.mjs";
-import { hasPersonalData, plainText } from "./personal-data.mjs";
+import { fieldsWithContact } from "./personal-data.mjs";
 import { acceptedSources, describeCombinedSet, describeSourceSet } from "./sets.mjs";
 import { IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
 import { key as OWN } from "./sources/own.mjs";
@@ -194,10 +194,10 @@ function whoNamed({ key, corrections }, launch, landing) {
  */
 function assertNoContacts(stages) {
   const sites = stages.flatMap(({ launches, landings }) => [...launches, ...landings]);
-  const found = sites.flatMap(({ id, texts = {} }) => {
-    const isPublic = isOrganisationOf(id.replace(":landing-", ":"));
-    const hasContact = (entry) => textsOfEntry(entry).flatMap((text) => [text, plainText(text)]).some((it) => hasPersonalData(it, isPublic));
-    return Object.keys(texts).filter((name) => texts[name].some(hasContact)).map((name) => `${id} texts.${name}`);
+  const found = sites.flatMap((site) => {
+    const isPublic = isOrganisationOf(site.id.replace(":landing-", ":"));
+    const texts = freeTexts(site).filter(({ field }) => !["name", "otherNames"].includes(field));
+    return fieldsWithContact(texts, isPublic).map((field) => `${site.id} ${field}`);
   });
   if (found.length > 0) {
     throw new Error(`Contact data is left in ${[...new Set(found)].join(", ")}. See “When the check finds a contact” in README.md`);

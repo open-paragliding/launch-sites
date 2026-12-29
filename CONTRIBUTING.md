@@ -16,7 +16,7 @@ What happens then:
   A landing place that is published already is chosen in the form of the launch; a new one can be chosen once it is published.
 - A pull request is made from the issue. A person looks at it and merges it; then the issue is closed.
 - How you know it is needed for a correction and for a report that a place is gone.
-- When you correct parking places, landing places, contacts or radio channels, only what you add or remove changes.
+- When you correct parking places, landing places, contacts, radio channels or levels, only what you add or remove changes.
 - To change something, edit your issue. The pull request follows. If something is wrong, a comment says what to fix.
   A pull request is open only while its issue is open and valid; after five for one issue a maintainer has to start the next.
   What you have sent on the page you can withdraw while it waits.

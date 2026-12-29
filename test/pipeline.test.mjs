@@ -239,8 +239,8 @@ test("the same place to add and to remove is refused, twice to add counts once, 
   const about = { "change-type": "correct", "place-kind": "launch", "place-id": "pge:2", observed: "2026-08-15", basis: "seen there" };
   const problemsOf = (values) => planContribution({ body: issueBody({ ...about, ...values }), issue: 21, input }).problems.join();
   // Both ids are those of one joined landing place.
-  assert.match(problemsOf({ "place-landings": "pge:landing-1; remove own:landing-13" }), /“Landing places of this launch” names the same place to add and to remove/u);
-  assert.match(problemsOf({ "place-parking": "47.02, 11; remove 47.020, 11.0" }), /“Parking” names the same place to add and to remove/u);
+  assert.match(problemsOf({ "place-landings": "pge:landing-1; remove own:landing-13" }), /“Landing places of this launch” names the same entry to add and to remove/u);
+  assert.match(problemsOf({ "place-parking": "47.02, 11; remove 47.020, 11.0" }), /“Parking” names the same entry to add and to remove/u);
   assert.match(problemsOf({ "place-parking": "47.02, 11" }), /these values already/u);
 
   const { byId } = await correct(t, files, { ...about, "place-landings": "pge:landing-1; own:landing-13", "place-parking": "47.02, 11; 47.03, 11; 47.03, 11" });

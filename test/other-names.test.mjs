@@ -31,6 +31,13 @@ test("the other names are those of the members in their order, without another s
   assert.ok(!Object.hasOwn(merge(launch("pge:1"), launch("ffvl:2", "Hill")), "otherNames"));
 });
 
+test("the other names of a member stay, with their language, once each", () => {
+  const names = [{ source: "pge", name: "富士山", lang: "ja" }, { source: "pge", name: "Berniquaut", lang: "fr" }];
+  const member = { ...launch("pge:1", "Soreze"), otherNames: names };
+  assert.deepEqual(merge(member).otherNames, names);
+  assert.deepEqual(merge(member, launch("ffvl:2", "BERNIQUAUT"), launch("own:3", "Other")).otherNames, [...names, { source: "own", name: "Other" }]);
+});
+
 test("a corrected name is the published one, and no other name is left when all members have it", () => {
   const origin = { reason: "sign", date: "2026-08-15", issue: 7 };
   const correct = ({ id, name }) => {
@@ -92,8 +99,8 @@ test("the table has the facts of launches and landing places without the texts",
   const values = "paragliding,hanggliding,ippi 4 | bhpa CP paragliding,S,,N NE,closed";
   assert.equal(
     buildCsv(launches, { kind: "launches", withOtherNames: true }),
-    `id,name,other_names,lat,lon,elevation,country,launch_by,${common},landings,walk_minutes,amenities,radio,sources,link\n` +
-      `pge:1,Hill,,45,7,,,hill winch,${values},ffvl:landing-2 ffvl:landing-3,5,toilet windsock,143.9875 MHz (club) | CB 20,pge,\n`,
+    `id,name,other_names,lat,lon,elevation,height_difference,country,launch_by,${common},landings,walk_minutes,amenities,radio,sources,link\n` +
+      `pge:1,Hill,,45,7,,,,hill winch,${values},ffvl:landing-2 ffvl:landing-3,5,toilet windsock,143.9875 MHz (club) | CB 20,pge,\n`,
   );
   assert.equal(
     buildCsv(landings, { kind: "landings" }),

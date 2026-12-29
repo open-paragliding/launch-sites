@@ -11,21 +11,21 @@ import { isDeepStrictEqual } from "node:util";
 
 import { isLandingId } from "../site/contribute/form.js";
 import { count, day, fieldErrors, filledText, isObject, optional, text } from "./fields.mjs";
-import { isTranslated, LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, textValues, withoutEmpty } from "./model.mjs";
-import { hasHiddenPersonalData } from "./personal-data.mjs";
+import { freeTexts, isTranslated, LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, withoutEmpty } from "./model.mjs";
+import { fieldsWithContact } from "./personal-data.mjs";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
 
 export const CORRECTIONS_FOLDER = "corrections";
 /** `position` stands for `lat` and `lon` together. */
 export const FIELDS = [
-  "name", "position", "elevation", "country", "launchBy", "kind", "sports", "notFor", "flying", "level", "wind", "status", "landings",
+  "name", "position", "elevation", "heightDifference", "country", "launchBy", "kind", "sports", "notFor", "flying", "level", "wind", "status", "landings",
   "parking", "walkMinutes", "amenities", "radio", "contacts",
   ...TEXT_NAMES.map((name) => `texts.${name}`),
 ];
 /** The others are only for launches. */
 const LANDING_FIELDS = FIELDS.filter((name) => name === "position" || name.startsWith("texts.") || LANDING_FIELD_NAMES.includes(name));
 /** An empty list as `value` of these removes what the source has. */
-const REMOVABLE = ["landings", "parking", "amenities", "radio"];
+const REMOVABLE = ["level", "landings", "parking", "amenities", "radio"];
 export const isEmptyList = (value) => Array.isArray(value) && value.length === 0;
 const isIssue = (value) => count(value) && value > 0;
 const ORIGIN = { reason: filledText, date: day };
@@ -71,7 +71,9 @@ export function correctionErrors(entry, key) {
   const errors = fieldErrors(entry, Object.hasOwn(entry, "gone") ? REMOVAL : ENTRY);
   if (errors.length > 0) return errors;
   if (!entry.id.startsWith(`${key}:`)) errors.push(`is not of the source ${key}`);
-  if (entry.gone) return hasHiddenPersonalData(entry.reason) ? [...errors, "has contact data"] : errors;
+  const reason = { field: "reason", text: entry.reason };
+  const contactErrors = (texts) => fieldsWithContact(texts).map((name) => `has contact data in ${name}`);
+  if (entry.gone) return [...errors, ...contactErrors([reason])];
   const { field, value } = entry;
   if (field === "position" && (!isObject(value) || Object.keys(value).join() !== "lat,lon")) return [...errors, "has an invalid position"];
   // The old contact would stay in the file. One in a record of our own is changed there, see src/contribution.mjs.
@@ -84,7 +86,7 @@ export function correctionErrors(entry, key) {
   const place = { id: entry.id, lat: 0, lon: 0 };
   const site = REMOVABLE.includes(field) && isEmptyList(value) ? place : withValue(place, field, value);
   errors.push(...(isLanding ? landingErrors(site) : launchErrors(site)));
-  if ([entry.reason, ...textValues(site)].some(hasHiddenPersonalData)) errors.push("has contact data");
+  errors.push(...contactErrors([reason, ...freeTexts(site)]));
   return errors;
 }
 
@@ -100,8 +102,9 @@ export function correctionsFileErrors(content, key) {
   let entries;
   try {
     entries = JSON.parse(content);
-  } catch (error) {
-    return [`is not valid JSON: ${error.message}`];
+  } catch {
+    // The message of the parser shows a part of the file, which can be a contact.
+    return ["is not valid JSON"];
   }
   if (!Array.isArray(entries) || entries.length === 0) return ["is not a list of corrections"];
   const errors = formatJson(entries) === content ? [] : ["is not in the canonical formatting"];

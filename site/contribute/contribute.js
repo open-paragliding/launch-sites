@@ -1,7 +1,7 @@
 // The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
 // issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
 
-import { ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, MAX_LANDING_METRES, LEVELS, NONE, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
+import { ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -331,12 +331,17 @@ const windText = (wind) =>
   ["good", "possible"].filter((name) => wind?.[name]?.length > 0).map((name) => `${name}: ${wind[name].join(", ")}`).join("; ");
 
 /** What is special about a landing place; the data can have kinds that this page does not know. */
-const LANDING_KINDS = { emergency: "Only for an emergency", top: "On top, beside a launch" };
-const SPORT_NAMES = { paragliding: "Paragliding", hanggliding: "Hang gliding" };
+const LANDING_KINDS = { emergency: "Only for an emergency", top: "Top landing, at or above a launch: reaching it needs lift" };
+/** What a person has to know before choosing a landing place, in a few words. */
+const LANDING_LIMITS = { top: "top landing", emergency: "emergency only", closed: "closed", restricted: "restricted" };
+function landingName(site) {
+  const limits = [site.kind, site.status].filter((value) => value && value !== "open").map((value) => LANDING_LIMITS[value] ?? value);
+  return limits.length > 0 ? `${nameOf(site)} (${limits.join(", ")})` : nameOf(site);
+}
+const SPORT_NAMES = { paragliding: "Paragliding", hanggliding: "Hang gliding", rigid: "Rigid wings" };
 const namesFrom = (names, values = []) => values.map((value) => names[value] ?? value).join(", ");
 /** A level as its scale writes it, such as "IPPI 4". */
-const levelText = (level = []) =>
-  level.map(({ system, value, sport }) => `${system.toUpperCase()} ${value}${sport ? ` (${namesFrom(SPORT_NAMES, [sport])})` : ""}`).join("; ");
+const levelName = ({ system, value, sport }) => `${system.toUpperCase()} ${value}${sport ? ` (${namesFrom(SPORT_NAMES, [sport])})` : ""}`;
 
 const STATUS_QUESTIONS = { launch: "May anyone fly here?", landing: "May anyone land here?" };
 const contactText = ({ role, name, phone, email, url, note }) => [CONTACT_ROLES[role] ?? role, name, phone, email, url, note].filter(Boolean).join(", ");
@@ -354,12 +359,13 @@ function showSite(site) {
     ["Id", site.id],
     ["Position", positionText(site)],
     ["Altitude", site.elevation === undefined ? undefined : `${site.elevation} m`],
+    ["Height difference", site.heightDifference && `${site.heightDifference} m`],
     ["Country", site.country && countryNames.of(site.country)],
     ["Sports", namesFrom(SPORT_NAMES, site.sports)],
     ["Not for", namesFrom(SPORT_NAMES, site.notFor)],
-    ["Level", levelText(site.level)],
+    ["Level", site.level?.map(levelName).join("; ")],
     ["Wind", windText(site.wind)],
-    ["Main landing place", site.landings?.filter(({ main }) => main).map(({ id }) => nameOf(loadedLanding(id) ?? { id, name: id })).join("; ")],
+    ["Main landing place", site.landings?.filter(({ main }) => main).map(({ id }) => landingName(loadedLanding(id) ?? { id, name: id })).join("; ")],
     ["Walk from parking", site.walkMinutes && `${site.walkMinutes} min`],
     ["What is there", namesFrom(AMENITIES, site.amenities)],
     ["Radio", site.radio?.map(channelText).join("; ")],
@@ -699,7 +705,7 @@ async function showLandings({ isFitted = false } = {}) {
   const lineColor = cssColor("--landing");
   byId("landing-list").replaceChildren(...landingIds.map((id) => {
     const site = loadedLanding(id);
-    const name = site ? nameOf(site) : id;
+    const name = site ? landingName(site) : id;
     if (site) {
       L.polyline([[place.lat, place.lon], [site.lat, site.lon]], { color: lineColor, weight: 3, interactive: false }).addTo(landingMarks);
       const icon = L.divIcon({ className: "pin landing", iconSize: [28, 28] });
@@ -721,11 +727,11 @@ async function showLandings({ isFitted = false } = {}) {
   byId("landing-near").replaceChildren(...shown.map(({ site, distance }, index) => {
     const number = String(index + 1);
     const icon = L.divIcon({ className: "sign number", iconSize: [26, 26], html: number });
-    L.marker([site.lat, site.lon], { icon, title: nameOf(site), alt: `${number}: ${nameOf(site)}`, zIndexOffset: 500 }).on("click", () => chooseLanding(site)).addTo(landingMarks);
+    L.marker([site.lat, site.lon], { icon, title: landingName(site), alt: `${number}: ${landingName(site)}`, zIndexOffset: 500 }).on("click", () => chooseLanding(site)).addTo(landingMarks);
     const button = actionButton("", () => chooseLanding(site));
     button.append(
       make("span", { className: "number" }, number),
-      make("span", { className: "name" }, nameOf(site)),
+      make("span", { className: "name" }, landingName(site)),
       make("span", { className: "distance" }, distanceText(distance)),
     );
     return make("li", {}, button);
@@ -748,11 +754,12 @@ const form = byId("form");
 const control = (id) => form.elements.namedItem(id);
 const TEXTS = { "place-description": "description", "place-warnings": "warnings", "place-access": "access", "place-rules": "rules" };
 
-/** The published contacts and radio channels of the place that the person has not removed. */
-let kept = { contacts: [], radio: [] };
+/** The published contacts, radio channels and levels of the place that the person has not removed. */
+let kept = { contacts: [], radio: [], level: [] };
 const KEPT_LISTS = {
   contacts: { list: "contact-list", field: "place-contact", textOf: contactText },
   radio: { list: "radio-list", field: "place-radio", textOf: channelText },
+  level: { list: "level-list", field: "pilot-level", textOf: levelName },
 };
 
 /** Shows the published entries that are kept; each can only be removed. */
@@ -783,19 +790,11 @@ function showContactBox() {
   byId("contact-consent-text").textContent = consentText();
 }
 
-/** The level as the form sends it, also one that is not complete, so that the check can say it. */
+/** The new level as the form sends it, also one that is not complete, so that the check can say it. */
 function levelValue() {
   const system = byId("level-system").value;
   const name = system === "other" ? byId("level-name").value.trim().toLowerCase().replace(/\s+/gu, "-") : system;
   return [system === "other" ? name || "?" : name, byId("level-value").value.trim()].filter(Boolean).join(" ");
-}
-
-function showLevel({ system, value } = {}) {
-  const isKnown = !system || Object.hasOwn(LEVELS, system);
-  byId("level-system").value = isKnown ? (system ?? "") : "other";
-  byId("level-name").value = isKnown ? "" : system;
-  byId("level-value").value = value ?? "";
-  showLevelFields();
 }
 
 function showLevelFields() {
@@ -807,6 +806,9 @@ byId("level-system").addEventListener("change", showLevelFields);
 
 const landingIdsOf = (site) => (site?.landings ?? []).map(({ id }) => id);
 
+/** The published sports without a box in the form: they stay. */
+const furtherSports = (site) => (site?.sports ?? []).filter((sport) => !form.querySelector(`input[name="sports"][value="${CSS.escape(sport)}"]`));
+
 /** The values in the form as texts by the ids of the fields; empty ones are missing. */
 function formValues() {
   const values = {};
@@ -814,7 +816,7 @@ function formValues() {
     const element = byId(id);
     if (element?.name) values[id] = element.value.trim();
   }
-  values.sports = [...form.querySelectorAll('input[name="sports"]:checked')].map(({ value }) => value).join(", ");
+  values.sports = [...[...form.querySelectorAll('input[name="sports"]:checked')].map(({ value }) => value), ...furtherSports(current.site)].join(", ");
   values["wind-good"] = directionsOf("good").join(", ");
   values["wind-possible"] = directionsOf("possible").join(", ");
   values["launch-type"] = [...form.querySelectorAll('input[name="launch-by"]:checked')].map(({ value }) => value).join(", ");
@@ -830,7 +832,7 @@ function formValues() {
   values["place-amenities"] = [...form.querySelectorAll('input[name="amenities"]:checked')].map(({ value }) => value).join(", ");
   const [channel, use] = [byId("radio-channel").value.trim(), byId("radio-use").value];
   values["place-radio"] = changesOf(removedOf("radio").map(radioText), [channel && radioText({ channel, use })]);
-  values["pilot-level"] = levelValue();
+  values["pilot-level"] = changesOf(removedOf("level").map(levelText), [levelValue()]);
   values["place-contact"] = changesOf(removedOf("contacts").map(contactKey), []);
   values["contact-consent"] = byId("contact-consent").checked ? consentText() : "";
   return values;
@@ -849,10 +851,12 @@ function fillForm(site) {
   control("country").value = site.country ?? "";
   control("place-status").value = site.status ?? "";
   for (const box of form.querySelectorAll('input[name="amenities"]')) box.checked = Boolean(site.amenities?.includes(box.value));
-  showLevel(site.level?.[0]);
+  showLevelFields();
   byId("more").open = false;
   for (const box of form.querySelectorAll('input[name="launch-by"]')) box.checked = Boolean(site.launchBy?.includes(box.value));
   for (const box of form.querySelectorAll('input[name="sports"]')) box.checked = Boolean(site.sports?.includes(box.value));
+  const further = furtherSports(site);
+  byId("sports-further").textContent = further.length > 0 ? `Also published: ${namesFrom(SPORT_NAMES, further)}` : "";
   for (const details of form.querySelectorAll(".published-texts")) details.remove();
   for (const [id, name] of Object.entries(TEXTS)) {
     const texts = site.texts?.[name] ?? [];
@@ -868,8 +872,10 @@ function openForm(action, kind, { site, place }) {
   map.closePopup();
   fillForm(target);
   current = { action, kind, site, initial: {} };
-  kept = { contacts: [...(target.contacts ?? [])], radio: [...(target.radio ?? [])] };
-  for (const name of Object.keys(kept)) showKept(name);
+  for (const name of Object.keys(KEPT_LISTS)) {
+    kept[name] = [...(target[name] ?? [])];
+    showKept(name);
+  }
   if (action !== "gone") for (const parking of target.parking ?? []) showPublishedParking(parking);
   landingIds = landingIdsOf(target);
   if (action === "add") {

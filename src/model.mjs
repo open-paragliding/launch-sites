@@ -1,9 +1,9 @@
 // The common model of launches and landing places, and helpers for it. A field without a value is left out.
 
-import { AMENITIES, CONTACT_ROLES, isChannel, RADIO_USES } from "../site/contribute/form.js";
+import { AMENITIES, CONTACT_ROLES, isChannel, isLevelSystem, isLevelValue, RADIO_USES, SPORTS } from "../site/contribute/form.js";
 
 export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-export const SPORTS = ["paragliding", "hanggliding"];
+export { SPORTS };
 /** Kinds of flying. */
 export const FLYING = ["thermal", "soaring", "xc", "flatland", "hike"];
 /** From a slope without a tow, and by a winch or another tow. */
@@ -62,13 +62,22 @@ export function sortDirections(directions) {
   return DIRECTIONS.filter((direction) => directions.includes(direction));
 }
 
-/** The text of an entry of `texts` and its machine translations. */
-export const textsOfEntry = (entry) => [entry?.text, ...Object.values(entry?.machineTranslations ?? {})];
-
-/** All texts of a launch or landing place, without `contacts`: those are meant to be there. */
-export function textValues({ name, texts = {} }) {
-  const entries = Object.values(texts).filter(Array.isArray).flat();
-  return [name, ...entries.flatMap(textsOfEntry)].filter((value) => typeof value === "string");
+/**
+ * All free texts of a launch or landing place as `{ field, text }`, for the search for contact data. Without `contacts`:
+ * those are meant to be there.
+ */
+export function freeTexts({ name, otherNames, level, radio, texts }) {
+  const listOf = (value) => (Array.isArray(value) ? value : []);
+  const found = [
+    ["name", name],
+    ...listOf(otherNames).map((entry) => ["otherNames", entry?.name]),
+    ...listOf(level).flatMap((entry) => [["level", entry?.system], ["level", entry?.value]]),
+    ...listOf(radio).map((entry) => ["radio", entry?.channel]),
+    ...Object.entries(texts ?? {}).flatMap(([topic, entries]) =>
+      listOf(entries).flatMap((entry) => [entry?.text, ...Object.values(entry?.machineTranslations ?? {})].map((text) => [`texts.${topic}`, text])),
+    ),
+  ];
+  return found.filter(([, text]) => typeof text === "string").map(([field, text]) => ({ field, text }));
 }
 
 /** Whether a list of `texts` has a machine translation. People write no such entry, see `texts` in README.md. */
@@ -110,6 +119,7 @@ const FIELDS = {
   lat: Number.isFinite,
   lon: Number.isFinite,
   elevation: Number.isInteger,
+  heightDifference: (value) => Number.isInteger(value) && value > 0,
   country: (value) => /^[A-Z]{2}$/u.test(value),
   launchBy: isList(isOneOf(...LAUNCH_METHODS)),
   kind: isOneOf("emergency", "top"),
@@ -118,7 +128,8 @@ const FIELDS = {
   flying: isList(isOneOf(...FLYING)),
   level: isList(
     (entry) =>
-      hasOnly(entry, ["system", "value", "sport"]) && isFilled(entry.system) && isFilled(entry.value) && isMissingOr(isOneOf(...SPORTS))(entry.sport),
+      hasOnly(entry, ["system", "value", "sport"]) && isFilled(entry.system) && isLevelSystem(entry.system) &&
+      isFilled(entry.value) && isLevelValue(entry.value) && isMissingOr(isOneOf(...SPORTS))(entry.sport),
   ),
   wind: (value) => hasOnly(value, ["good", "possible", "bad"]) && Object.values(value).every(isList(isOneOf(...DIRECTIONS))),
   status: isOneOf("open", "restricted", "closed"),
@@ -148,12 +159,13 @@ const FIELDS = {
 };
 export const FIELD_NAMES = Object.keys(FIELDS);
 export const LAUNCH_FIELD_NAMES = FIELD_NAMES.filter((name) => name !== "kind");
-export const LANDING_FIELD_NAMES = FIELD_NAMES.filter((name) => !["launchBy", "flying", "landings"].includes(name));
+export const LANDING_FIELD_NAMES = FIELD_NAMES.filter((name) => !["launchBy", "heightDifference", "flying", "landings"].includes(name));
 
+/** The messages get into public logs, so they never repeat a value: it can be a contact. */
 function modelErrors(object, fieldNames) {
   const errors = Object.keys(object)
     .filter((name) => !fieldNames.includes(name) || !FIELDS[name](object[name]))
-    .map((name) => `has an unknown or invalid ${name}: ${JSON.stringify(object[name])}`);
+    .map((name) => `has an unknown or invalid ${name}`);
   if (errors.length === 0 && object.notFor?.some((sport) => object.sports?.includes(sport))) errors.push("has a sport in sports and in notFor");
   for (const name of ["id", "lat", "lon"]) if (!Object.hasOwn(object, name)) errors.push(`misses ${name}`);
   if (!isPosition(object)) errors.push("has an impossible position");
