@@ -78,5 +78,27 @@
     "rule": "importNotes",
     "note": "only comments have the note",
     "site": { "texts": { "description": ["initialy imported from International Leonardo"] } }
+  },
+  {
+    "rule": "impossibleElevation",
+    "note": "higher than all mountains",
+    "site": { "elevation": 12400 },
+    "expected": {}
+  },
+  {
+    "rule": "impossibleElevation",
+    "note": "lower than all land",
+    "site": { "elevation": -500 },
+    "expected": {}
+  },
+  {
+    "rule": "impossibleElevation",
+    "note": "a real high launch stays",
+    "site": { "elevation": 5725 }
+  },
+  {
+    "rule": "impossibleElevation",
+    "note": "a launch at the Dead Sea stays",
+    "site": { "elevation": -390 }
   }
 ]

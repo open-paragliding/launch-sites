@@ -4,6 +4,8 @@
 // The instance of private.coffee may be used by any project: https://overpass.private.coffee/. An import sends one
 // query; a busy server refuses it at once, so source.json allows more than one attempt.
 
+import { isPossibleElevation } from "../model.mjs";
+
 const ENDPOINT = "https://overpass.private.coffee/api/interpreter";
 // `out tags center` gives no metadata: neither users nor change sets.
 const QUERY = `[out:json][timeout:180];
@@ -161,7 +163,7 @@ function readElevation(value = "") {
   if (number === undefined || /[.,]\d{3}$/u.test(number)) return undefined;
   const metres = Math.round(Number(number.replace(",", ".")) * (unit?.toLowerCase() === "ft" ? FEET_IN_METRES : 1));
   // Far more launches have 0 than any other height near the sea: it stands for "not known".
-  return metres !== 0 && metres > -500 && metres < 9000 ? metres : undefined;
+  return metres !== 0 && isPossibleElevation(metres) ? metres : undefined;
 }
 
 /** Degrees of "WSW" or "247.5"; undefined when it is no direction. */

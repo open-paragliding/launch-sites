@@ -7,7 +7,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { FIELDS, valueOf } from "./corrections.mjs";
-import { withoutEmpty } from "./model.mjs";
+import { isPossibleElevation, withoutEmpty } from "./model.mjs";
 
 /** The site with each text as `change` returns it, given the text and its field. An empty one is removed. */
 function withTexts(site, change) {
@@ -29,8 +29,12 @@ const IMPORT_NOTE =
   /^[([]?initiall?y imported from (?:(?:\p{L}+ ){0,3}?Leonardo|Liga XC Portugal|FAVL Argentina League|an unidentified web source)(?!\p{L})[\s.)\]]*/iu;
 const importNotes = (site) => withTexts(site, (text, name) => (name === "comments" ? text.replace(IMPORT_NOTE, "") : text));
 
+/** A wrong unit is not converted: nobody knows it for certain. */
+const impossibleElevation = (site) =>
+  site.elevation === undefined || isPossibleElevation(site.elevation) ? site : withoutEmpty({ ...site, elevation: undefined });
+
 /** They run from top to bottom. */
-export const RULES = [nullTexts, importNotes];
+export const RULES = [nullTexts, importNotes, impossibleElevation];
 
 /** Applies all rules. `changes` has every changed field as `{ rule, id, field, was, now }`. */
 export function cleanSites({ launches, landings }) {

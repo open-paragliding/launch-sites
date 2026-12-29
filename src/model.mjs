@@ -20,6 +20,9 @@ export function positionOf(latitude, longitude) {
   return valid ? { lat, lon } : undefined;
 }
 
+/** Whether a height in metres can be one of a place on land. */
+export const isPossibleElevation = (metres) => metres > -500 && metres < 9000;
+
 /** An object without its empty values: undefined, empty lists and empty objects. */
 export function withoutEmpty(object) {
   return Object.fromEntries(
