@@ -72,7 +72,7 @@ body:
     id: place-description
     attributes:
       label: Description
-      description: "In your own words."
+      description: "In your own words. How large and steep is the launch, how many wings fit?"
   - type: textarea
     id: place-warnings
     attributes:

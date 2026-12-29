@@ -201,7 +201,8 @@ A translation follows the same rules as its original.
 - **Shown:** contacts of organisations, such as clubs, schools, control towers, weather stations and offices, that are listed in
   [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs); and `contacts`, given here. The contact
   of a person is there only with the consent of that person. A contact that a club or another organisation publishes for the
-  place is public, also when it uses a private mailbox.
+  place is public, also when it uses a private mailbox
+  or a mobile number.
 - **Hidden:** phone numbers, e-mail addresses, messenger contacts and names of private persons to contact. A note stands in
   their place: `[private phone removed, see the source record]`. `links` leads to that record. It may say more about whom
   to ask, but not every source shows the contact. A name right before such a note
