@@ -109,6 +109,8 @@ export const TEXT_NAMES = ["warnings", "description", "access", "rules", "weathe
 const CONTACT_SOURCE = "own";
 const CONTACT_VALUES = ["name", "phone", "email", "url", "note"];
 
+const isCountry = (value) => /^[A-Z]{2}$/u.test(value);
+
 /** All fields in their order. All but id, lat and lon may be missing. */
 const FIELDS = {
   id: isId,
@@ -120,7 +122,8 @@ const FIELDS = {
   lon: Number.isFinite,
   elevation: Number.isInteger,
   heightDifference: (value) => Number.isInteger(value) && value > 0,
-  country: (value) => /^[A-Z]{2}$/u.test(value),
+  country: isCountry,
+  countries: (value) => isList(isCountry)(value) && value.length > 1,
   launchBy: isList(isOneOf(...LAUNCH_METHODS)),
   kind: isOneOf("emergency", "top"),
   sports: isList(isOneOf(...SPORTS)),
@@ -170,6 +173,7 @@ function modelErrors(object, fieldNames) {
     .filter((name) => !fieldNames.includes(name) || !FIELDS[name](object[name]))
     .map((name) => `has an unknown or invalid ${name}`);
   if (errors.length === 0 && object.notFor?.some((sport) => object.sports?.includes(sport))) errors.push("has a sport in sports and in notFor");
+  if (object.country && object.countries) errors.push("has country and countries");
   for (const name of ["id", "lat", "lon"]) if (!Object.hasOwn(object, name)) errors.push(`misses ${name}`);
   if (!isPosition(object)) errors.push("has an impossible position");
   return errors;

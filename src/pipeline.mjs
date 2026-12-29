@@ -12,6 +12,7 @@ import path from "node:path";
 
 import { cleanSites } from "./clean.mjs";
 import { applyCorrections, readCorrections } from "./corrections.mjs";
+import { withCountries } from "./countries.mjs";
 import { distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
 import { compareSiteIds, mergeGroups, unusedPositions } from "./merge.mjs";
 import { freeTexts, LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, sourceOf, uniqueLandings, withoutEmpty } from "./model.mjs";
@@ -35,7 +36,8 @@ async function prepareSource(root, entry) {
   const { dropped, ...normalized } = normalizeRecords(records, adapter); // 2
   const { changes: cleaned, ...originals } = cleanSites(normalized); // 3, src/clean.mjs
   const corrections = await readCorrections(root, entry.key);
-  const { launches, landings, applied, outdated } = applyCorrections(originals, corrections, entry.key); // 4, src/corrections.mjs
+  const { applied, outdated, ...corrected } = applyCorrections(originals, corrections, entry.key); // 4, src/corrections.mjs
+  const [launches, landings] = [corrected.launches, corrected.landings].map((sites) => sites.map(withCountries)); // src/countries.mjs
   assertNoContacts([normalized, originals, { launches, landings }]); // 5
   return {
     ...source,

@@ -101,11 +101,11 @@ test("the table has the facts of launches and landing places without the texts",
   const values = "paragliding,hanggliding,ippi 4 | bhpa CP paragliding,S,,N NE,closed,false,grass ramp";
   assert.equal(
     buildCsv(launches, { kind: "launches", withOtherNames: true }),
-    `id,name,other_names,lat,lon,elevation,height_difference,country,launch_by,${common},landings,access_by,walk_minutes,amenities,radio,sources,link\n` +
-      `pge:1,Hill,,45,7,,,,hill winch,${values},ffvl:landing-2 ffvl:landing-3,car 4wd,5,toilet windsock,143.9875 MHz (club) | CB 20,pge,\n`,
+    `id,name,other_names,lat,lon,elevation,height_difference,country,launch_by,${common},landings,access_by,walk_minutes,amenities,radio,sources,link,countries\n` +
+      `pge:1,Hill,,45,7,,,,hill winch,${values},ffvl:landing-2 ffvl:landing-3,car 4wd,5,toilet windsock,143.9875 MHz (club) | CB 20,pge,,\n`,
   );
   assert.equal(
     buildCsv(landings, { kind: "landings" }),
-    `id,name,lat,lon,elevation,country,kind,${common},access_by,walk_minutes,amenities,radio,sources,link\nffvl:landing-2,Field,45.02,7,,,top,${values},car 4wd,5,toilet windsock,143.9875 MHz (club) | CB 20,ffvl,\n`,
+    `id,name,lat,lon,elevation,country,kind,${common},access_by,walk_minutes,amenities,radio,sources,link,countries\nffvl:landing-2,Field,45.02,7,,,top,${values},car 4wd,5,toilet windsock,143.9875 MHz (club) | CB 20,ffvl,,\n`,
   );
 });

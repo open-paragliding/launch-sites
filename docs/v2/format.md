@@ -54,6 +54,7 @@ missing when its value is unknown.
 | `elevation` | metres above sea level |
 | `heightDifference` | launches: metres from the launch down to the landing place or the foot of the slope, a whole number, as the source says it. We do not compute it |
 | `country` | of the position: ISO 3166-1, two letters |
+| `countries` | instead of `country` where OpenStreetMap has the place in more than one country: all of them, by the alphabet |
 | `launchBy` | launches: `hill`, on a slope without a tow; `winch`, by a winch or another tow. What the source names; the other way is unknown then, not impossible |
 | `kind` | landing places: `emergency`: for emergencies; `top`: at or above a launch. Without it nothing is known about the kind |
 | `sports` | possible here: `paragliding`, `hanggliding`, `rigid` (hang gliding with rigid wings, where the source names them apart) |

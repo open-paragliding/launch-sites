@@ -193,7 +193,7 @@ numbers. An empty text or `null` means that nothing is known.
 | `latitude`, `longitude` | position of the launch in degrees |
 | `name` | name of the site |
 | `place` | always `paragliding takeoff` |
-| `countryCode` | country code of two letters; it names the file |
+| `countryCode` | country code of two letters; it names the file. Where OpenStreetMap has a place in several countries, `src/countries.mjs` puts them all |
 | `takeoff_altitude`, `takeoff_description` | altitude of the launch in metres, description |
 | `landing_lat`, `landing_lng` | position of the landing place |
 | `takeoff_parking_lat`, `takeoff_parking_lng` | position of the parking place at the launch |

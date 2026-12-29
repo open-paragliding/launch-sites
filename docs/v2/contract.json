@@ -67,6 +67,7 @@
         },
         "elevation": {"type": "integer"},
         "country": {"type": "string", "pattern": "^[A-Z]{2}$"},
+        "countries": {"type": "list", "of": {"type": "string", "pattern": "^[A-Z]{2}$"}},
         "sports": {"type": "list", "of": {"ref": "sport"}},
         "notFor": {"type": "list", "of": {"ref": "sport"}},
         "level": {
@@ -436,7 +437,8 @@
         },
         {"name": "radio", "type": "list", "of": {"type": "string"}, "separator": " | "},
         {"name": "sources", "always": true, "type": "list", "of": {"type": "string"}},
-        {"name": "link", "type": "string"}
+        {"name": "link", "type": "string"},
+        {"name": "countries", "type": "list", "of": {"type": "string", "pattern": "^[A-Z]{2}$"}}
       ]
     },
     "landingTile": {
@@ -557,7 +559,8 @@
         },
         {"name": "radio", "type": "list", "of": {"type": "string"}, "separator": " | "},
         {"name": "sources", "always": true, "type": "list", "of": {"type": "string"}},
-        {"name": "link", "type": "string"}
+        {"name": "link", "type": "string"},
+        {"name": "countries", "type": "list", "of": {"type": "string", "pattern": "^[A-Z]{2}$"}}
       ]
     },
     "licence": {"address": "v2/{set}/LICENSE.txt", "kind": "text"},

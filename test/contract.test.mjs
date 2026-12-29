@@ -89,8 +89,8 @@ test("a build that breaks the contract is refused, and what the contract does no
 
   const csv = "v2/all/launches.csv";
   await only(errorsAfter(csv, (text) => text.replace("lat,lon", "lon,lat")), /the columns are missing, moved or renamed$/u);
-  await only(errorsAfter(csv, (text) => text.replace(",link\n", ",page\n")), /the columns are missing/u);
-  await only(errorsAfter(csv, (text) => text.replaceAll(/(?<=.)\n/gu, ",1\n").replace("link,1\n", "link,slope\n")), /the column slope is new/u);
+  await only(errorsAfter(csv, (text) => text.replace(",countries\n", ",page\n")), /the columns are missing/u);
+  await only(errorsAfter(csv, (text) => text.replaceAll(/(?<=.)\n/gu, ",1\n").replace("countries,1\n", "countries,slope\n")), /the column slope is new/u);
   await only(errorsAfter("v2/all/launches/ids.tsv", (text) => text.replace("member\tid", "id\tmember")), /the columns are missing/u);
   await only(errorsAfter("v2/all/launches/names.tsv", (text) => text.replace(/^#source.*\n/mu, "")), /the first lines are others/u);
   await only(errorsAfter("v2/all/extra.txt", () => "x"), /the file is new/u);

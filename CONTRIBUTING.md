@@ -21,6 +21,8 @@ What happens then:
   A pull request is open only while its issue is open and valid; after five for one issue a maintainer has to start the next.
   What you have sent on the page you can withdraw while it waits.
 - Five of your contributions can be open at the same time.
+- Where people disagree about a name or a country, we do as OpenStreetMap does: the main name is the one used at the
+  place, names in other languages stand beside it, and a place can have more than one country.
 - Send what you have seen yourself or may share. Do not copy from other maps, guides or websites.
 - Everybody can read the issue. Leave out phone numbers, e-mail addresses and names of persons; they are removed from the
   data. The data names only the number of the issue.

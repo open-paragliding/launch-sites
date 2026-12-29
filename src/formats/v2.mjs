@@ -80,6 +80,7 @@ export function buildCsv(sites, { kind, withOtherNames }) {
     ["radio", (site) => site.radio?.map(radioText).join(" | ")],
     ["sources", (site) => [...new Set((site.members ?? [site.id]).map((id) => sourceOf({ id })))].join(" ")],
     ["link", (site) => site.links?.[0].url],
+    ["countries", (site) => site.countries?.join(" ")],
   ];
   return csvText(columns.map(([name]) => name), sites.map((site) => columns.map(([, valueOf]) => valueOf(site))));
 }

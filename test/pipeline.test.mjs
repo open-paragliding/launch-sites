@@ -293,3 +293,16 @@ test("a value that the cleaning has removed is corrected from the page, and the 
   assert.equal(source.launches[0].elevation, 3780);
   assert.equal(source.launches[0].texts.description[0].text, "A steep meadow");
 });
+
+test("a place that OpenStreetMap has in two countries has both, whatever its source, a correction or a joined record says", async (t) => {
+  const root = await repository(t, {
+    [PGE_FILE]: [site("1", 44.43, 33.71, { countryCode: "ru" }), site("2", 45.0, 35.27, { countryCode: "ua" }), site("3", 46.1, 32.9, { countryCode: "ua" }), site("4", 45.2, 36.8, { countryCode: "ru" })],
+    "corrections/pge.json": [{ id: "pge:2", field: "country", was: "UA", value: "RU", reason: "seen there", date: "2026-08-15", issue: 7 }],
+  });
+  const { sources } = await readSources(root);
+  const launches = sources.flatMap((source) => source.launches).map(({ id, country, countries }) => [id, country ?? countries]);
+  assert.deepEqual(launches, [["pge:1", ["RU", "UA"]], ["pge:2", ["RU", "UA"]], ["pge:3", "UA"], ["pge:4", "RU"]]);
+  const joined = mergeSites([{ id: "pge:5", lat: 46, lon: 34, country: "UA" }, { id: "ffvl:6", lat: 46, lon: 34, countries: ["RU", "UA"] }]);
+  assert.deepEqual([joined.country, joined.countries], [undefined, ["RU", "UA"]]);
+  assert.deepEqual(launchErrors({ id: "pge:5", lat: 46, lon: 34, country: "UA", countries: ["RU", "UA"] }), ["has country and countries"]);
+});
