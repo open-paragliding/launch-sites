@@ -542,8 +542,8 @@ function clearLists() {
   landingMarks.clearLayers();
 }
 
-/** The position in the row of a new parking place; a semicolon stands between two entries of the list. */
-const parkingText = ({ input }) => input.value.replaceAll(";", " ").trim();
+/** What is in the row of a new parking place, as it is checked; only a position is sent. */
+const parkingText = ({ input }) => cleanValues({ "place-parking": input.value })["place-parking"] ?? "";
 
 /** Puts the marker of a new parking place where its row says. */
 function showParking(row) {
@@ -744,7 +744,7 @@ function formValues() {
   const changesOf = (removed, added) => [...removed.map((text) => `remove ${text}`), ...added].filter(Boolean).join("; ");
   values["place-parking"] = changesOf(
     parking.filter((place) => !parkings.some((row) => row.place === place)).map(positionText),
-    parkings.filter(({ input }) => input).map(parkingText),
+    parkings.filter(({ input }) => input).map((row) => readPosition(parkingText(row))).filter(Boolean).map(positionText),
   );
   values["place-landings"] = changesOf(landings.filter((id) => !landingIds.includes(id)), landingIds.filter((id) => !landings.includes(id)));
   values["contact-consent"] = byId("contact-consent").checked ? CONTACT_CONSENT : "";
@@ -892,6 +892,9 @@ function problemsNow() {
     const site = current.site?.landings?.includes(id) ? undefined : loadedLanding(id);
     return site && distanceToForm(site) > MAX_LANDING_METRES;
   };
+  if (parkings.some((row) => row.input && parkingText(row) && !readPosition(parkingText(row)))) {
+    problems.unshift({ field: "place-parking", text: `“${labelOf("place-parking")}” cannot be read. ${POSITION_HINT}` });
+  }
   if (current.action !== "gone" && landingIds.some(isFarLanding)) problems.push(FAR_LANDING_PROBLEM);
   return problems;
 }

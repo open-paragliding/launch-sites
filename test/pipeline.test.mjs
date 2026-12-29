@@ -147,20 +147,50 @@ test("a landing place is added and removed; one that came after the form was ope
   assert.deepEqual(launchOf(alone).landings, ["pge:landing-1", "own:landing-13"]);
 });
 
-test("every landing place that the form accepts is linked, also when the record in the joined place is further away", async (t) => {
-  const own = { id: "13", ...OWN, kind: "landing", lat: 47.1002, lon: 11, issue: 13 };
-  const files = { [PGE_FILE]: [withLanding("1", 47.12, 11, ["47.1", "11"])], "sources/own/sites/13.json": [own] };
+test("a joined landing place is named by its record nearest to the launch, so the build keeps the link", async (t) => {
+  const own = { id: "13", ...OWN, kind: "landing", lat: 47.16, lon: 11, issue: 13 };
+  // People have joined two records that are 7 km apart; the first one is published.
+  const same = (position) => [{ same: ["pge:landing-1", "own:landing-13"], position, date: "2026-08-15", note: "x" }];
+  for (const position of ["pge:landing-1", "own:landing-13"]) {
+    const files = {
+      [PGE_FILE]: [withLanding("1", 47.12, 11, ["47.1", "11"])],
+      "sources/own/sites/13.json": [own],
+      "matching/decisions.json": same(position),
+    };
+    const input = await readSources(await repository(t, files));
+    const planAt = (lat) => planContribution({
+      body: issueBody({ "change-type": "add", "place-kind": "launch", "site-name": "Far hill", position: `${lat}, 11`, "place-landings": "pge:landing-1", observed: "2026-08-15" }),
+      issue: 21,
+      input,
+    });
+    const [[name, text]] = planAt(46.9202).files;
+    assert.deepEqual(JSON.parse(text)[0].landings, ["pge:landing-1"]);
+    const { launches } = makeSets(await readSources(await repository(t, { ...files, [name]: JSON.parse(text) }))).find(({ kind }) => kind === "combined");
+    assert.deepEqual(launches.find(({ id }) => id === "own:21").landings, ["pge:landing-1"]);
+    assert.match(planAt(46.9).problems.join(), /at most 20 km/u);
+
+    // The same for a correction, measured from the launch that gets the landing place.
+    const corrected = await correct(t, { ...files, [PGE_FILE]: [files[PGE_FILE][0], site("2", 46.95, 11)] }, { "place-kind": "launch", "place-id": "pge:2", "place-landings": "own:landing-13" });
+    assert.deepEqual(corrected.combined.launches.find(({ id }) => id === "pge:2").landings, ["pge:landing-1"]);
+  }
+});
+
+test("the same place to add and to remove is refused, twice to add counts once, and one that is there stays as it is", async (t) => {
+  const files = {
+    [PGE_FILE]: [withLanding("1", 47.02, 11.05, ["47.1", "11"]), site("2", 47, 11, { landing_parking_lat: "47.02", landing_parking_lng: "11" })],
+    "sources/own/sites/13.json": [{ id: "13", ...OWN, kind: "landing", lat: 47.1, lon: 11, issue: 13 }],
+  };
   const input = await readSources(await repository(t, files));
-  const planAt = (lat) => planContribution({
-    body: issueBody({ "change-type": "add", "place-kind": "launch", "site-name": "Far hill", position: `${lat}, 11`, "place-landings": "pge:landing-1", observed: "2026-08-15" }),
-    issue: 21,
-    input,
-  });
-  const [[name, text]] = planAt(46.9202).files;
-  assert.deepEqual(JSON.parse(text)[0].landings, ["own:landing-13"]);
-  const { launches } = makeSets(await readSources(await repository(t, { ...files, [name]: JSON.parse(text) }))).find(({ kind }) => kind === "combined");
-  assert.deepEqual(launches.find(({ id }) => id === "own:21").landings, ["pge:landing-1"]);
-  assert.match(planAt(46.9).problems.join(), /at most 20 km/u);
+  const about = { "change-type": "correct", "place-kind": "launch", "place-id": "pge:2", observed: "2026-08-15", basis: "seen there" };
+  const problemsOf = (values) => planContribution({ body: issueBody({ ...about, ...values }), issue: 21, input }).problems.join();
+  // Both ids are those of one joined landing place.
+  assert.match(problemsOf({ "place-landings": "pge:landing-1; remove own:landing-13" }), /“Landing places of this launch” names the same place to add and to remove/u);
+  assert.match(problemsOf({ "place-parking": "47.02, 11; remove 47.020, 11.0" }), /“Parking” names the same place to add and to remove/u);
+  assert.match(problemsOf({ "place-parking": "47.02, 11" }), /these values already/u);
+
+  const { byId } = await correct(t, files, { ...about, "place-landings": "pge:landing-1; own:landing-13", "place-parking": "47.02, 11; 47.03, 11; 47.03, 11" });
+  assert.deepEqual(byId.get("pge:2").landings, ["pge:landing-1"]);
+  assert.deepEqual(byId.get("pge:2").parking, [{ lat: 47.02, lon: 11, for: "landing" }, { lat: 47.03, lon: 11 }]);
 });
 
 test("a landing place that people have added and that no longer exists is reported, one that the source has dropped is not", async (t) => {

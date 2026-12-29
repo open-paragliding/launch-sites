@@ -106,14 +106,14 @@ const textEntry = (text) => text && [{ source: own.key, lang: "und", text }];
 /** The contact is not repeated in the pull request, so it can be removed in fewer places. */
 const CONTACT_LINE = "given, and its publication here is agreed to; see the changed file";
 
-function addPlace({ contribution, issue, sets }) {
+function addPlace({ contribution, issue, sources, sets }) {
   const { kind, fields, observed } = contribution;
   const { description, warnings, access, rules, contact, position, wind, parking, landings: chosen, ...rest } = fields;
   const texts = withoutEmpty(Object.fromEntries(Object.entries({ warnings, description, access, rules }).map(([name, text]) => [name, textEntry(text)])));
-  const known = landingsFor(sets);
-  const landings = (chosen?.added ?? []).map((landing) => placeWith(known, landing));
-  const wrong = landingProblems(position, landings);
-  if (wrong) return wrong;
+  const landings = placesWith(landingsFor(sets), chosen?.added ?? []);
+  if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
+  const landingRecords = landings.map((landing) => nearestRecord(landing, position, sources));
+  if (landingRecords.some((landing) => isFar(position, landing))) return { problems: [FAR_LANDING_PROBLEM.text] };
   const record = own.recordOf(
     withoutEmpty({
       id: String(issue),
@@ -122,7 +122,7 @@ function addPlace({ contribution, issue, sets }) {
       ...position,
       wind: withoutEmpty(wind ?? {}),
       parking: parking?.added,
-      landings: landings.map((landing) => idIn(landing, own.key) ?? landing.id),
+      landings: landingRecords.map(({ id }) => id),
       texts: withoutEmpty({ ...texts, contact: textEntry(contact) }),
       observed,
       issue,
@@ -165,11 +165,18 @@ function landingsFor(sets, launch) {
   return sets.filter(isIn).flatMap((set) => set.landings);
 }
 
-/** Why a launch cannot name these landing places, as `problems`; undefined when it can. */
-function landingProblems(launch, landings) {
-  if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
-  return landings.some((landing) => distanceOf(launch, landing) > MAX_LANDING_METRES) ? { problems: [FAR_LANDING_PROBLEM.text] } : undefined;
+/** The landing places with these ids, each once; undefined stands for an unknown one. */
+const placesWith = (known, ids) => [...new Set(ids.map((id) => placeWith(known, id)))];
+
+/** The record of a landing place nearest to a launch: the build measures to the record whose id the launch names. */
+function nearestRecord({ id, members = [id] }, launch, sources) {
+  const records = sources.flatMap(({ landings }) => landings).filter((landing) => members.includes(landing.id));
+  return records.sort((a, b) => distanceOf(launch, a) - distanceOf(launch, b))[0];
 }
+const isFar = (launch, landing) => distanceOf(launch, landing) > MAX_LANDING_METRES;
+
+const isClash = ({ added, removed }, isSame) => added.some((entry) => removed.some((it) => isSame(entry, it)));
+const clashProblem = (id) => ({ problems: [`“${labelOf(id)}” names the same place to add and to remove.`] });
 
 /**
  * The new list of each record: without the removed entries, wherever they are, and with the added ones, each in the record
@@ -194,17 +201,25 @@ function parkingLists(change, place, members) {
   return changedLists("parking", change, members, { isSame: isSamePosition, receiverOf: () => receiver });
 }
 
-/** The lists of landing places. A new one goes to a record of a source that has it, under the id there, else to the first. */
-function landingLists(change, known, members) {
+/**
+ * The lists of landing places as `{ lists }`, or `{ problems }`. A new one goes to the record that names it already, else to
+ * one of a source that has it, else to the first. `position` is the new one of the launch, if it moves.
+ */
+function landingLists({ added, removed }, { known, members, sources, position }) {
   const isSame = (a, b) => a === b || (placeWith(known, a) !== undefined && placeWith(known, a) === placeWith(known, b));
-  const holderOf = (id) =>
-    members.find(({ landings = [] }) => landings.some((it) => isSame(it, id))) ??
-    members.find((member) => idIn(placeWith(known, id), sourceOf(member)));
-  const added = change.added.map((id) => {
-    const holder = holderOf(id);
-    return (holder && idIn(placeWith(known, id), sourceOf(holder))) ?? placeWith(known, id).id;
-  });
-  return changedLists("landings", { ...change, added }, members, { isSame, receiverOf: (id) => holderOf(id) ?? members[0] });
+  if (isClash({ added, removed }, isSame)) return clashProblem("place-landings");
+  const receivers = new Map();
+  for (const landing of placesWith(known, added)) {
+    const receiver =
+      members.find(({ landings = [] }) => landings.some((id) => isSame(id, landing.id))) ??
+      members.find((member) => idIn(landing, sourceOf(member))) ??
+      members[0];
+    const record = nearestRecord(landing, position ?? receiver, sources);
+    if (isFar(position ?? receiver, record)) return { problems: [FAR_LANDING_PROBLEM.text] };
+    receivers.set(record.id, receiver);
+  }
+  const change = { added: [...receivers.keys()], removed };
+  return { lists: changedLists("landings", change, members, { isSame, receiverOf: (id) => receivers.get(id) }) };
 }
 
 /** The parking and landing places for the links to the maps. */
@@ -296,13 +311,12 @@ function changePlace({ contribution, issue, sources, sets }) {
 
   if (lacksRules(fields, place)) return { problems: [RULES_PROBLEM.text] };
   const known = landingsFor(sets, place);
-  const landings = (fields.landings?.added ?? []).map((landing) => placeWith(known, landing));
-  const wrong = landingProblems(fields.position ?? place, landings);
-  if (wrong) return wrong;
-  const lists = {
-    parking: fields.parking && parkingLists(fields.parking, place, members),
-    landings: fields.landings && landingLists(fields.landings, known, members),
-  };
+  const landings = placesWith(known, fields.landings?.added ?? []);
+  if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
+  if (fields.parking && isClash(fields.parking, isSamePosition)) return clashProblem("place-parking");
+  const named = fields.landings && landingLists(fields.landings, { known, members, sources, position: fields.position });
+  if (named?.problems) return named;
+  const lists = { parking: fields.parking && parkingLists(fields.parking, place, members), landings: named?.lists };
   const changes = [];
   const lines = [...head];
   for (const [name, value] of Object.entries(fields)) {
