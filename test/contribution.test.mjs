@@ -152,6 +152,9 @@ test("a text that is only the word null is not given, so it is no rule for a per
   const rules = { "place-status": "restricted", "place-rules": " Null " };
   assert.match(plan({ ...ADD, ...rules }).problems.join(), /what to do before flying/u);
   assert.match(plan({ ...CORRECT, "place-id": "pge:1", "place-description": "null" }).problems.join(), /Nothing is changed/u);
+  // Other fields keep their check: a wrong direction must not silently replace the wind.
+  const wind = { "wind-good": "null", "wind-possible": "SW" };
+  assert.match(plan({ ...CORRECT, "place-id": "pge:1", ...wind }).problems.join(), /“Good wind directions” cannot be read/u);
 });
 
 test("whoever adds a place need not say how it is known; a correction and a report do", () => {
