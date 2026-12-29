@@ -102,6 +102,12 @@ test("a site has only what the tags tell", () => {
   const rigid = siteOf({ "free_flying:rigid": "yes", "free_flying:hanggliding": "no" });
   assert.deepEqual([rigid.sports, rigid.notFor], [["rigid"], ["hanggliding"]]);
   assert.deepEqual(siteOf({ "free_flying:rigid": "no" }).notFor, ["rigid"]);
+  const official = ["yes", "no", "discouraged", undefined].map((value) => siteOf({ "free_flying:official": value }).official);
+  assert.deepEqual(official, [true, false, undefined, undefined]);
+  const surfaceOf = (surface, tags) => siteOf({ surface, ...tags }).surface;
+  assert.deepEqual(surfaceOf("gravel; Grass;artificial_turf"), ["grass", "mat", "stones"]);
+  for (const unknown of ["unpaved", "mud", "wood", undefined]) assert.equal(surfaceOf(unknown), undefined);
+  assert.deepEqual(surfaceOf("wood", { "free_flying:site": "takeoff;ramp" }), ["ramp"]);
   assert.equal(full.status, undefined);
 });
 

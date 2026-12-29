@@ -1,6 +1,6 @@
 // The common model of launches and landing places, and helpers for it. A field without a value is left out.
 
-import { AMENITIES, CONTACT_ROLES, isChannel, isLevelSystem, isLevelValue, RADIO_USES, SPORTS } from "../site/contribute/form.js";
+import { AMENITIES, CONTACT_ROLES, isChannel, isLevelSystem, isLevelValue, RADIO_USES, SPORTS, SURFACES } from "../site/contribute/form.js";
 
 export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 export { SPORTS };
@@ -133,6 +133,8 @@ const FIELDS = {
   ),
   wind: (value) => hasOnly(value, ["good", "possible", "bad"]) && Object.values(value).every(isList(isOneOf(...DIRECTIONS))),
   status: isOneOf("open", "restricted", "closed"),
+  official: (value) => typeof value === "boolean",
+  surface: isList(isOneOf(...Object.keys(SURFACES))),
   landings: isList((entry) => hasOnly(entry, ["id", "main"]) && isId(entry.id) && isMissingOr(isOneOf(true))(entry.main)),
   parking: isList((place) => hasOnly(place, ["lat", "lon"]) && isPosition(place)),
   walkMinutes: (value) => Number.isInteger(value) && value > 0,

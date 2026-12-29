@@ -9,10 +9,11 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, issueUrl, ORGANISATION_CONSENT, readPosition, readValues } from "../site/contribute/form.js";
+import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, issueUrl, levelText, ORGANISATION_CONSENT, readPosition, readValues } from "../site/contribute/form.js";
 import { planContribution } from "../src/contribution.mjs";
 import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution, withdrawContribution } from "../src/contribution-pull-request.mjs";
 import { applyCorrections, correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
+import { mergeSites } from "../src/merge.mjs";
 import { launchErrors } from "../src/model.mjs";
 import { makeSets } from "../src/pipeline.mjs";
 import { checkRecord, landingsOf, normalize } from "../src/sources/own.mjs";
@@ -326,7 +327,37 @@ test("a level is added to those of a joined place or removed, and the others sta
   };
   assert.deepEqual(change("ippi 4"), { "pge:1": [low, wings, { system: "ippi", value: "4" }] });
   assert.deepEqual(change("remove ippi 3"), { "pge:1": [wings], "ffvl:7": [high] });
+  assert.deepEqual(change("remove IPPI 3"), change("remove ippi 3"));
   assert.deepEqual(change("remove bhpa CP (hanggliding); ippi 4 (paragliding)"), { "pge:1": [low, { system: "ippi", value: "4", sport: "paragliding" }] });
+});
+
+test("every published level can be removed, also a whole expression of a known scale", () => {
+  const levels = [
+    { system: "parapro", value: "PP3 + 10 h", sport: "paragliding" }, { system: "parapro", value: "PP3/PP4" }, { system: "parapro", value: "3" },
+    { system: "ippi", value: "4 or higher", sport: "hanggliding" }, { system: "dhv", value: "B-Schein, 100 h", sport: "rigid" },
+  ];
+  for (const level of levels) {
+    const launches = [{ ...PGE.launches[1], level: [level] }];
+    assert.deepEqual(launchErrors(launches[0]), []);
+    const result = plan({ ...CORRECT, "place-id": "pge:2", "pilot-level": `remove ${levelText(level)}` }, { input: inputOf({ launches, originals: { ...PGE, launches } }) });
+    assert.deepEqual(correctionsOf(result)["corrections/pge.json"].map(({ value }) => value), [[]]);
+  }
+  assert.match(plan({ ...ADD, "pilot-level": "parapro PP3 + 10 h" }).problems.join(), /cannot be read/u);
+});
+
+test("whether a place is official and its surface are added, corrected and joined", () => {
+  const record = recordFrom({ "place-official": "no", "place-surface": "ramp, grass" });
+  assert.deepEqual([record.official, record.surface], [false, ["grass", "ramp"]]);
+  assert.deepEqual(checkRecord(record), []);
+  assert.equal(recordFrom({}).official, undefined);
+  for (const wrong of [{ "place-official": "si" }, { "place-surface": "lava" }]) assert.match(plan({ ...ADD, ...wrong }).problems.join(), /cannot be read/u);
+  const launches = [{ ...PGE.launches[1], official: true, surface: ["grass"] }];
+  const input = inputOf({ launches, originals: { ...PGE, launches } });
+  const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:2", "place-official": "no", "place-surface": "none" }, { input }));
+  assert.deepEqual(files["corrections/pge.json"].map(({ field, value }) => [field, value]), [["official", false], ["surface", []]]);
+  const at = (id, values) => ({ id, lat: 47, lon: 11, ...values });
+  const joined = mergeSites([at("pge:1", { surface: ["sand"] }), at("osm:2", { official: false, surface: ["grass", "sand"] }), at("own:3", { official: true })]);
+  assert.deepEqual([joined.official, joined.from.official, joined.surface, joined.from.surface], [false, ["osm"], ["grass", "sand"], ["pge", "osm"]]);
 });
 
 test("a report that a place is gone takes its contact out of the files", () => {
@@ -356,7 +387,7 @@ test("an issue of the form before it had the rules and the contact stays valid; 
   const planBody = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW });
   const later = [
     "launch-type", "place-warnings", "place-parking", "place-landings",
-    "place-status", "place-rules", "place-amenities", "place-radio", "pilot-level",
+    "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
     "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
   ];
   const old = without(issueBody(ADD), ...later);
@@ -366,7 +397,7 @@ test("an issue of the form before it had the rules and the contact stays valid; 
   for (const { id } of FIELDS.filter((field) => !later.includes(field.id))) assert.match(planBody(without(old, id)).problems.join(), /headings/u, id);
   assert.match(planBody(without(issueBody({ ...ADD, ...WITH_CONTACT }), "contact-consent")).problems.join(), /Tick the box for the contact/u);
   // The form with a contact in one line and one box.
-  const line = without(issueBody({ ...ADD, ...WITH_LINE }), "place-amenities", "place-radio", "pilot-level", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url")
+  const line = without(issueBody({ ...ADD, ...WITH_LINE }), "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url")
     .replace(`\n- [ ] ${ORGANISATION_CONSENT}`, "");
   assert.doesNotMatch(line, /organisation itself|Role of/u);
   assert.deepEqual(JSON.parse(planBody(line).files.get("sources/own/sites/12.json"))[0].contacts, [own({ note: LINE })]);

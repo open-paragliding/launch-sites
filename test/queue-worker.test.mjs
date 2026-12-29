@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 
 import { FIREBASE } from "../site/contribute/firebase-config.js";
-import { AMENITIES, cleanValues, CONSENT, CONTACT_CONSENT, FIELDS, readValues } from "../site/contribute/form.js";
+import { AMENITIES, cleanValues, CONSENT, CONTACT_CONSENT, FIELDS, readValues, SURFACES } from "../site/contribute/form.js";
 import { leaveQueue, openQueue, sendEntry } from "../site/contribute/queue.js";
 import { readIssue } from "../src/contribution.mjs";
 import { contributorOf, personOf } from "../src/contribution-pull-request.mjs";
@@ -485,6 +485,7 @@ test("the longest valid form fits into the queue, also with characters that are 
     "place-parking": Array.from({ length: 6 }, (_, index) => `remove 47.12345${index}, 111.123456`).join("; "),
     "place-landings": Array.from({ length: 6 }, (_, index) => `remove pge:landing-${String(index).repeat(43)}`).join("; "),
     "place-status": "restricted", "place-amenities": Object.keys(AMENITIES).join(", "),
+    "place-official": "yes", "place-surface": Object.keys(SURFACES).join(", "),
     "place-radio": Array.from({ length: 5 }, (_, index) => `remove UHF CB ${index}`).join("; "), "pilot-level": `${"a".repeat(15)} ${"b".repeat(14)}`,
     "contact-role": "caretaker", "contact-name": full(60), "contact-phone": "0".repeat(30), "contact-email": `${"a".repeat(60)}@${"b".repeat(15)}.org`,
     "contact-url": `https://example.org/${"c".repeat(100)}`, "place-contact": full(200), "contact-consent": CONTACT_CONSENT, observed: "2026-08-15",

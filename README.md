@@ -76,13 +76,15 @@ missing when its value is unknown.
 | `heightDifference` | launches: metres from the launch down to the landing place or the foot of the slope, a whole number, as the source says it. We do not compute it |
 | `country` | of the position: ISO 3166-1, two letters |
 | `launchBy` | launches: `hill`, on a slope without a tow; `winch`, by a winch or another tow. What the source names; the other way is unknown then, not impossible |
-| `kind` | landing places: `emergency`: only for an emergency. `top`: at or above a launch; reaching it needs lift, so it is not a place to count on for the end of a flight. Without it the place is for planned landings |
+| `kind` | landing places: `emergency`: for emergencies; `top`: at or above a launch. Without it nothing is known about the kind |
 | `sports` | possible here: `paragliding`, `hanggliding`, `rigid` (hang gliding with rigid wings, where the source names them apart) |
 | `notFor` | values of `sports`: unsuitable or forbidden here; never also in `sports` |
-| `flying` | launches: `thermal`, `soaring`, `xc`, `flatland`, `hike` (hike and fly, only where the source clearly describes a way up on foot) |
-| `level` | the least experience that the source recommends or asks for: `{ system, value }`, such as `{ "system": "ippi", "value": "4" }`, and `sport` when it is only for one. An entry says what is enough without a further condition, so P4 and not “P3 with an instructor”, or has the whole expression as the source writes it. `system` is the scale: `ippi`, or `parapro` of the values `PP1` to `PP5`; `value` is a text in its notation. In the combined set the different entries of all members are there: when two differ, go by the higher one |
+| `flying` | launches: `thermal`, `soaring`, `xc`, `flatland`, `hike` (hike and fly) |
+| `level` | the least experience that the source recommends or asks for: `{ system, value }`, such as `{ "system": "ippi", "value": "4" }`, and `sport` when it is only for one. An entry says what is enough without a further condition, so P4 and not “P3 with an instructor”, or has the whole expression as the source writes it. `system` is the scale: `ippi`, or `parapro` of the values `PP1` to `PP5`; `value` is a text in its notation. In the combined set the different entries of all members are there |
 | `wind` | lists of the directions `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`: `good`, `possible`, `bad`; see [below](#wind-and-status) |
 | `status` | `open`, `restricted`, `closed`; see [below](#wind-and-status) |
+| `official` | `true`: recognised by a club, a federation or an authority; `false`: not recognised. It is no permission to fly |
+| `surface` | what the ground is: `grass`, `mat` (carpet, matting, artificial grass), `earth`, `stones`, `sand`, `snow`, `paved`, `ramp` (of wood or metal). Details are in the description |
 | `landings` | launches: `{ id }` of the landing places of the launch or its site, where the source names them or people have added them here; `main: true` for the main one. The order has no meaning |
 | `parking` | parking places: `{ lat, lon }` |
 | `walkMinutes` | minutes on foot from the parking place, as the source says; in a joined record that can be another place than those in `parking` |
@@ -93,7 +95,7 @@ missing when its value is unknown.
 | `links` | pages of the place: `{ source, url }` |
 | `updated` | date of the last change in the source, for FFVL only after 20 October 2026, when it changed all its records at once; for a place contributed here the day of the observation; for a joined place the date of one of its sources, not of all values |
 | `members` | combined set: the records this launch or landing place is made of |
-| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`. `wind.bad`, `launchBy`, `flying`, `level`, `amenities` and `notFor` can be put together from several sources and name them all; without `wind.bad` the bad directions are from the source of `wind`, without that from `*`. Texts, links, contacts, radio channels and other names have their `source` with them; `landings` are those of all members |
+| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`. `wind.bad`, `launchBy`, `flying`, `level`, `surface`, `amenities` and `notFor` can be put together from several sources and name them all; without `wind.bad` the bad directions are from the source of `wind`, without that from `*`. Of a single value such as `official` that differs, the one of the first source counts, in the order of `sources` in the manifest. Texts, links, contacts, radio channels and other names have their `source` with them; `landings` are those of all members |
 
 The CSV files have the main fields without the texts. A list is in one column, divided by spaces, `level`, `radio` and
 `other_names` by ` | `. Contacts are only in the JSON files. `landings` has only the ids there, not which one is the main one.
@@ -115,14 +117,14 @@ directions are those in which it can be used. FFVL lists a direction as bad on p
 | `status` | Meaning |
 |---|---|
 | `open` | the source says that the place is in use and names no condition |
-| `restricted` | there is something to check before going, such as a permission, a membership, a fee or a season, or the source advises against the place |
+| `restricted` | there is something to check before going, such as a permission, a call, a licence, a membership, a fee, a season or animals on the ground, or the source advises against the place |
 | `closed` | do not fly or land here: forbidden or out of use, also for a time |
 | missing | not said; the place can be closed or need a permission |
 
 **`status` is the promise:** where we know of a limit, it is `restricted` or `closed`, also when the source calls the place open and
 only its text names the limit. The condition is in `rules` where the source gives it as a rule. Else it can stand in another
-text, or nowhere: OpenStreetMap often says only that there is one. Then send the pilot to the page of the source in `links`.
-Dangers are in `warnings` or in another text. We can have missed a limit, so show the texts even where `status` is `open` or missing.
+text, or nowhere: OpenStreetMap often says only that there is one. The page of the source in `links` can say more.
+Dangers are in `warnings` or in another text. We can have missed a limit: the texts can name one even where `status` is `open` or missing.
 Limits of the airspace, and bans that hold only for a part of the area around the place, are in the texts alone.
 
 #### Texts and languages
@@ -153,7 +155,7 @@ these rules hold.
 - optional fields at any level of the JSON files, the manifest and `index.json`;
 - files, sets and sources;
 - columns at the end of the CSV files;
-- values of `sports`, `notFor`, `flying`, `launchBy`, `amenities`, the `kind` of a landing place, the `system` of a level, the `role` of a
+- values of `sports`, `notFor`, `flying`, `launchBy`, `surface`, `amenities`, the `kind` of a landing place, the `system` of a level, the `role` of a
   contact and the `use` of a radio channel; topics in `texts`,
   languages in `machineTranslations`.
 
@@ -161,13 +163,7 @@ these rules hold.
 
 - skips fields and values it does not know, and keeps the record;
 - takes a missing field as unknown, never as “none” or “open”; a wind direction in none of the lists is unknown too;
-- takes a place without `sports` as one for paragliding, as nearly all of them are, unless `notFor` names it. Hang gliding is
-  confirmed only where it is listed;
-- takes a place whose `sports` or `launchBy` has no value that it knows as one for something else, and says so or leaves it out;
-- shows the `kind` of a landing place, and takes one that it does not know as not suited for a planned landing; looks at the
-  `status` of a landing place before it offers it for a launch;
-- shows all texts of a topic, whatever their language, and also topics that it does not know. The language of the user can decide
-  the order;
+- takes the entries of a topic in `texts` as different texts, not as translations of each other;
 - takes an id as a whole; only the source key before the colon and `landing-` after it have a meaning;
 - finds a saved favourite again by `members` or `ids.tsv`, as its place can get another id when records are joined or
   separated. An id stands for a record of the source: save the position too, because a source can move a record or

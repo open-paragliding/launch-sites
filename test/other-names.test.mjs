@@ -87,6 +87,7 @@ test("a combined set has the other names in a file of their own and in a column 
 
 test("the table has the facts of launches and landing places without the texts", () => {
   const facts = {
+    official: false, surface: ["grass", "ramp"],
     status: "closed", wind: { good: ["S"], bad: ["N", "NE"] }, sports: ["paragliding"], amenities: ["toilet", "windsock"], notFor: ["hanggliding"], walkMinutes: 5,
     radio: [{ source: "own", channel: "143.9875 MHz", use: "club" }, { source: "own", channel: "CB 20" }],
     contacts: [{ source: "own", role: "club", phone: "+43 660 0100100" }],
@@ -95,8 +96,8 @@ test("the table has the facts of launches and landing places without the texts",
   const landingIds = [{ id: "ffvl:landing-2", main: true }, { id: "ffvl:landing-3" }];
   const launches = [mergeSites([{ ...launch("pge:1", "Hill"), ...facts, launchBy: ["hill", "winch"], landings: landingIds }])];
   const landings = [{ ...landing("ffvl:landing-2", "Field"), ...facts, kind: "top" }];
-  const common = "sports,not_for,level,wind_good,wind_possible,wind_bad,status";
-  const values = "paragliding,hanggliding,ippi 4 | bhpa CP paragliding,S,,N NE,closed";
+  const common = "sports,not_for,level,wind_good,wind_possible,wind_bad,status,official,surface";
+  const values = "paragliding,hanggliding,ippi 4 | bhpa CP paragliding,S,,N NE,closed,false,grass ramp";
   assert.equal(
     buildCsv(launches, { kind: "launches", withOtherNames: true }),
     `id,name,other_names,lat,lon,elevation,height_difference,country,launch_by,${common},landings,walk_minutes,amenities,radio,sources,link\n` +

@@ -71,6 +71,8 @@ export function buildCsv(sites, { kind, withOtherNames }) {
     ["wind_possible", (site) => site.wind?.possible?.join(" ")],
     ["wind_bad", (site) => site.wind?.bad?.join(" ")],
     ["status", (site) => site.status],
+    ["official", (site) => site.official],
+    ["surface", (site) => site.surface?.join(" ")],
     ...(isLaunches ? [["landings", (site) => site.landings?.map(({ id }) => id).join(" ")]] : []),
     ["walk_minutes", (site) => site.walkMinutes],
     ["amenities", (site) => site.amenities?.join(" ")],

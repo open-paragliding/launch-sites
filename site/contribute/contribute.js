@@ -1,7 +1,7 @@
 // The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
 // issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
 
-import { ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
+import { ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, RULES_PROBLEM, STATUSES, SURFACES } from "./form.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -331,9 +331,9 @@ const windText = (wind) =>
   ["good", "possible"].filter((name) => wind?.[name]?.length > 0).map((name) => `${name}: ${wind[name].join(", ")}`).join("; ");
 
 /** What is special about a landing place; the data can have kinds that this page does not know. */
-const LANDING_KINDS = { emergency: "Only for an emergency", top: "Top landing, at or above a launch: reaching it needs lift" };
-/** What a person has to know before choosing a landing place, in a few words. */
-const LANDING_LIMITS = { top: "top landing", emergency: "emergency only", closed: "closed", restricted: "restricted" };
+const LANDING_KINDS = { emergency: "For emergencies", top: "Top landing, at or above a launch" };
+/** What is known about a landing place beside its name, in a few words. */
+const LANDING_LIMITS = { top: "top landing", emergency: "for emergencies", closed: "closed", restricted: "restricted" };
 function landingName(site) {
   const limits = [site.kind, site.status].filter((value) => value && value !== "open").map((value) => LANDING_LIMITS[value] ?? value);
   return limits.length > 0 ? `${nameOf(site)} (${limits.join(", ")})` : nameOf(site);
@@ -343,6 +343,8 @@ const namesFrom = (names, values = []) => values.map((value) => names[value] ?? 
 /** A level as its scale writes it, such as "IPPI 4". */
 const levelName = ({ system, value, sport }) => `${system.toUpperCase()} ${value}${sport ? ` (${namesFrom(SPORT_NAMES, [sport])})` : ""}`;
 
+/** The word of the form for `official`; undefined when it is unknown. */
+const officialOf = ({ official }) => Object.keys(OFFICIAL).find((word) => OFFICIAL[word] === official);
 const STATUS_QUESTIONS = { launch: "May anyone fly here?", landing: "May anyone land here?" };
 const contactText = ({ role, name, phone, email, url, note }) => [CONTACT_ROLES[role] ?? role, name, phone, email, url, note].filter(Boolean).join(", ");
 /** A channel for people: "143.9875 MHz, club". */
@@ -367,9 +369,11 @@ function showSite(site) {
     ["Wind", windText(site.wind)],
     ["Main landing place", site.landings?.filter(({ main }) => main).map(({ id }) => landingName(loadedLanding(id) ?? { id, name: id })).join("; ")],
     ["Walk from parking", site.walkMinutes && `${site.walkMinutes} min`],
+    ["Surface", namesFrom(SURFACES, site.surface)],
     ["What is there", namesFrom(AMENITIES, site.amenities)],
     ["Radio", site.radio?.map(channelText).join("; ")],
     [STATUS_QUESTIONS[kind], STATUSES[site.status]],
+    ["Official place", officialOf(site)],
     ["Whom to ask", site.contacts?.map(contactText).join("; ")],
     ["Launches", kind === "landing" && launchNames.get(site.id)?.join(", ")],
   ].filter(([, value]) => value);
@@ -754,6 +758,8 @@ const form = byId("form");
 const control = (id) => form.elements.namedItem(id);
 const TEXTS = { "place-description": "description", "place-warnings": "warnings", "place-access": "access", "place-rules": "rules" };
 
+/** The fields that are a list of boxes, with their values; an emptied list removes the published one. */
+const CHECKED_LISTS = { surface: SURFACES, amenities: AMENITIES };
 /** The published contacts, radio channels and levels of the place that the person has not removed. */
 let kept = { contacts: [], radio: [], level: [] };
 const KEPT_LISTS = {
@@ -829,7 +835,7 @@ function formValues() {
     parkings.filter(({ input }) => input).map((row) => readPosition(parkingText(row))).filter(Boolean).map(positionText),
   );
   values["place-landings"] = changesOf(landings.filter((id) => !landingIds.includes(id)), landingIds.filter((id) => !landings.includes(id)));
-  values["place-amenities"] = [...form.querySelectorAll('input[name="amenities"]:checked')].map(({ value }) => value).join(", ");
+  for (const name of Object.keys(CHECKED_LISTS)) values[`place-${name}`] = [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(({ value }) => value).join(", ");
   const [channel, use] = [byId("radio-channel").value.trim(), byId("radio-use").value];
   values["place-radio"] = changesOf(removedOf("radio").map(radioText), [channel && radioText({ channel, use })]);
   values["pilot-level"] = changesOf(removedOf("level").map(levelText), [levelValue()]);
@@ -850,7 +856,10 @@ function fillForm(site) {
   control("altitude").value = site.elevation ?? "";
   control("country").value = site.country ?? "";
   control("place-status").value = site.status ?? "";
-  for (const box of form.querySelectorAll('input[name="amenities"]')) box.checked = Boolean(site.amenities?.includes(box.value));
+  control("place-official").value = officialOf(site) ?? "";
+  for (const name of Object.keys(CHECKED_LISTS)) {
+    for (const box of form.querySelectorAll(`input[name="${name}"]`)) box.checked = Boolean(site[name]?.includes(box.value));
+  }
   showLevelFields();
   byId("more").open = false;
   for (const box of form.querySelectorAll('input[name="launch-by"]')) box.checked = Boolean(site.launchBy?.includes(box.value));
@@ -966,7 +975,7 @@ function valuesToSend() {
   const isWindChanged = ["wind-good", "wind-possible"].some((id) => all[id] !== (initial[id] ?? ""));
   if (isWindChanged) for (const id of ["wind-good", "wind-possible"]) values[id] = all[id] || NONE;
   if (!isContactNew()) delete values["contact-consent"];
-  if (initial["place-amenities"] && !all["place-amenities"]) values["place-amenities"] = NONE;
+  for (const id of Object.keys(CHECKED_LISTS).map((name) => `place-${name}`)) if (initial[id] && !all[id]) values[id] = NONE;
   return cleanValues(values);
 }
 
@@ -1132,7 +1141,9 @@ control("place-status").append(...Object.entries(STATUSES).map(([value, text]) =
 const optionsOf = (names) => Object.entries(names).map(([value, text]) => make("option", { value }, text));
 control("contact-role").append(...optionsOf(CONTACT_ROLES));
 byId("radio-use").append(...optionsOf(RADIO_USES));
-byId("amenity-list").append(...Object.entries(AMENITIES).map(([value, text]) =>
-  make("label", { className: "check" }, make("input", { type: "checkbox", name: "amenities", value }), text)));
+for (const [name, texts] of Object.entries(CHECKED_LISTS)) {
+  byId(`${name}-list`).append(...Object.entries(texts).map(([value, text]) =>
+    make("label", { className: "check" }, make("input", { type: "checkbox", name, value }), text)));
+}
 control("observed").max = new Date().toLocaleDateString("sv");
 updateMap();

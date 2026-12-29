@@ -6,7 +6,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 
-import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, KINDS, labelOf, lacksRules, levelText, MAX_LANDING_METRES, NONE, radioText, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
+import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, KINDS, labelOf, lacksRules, levelKey, MAX_LANDING_METRES, NONE, radioText, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
 import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, valueOf, withValue } from "./corrections.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
 import { freeTexts, sourceOf, withoutEmpty } from "./model.mjs";
@@ -29,7 +29,7 @@ const CORRECTION_FIELDS = {
 /** Fields that the form did not have at first: an issue made before has no headings for them, and says nothing about them. */
 const LATER_FIELDS = [
   "launch-type", "place-warnings", "place-parking", "place-landings",
-  "place-status", "place-rules", "place-amenities", "place-radio", "pilot-level",
+  "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
   "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
 ];
 /** The list in a source or set by the kind of the form. */
@@ -346,7 +346,7 @@ function changePlace({ contribution, issue, sources, sets }) {
   const landings = placesWith(known, fields.landings?.added ?? []);
   if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
   if (fields.parking && isClash(fields.parking, isSamePosition)) return clashProblem("place-parking");
-  const shortTexts = { radio: radioText, level: levelText };
+  const shortTexts = { radio: radioText, level: levelKey };
   for (const [name, textOf] of Object.entries(shortTexts)) {
     if (fields[name] && isClash(fields[name], (a, b) => textOf(a) === textOf(b))) return clashProblem(SHORT_TEXTS[name]);
   }

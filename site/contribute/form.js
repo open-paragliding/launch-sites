@@ -39,6 +39,8 @@ export const FIELDS = [
   { id: "place-landings", label: "Landing places of this launch", max: 400 },
   { id: "place-status", label: "May anyone fly or land here", max: 50 },
   { id: "place-rules", label: "Rules and permission", max: 1500, isLong: true },
+  { id: "place-official", label: "Official place", max: 3 },
+  { id: "place-surface", label: "Surface", max: 60 },
   { id: "place-amenities", label: "Amenities", max: 60 },
   { id: "place-radio", label: "Radio", max: 100 },
   { id: "pilot-level", label: "Pilot level", max: 120 },
@@ -62,7 +64,12 @@ export const ACTIONS = {
 };
 /** The values of `launchBy` in the common model. */
 export const LAUNCH_METHODS = { hill: "From a hill", winch: "By winch or tow" };
-/** The values of `amenities`, of `role` in `contacts` and of `use` in `radio` in the common model. */
+/** The words of the form for `official`. */
+export const OFFICIAL = { yes: true, no: false };
+/** The values of `surface`, of `amenities`, of `role` in `contacts` and of `use` in `radio` in the common model. */
+export const SURFACES = {
+  grass: "Grass", mat: "Mat or artificial grass", earth: "Earth", stones: "Stones", sand: "Sand", snow: "Snow", paved: "Paved", ramp: "Wooden or metal ramp",
+};
 export const AMENITIES = {
   toilet: "Toilet", water: "Drinking water", food: "Food", shelter: "Shelter", shower: "Shower", lodging: "Lodging", windsock: "Windsock",
 };
@@ -114,7 +121,7 @@ export const cleanValues = (values) => Object.fromEntries(FIELDS.map((field) => 
 /** Whether a text is only the word "null": some program has written it for "no text". */
 export const isNullText = (text) => /^\s*null\s*$/iu.test(text);
 
-/** Stands in a correction for an empty list of wind directions or amenities, and removes all contacts of the place. */
+/** Stands in a correction for an empty list of wind directions, surfaces or amenities, and removes all contacts of the place. */
 export const NONE = "none";
 /** A text may be this much longer than its field once it is written with plain letters. */
 const PLAIN_FACTOR = 2;
@@ -171,7 +178,8 @@ const ENTRIES_HINT = "Put a semicolon between two entries, and “remove” befo
 function readEntries(text, reader) {
   const entries = text.split(";").map((entry) => entry.trim()).filter(Boolean).map((entry) => {
     const value = entry.replace(/^remove\s+/iu, "");
-    return { isRemoved: value !== entry, value: reader(value) };
+    const isRemoved = value !== entry;
+    return { isRemoved, value: reader(value, isRemoved) };
   });
   if (entries.length === 0 || entries.some(({ value }) => value === undefined)) return undefined;
   const unique = (list) => [...new Map(list.map(({ value }) => [JSON.stringify(value), value])).values()];
@@ -200,18 +208,23 @@ export const radioText = ({ channel, use }) => (use ? `${channel} (${use})` : ch
 
 /** A scale and a value of it: at most four digits, such as "P3 + 100 h", so it is no phone number. */
 export const isLevelSystem = (text) => /^\p{Ll}[\p{Ll}\d-]{1,14}$/u.test(text) && !/\d{2}/u.test(text);
-export const isLevelValue = (text) => /^[\p{L}\p{N}][\p{L}\p{N} +.,/-]{0,39}$/u.test(text) && !/(?:\d\D*){5}/u.test(plainText(text));
+export const isLevelValue = (text) => text.length <= 40 && /^[\p{L}\p{N}](?: ?[\p{L}\p{N}+.,/-])*$/u.test(text) && !/(?:\d\D*){5}/u.test(plainText(text));
 
-/** A level from a text such as "ippi 4" or "bhpa CP + 10 h (hanggliding)", as `levelText` writes it. */
-function readLevel(text) {
+/**
+ * A level from a text such as "ippi 4" or "bhpa CP + 10 h (hanggliding)", as `levelText` writes it. A published one can
+ * be a whole expression of a known scale too, and is removed as it is.
+ */
+function readLevel(text, isRemoved) {
   const [, name, rest, sport] = /^(\S+) ([^()]+?)\s*(?:\((\w+)\))?$/u.exec(text) ?? [];
   const system = name?.toLowerCase();
   if (!system || !isLevelSystem(system) || (sport && !SPORTS.includes(sport))) return undefined;
-  const value = system === "parapro" ? rest.toUpperCase().replace(/^(?=\d$)/u, "PP") : rest;
-  const isValid = Object.hasOwn(LEVELS, system) ? LEVELS[system].includes(value) : isLevelValue(value);
+  const value = system === "parapro" && !isRemoved ? rest.toUpperCase().replace(/^(?=\d$)/u, "PP") : rest;
+  const isValid = Object.hasOwn(LEVELS, system) && !isRemoved ? LEVELS[system].includes(value) : isLevelValue(value);
   if (!isValid) return undefined;
   return sport ? { system, value, sport } : { system, value };
 }
+/** Tells the levels of a place apart, however a person writes the letters. */
+export const levelKey = (level) => levelText(level).toLowerCase();
 export const levelText = ({ system, value, sport }) => `${system} ${value}${sport ? ` (${sport})` : ""}`;
 
 const readPhone = (text) => (/^\+?[\d\s()/.-]{3,}$/u.test(text) && /\d{2}/u.test(text) ? text : undefined);
@@ -305,6 +318,8 @@ export function readValues(values, now = new Date()) {
     ),
     status: read("place-status", (text) => (Object.hasOwn(STATUSES, text) ? text : undefined), "Use open, restricted or closed."),
     rules: readText("place-rules"),
+    official: read("place-official", (text) => (Object.hasOwn(OFFICIAL, text) ? OFFICIAL[text] : undefined), "Use yes or no."),
+    surface: read("place-surface", (text) => readList(text, Object.keys(SURFACES)), `Use ${Object.keys(SURFACES).join(", ")}.`),
     amenities: read("place-amenities", (text) => readList(text, Object.keys(AMENITIES)), `Use ${Object.keys(AMENITIES).join(", ")}.`),
     radio: read("place-radio", (text) => readEntries(text, readRadio), `Write it like this: 143.9875 MHz (club). ${ENTRIES_HINT}`),
     level: read("pilot-level", (text) => readEntries(text, readLevel), `Write the scale and the value, for example: ippi 4, or parapro PP3. ${ENTRIES_HINT}`),

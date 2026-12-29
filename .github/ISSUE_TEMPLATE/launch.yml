@@ -104,6 +104,16 @@ body:
       label: Rules and permission
       description: "What to do before flying, and which club or organisation to ask."
   - type: input
+    id: place-official
+    attributes:
+      label: Official place
+      description: "`yes` or `no`: whether a club, a federation or an authority recognises the place. It is no permission to fly. Empty when you do not know it."
+  - type: input
+    id: place-surface
+    attributes:
+      label: Surface
+      description: "What the ground is where one launches or lands: `grass`, `mat` (carpet, matting or artificial grass), `earth`, `stones`, `sand`, `snow`, `paved`, `ramp` (of wood or metal). For `correct`, your list replaces the published one, and `none` empties it."
+  - type: input
     id: place-amenities
     attributes:
       label: Amenities

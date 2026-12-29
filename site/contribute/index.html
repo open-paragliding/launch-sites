@@ -169,9 +169,18 @@
 </div>
 <details id="more">
 <summary>More about the place</summary>
+<div class="field">
+<label for="place-official">Is it an official place?</label>
+<select id="place-official" name="place-official" aria-describedby="official-hint"><option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option></select>
+<p id="official-hint" class="hint">Recognised by a club, a federation or an authority. It is no permission to fly.</p>
+</div>
+<fieldset class="field" id="place-surface" tabindex="-1">
+<legend>Surface</legend>
+<div id="surface-list" class="checks"></div>
+</fieldset>
 <fieldset class="field" id="place-amenities" tabindex="-1">
 <legend>What is there</legend>
-<div id="amenity-list" class="checks"></div>
+<div id="amenities-list" class="checks"></div>
 </fieldset>
 <fieldset class="field" id="place-radio" tabindex="-1">
 <legend>Radio</legend>

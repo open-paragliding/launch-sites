@@ -4,6 +4,7 @@
 // The instance of private.coffee may be used by any project: https://overpass.private.coffee/. An import sends one
 // query; a busy server refuses it at once, so source.json allows more than one attempt.
 
+import { SURFACES } from "../../site/contribute/form.js";
 import { isPossibleElevation, SPORTS } from "../model.mjs";
 
 const ENDPOINT = "https://overpass.private.coffee/api/interpreter";
@@ -36,6 +37,7 @@ const TAGS = [
   "free_flying:official",
   "free_flying:unsafe",
   "free_flying:no-flight-time",
+  "surface",
   "access",
   "status",
 ];
@@ -50,6 +52,18 @@ const MAX_RANGE_DEGREES = 225;
 /** A range touches a point when it covers so much of the 45 degrees around it. */
 const MIN_OVERLAP_DEGREES = 7.5;
 const FEET_IN_METRES = 0.3048;
+/** The values of the tag `surface` that are certain, by those of the common model. */
+const SURFACE_VALUES = new Map(
+  Object.entries({
+    grass: ["grass"],
+    mat: ["artificial_turf", "carpet"],
+    earth: ["ground", "earth", "dirt"],
+    stones: ["gravel", "fine_gravel", "pebblestone", "rock", "stone", "scree"],
+    sand: ["sand"],
+    snow: ["snow"],
+    paved: ["asphalt", "concrete", "concrete:plates", "concrete:lanes", "paved", "paving_stones", "sett", "chipseal", "bricks"],
+  }).flatMap(([surface, values]) => values.map((value) => [value, surface])),
+);
 
 export const key = "osm";
 export const folder = "osm";
@@ -288,6 +302,20 @@ function statusOf(tags, uses) {
   return /^(private|permit|customers)$/u.test(tags.access ?? "") ? "restricted" : undefined;
 }
 
+/** Whether the place is recognised, for example by a club; other words than yes and no say nothing certain. */
+function officialOf({ "free_flying:official": value = "" }) {
+  if (/^yes$/iu.test(value)) return true;
+  return isNo(value) ? false : undefined;
+}
+
+/** The surfaces that the tag names for certain; wood and metal are those of a ramp only where another tag says that it is one. */
+function surfaceOf(tags) {
+  const isRamp = ["free_flying:takeoff", "free_flying:site"].some((name) => /\bramp\b/iu.test(tags[name] ?? ""));
+  const values = (tags.surface ?? "").toLowerCase().split(/[;,]/u).map((value) => value.trim());
+  const found = values.map((value) => (/^(?:wood|metal)$/u.test(value) ? isRamp && "ramp" : SURFACE_VALUES.get(value)));
+  return Object.keys(SURFACES).filter((surface) => found.includes(surface));
+}
+
 /** Why a record is neither a launch nor a landing place; null when it is one. */
 export function dropReason({ tags }) {
   return launchMethodsOf(tags).length === 0 && !isLanding(tags) ? "not tagged as a launch or landing place" : null;
@@ -305,6 +333,8 @@ function placeOf({ id, lat, lon, tags }, uses) {
     notFor: notForOf(tags),
     wind: windOf(tags),
     status: statusOf(tags, uses),
+    official: officialOf(tags),
+    surface: surfaceOf(tags),
     links: [{ source: key, url: `https://www.openstreetmap.org/${type}/${id.slice(1)}` }],
   };
 }
