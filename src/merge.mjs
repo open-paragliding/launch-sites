@@ -1,6 +1,7 @@
 // Merges the records of one place, a launch or a landing place, that src/match.mjs has grouped: which value comes from
 // which record. Also what people should look at: values that differ a lot, and decisions that do not count.
 
+import { AMENITIES } from "../site/contribute/form.js";
 import { compareWinds, distanceOf, nameKey } from "./match.mjs";
 import { DIRECTIONS, FLYING, LAUNCH_FIELD_NAMES, LAUNCH_METHODS, sourceOf, SPORTS, TEXT_NAMES, uniqueLandings, withoutEmpty } from "./model.mjs";
 import { compareIds as compareRecordIds } from "./source.mjs";
@@ -49,8 +50,8 @@ function otherNamesOf(members, name) {
 
 /**
  * Makes one launch, or with LANDING_FIELD_NAMES one landing place, from its members, given in the order of the sources.
- * No value is mixed from two members, except the bad wind directions, which are warnings, and `launchBy`, `flying`
- * and `notFor`: what one source lists there does not contradict another one. `place` is the member whose
+ * No value is mixed from two members, except the bad wind directions, which are warnings, and `launchBy`, `flying`,
+ * `amenities` and `notFor`: what one source lists there does not contradict another one. `place` is the member whose
  * position and elevation count, if people have chosen one; without an elevation of its own there is none.
  */
 export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES, place = undefined) {
@@ -86,6 +87,7 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
   };
   collect("launchBy", LAUNCH_METHODS);
   collect("flying", FLYING);
+  collect("amenities", Object.keys(AMENITIES));
   collect("notFor", SPORTS.filter((sport) => !site.sports?.includes(sport)));
   site.otherNames = otherNamesOf(members, site.name);
   site.status = STRICTEST.find((status) => members.some((member) => member.status === status));
@@ -93,6 +95,7 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
   site.texts = withoutEmpty(
     Object.fromEntries(TEXT_NAMES.map((name) => [name, unique(members.flatMap((member) => member.texts?.[name] ?? []))])),
   );
+  for (const name of ["radio", "contacts"]) site[name] = unique(members.flatMap((member) => member[name] ?? []));
   site.links = members.flatMap((member) => member.links ?? []);
   site.landings = uniqueLandings(members.flatMap((member) => member.landings ?? []));
   site.members = members.map((member) => member.id);

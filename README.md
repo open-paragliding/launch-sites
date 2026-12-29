@@ -85,14 +85,17 @@ missing when its value is unknown.
 | `landings` | launches: `{ id }` of the landing places of the launch or its site, where the source names them or people have added them here; `main: true` for the main one. The order has no meaning |
 | `parking` | parking places: `{ lat, lon }` |
 | `walkMinutes` | minutes on foot from the parking place, as the source says; in a joined record that can be another place than those in `parking` |
-| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`, `contact`: lists of `{ source, lang, text }`; see [below](#texts-and-languages) |
+| `amenities` | what is there: `toilet`, `water` (to drink), `food`, `shelter`, `shower`, `lodging`, `windsock`. What is missing is unknown |
+| `radio` | channels: `{ source, channel }`, and `use` when it is known: `club`, `air` (pilots in the air) or `rescue`. `channel` is a text as pilots write it, such as `143.9875 MHz` or `UHF CB 20` |
+| `contacts` | whom to ask or to tell before flying, also the club that looks after the place: `{ source, role, name, phone, email, url, note }`, of which at least one besides `source` and `role` is there. `role` is `club`, `owner`, `caretaker`, `school`, `airfield` or `authority`; `note` is a contact in the words of the person who gave it. See [Private contacts](#private-contacts) |
+| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ source, lang, text }`; see [below](#texts-and-languages) |
 | `links` | pages of the place: `{ source, url }` |
 | `updated` | date of the last change in the source, for FFVL only after 20 October 2026, when it changed all its records at once; for a place contributed here the day of the observation; for a joined place the date of one of its sources, not of all values |
 | `members` | combined set: the records this launch or landing place is made of |
-| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`. `wind.bad`, `launchBy`, `flying` and `notFor` can be put together from several sources and name them all; without `wind.bad` the bad directions are from the source of `wind`, without that from `*`. Texts, links and other names have their `source` with them; `landings` are those of all members |
+| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`. `wind.bad`, `launchBy`, `flying`, `amenities` and `notFor` can be put together from several sources and name them all; without `wind.bad` the bad directions are from the source of `wind`, without that from `*`. Texts, links, contacts, radio channels and other names have their `source` with them; `landings` are those of all members |
 
-The CSV files have the main fields without the texts. A list is in one column, divided by spaces, `level` and `other_names`
-by ` | `. `landings` has only the ids there, not which one is the main one.
+The CSV files have the main fields without the texts. A list is in one column, divided by spaces, `level`, `radio` and
+`other_names` by ` | `. Contacts are only in the JSON files. `landings` has only the ids there, not which one is the main one.
 
 The id of a landing place is `<source>:landing-<id>`. FFVL and OpenStreetMap have records of landing places, whose id it
 is. ParaglidingEarth has one in the record of a launch, without a number, so it is the number of the launch; HPGT names
@@ -122,8 +125,8 @@ topic says it too. As far as the source gives it: read the texts even where `sta
 
 `text` is always the original, as its author wrote it. `lang` is the language of it as a BCP 47 tag, such as `de` or
 `pt-BR`; `und` means unknown or several, and can become a language later. The entries of a topic are different texts,
-not translations of each other. `contact` says whom to ask before flying and is there only when people have contributed it here
-with a consent; other contact data only of the organisations in [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs).
+not translations of each other. Contact data is in the texts only of the organisations in
+[`src/organisation-contacts.mjs`](src/organisation-contacts.mjs).
 
 An entry can have `machineTranslations`, texts by the tags of their languages. **None are published yet.** English is planned first;
 other languages can follow without notice.
@@ -146,7 +149,8 @@ these rules hold.
 - optional fields at any level of the JSON files, the manifest and `index.json`;
 - files, sets and sources;
 - columns at the end of the CSV files;
-- values of `sports`, `notFor`, `flying`, `launchBy`, the `kind` of a landing place and the `system` of a level; topics in `texts`,
+- values of `sports`, `notFor`, `flying`, `launchBy`, `amenities`, the `kind` of a landing place, the `system` of a level, the `role` of a
+  contact and the `use` of a radio channel; topics in `texts`,
   languages in `machineTranslations`.
 
 **So a reader:**
@@ -194,7 +198,9 @@ that the person agrees to its publication here.
 A translation follows the same rules as its original.
 
 - **Shown:** contacts of organisations, such as clubs, schools, control towers, weather stations and offices, that are listed in
-  [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs); and `texts.contact`, given here with the consent of the person.
+  [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs); and `contacts`, given here. The contact
+  of a person is there only with the consent of that person. A contact that a club or another organisation publishes for the
+  place is public, also when it uses a private mailbox.
 - **Hidden:** phone numbers, e-mail addresses, messenger contacts and names of private persons to contact. A note stands in
   their place: `[private phone removed, see the source record]`. `links` leads to that record. It may say more about whom
   to ask, but not every source shows the contact. A name right before such a note
@@ -211,7 +217,7 @@ them, with the contacts in them. The stored records of FFVL and OpenStreetMap ha
 - From format 2: [open an issue](https://github.com/CloudbasePredictor/launch-sites/issues/new) that names the place, by its
   link or id, and the text in which it stands. Issues are public, so do not repeat the contact or the name. A maintainer
   hides it as [described below](#when-the-check-finds-a-contact), a name by the lists in [`src/model/pge.mjs`](src/model/pge.mjs)
-  and [`src/sources/ffvl.mjs`](src/sources/ffvl.mjs). For `texts.contact` see [Contribute](#contribute).
+  and [`src/sources/ffvl.mjs`](src/sources/ffvl.mjs). For `contacts` see [Contribute](#contribute).
 - From format 1 and the stored records: ask ParaglidingEarth to change its record. The next import that is merged takes the change over.
 
 The history of git and the copies of others keep what was published before.
@@ -275,7 +281,7 @@ the same rules: pairs with their verdict, and groups.
 [`src/merge.mjs`](src/merge.mjs) makes one launch of a group. It has the id of the source that comes first in
 `sets.json`; new sources are added at the end, so ids stay.
 Each value comes from one source, nothing is averaged: position, name and altitude from the first source, the wind
-from the national database, the strictest `status`, and all texts, links and landing places. Put together are `launchBy`, `flying` and
+from the national database, the strictest `status`, and all texts, links, landing places, contacts and radio channels. Put together are `launchBy`, `flying`, `amenities` and
 `notFor`, without what is in `sports`, and `bad` of the wind: a
 direction that another source calls bad is added unless the source of the wind calls it good or possible.
 
@@ -454,16 +460,16 @@ Maintainers can add one without `issue`, in a pull request, when the source itse
 Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
 launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
 
-`landings` and `parking` are lists, and `value` is the whole new list; an empty one, `[]`, takes away what the source has. A
+`landings`, `parking`, `amenities` and `radio` are lists, and `value` is the whole new list; an empty one, `[]`, takes away what the source has. A
 contribution says only what is added and what is removed, such as `47.1, 11.1; remove 47.2, 11.2`: a removed entry leaves every
 record of the place, a new one goes into one record, and all others stay. `landings` can name a landing place of another
 source, at most 20 km away. The link is published in the sets that have both; the landing places of OpenStreetMap are in no
 combined set, so only its own launches can name them. When a landing place that people have added no longer exists,
 `outdated.tsv` lists it, and so does the pull request of the next import.
 
-**To have a contact removed**, choose the place on the page, press “Correct it”, empty “Whom to ask before flying” and send
+**To have a contact removed**, choose the place on the page, press “Correct it”, then “Remove” at the contact, and send
 it, or [open an issue](https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml) with `none` in
-that field. Maintainers can also delete `texts.contact` from the record in `sources/own/` or its entry in `corrections/`,
+“Whom to ask before flying”, which removes all contacts of the place. Maintainers can also delete it in `contacts` from the record in `sources/own/` or its entry in `corrections/`,
 and delete the issue that gave the contact, after closing its pull request if that is still open. The next publication is without it; the history of git, closed pull requests and the
 copies of others keep it. A report that the place is gone removes its contact too.
 

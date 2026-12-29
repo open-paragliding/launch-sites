@@ -112,6 +112,7 @@ const FIELDS = {
   status: (value) => Object.hasOwn(STATUS, value),
   wind_orientations_ok: optional(isDirections),
   wind_orientations_nok: optional(isDirections),
+  available_equipments_text: optional(filledText),
   terrain_experience_conseillee: optional(filledText),
   walking_time_from_parking_minutes: optional(count),
   last_modification_datetime: optional(matches(/^\d{4}-\d{2}-\d{2}T/u)),
@@ -208,6 +209,10 @@ function levelOf({ terrain_experience_conseillee: advice = "" }) {
   return value ? [{ system: "ippi", value }] : [];
 }
 
+/** Of the other words, "local" (a room), "accueil", "vestiaire" and "rinçage" are none of the values. */
+const amenitiesOf = ({ available_equipments_text: equipment }) =>
+  [["wc", "toilet"], ["douches", "shower"]].filter(([name]) => listOf(equipment).includes(name)).map(([, amenity]) => amenity);
+
 const isHike = ({ hike_and_fly_description: text = "" }) => ON_FOOT.test(text) && !NOT_ON_FOOT.test(text);
 
 /** What a record says about its place, as a launch and as a landing place. */
@@ -225,6 +230,7 @@ function placeOf(record) {
     status: STATUS[record.status],
     // The source writes 0 also when it does not know the time.
     walkMinutes: record.walking_time_from_parking_minutes || undefined,
+    amenities: amenitiesOf(record),
     texts: textsOf("ffvl", "fr", {
       warnings: joined(record.alert_msg, record.warnings),
       description: joined(record.description),

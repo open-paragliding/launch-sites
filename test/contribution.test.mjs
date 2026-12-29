@@ -9,7 +9,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, FIELDS, issueUrl, readPosition, readValues } from "../site/contribute/form.js";
+import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, issueUrl, ORGANISATION_CONSENT, readPosition, readValues } from "../site/contribute/form.js";
 import { planContribution } from "../src/contribution.mjs";
 import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution, withdrawContribution } from "../src/contribution-pull-request.mjs";
 import { applyCorrections, correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
@@ -87,7 +87,7 @@ test("the issue form has the fields and the consent of the page, in the same ord
   const found = [...form.matchAll(/^ {4}id: (.+)\n {4}attributes:\n {6}label: (.+)$/gmu)].map(([, id, label]) => [id, label]);
   assert.deepEqual(found, [...FIELDS.map(({ id, label }) => [id, label]), ["consent", CONSENT_LABEL]]);
   assert.ok(form.includes(`- label: "${CONSENT}"\n          required: true`));
-  assert.ok(form.includes(`- label: "${CONTACT_CONSENT}"\n  - type`));
+  assert.ok(form.includes(`- label: "${CONTACT_CONSENT}"\n        - label: "${ORGANISATION_CONSENT}"\n  - type`));
   const required = [...form.matchAll(/^ {4}id: (.+)\n(?: {4}attributes:\n(?: {6}.+\n)*) {4}validations:\n {6}required: true$/gmu)];
   assert.deepEqual(required.map(([, id]) => id), ["change-type", "place-kind", "observed"]);
   assert.ok((await readFile(new URL("../CONTRIBUTING.md", import.meta.url), "utf8")).replace(/\n> ?/gu, " ").includes(CONSENT));
@@ -167,66 +167,138 @@ test("whoever adds a place need not say how it is known; a correction and a repo
   }
 });
 
-const CONTACT = "Anna Berger, +43 660 1234567, anna@example.org";
-const WITH_CONTACT = { "place-contact": CONTACT, "contact-consent": CONTACT_CONSENT };
-const contactEntry = (text) => [{ source: "own", lang: "und", text }];
+const CLUB = { role: "club", name: "Anna Berger", phone: "+43 660 1234567", email: "anna@example.org", url: "https://example.org/club" };
+const WITH_CONTACT = {
+  ...Object.fromEntries(Object.entries({ ...CLUB, url: "example.org/club" }).map(([name, value]) => [`contact-${name}`, value])),
+  "contact-consent": ORGANISATION_CONSENT,
+};
+/** One line, as the form had it at first. */
+const LINE = "Anna Berger, +43 660 1234567, anna@example.org";
+const WITH_LINE = { "place-contact": LINE, "contact-consent": CONTACT_CONSENT };
+const own = (contact) => ({ source: "own", ...contact });
+const recordFrom = (values) => JSON.parse(plan({ ...ADD, ...values }).files.get("sources/own/sites/12.json"))[0];
 
 test("a contact is published as it is written, only with its consent, and the pull request does not repeat it", () => {
   for (const kind of ["launch", "landing"]) {
-    const { problems, files, summary, notes } = plan({ ...ADD, "place-kind": kind, ...WITH_CONTACT, "place-access": CONTACT });
-    assert.deepEqual([problems, notes.length], [[], 1]);
-    const [record] = JSON.parse(files.get("sources/own/sites/12.json"));
-    assert.deepEqual(record.texts.contact, contactEntry(CONTACT));
-    assert.doesNotMatch(record.texts.access[0].text, /1234567|@/u);
-    assert.deepEqual(checkRecord(record), []);
-    assert.match(summary, /\ncontact: given, and its publication here is agreed to/u);
-    assert.doesNotMatch(summary, /1234567|example/u);
+    for (const [values, contact] of [[WITH_CONTACT, CLUB], [WITH_LINE, { note: LINE }]]) {
+      const { problems, files, summary, notes } = plan({ ...ADD, "place-kind": kind, ...values, "place-access": LINE });
+      assert.deepEqual([problems, notes.length], [[], 1]);
+      const [record] = JSON.parse(files.get("sources/own/sites/12.json"));
+      assert.deepEqual(record.contacts, [own(contact)]);
+      assert.doesNotMatch(record.texts.access[0].text, /1234567|@/u);
+      assert.deepEqual(checkRecord(record), []);
+      assert.match(summary, /\ncontacts: given, and its publication here is agreed to/u);
+      assert.doesNotMatch(summary, /1234567|example/u);
+    }
   }
-  for (const consent of [undefined, "I agree"]) {
-    const { problems, files } = plan({ ...ADD, ...WITH_CONTACT, "contact-consent": consent });
+  const refused = [
+    ...[undefined, "I agree"].flatMap((consent) => [WITH_CONTACT, WITH_LINE].map((values) => ({ ...values, "contact-consent": consent }))),
+    // The box for organisations is not enough for a person, nor for somebody without a role.
+    { ...WITH_CONTACT, "contact-role": "owner" }, { ...WITH_CONTACT, "contact-role": undefined }, { ...WITH_LINE, "contact-consent": ORGANISATION_CONSENT },
+  ];
+  for (const values of refused) {
+    const { problems, files } = plan({ ...ADD, ...values });
     assert.match(problems.join(), /Tick the box for the contact/u);
     assert.doesNotMatch(problems.join(), /1234567|Berger/u);
     assert.equal(files, undefined);
   }
-  // The box alone says nothing, and “none” is no contact.
+  assert.deepEqual(recordFrom({ ...WITH_CONTACT, "contact-consent": CONTACT_CONSENT }).contacts, [own(CLUB)]);
+  // The box alone says nothing, nor does a role; and “none” is no contact.
   assert.match(plan({ ...CORRECT, "place-id": "pge:1", "contact-consent": CONTACT_CONSENT }).problems.join(), /Nothing is changed/u);
-  assert.equal(JSON.parse(plan({ ...ADD, "place-contact": "none" }).files.get("sources/own/sites/12.json"))[0].texts, undefined);
-});
-
-test("a contact is corrected and removed, and no old one stays in a file", () => {
-  const correct = (id, values, input) => plan({ ...CORRECT, "place-id": id, ...values }, { input });
-  const added = correctionsOf(correct("pge:2", WITH_CONTACT));
-  const [entry] = added["corrections/pge.json"];
-  assert.deepEqual([entry.field, entry.was, entry.value], ["texts.contact", null, contactEntry(CONTACT)]);
-  const published = { ...PGE.launches[1], texts: { contact: contactEntry(CONTACT) } };
-  const input = inputOf({ launches: [PGE.launches[0], published], corrections: [entry] });
-  const removed = correct("pge:2", { "place-contact": "None" }, input);
-  assert.deepEqual([...removed.files], [["corrections/pge.json", null]]);
-  assert.match(removed.summary, /pge:2 contact: removed/u);
-  assert.doesNotMatch(removed.summary, /1234567/u);
-  assert.match(correct("pge:2", { "place-contact": "none" }).problems.join(), /these values already/u);
-
-  // In a record of our own the file itself is changed.
-  for (const kind of ["launch", "landing"]) {
-    const [record] = JSON.parse(plan({ ...ADD, "place-kind": kind, ...WITH_CONTACT, "place-rules": "Ask" }).files.get("sources/own/sites/12.json"));
-    const sites = { launches: [normalize(record)].filter(Boolean), landings: landingsOf(record) };
-    const withOwn = inputOf();
-    withOwn.sources.push(source("own", "CC-BY-SA-4.0", sites));
-    const id = (sites.launches[0] ?? sites.landings[0]).id;
-    const about = { "place-kind": kind };
-    const { texts, ...rest } = record;
-    const fileAfter = (values) => {
-      const { problems, files } = correct(id, { ...about, ...values }, withOwn);
-      assert.deepEqual([problems, [...files.keys()]], [[], ["sources/own/sites/12.json"]]);
-      return JSON.parse(files.get("sources/own/sites/12.json"));
-    };
-    assert.deepEqual(fileAfter({ "place-contact": "none" }), [{ ...rest, texts: { rules: texts.rules } }]);
-    assert.deepEqual(fileAfter({ ...WITH_CONTACT, "place-contact": "The club" })[0].texts.contact, contactEntry("The club"));
+  assert.match(plan({ ...ADD, "contact-role": "club", "contact-consent": ORGANISATION_CONSENT }).problems.join(), /Give a name, a phone number/u);
+  assert.equal(recordFrom({ "place-contact": "none" }).contacts, undefined);
+  for (const [id, value] of [["contact-phone", "ask Jo"], ["contact-email", "a at b"], ["contact-url", "javascript:alert(1)"], ["contact-role", "friend"]]) {
+    assert.match(plan({ ...ADD, ...WITH_CONTACT, [id]: value }).problems.join(), /cannot be read/u, id);
   }
 });
 
+test("both boxes for a contact can be ticked on GitHub", () => {
+  const body = issueBody({ ...ADD, ...WITH_CONTACT }).replace(`- [ ] ${CONTACT_CONSENT}`, `- [x] ${CONTACT_CONSENT}`);
+  assert.deepEqual(planContribution({ body, issue: 12, input: inputOf(), now: NOW }).problems, []);
+});
+
+test("a contact is added to a joined place and removed from it, and the others stay", () => {
+  const correct = (id, values, input) => plan({ ...CORRECT, "place-id": id, ...values }, { input });
+  const [school, owner] = [own({ role: "school", phone: "+43 1 100" }), own({ role: "owner", email: "jo@example.org" })];
+  // pge:1 and ffvl:7 are one launch; each has got a contact in a contribution.
+  const entry = (id, contacts) => ({ id, field: "contacts", was: null, value: contacts, reason: "x", date: "2026-01-01", issue: 3 });
+  const input = inputOf({
+    launches: [{ ...PGE.launches[0], contacts: [school] }, PGE.launches[1]], corrections: [entry("pge:1", [school])],
+  });
+  input.sources[1] = source("ffvl", "etalab-2.0", { ...FFVL, launches: [{ ...FFVL.launches[0], contacts: [owner] }] }, { originals: FFVL, corrections: [entry("ffvl:7", [owner])] });
+  const published = () => makeSets(input).find(({ id }) => id === "combined-by-sa").launches.find(({ id }) => id === "pge:1");
+  assert.deepEqual(published().contacts, [school, owner]);
+
+  const added = correct("pge:1", WITH_CONTACT, input);
+  assert.deepEqual(correctionsOf(added), { "corrections/pge.json": [{ ...entry("pge:1", [school, own(CLUB)]), reason: KNOWN.basis, date: KNOWN.observed, issue: 12 }] });
+  assert.match(added.summary, /pge:1 contacts: given/u);
+  assert.doesNotMatch(added.summary, /1234567|100|example\.org\/club/u);
+
+  const key = contactKey(owner);
+  const removed = correct("pge:1", { "place-contact": `remove ${key}` }, input);
+  assert.deepEqual([...removed.files], [["corrections/ffvl.json", null]]);
+  assert.match(removed.summary, /ffvl:7 contacts: removed/u);
+  assert.doesNotMatch(removed.summary, /jo@|jo＠/u);
+  const replaced = correctionsOf(correct("pge:1", { ...WITH_CONTACT, "place-contact": `remove ${contactKey(school)}` }, input));
+  assert.deepEqual(replaced["corrections/pge.json"].map(({ value }) => value), [[own(CLUB)]]);
+  assert.deepEqual([...correct("pge:1", { "place-contact": "None" }, input).files], [["corrections/pge.json", null], ["corrections/ffvl.json", null]]);
+
+  // One that is there already, in either record, and one that is not there change nothing.
+  const same = { "contact-role": "owner", "contact-email": "jo@example.org", "contact-consent": CONTACT_CONSENT };
+  for (const values of [same, { "place-contact": "remove 00000000" }]) assert.match(correct("pge:1", values, input).problems.join(), /these values already/u);
+  assert.match(plan({ ...ADD, "place-contact": `remove ${key}` }).problems.join(), /Nothing can be removed from “Whom to ask/u);
+});
+
+test("a contact in a record of our own is changed in its file, so no old one stays there", () => {
+  for (const kind of ["launch", "landing"]) {
+    const record = recordFrom({ "place-kind": kind, ...WITH_CONTACT, "place-rules": "Ask" });
+    const sites = { launches: [normalize(record)].filter(Boolean), landings: landingsOf(record) };
+    const input = inputOf();
+    input.sources.push(source("own", "CC-BY-SA-4.0", sites));
+    const { id } = sites.launches[0] ?? sites.landings[0];
+    const { contacts, ...rest } = record;
+    const fileAfter = (values) => {
+      const { problems, files } = plan({ ...CORRECT, "place-kind": kind, "place-id": id, ...values }, { input });
+      assert.deepEqual([problems, [...files.keys()]], [[], ["sources/own/sites/12.json"]]);
+      return JSON.parse(files.get("sources/own/sites/12.json"));
+    };
+    assert.deepEqual(fileAfter({ "place-contact": "none" }), [rest]);
+    assert.deepEqual(fileAfter({ ...WITH_LINE, "place-contact": "The club" })[0].contacts, [own(CLUB), own({ note: "The club" })]);
+  }
+});
+
+test("amenities, a radio channel and the pilot level are added and corrected", () => {
+  const values = { "place-amenities": "windsock, toilet", "place-radio": "143.9875 MHz (club); UHF CB 20", "pilot-level": "IPPI 4" };
+  const record = recordFrom(values);
+  assert.deepEqual([record.amenities, record.level], [["toilet", "windsock"], [{ system: "ippi", value: "4" }]]);
+  assert.deepEqual(record.radio, [own({ channel: "143.9875 MHz", use: "club" }), own({ channel: "UHF CB 20" })]);
+  assert.deepEqual(recordFrom({ "place-kind": "landing", ...values }).amenities, record.amenities);
+  for (const [text, level] of [["parapro 3", ["parapro", "PP3"]], ["BHPA CP + 10 h", ["bhpa", "CP + 10 h"]]]) {
+    assert.deepEqual(recordFrom({ "pilot-level": text }).level.map(({ system, value }) => [system, value]), [level]);
+  }
+  // A phone number is no channel and no level: it would be published without a consent.
+  for (const phone of ["0660 1234567", "+43 660 123 45 67", "06 12 34 56 78", "Tel 660 1234"]) {
+    assert.match(plan({ ...ADD, "place-radio": phone }).problems.join(), /“Radio” cannot be read/u, phone);
+    assert.match(plan({ ...ADD, "pilot-level": `club ${phone}` }).problems.join(), /“Pilot level” cannot be read/u, phone);
+  }
+  for (const wrong of [{ "place-amenities": "sauna" }, { "pilot-level": "ippi" }, { "pilot-level": "ippi 9" }, { "place-radio": "CB 20 (friends)" }]) {
+    assert.match(plan({ ...ADD, ...wrong }).problems.join(), /cannot be read/u);
+  }
+
+  const place = { ...PGE.launches[1], amenities: ["toilet"], radio: [own({ channel: "CB 20" })] };
+  const launches = [PGE.launches[0], place];
+  const input = inputOf({ launches, originals: { ...PGE, launches } });
+  const change = { "place-amenities": "none", "place-radio": "143.9875 MHz; remove CB 20", "pilot-level": "ippi 3" };
+  const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:2", ...change }, { input }));
+  assert.deepEqual(files["corrections/pge.json"].map(({ field, was, value }) => [field, was, value]), [
+    ["level", null, [{ system: "ippi", value: "3" }]],
+    ["amenities", ["toilet"], []],
+    ["radio", place.radio, [own({ channel: "143.9875 MHz" })]],
+  ]);
+});
+
 test("a report that a place is gone takes its contact out of the files", () => {
-  const entry = { id: "pge:2", field: "texts.contact", was: null, value: contactEntry(CONTACT), reason: "x", date: "2026-01-01", issue: 3 };
+  const entry = { id: "pge:2", field: "contacts", was: null, value: [own(CLUB)], reason: "x", date: "2026-01-01", issue: 3 };
   const other = { ...entry, field: "name", was: "Test hill", value: "Hill" };
   const { problems, files } = plan({ ...GONE, "place-id": "pge:2" }, { input: inputOf({ corrections: [other, entry] }) });
   assert.deepEqual(problems, []);
@@ -239,7 +311,7 @@ test("a report that a place is gone takes its contact out of the files", () => {
     input.sources.push(source("own", "CC-BY-SA-4.0", sites));
     const { id } = sites.launches[0] ?? sites.landings[0];
     const gone = plan({ ...GONE, "place-kind": kind, "place-id": id }, { input });
-    const { texts, ...rest } = record;
+    const { contacts, ...rest } = record;
     assert.deepEqual(JSON.parse(gone.files.get("sources/own/sites/12.json")), [rest]);
     assert.doesNotMatch([...gone.files.values(), gone.summary].join(), /1234567/u);
     assert.match(gone.files.get("corrections/own.json"), /"gone": true/u);
@@ -252,7 +324,8 @@ test("an issue of the form before it had the rules and the contact stays valid; 
   const planBody = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW });
   const later = [
     "launch-type", "place-warnings", "place-parking", "place-landings",
-    "place-status", "place-rules", "place-contact", "contact-consent",
+    "place-status", "place-rules", "place-amenities", "place-radio", "pilot-level",
+    "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
   ];
   const old = without(issueBody(ADD), ...later);
   assert.doesNotMatch(old, /May anyone|Rules and|Whom to ask|Consent for/u);
@@ -260,13 +333,20 @@ test("an issue of the form before it had the rules and the contact stays valid; 
   assert.deepEqual([...planBody(old).files], [...plan(ADD).files]);
   for (const { id } of FIELDS.filter((field) => !later.includes(field.id))) assert.match(planBody(without(old, id)).problems.join(), /headings/u, id);
   assert.match(planBody(without(issueBody({ ...ADD, ...WITH_CONTACT }), "contact-consent")).problems.join(), /Tick the box for the contact/u);
+  // The form with a contact in one line and one box.
+  const line = without(issueBody({ ...ADD, ...WITH_LINE }), "place-amenities", "place-radio", "pilot-level", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url")
+    .replace(`\n- [ ] ${ORGANISATION_CONSENT}`, "");
+  assert.doesNotMatch(line, /organisation itself|Role of/u);
+  assert.deepEqual(JSON.parse(planBody(line).files.get("sources/own/sites/12.json"))[0].contacts, [own({ note: LINE })]);
+  assert.match(planBody(line.replace(`- [X] ${CONTACT_CONSENT}`, `- [ ] ${CONTACT_CONSENT}`)).problems.join(), /Tick the box for the contact/u);
   assert.match(planBody(`${old}\n\n### Rules and permission\n\nx`).problems.join(), /headings/u);
 });
 
 test("a contact comes only from a contribution", () => {
-  const ofSource = launch("pge:1", { texts: { contact: [{ source: "pge", lang: "en", text: "x" }] } });
-  assert.match(launchErrors(ofSource).join(), /invalid texts/u);
-  const entry = { id: "pge:1", field: "texts.contact", was: null, value: contactEntry("x"), reason: "x", date: "2026-08-15", issue: 1 };
+  for (const contacts of [[{ source: "pge", note: "x" }], [{ source: "own", role: "club" }], [{ source: "own" }], []]) {
+    assert.match(launchErrors(launch("pge:1", { contacts })).join(), /invalid contacts/u);
+  }
+  const entry = { id: "pge:1", field: "contacts", was: null, value: [own({ note: "x" })], reason: "x", date: "2026-08-15", issue: 1 };
   assert.deepEqual(correctionErrors(entry, "pge"), []);
   assert.match(correctionErrors({ ...entry, issue: undefined }, "pge").join() + correctionErrors({ ...entry, was: "y" }, "pge").join(), /contact/u);
 });

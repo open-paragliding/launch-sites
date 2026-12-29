@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, FIELDS } from "../site/contribute/form.js";
+import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, FIELDS, ORGANISATION_CONSENT } from "../site/contribute/form.js";
 import { formatJson } from "../src/source.mjs";
 
 const PROPERTIES = {
@@ -132,9 +132,12 @@ export async function repository(t, files = {}) {
   return root;
 }
 
+const boxesOf = (ticked) =>
+  [...new Set([CONTACT_CONSENT, ORGANISATION_CONSENT, ticked ?? CONTACT_CONSENT])].map((text) => `- [${text === ticked ? "X" : " "}] ${text}`).join("\n");
+
 /** The body that GitHub makes from the form. */
 export function issueBody(values, consent = `- [X] ${CONSENT}`) {
-  const textOf = ({ id, isBox }) => (isBox ? `- [${values[id] ? "X" : " "}] ${values[id] ?? CONTACT_CONSENT}` : (values[id] ?? "_No response_"));
+  const textOf = ({ id, isBox }) => (isBox ? boxesOf(values[id]) : (values[id] ?? "_No response_"));
   const parts = FIELDS.map((field) => `### ${field.label}\n\n${textOf(field)}`);
   return [...parts, `### ${CONSENT_LABEL}\n\n${consent}`].join("\n\n");
 }

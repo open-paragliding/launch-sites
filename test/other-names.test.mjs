@@ -80,7 +80,9 @@ test("a combined set has the other names in a file of their own and in a column 
 
 test("the table has the facts of launches and landing places without the texts", () => {
   const facts = {
-    status: "closed", wind: { good: ["S"], bad: ["N", "NE"] }, sports: ["paragliding"], notFor: ["hanggliding"], walkMinutes: 5,
+    status: "closed", wind: { good: ["S"], bad: ["N", "NE"] }, sports: ["paragliding"], amenities: ["toilet", "windsock"], notFor: ["hanggliding"], walkMinutes: 5,
+    radio: [{ source: "own", channel: "143.9875 MHz", use: "club" }, { source: "own", channel: "CB 20" }],
+    contacts: [{ source: "own", role: "club", phone: "+43 660 0100100" }],
     level: [{ system: "ippi", value: "4" }, { system: "bhpa", value: "CP", sport: "paragliding" }],
   };
   const landingIds = [{ id: "ffvl:landing-2", main: true }, { id: "ffvl:landing-3" }];
@@ -90,11 +92,11 @@ test("the table has the facts of launches and landing places without the texts",
   const values = "paragliding,hanggliding,ippi 4 | bhpa CP paragliding,S,,N NE,closed";
   assert.equal(
     buildCsv(launches, { kind: "launches", withOtherNames: true }),
-    `id,name,other_names,lat,lon,elevation,country,launch_by,${common},landings,walk_minutes,sources,link\n` +
-      `pge:1,Hill,,45,7,,,hill winch,${values},ffvl:landing-2 ffvl:landing-3,5,pge,\n`,
+    `id,name,other_names,lat,lon,elevation,country,launch_by,${common},landings,walk_minutes,amenities,radio,sources,link\n` +
+      `pge:1,Hill,,45,7,,,hill winch,${values},ffvl:landing-2 ffvl:landing-3,5,toilet windsock,143.9875 MHz (club) | CB 20,pge,\n`,
   );
   assert.equal(
     buildCsv(landings, { kind: "landings" }),
-    `id,name,lat,lon,elevation,country,kind,${common},walk_minutes,sources,link\nffvl:landing-2,Field,45.02,7,,,top,${values},5,ffvl,\n`,
+    `id,name,lat,lon,elevation,country,kind,${common},walk_minutes,amenities,radio,sources,link\nffvl:landing-2,Field,45.02,7,,,top,${values},5,toilet windsock,143.9875 MHz (club) | CB 20,ffvl,\n`,
   );
 });

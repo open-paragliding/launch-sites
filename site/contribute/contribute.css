@@ -124,6 +124,10 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .rules { max-height: 15rem; overflow-y: auto; }
 .published { white-space: pre-line; overflow-wrap: anywhere; color: var(--ink-soft); font-size: 0.9rem; }
 details { margin: 0.35rem 0; }
+#contact-hint { margin-bottom: 0.75rem; }
+#more { margin: 0 0 1rem; }
+#more > summary { font-weight: 600; min-height: 2.75rem; padding-block: 0.6rem; }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 summary { cursor: pointer; }
 blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--rule); background: var(--card); }
 

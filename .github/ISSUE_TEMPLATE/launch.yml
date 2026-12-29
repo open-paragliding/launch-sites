@@ -104,17 +104,54 @@ body:
       label: Rules and permission
       description: "What to do before flying, and which club or organisation to ask."
   - type: input
+    id: place-amenities
+    attributes:
+      label: Amenities
+      description: "What is there: `toilet`, `water`, `food`, `shelter`, `shower`, `lodging`, `windsock`. For `correct`, your list replaces the published one, and `none` empties it."
+  - type: input
+    id: place-radio
+    attributes:
+      label: Radio
+      description: "The channel, and in brackets its use if you know it: `club`, `air` or `rescue`. For example `143.9875 MHz (club)`. For `correct`, `remove` before it takes a published one away. Put a semicolon between two."
+  - type: input
+    id: pilot-level
+    attributes:
+      label: Pilot level
+      description: "The least experience that is recommended or needed, as scale and value: `ippi 4`, `parapro PP3`, or another scale such as `bhpa CP`."
+  - type: input
     id: place-contact
     attributes:
       label: Whom to ask before flying
-      description: "Name, phone, e-mail or link of the owner, the caretaker or the club. It is published as you write it, and needs the box below. For `correct`, `none` removes the published contact."
+      description: "In one line, or in the fields below: the owner, the caretaker or the club. It is published as you write it, and needs a box below. For `correct`, `none` removes all published contacts of the place."
+  - type: input
+    id: contact-role
+    attributes:
+      label: Role of the contact
+      description: "`club`, `owner`, `caretaker`, `school`, `airfield` or `authority`."
+  - type: input
+    id: contact-name
+    attributes:
+      label: Name of the contact
+  - type: input
+    id: contact-phone
+    attributes:
+      label: Phone of the contact
+  - type: input
+    id: contact-email
+    attributes:
+      label: E-mail of the contact
+  - type: input
+    id: contact-url
+    attributes:
+      label: Link of the contact
   - type: checkboxes
     id: contact-consent
     attributes:
       label: Consent for the contact
-      description: "Only for a contact. The data is open and others copy it, so a contact cannot be taken back completely."
+      description: "Only for a contact. The data is open and others copy it, so a contact cannot be taken back completely. The second box is enough for a club, a school, an airfield or an authority."
       options:
         - label: "This is my own contact, or the person has agreed to its publication here."
+        - label: "The club or organisation itself publishes this contact."
   - type: input
     id: observed
     attributes:

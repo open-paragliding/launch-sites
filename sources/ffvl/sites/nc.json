@@ -98,6 +98,7 @@
     "status": "actif_autorisation_systematique_requise",
     "wind_orientations_ok": "N;E;SE;S;O;NO",
     "wind_orientations_nok": "NE;SO",
+    "available_equipments_text": "wc",
     "last_modification_datetime": "2026-12-21T07:09:06+01:00",
     "ideal_conditions_description": "Vent nul jusqu'à jolie brise",
     "flying_rules_description": "Notam à poser, radio aéronautique sur fréquence aérodrome 118.85 avec phraséologie définie.\r\nVoir procédure."

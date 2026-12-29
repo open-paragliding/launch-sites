@@ -590,6 +590,7 @@
     "status": "actif",
     "wind_orientations_ok": "SE;S;SO",
     "wind_orientations_nok": "N;NE;E;O;NO",
+    "available_equipments_text": "wc",
     "terrain_experience_conseillee": "ippi4",
     "walking_time_from_parking_minutes": 1,
     "last_modification_datetime": "2026-10-20T18:01:57+02:00",

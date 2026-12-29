@@ -1,5 +1,7 @@
 // The common model of launches and landing places, and helpers for it. A field without a value is left out.
 
+import { AMENITIES, CONTACT_ROLES, isChannel, RADIO_USES } from "../site/contribute/form.js";
+
 export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 export const SPORTS = ["paragliding", "hanggliding"];
 /** Kinds of flying. */
@@ -63,10 +65,9 @@ export function sortDirections(directions) {
 /** The text of an entry of `texts` and its machine translations. */
 export const textsOfEntry = (entry) => [entry?.text, ...Object.values(entry?.machineTranslations ?? {})];
 
-/** All texts of a launch or landing place, without the contact: that one is meant to be there. */
+/** All texts of a launch or landing place, without `contacts`: those are meant to be there. */
 export function textValues({ name, texts = {} }) {
-  const { contact, ...others } = texts;
-  const entries = Object.values(others).filter(Array.isArray).flat();
+  const entries = Object.values(texts).filter(Array.isArray).flat();
   return [name, ...entries.flatMap(textsOfEntry)].filter((value) => typeof value === "string");
 }
 
@@ -94,9 +95,10 @@ const areTranslations = (original) => (value) =>
   isObject(value) && Object.keys(value).length > 0 &&
   Object.entries(value).every(([lang, text]) => isLanguage(lang) && !["und", original].includes(lang) && isFilled(text));
 
-export const TEXT_NAMES = ["warnings", "description", "access", "rules", "weather", "comments", "contact"];
-/** Only people who contribute here can give a contact, with a consent; those in the texts of the sources are removed. */
+export const TEXT_NAMES = ["warnings", "description", "access", "rules", "weather", "comments"];
+/** Only people who contribute here give contacts, with a consent; those in the texts of the sources are removed. */
 const CONTACT_SOURCE = "own";
+const CONTACT_VALUES = ["name", "phone", "email", "url", "note"];
 
 /** All fields in their order. All but id, lat and lon may be missing. */
 const FIELDS = {
@@ -123,10 +125,22 @@ const FIELDS = {
   landings: isList((entry) => hasOnly(entry, ["id", "main"]) && isId(entry.id) && isMissingOr(isOneOf(true))(entry.main)),
   parking: isList((place) => hasOnly(place, ["lat", "lon"]) && isPosition(place)),
   walkMinutes: (value) => Number.isInteger(value) && value > 0,
+  amenities: isList(isOneOf(...Object.keys(AMENITIES))),
+  radio: isList(
+    (entry) =>
+      hasOnly(entry, ["source", "channel", "use"]) && isFilled(entry.source) && isFilled(entry.channel) && isChannel(entry.channel) &&
+      isMissingOr(isOneOf(...Object.keys(RADIO_USES)))(entry.use),
+  ),
+  // A note alone is a contact in the words of the person who has given it here.
+  contacts: isList(
+    (entry) =>
+      hasOnly(entry, ["source", "role", ...CONTACT_VALUES]) && entry.source === CONTACT_SOURCE &&
+      isMissingOr(isOneOf(...Object.keys(CONTACT_ROLES)))(entry.role) &&
+      CONTACT_VALUES.some((name) => Object.hasOwn(entry, name)) && CONTACT_VALUES.every((name) => isMissingOr(isFilled)(entry[name])),
+  ),
   texts: (value) =>
     hasOnly(value, TEXT_NAMES) &&
-    Object.values(value).every(isList(isTextEntry)) &&
-    (value.contact ?? []).every(({ source }) => source === CONTACT_SOURCE),
+    Object.values(value).every(isList(isTextEntry)),
   links: isList((link) => isFilled(link.source) && /^https?:\/\/\S+$/u.test(link.url)),
   updated: (value) => /^\d{4}-\d{2}-\d{2}$/u.test(value),
   members: isList(isId),

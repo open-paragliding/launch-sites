@@ -19,13 +19,13 @@ export const CORRECTIONS_FOLDER = "corrections";
 /** `position` stands for `lat` and `lon` together. */
 export const FIELDS = [
   "name", "position", "elevation", "country", "launchBy", "kind", "sports", "notFor", "flying", "level", "wind", "status", "landings",
-  "parking", "walkMinutes",
+  "parking", "walkMinutes", "amenities", "radio", "contacts",
   ...TEXT_NAMES.map((name) => `texts.${name}`),
 ];
 /** The others are only for launches. */
 const LANDING_FIELDS = FIELDS.filter((name) => name === "position" || name.startsWith("texts.") || LANDING_FIELD_NAMES.includes(name));
 /** An empty list as `value` of these removes what the source has. */
-const REMOVABLE = ["landings", "parking"];
+const REMOVABLE = ["landings", "parking", "amenities", "radio"];
 export const isEmptyList = (value) => Array.isArray(value) && value.length === 0;
 const isIssue = (value) => count(value) && value > 0;
 const ORIGIN = { reason: filledText, date: day };
@@ -75,7 +75,7 @@ export function correctionErrors(entry, key) {
   const { field, value } = entry;
   if (field === "position" && (!isObject(value) || Object.keys(value).join() !== "lat,lon")) return [...errors, "has an invalid position"];
   // The old contact would stay in the file. One in a record of our own is changed there, see src/contribution.mjs.
-  if (field === "texts.contact" && (entry.issue === undefined || entry.was !== null)) {
+  if (field === "contacts" && (entry.issue === undefined || entry.was !== null)) {
     errors.push("is a contact without an issue or with the one before");
   }
   if (field.startsWith("texts.") && [entry.was, value].some(isTranslated)) errors.push("has a machine translation");

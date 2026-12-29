@@ -105,6 +105,14 @@ test("a joined launch has what each member lists, and names the sources", () => 
   assert.deepEqual([merged.sports, merged.notFor], [["paragliding"], ["hanggliding"]]);
   assert.deepEqual(merged.from, { "*": ["pge"], launchBy: ["pge", "ffvl"], flying: ["pge", "ffvl"], notFor: ["ffvl"] });
   assert.deepEqual(launchErrors(merged), []);
+  // Exact duplicates are published once.
+  const [club, owner, channel] = [{ source: "own", role: "club", phone: "1" }, { source: "own", note: "Jo" }, { source: "own", channel: "CB 20" }];
+  const both = mergeSites([
+    launch("pge:1", { contacts: [club], radio: [channel], amenities: ["windsock"] }),
+    launch("ffvl:7", { contacts: [owner, club], radio: [channel, { ...channel, use: "air" }], amenities: ["toilet"] }),
+  ]);
+  assert.deepEqual([both.contacts, both.radio, both.amenities], [[club, owner], [channel, { ...channel, use: "air" }], ["toilet", "windsock"]]);
+  assert.deepEqual(launchErrors(both), []);
   assert.deepEqual(mergeSites([launch("pge:1", { landings: [{ id: "pge:landing-1" }] }), launch("hpgt:a", { landings: [{ id: "pge:landing-1", main: true }] })]).landings, [
     { id: "pge:landing-1", main: true },
   ]);

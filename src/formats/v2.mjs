@@ -1,6 +1,7 @@
 // Format 2: the launches and the landing places of a set in the common model, each as tiles with a name index and as whole
 // files, with one manifest.
 
+import { radioText } from "../../site/contribute/form.js";
 import { sourceOf } from "../model.mjs";
 import { buildNameIndex, NAME_INDEX_PATH } from "../name-index.mjs";
 import { formatJson } from "../source.mjs";
@@ -71,6 +72,8 @@ export function buildCsv(sites, { kind, withOtherNames }) {
     ["status", (site) => site.status],
     ...(isLaunches ? [["landings", (site) => site.landings?.map(({ id }) => id).join(" ")]] : []),
     ["walk_minutes", (site) => site.walkMinutes],
+    ["amenities", (site) => site.amenities?.join(" ")],
+    ["radio", (site) => site.radio?.map(radioText).join(" | ")],
     ["sources", (site) => [...new Set((site.members ?? [site.id]).map((id) => sourceOf({ id })))].join(" ")],
     ["link", (site) => site.links?.[0].url],
   ];
@@ -93,7 +96,7 @@ function noticeText(set) {
     "Changes to all sources: only launches and landing places are kept, and their fields are brought into one form.",
     "Values that stand for unknown, impossible altitudes and notes about an earlier import are left out.",
     "Phone numbers, e-mail addresses and names of persons to contact are removed from",
-    "the texts of the sources. A contact that somebody has given to launch-sites for publication is in `texts.contact`.",
+    "the texts of the sources. A contact that somebody has given to launch-sites for publication is in `contacts`.",
   ];
   if (set.kind === "combined") {
     common.push("Launches and landing places that are in several sources are one here; `members` and `from` name their sources.");

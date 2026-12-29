@@ -1,7 +1,7 @@
 // The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
 // issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
 
-import { ACTIONS, asText, cleanValues, CONSENT, CONTACT_CONSENT, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, MAX_LANDING_METRES, NONE, POSITION_HINT, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
+import { ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, MAX_LANDING_METRES, LEVELS, NONE, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -339,7 +339,9 @@ const levelText = (level = []) =>
   level.map(({ system, value, sport }) => `${system.toUpperCase()} ${value}${sport ? ` (${namesFrom(SPORT_NAMES, [sport])})` : ""}`).join("; ");
 
 const STATUS_QUESTIONS = { launch: "May anyone fly here?", landing: "May anyone land here?" };
-const contactOf = (site) => (site.texts?.contact ?? []).map(({ text }) => text).join("; ");
+const contactText = ({ role, name, phone, email, url, note }) => [CONTACT_ROLES[role] ?? role, name, phone, email, url, note].filter(Boolean).join(", ");
+/** A channel for people: "143.9875 MHz, club". */
+const channelText = ({ channel, use }) => [channel, (RADIO_USES[use] ?? use)?.toLowerCase()].filter(Boolean).join(", ");
 
 function showSite(site) {
   reset();
@@ -359,8 +361,10 @@ function showSite(site) {
     ["Wind", windText(site.wind)],
     ["Main landing place", site.landings?.filter(({ main }) => main).map(({ id }) => nameOf(loadedLanding(id) ?? { id, name: id })).join("; ")],
     ["Walk from parking", site.walkMinutes && `${site.walkMinutes} min`],
+    ["What is there", namesFrom(AMENITIES, site.amenities)],
+    ["Radio", site.radio?.map(channelText).join("; ")],
     [STATUS_QUESTIONS[kind], STATUSES[site.status]],
-    ["Whom to ask", contactOf(site)],
+    ["Whom to ask", site.contacts?.map(contactText).join("; ")],
     ["Launches", kind === "landing" && launchNames.get(site.id)?.join(", ")],
   ].filter(([, value]) => value);
   const rules = site.texts?.rules ?? [];
@@ -744,6 +748,63 @@ const form = byId("form");
 const control = (id) => form.elements.namedItem(id);
 const TEXTS = { "place-description": "description", "place-warnings": "warnings", "place-access": "access", "place-rules": "rules" };
 
+/** The published contacts and radio channels of the place that the person has not removed. */
+let kept = { contacts: [], radio: [] };
+const KEPT_LISTS = {
+  contacts: { list: "contact-list", field: "place-contact", textOf: contactText },
+  radio: { list: "radio-list", field: "place-radio", textOf: channelText },
+};
+
+/** Shows the published entries that are kept; each can only be removed. */
+function showKept(name) {
+  const { list, field, textOf } = KEPT_LISTS[name];
+  byId(list).replaceChildren(...kept[name].map((entry) => {
+    const removal = actionButton("Remove", () => {
+      kept[name] = kept[name].filter((it) => it !== entry);
+      showKept(name);
+      changed();
+      byId(field).focus();
+    });
+    removal.setAttribute("aria-label", `Remove ${textOf(entry)}`);
+    return make("li", {}, make("div", { className: "row" }, make("span", {}, textOf(entry)), removal));
+  }));
+}
+
+/** The published entries that the person has removed. */
+const removedOf = (name) => (current.site?.[name] ?? []).filter((entry) => !kept[name].includes(entry));
+
+const CONTACT_FIELDS = ["contact-role", "contact-name", "contact-phone", "contact-email", "contact-url"];
+/** A contact that is typed in needs a consent; a role alone is refused by the check. */
+const isContactNew = () => CONTACT_FIELDS.some((id) => byId(id).value.trim() !== "");
+const consentText = () => consentFor(byId("contact-role").value);
+
+function showContactBox() {
+  byId("contact-box").hidden = !isContactNew();
+  byId("contact-consent-text").textContent = consentText();
+}
+
+/** The level as the form sends it, also one that is not complete, so that the check can say it. */
+function levelValue() {
+  const system = byId("level-system").value;
+  const name = system === "other" ? byId("level-name").value.trim().toLowerCase().replace(/\s+/gu, "-") : system;
+  return [system === "other" ? name || "?" : name, byId("level-value").value.trim()].filter(Boolean).join(" ");
+}
+
+function showLevel({ system, value } = {}) {
+  const isKnown = !system || Object.hasOwn(LEVELS, system);
+  byId("level-system").value = isKnown ? (system ?? "") : "other";
+  byId("level-name").value = isKnown ? "" : system;
+  byId("level-value").value = value ?? "";
+  showLevelFields();
+}
+
+function showLevelFields() {
+  const system = byId("level-system").value;
+  byId("level-name-box").hidden = system !== "other";
+  byId("level-value").placeholder = LEVELS[system]?.[2] ?? "";
+}
+byId("level-system").addEventListener("change", showLevelFields);
+
 const landingIdsOf = (site) => (site?.landings ?? []).map(({ id }) => id);
 
 /** The values in the form as texts by the ids of the fields; empty ones are missing. */
@@ -766,7 +827,12 @@ function formValues() {
     parkings.filter(({ input }) => input).map((row) => readPosition(parkingText(row))).filter(Boolean).map(positionText),
   );
   values["place-landings"] = changesOf(landings.filter((id) => !landingIds.includes(id)), landingIds.filter((id) => !landings.includes(id)));
-  values["contact-consent"] = byId("contact-consent").checked ? CONTACT_CONSENT : "";
+  values["place-amenities"] = [...form.querySelectorAll('input[name="amenities"]:checked')].map(({ value }) => value).join(", ");
+  const [channel, use] = [byId("radio-channel").value.trim(), byId("radio-use").value];
+  values["place-radio"] = changesOf(removedOf("radio").map(radioText), [channel && radioText({ channel, use })]);
+  values["pilot-level"] = levelValue();
+  values["place-contact"] = changesOf(removedOf("contacts").map(contactKey), []);
+  values["contact-consent"] = byId("contact-consent").checked ? consentText() : "";
   return values;
 }
 
@@ -782,7 +848,9 @@ function fillForm(site) {
   control("altitude").value = site.elevation ?? "";
   control("country").value = site.country ?? "";
   control("place-status").value = site.status ?? "";
-  control("place-contact").value = contactOf(site);
+  for (const box of form.querySelectorAll('input[name="amenities"]')) box.checked = Boolean(site.amenities?.includes(box.value));
+  showLevel(site.level?.[0]);
+  byId("more").open = false;
   for (const box of form.querySelectorAll('input[name="launch-by"]')) box.checked = Boolean(site.launchBy?.includes(box.value));
   for (const box of form.querySelectorAll('input[name="sports"]')) box.checked = Boolean(site.sports?.includes(box.value));
   for (const details of form.querySelectorAll(".published-texts")) details.remove();
@@ -800,6 +868,8 @@ function openForm(action, kind, { site, place }) {
   map.closePopup();
   fillForm(target);
   current = { action, kind, site, initial: {} };
+  kept = { contacts: [...(target.contacts ?? [])], radio: [...(target.radio ?? [])] };
+  for (const name of Object.keys(kept)) showKept(name);
   if (action !== "gone") for (const parking of target.parking ?? []) showPublishedParking(parking);
   landingIds = landingIdsOf(target);
   if (action === "add") {
@@ -812,8 +882,7 @@ function openForm(action, kind, { site, place }) {
   byId("form-title").textContent = site ? `${ACTIONS[action](kind)}: ${nameOf(site)}` : ACTIONS[action](kind);
   byId("form-intro").textContent = {
     add: "",
-    correct: "Change what is wrong. Only your changes are sent; a field that you empty changes nothing." +
-      (contactOf(target) ? " Only the contact is removed when you empty it." : ""),
+    correct: "Change what is wrong. Only your changes are sent; a field that you empty changes nothing.",
     gone: "Say when you saw it and what has changed, for example that the place is overgrown or built over.",
   }[action];
   form.dataset.action = action;
@@ -842,13 +911,6 @@ function openForm(action, kind, { site, place }) {
 async function sitesNearForm(kind, place, id) {
   const isChecked = await loadAround(place);
   return { near: sitesNear(kind, place, NEAR_METRES).filter(({ site }) => site.id !== id), isChecked };
-}
-
-/** A contact needs a consent when it is new or changed. */
-const isContactNew = () => !["", current.initial["place-contact"] ?? ""].includes(byId("place-contact").value.trim());
-
-function showContactBox() {
-  byId("contact-box").hidden = !isContactNew();
 }
 
 /** Shows which places of the same kind are close to a new one, again when it has moved, or to one that is gone. */
@@ -898,7 +960,7 @@ function valuesToSend() {
   const isWindChanged = ["wind-good", "wind-possible"].some((id) => all[id] !== (initial[id] ?? ""));
   if (isWindChanged) for (const id of ["wind-good", "wind-possible"]) values[id] = all[id] || NONE;
   if (!isContactNew()) delete values["contact-consent"];
-  if (initial["place-contact"] && !all["place-contact"]) values["place-contact"] = NONE;
+  if (initial["place-amenities"] && !all["place-amenities"]) values["place-amenities"] = NONE;
   return cleanValues(values);
 }
 
@@ -957,6 +1019,8 @@ function showProblems(problems) {
   for (const [id, text] of shownProblems) {
     const element = byId(id);
     if (!element) continue;
+    const details = element.closest("details");
+    if (details) details.open = true;
     element.setAttribute("aria-invalid", "true");
     element.closest(".field")?.append(make("p", { className: "problem", id: `problem-${id}` }, text));
     element.setAttribute("aria-describedby", [...describedBy(element), `problem-${id}`].join(" "));
@@ -978,7 +1042,7 @@ function changed() {
 }
 
 form.addEventListener("input", ({ target }) => {
-  if (target.id === "place-contact") {
+  if (CONTACT_FIELDS.includes(target.id)) {
     // The consent was for the contact that stood here before.
     byId("contact-consent").checked = false;
     showContactBox();
@@ -1059,6 +1123,10 @@ control("country").append(
     .map(({ code, name }) => make("option", { value: code }, name)),
 );
 control("place-status").append(...Object.entries(STATUSES).map(([value, text]) => make("option", { value }, text)));
-byId("contact-consent-text").textContent = CONTACT_CONSENT;
+const optionsOf = (names) => Object.entries(names).map(([value, text]) => make("option", { value }, text));
+control("contact-role").append(...optionsOf(CONTACT_ROLES));
+byId("radio-use").append(...optionsOf(RADIO_USES));
+byId("amenity-list").append(...Object.entries(AMENITIES).map(([value, text]) =>
+  make("label", { className: "check" }, make("input", { type: "checkbox", name: "amenities", value }), text)));
 control("observed").max = new Date().toLocaleDateString("sv");
 updateMap();

@@ -59,14 +59,14 @@ test("a machine translation stays with its text in a joined record; a contact in
 });
 
 test("a contact given for publication and a name that looks like a contact pass; a contact that the adapter removes too", async (t) => {
-  const contact = [{ source: "own", lang: "und", text: "Club office, +43 660 0100100" }];
+  const contacts = [{ source: "own", role: "club", phone: "+43 660 0100100" }, { source: "own", note: "The owner, a@example.org" }];
   const root = await repository(t, {
     [PGE_FILE]: [site("1", 47, 11, { name: "Hill@Valley", going_there: "Call +43 660 0100100" })],
-    "sources/own/sites/12.json": [{ id: "12", ...OWN, texts: { contact }, issue: 12 }],
+    "sources/own/sites/12.json": [{ id: "12", ...OWN, contacts, issue: 12 }],
   });
   const [{ launches }] = makeSets(await readSources(root)).filter(({ kind }) => kind === "combined");
   assert.deepEqual(launches.map(({ name }) => name), [undefined, "Hill@Valley"]);
-  assert.deepEqual(launches[0].texts, { contact });
+  assert.deepEqual(launches[0].contacts, contacts);
   assert.equal(launches[1].texts.access[0].text, "Call [private phone removed, see the source record]");
 });
 
@@ -265,14 +265,14 @@ test("a landing place that people have added and that no longer exists is report
 
 test("a new contact in a record of our own leaves the stored values that the cleaning removes", async (t) => {
   const entry = (text) => [{ source: "own", lang: "und", text }];
-  const record = { id: "12", ...OWN, texts: { description: entry("null"), contact: entry("The old club") }, issue: 12 };
+  const record = { id: "12", ...OWN, contacts: [{ source: "own", note: "The old club" }], texts: { description: entry("null") }, issue: 12 };
   const input = await readSources(await repository(t, { "sources/own/sites/12.json": [record] }));
   const about = { "place-kind": "launch", "place-id": "own:12", observed: "2026-08-15", basis: "asked there" };
   for (const values of [{ "change-type": "correct", "place-contact": "none" }, { "change-type": "gone" }]) {
     const { problems, files } = planContribution({ body: issueBody({ ...about, ...values }), issue: 13, input });
     assert.deepEqual(problems, []);
-    const { contact, ...texts } = record.texts;
-    assert.deepEqual(JSON.parse(files.get("sources/own/sites/12.json")), [{ ...record, texts }]);
+    const { contacts, ...rest } = record;
+    assert.deepEqual(JSON.parse(files.get("sources/own/sites/12.json")), [rest]);
   }
 });
 

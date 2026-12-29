@@ -188,7 +188,7 @@ function whoNamed({ key, corrections }, launch, landing) {
 /**
  * Step 5 too: the adapters have removed contact data from the texts, and nothing they have missed may be published,
  * neither in a set nor in the report of the cleaning, which also shows removed values and places that are gone. So the
- * sites of every step are checked. Contacts of listed organisations and `texts.contact`, given with a consent, are meant
+ * sites of every step are checked. Contacts of listed organisations and those in `contacts`, given with a consent, are meant
  * to be there. Names are not checked: some look like a contact. The message goes into public logs, so it does not repeat
  * the contact.
  */
@@ -197,7 +197,7 @@ function assertNoContacts(stages) {
   const found = sites.flatMap(({ id, texts = {} }) => {
     const isPublic = isOrganisationOf(id.replace(":landing-", ":"));
     const hasContact = (entry) => textsOfEntry(entry).flatMap((text) => [text, plainText(text)]).some((it) => hasPersonalData(it, isPublic));
-    return Object.keys(texts).filter((name) => name !== "contact" && texts[name].some(hasContact)).map((name) => `${id} texts.${name}`);
+    return Object.keys(texts).filter((name) => texts[name].some(hasContact)).map((name) => `${id} texts.${name}`);
   });
   if (found.length > 0) {
     throw new Error(`Contact data is left in ${[...new Set(found)].join(", ")}. See “When the check finds a contact” in README.md`);

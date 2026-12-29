@@ -9,8 +9,12 @@ export const CONSENT =
   "of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under " +
   "other free and open licences.";
 export const CONSENT_LABEL = "Licence";
-/** For a contact, which is published as it is written. */
+/** For the contact of a person, which is published as it is written. */
 export const CONTACT_CONSENT = "This is my own contact, or the person has agreed to its publication here.";
+/** Enough for a contact with a role of ORGANISATION_ROLES. */
+export const ORGANISATION_CONSENT = "The club or organisation itself publishes this contact.";
+/** Between the texts of two boxes that are both ticked. */
+export const BOX_SEPARATOR = " | ";
 
 /**
  * In the order of the issue form. `id` is also the name of the field in the address that fills the form; a box has its text
@@ -35,8 +39,16 @@ export const FIELDS = [
   { id: "place-landings", label: "Landing places of this launch", max: 400 },
   { id: "place-status", label: "May anyone fly or land here", max: 50 },
   { id: "place-rules", label: "Rules and permission", max: 1500, isLong: true },
+  { id: "place-amenities", label: "Amenities", max: 60 },
+  { id: "place-radio", label: "Radio", max: 100 },
+  { id: "pilot-level", label: "Pilot level", max: 30 },
   { id: "place-contact", label: "Whom to ask before flying", max: 200 },
-  { id: "contact-consent", label: "Consent for the contact", max: 100, isBox: true },
+  { id: "contact-role", label: "Role of the contact", max: 10 },
+  { id: "contact-name", label: "Name of the contact", max: 60 },
+  { id: "contact-phone", label: "Phone of the contact", max: 30 },
+  { id: "contact-email", label: "E-mail of the contact", max: 80 },
+  { id: "contact-url", label: "Link of the contact", max: 120 },
+  { id: "contact-consent", label: "Consent for the contact", max: 140, isBox: true },
   { id: "observed", label: "Date of the observation", max: 10 },
   { id: "basis", label: "How do you know it", max: 300, isLong: true },
 ];
@@ -50,6 +62,18 @@ export const ACTIONS = {
 };
 /** The values of `launchBy` in the common model. */
 export const LAUNCH_METHODS = { hill: "From a hill", winch: "By winch or tow" };
+/** The values of `amenities`, of `role` in `contacts` and of `use` in `radio` in the common model. */
+export const AMENITIES = {
+  toilet: "Toilet", water: "Drinking water", food: "Food", shelter: "Shelter", shower: "Shower", lodging: "Lodging", windsock: "Windsock",
+};
+export const CONTACT_ROLES = {
+  club: "Club", owner: "Owner", caretaker: "Caretaker", school: "School", airfield: "Airfield", authority: "Authority",
+};
+const ORGANISATION_ROLES = ["club", "school", "airfield", "authority"];
+export const consentFor = (role) => (ORGANISATION_ROLES.includes(role) ? ORGANISATION_CONSENT : CONTACT_CONSENT);
+export const RADIO_USES = { club: "Club", air: "Pilots in the air", rescue: "Rescue" };
+/** Scales of pilot levels with their values; other scales are possible. */
+export const LEVELS = { ippi: ["1", "2", "3", "4", "5"], parapro: ["PP1", "PP2", "PP3", "PP4", "PP5"] };
 /** Less than the limit of src/pipeline.mjs: the records of a joined place are apart, and the map measures a little differently. */
 export const MAX_LANDING_METRES = 20_000;
 export const FAR_LANDING_PROBLEM = {
@@ -89,7 +113,7 @@ export const cleanValues = (values) => Object.fromEntries(FIELDS.map((field) => 
 /** Whether a text is only the word "null": some program has written it for "no text". */
 export const isNullText = (text) => /^\s*null\s*$/iu.test(text);
 
-/** Stands in a correction for an empty list of wind directions, and for a contact that is to be removed. */
+/** Stands in a correction for an empty list of wind directions or amenities, and removes all contacts of the place. */
 export const NONE = "none";
 /** A text may be this much longer than its field once it is written with plain letters. */
 const PLAIN_FACTOR = 2;
@@ -140,6 +164,58 @@ function readEntries(text, reader) {
   const unique = (list) => [...new Map(list.map(({ value }) => [JSON.stringify(value), value])).values()];
   return { added: unique(entries.filter((entry) => !entry.isRemoved)), removed: unique(entries.filter((entry) => entry.isRemoved)) };
 }
+
+/**
+ * Whether a text can be a radio channel, such as "143.9875 MHz" or "UHF CB 20". Between two words is one number or a few
+ * digits, so it is no phone number: that would need a consent.
+ */
+export const isChannel = (text) =>
+  /^[\p{L}\p{N} .,/+-]{1,40}$/u.test(text) && /\d/u.test(text) &&
+  text.match(/\d\P{L}*/gu).every((part) => /^\d{1,3}(?:[.,]\d{1,5})?[^\d]*$/u.test(part) || part.replace(/\D/gu, "").length <= 4);
+
+/** A channel from a text such as "143.9875 MHz (club)", as `radioText` writes it. */
+function readRadio(text) {
+  const [, channel, use] = /^([^()]+?)\s*(?:\((\w+)\))?$/u.exec(text) ?? [];
+  if (!channel || !isChannel(channel) || (use && !Object.hasOwn(RADIO_USES, use))) return undefined;
+  return use ? { channel, use } : { channel };
+}
+export const radioText = ({ channel, use }) => (use ? `${channel} (${use})` : channel);
+
+/** A scale and a value of it: at most three digits, so it is no phone number. */
+export const isLevelSystem = (text) => /^\p{Ll}[\p{Ll}\d-]{1,14}$/u.test(text) && !/\d{2}/u.test(text);
+export const isLevelValue = (text) => /^(?!(?:.*\d){4})[\p{L}\p{N}][\p{L}\p{N} +.-]{0,13}$/u.test(text);
+
+/** A level from a text such as "ippi 4" or "bhpa CP + 10 h". */
+function readLevel(text) {
+  const [, name, rest] = /^(\S+) (.+)$/u.exec(text) ?? [];
+  const system = name?.toLowerCase();
+  if (!system || !isLevelSystem(system)) return undefined;
+  const value = system === "parapro" ? rest.toUpperCase().replace(/^(?=\d$)/u, "PP") : rest;
+  const isValid = Object.hasOwn(LEVELS, system) ? LEVELS[system].includes(value) : isLevelValue(value);
+  return isValid ? [{ system, value }] : undefined;
+}
+
+const readPhone = (text) => (/^\+?[\d\s()/.-]{3,}$/u.test(text) && /\d{2}/u.test(text) ? text : undefined);
+const readEmail = (text) => (/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(text) ? text : undefined);
+/** An address of a page, also without its beginning. */
+function readUrl(text) {
+  const url = /^https?:\/\//iu.test(text) ? text : `https://${text}`;
+  return /^https?:\/\/[\p{L}\p{N}.-]+\.\p{L}{2,}(?:[:/?#][^\s<>"]*)?$/iu.test(url) ? url : undefined;
+}
+
+/**
+ * Names a published contact in a contribution without repeating it: a hash (FNV-1a) of what is in it. It only has to tell
+ * the contacts of one place apart.
+ */
+export function contactKey({ role, name, phone, email, url, note }) {
+  let hash = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(JSON.stringify([role, name, phone, email, url, note].map((value) => value ?? "")))) {
+    hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+const readRemovedKeys = (text) =>
+  /^remove [0-9a-f]{8}(?:\s*;\s*remove [0-9a-f]{8})*$/iu.test(text) ? text.toLowerCase().match(/\b[0-9a-f]{8}\b/gu) : undefined;
 
 const readId = (text) => (/^[a-z][a-z0-9]{0,15}:[\w.-]{1,60}$/u.test(text) ? text : undefined);
 
@@ -210,13 +286,39 @@ export function readValues(values, now = new Date()) {
     ),
     status: read("place-status", (text) => (Object.hasOwn(STATUSES, text) ? text : undefined), "Use open, restricted or closed."),
     rules: readText("place-rules"),
-    contact: readText("place-contact"),
+    amenities: read("place-amenities", (text) => readList(text, Object.keys(AMENITIES)), `Use ${Object.keys(AMENITIES).join(", ")}.`),
+    radio: read("place-radio", (text) => readEntries(text, readRadio), `Write it like this: 143.9875 MHz (club). ${ENTRIES_HINT}`),
+    level: read("pilot-level", readLevel, "Write the scale and the value, for example: ippi 4, or parapro PP3."),
+    contacts: readContacts(),
   };
-  // Null removes the published contact.
-  if (fields.contact?.toLowerCase() === NONE) fields.contact = action === "correct" ? null : undefined;
-  const hasConsent = read("contact-consent", (text) => text === CONTACT_CONSENT || undefined, "Leave its text as it is.");
-  if (fields.contact && !hasConsent) {
-    problem("contact-consent", "Tick the box for the contact, or delete the contact. It is published only with this consent.");
+  /** The changes of the contacts as `{ added, removed }`: at most one is added; `removed` are keys, or NONE for all of them. */
+  function readContacts() {
+    const line = given.get("place-contact") ?? "";
+    const isNone = line.toLowerCase() === NONE;
+    const removed = isNone ? NONE : (readRemovedKeys(line) ?? []);
+    const contact = {
+      role: read("contact-role", (text) => (Object.hasOwn(CONTACT_ROLES, text) ? text : undefined), `Use ${Object.keys(CONTACT_ROLES).join(", ")}.`),
+      name: readText("contact-name"),
+      phone: read("contact-phone", readPhone, "Write digits, for example: +43 660 1234567"),
+      email: read("contact-email", readEmail, "Write an address, for example: club@example.org"),
+      url: read("contact-url", readUrl, "Write an address, for example: https://example.org/"),
+      // One line in the words of the person, as the form had it at first.
+      note: removed.length > 0 ? undefined : readText("place-contact"),
+    };
+    const consents = read(
+      "contact-consent",
+      (text) => (text.split(BOX_SEPARATOR).every((it) => [CONTACT_CONSENT, ORGANISATION_CONSENT].includes(it)) ? text.split(BOX_SEPARATOR) : undefined),
+      "Leave its text as it is.",
+    );
+    const filled = Object.entries(contact).filter(([, value]) => value !== undefined);
+    if (filled.length === 1 && contact.role) problem("contact-name", "Give a name, a phone number, an e-mail address or a link of the contact.");
+    const added = filled.length > 0 ? [Object.fromEntries(filled)] : [];
+    if (added.length > 0 && ![CONTACT_CONSENT, consentFor(contact.role)].some((text) => consents?.includes(text))) {
+      problem("contact-consent", "Tick the box for the contact, or delete the contact. It is published only with this consent.");
+    }
+    if (action === "add" && removed.length > 0 && !isNone) problem("place-contact", `Nothing can be removed from “${labelOf("place-contact")}” of a new place.`);
+    // On a new place “none” says that there is no contact.
+    return added.length > 0 || (removed.length > 0 && action === "correct") ? { added, removed } : undefined;
   }
   const contribution = {
     action,
@@ -236,7 +338,7 @@ export function readValues(values, now = new Date()) {
   for (const field of ["change-type", "place-kind", ...required, "observed", ...reason]) {
     if (!wasGiven(field)) problem(field, `“${labelOf(field)}” is missing.`);
   }
-  for (const [name, field] of [["parking", "place-parking"], ["landings", "place-landings"]]) {
+  for (const [name, field] of [["parking", "place-parking"], ["landings", "place-landings"], ["radio", "place-radio"]]) {
     if (action === "add" && fields[name]?.removed.length > 0) problem(field, `Nothing can be removed from “${labelOf(field)}” of a new place.`);
   }
   if (action === "add" && lacksRules(fields)) problems.push(RULES_PROBLEM);
