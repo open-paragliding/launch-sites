@@ -5,25 +5,9 @@ import os from "node:os";
 import path from "node:path";
 
 import { FORMAT } from "../site/contribute/form.js";
-import { buildFiles } from "../src/build.mjs";
-import { buildSite, copyStatic, SNAPSHOT_FOLDER, writeSite } from "../src/build-site.mjs";
-import { checkSet, snapshotErrors } from "../src/check-build.mjs";
-import { DATASET, site } from "./sites.mjs";
-
-test("the snapshot is published with its licence, its data files unchanged, and the list of sets does not name it", async (t) => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-site-"));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  const snapshot = { licenceUrl: "https://example.org/licence", changes: "None.", dataset: DATASET, sites: [site("1", 46.7, 7.75), site("2", 48, 8)] };
-  const built = buildSite({ sets: [LAUNCHES], snapshot });
-  await writeSite(dir, built);
-  const folder = path.join(dir, SNAPSHOT_FOLDER);
-  assert.deepEqual(await snapshotErrors(folder, 2), []);
-  for (const [file, text] of buildFiles(snapshot)) assert.equal(await readFile(path.join(folder, file), "utf8"), text);
-  assert.match(await readFile(path.join(folder, "LICENSE.txt"), "utf8"), /CC BY-SA 3\.0, https:\/\/example\.org\/licence/u);
-  for (const text of built.pages.values()) assert.ok(!text.includes(SNAPSHOT_FOLDER));
-  await writeFile(path.join(folder, "tiles/68/93.json"), "{}");
-  assert.equal((await snapshotErrors(folder, 3)).length, 3);
-});
+import { buildSite, copyStatic, writeSite } from "../src/build-site.mjs";
+import { checkSet } from "../src/check-build.mjs";
+import { DATASET } from "./sites.mjs";
 
 const LAUNCHES = {
   id: "test",

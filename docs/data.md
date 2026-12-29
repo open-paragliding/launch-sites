@@ -139,8 +139,6 @@ the output changes without an import, raise `generatedAt` in `dataset.json` and 
 ParaglidingEarth to the same later time. That project also reads `sources/paraglidingearth/`, its `import.json` and
 `fetch.schedule` in its `source.json`, and `.github/workflows/import.yml`, so do not move or rename them.
 
-The same files are published at `/v1/pge/`: an old snapshot for Cloudbase Predictor, not for new apps, which will go.
-
 ## Records of ParaglidingEarth
 
 A file is a list of sites with one property per line, so a diff shows which field changed. This is a site of `ar.json`:
