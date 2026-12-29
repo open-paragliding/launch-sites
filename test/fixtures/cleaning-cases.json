@@ -1,0 +1,125 @@
+[
+  {
+    "rule": "nullTexts",
+    "note": "the word alone is removed, in any case and with spaces; other texts stay",
+    "site": { "texts": { "description": [" NULL\n"], "access": ["By bus"], "comments": ["null", "Nice"] } },
+    "expected": { "texts": { "access": ["By bus"], "comments": ["Nice"] } }
+  },
+  {
+    "rule": "nullTexts",
+    "note": "a site without other texts has none",
+    "site": { "texts": { "description": ["null"] } },
+    "expected": {}
+  },
+  {
+    "rule": "nullTexts",
+    "note": "the word in a text stays",
+    "site": { "texts": { "weather": ["Null wind or SW winter conditions."] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "the note alone is removed",
+    "site": { "texts": { "comments": ["initialy imported from International Leonardo"] } },
+    "expected": {}
+  },
+  {
+    "rule": "importNotes",
+    "note": "another spelling and origin, with a full stop",
+    "site": { "texts": { "comments": ["Initially imported from DHV XC Contest Leonardo."] } },
+    "expected": {}
+  },
+  {
+    "rule": "importNotes",
+    "note": "an origin that is no Leonardo",
+    "site": { "texts": { "comments": ["initialy imported from an unidentified web source"] } },
+    "expected": {}
+  },
+  {
+    "rule": "importNotes",
+    "note": "the text below stays",
+    "site": { "texts": { "comments": ["initialy imported from International Leonardo.\nSmall take off, some tree hazards."] } },
+    "expected": { "texts": { "comments": ["Small take off, some tree hazards."] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "the text on the same line stays",
+    "site": { "texts": { "comments": ["Initialy imported from International Leonardo. This site is the northern extension."] } },
+    "expected": { "texts": { "comments": ["This site is the northern extension."] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "the address on the same line stays",
+    "site": { "texts": { "comments": ["initialy imported from International Leonardo http://example.org/takeoff/1"] } },
+    "expected": { "texts": { "comments": ["http://example.org/takeoff/1"] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "a note in brackets",
+    "site": { "texts": { "comments": ["[initialy imported from International Leonardo]\nThis site is private."] } },
+    "expected": { "texts": { "comments": ["This site is private."] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "only the origin goes, not a later Leonardo",
+    "site": { "texts": { "comments": ["initialy imported from Greek Leonardo see flights on Leonardo"] } },
+    "expected": { "texts": { "comments": ["see flights on Leonardo"] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "an unknown origin may be followed by a useful text, so it stays",
+    "site": { "texts": { "comments": ["initialy imported from my club which allows no guests"] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "a note that is not at the begin stays",
+    "site": { "texts": { "comments": ["Flying is forbidden.\ninitialy imported from International Leonardo"] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "only comments have the note",
+    "site": { "texts": { "description": ["initialy imported from International Leonardo"] } }
+  },
+  {
+    "rule": "impossibleElevation",
+    "note": "higher than all mountains",
+    "site": { "elevation": 12400 },
+    "expected": {}
+  },
+  {
+    "rule": "impossibleElevation",
+    "note": "lower than all land",
+    "site": { "elevation": -500 },
+    "expected": {}
+  },
+  {
+    "rule": "impossibleElevation",
+    "note": "a real high launch stays",
+    "site": { "elevation": 5725 }
+  },
+  {
+    "rule": "impossibleElevation",
+    "note": "a launch at the Dead Sea stays",
+    "site": { "elevation": -390 }
+  },
+  {
+    "rule": "importNotes",
+    "note": "the punctuation of the text below stays",
+    "site": { "texts": { "comments": ["initialy imported from International Leonardo\n.5 km to launch"] } },
+    "expected": { "texts": { "comments": [".5 km to launch"] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "without an end after the origin it is another sentence, so it stays",
+    "site": { "texts": { "comments": ["initialy imported from International Leonardo.5 km to launch"] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "words that are no known origin before Leonardo stay",
+    "site": { "texts": { "comments": ["initialy imported from my club near Leonardo. No guests"] } }
+  },
+  {
+    "rule": "importNotes",
+    "note": "a bracket that holds more than the note stays",
+    "site": { "texts": { "comments": ["(initialy imported from Greek Leonardo in 2012) No guests"] } }
+  }
+]

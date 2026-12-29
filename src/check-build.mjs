@@ -12,9 +12,8 @@ import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 
 import { buildNames, buildOtherNames, KINDS, SCHEMA_VERSION } from "./formats/v2.mjs";
-import { landingErrors, launchErrors } from "./model.mjs";
+import { landingErrors, launchErrors, sourceOf } from "./model.mjs";
 import { buildNameIndex } from "./name-index.mjs";
-import { sourceOf } from "./sets.mjs";
 import { isMissing } from "./source.mjs";
 
 const SETS_FILE = new URL("../sets.json", import.meta.url);

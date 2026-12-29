@@ -282,6 +282,10 @@ export function digestOf(record, field, contact) {
   return createHash("sha256").update(`${record} ${field} ${bare}`).digest("hex").slice(0, 10);
 }
 
+/** The same for a text of the common model, which can be made of several fields: all of the record count. */
+export const isOrganisationOf = (record) => (contact) =>
+  CONTACTS.some(([id, field, digest]) => id === record && digest === digestOf(record, field, contact));
+
 /** The test for the contacts in one field of a record: whether an organisation on the list has them. */
 export const isOrganisationIn = (record, field, known = PUBLIC) => (contact) =>
   known.has(`${record} ${field} ${digestOf(record, field, contact)}`);

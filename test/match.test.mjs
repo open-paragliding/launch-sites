@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 import { groupSites, LANDING_RULES, LAUNCH_RULES } from "../src/match.mjs";
-import { sourceOf } from "../src/sets.mjs";
+import { sourceOf } from "../src/model.mjs";
 
 const readCases = async (file) => JSON.parse(await readFile(new URL(`../matching/${file}`, import.meta.url), "utf8"));
 const LAUNCH_CASES = await readCases("cases.json");

@@ -1,4 +1,11 @@
-// Made-up sites for the tests.
+// Made-up sites and a made-up repository for the tests.
+
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, FIELDS } from "../site/contribute/form.js";
+import { formatJson } from "../src/source.mjs";
 
 const PROPERTIES = {
   name: "Test hill",
@@ -84,4 +91,50 @@ export function geoJson(sites) {
     properties,
   }));
   return JSON.stringify({ type: "FeatureCollection", features });
+}
+
+const COUNTS = { count: 1, added: 0, changed: 0, removed: 0 };
+const FETCHED = { dataDate: "2026-01-02T03:04:05.678Z", recordCount: 1, launches: COUNTS, landings: COUNTS };
+const OWN_SOURCE = {
+  ...SOURCE,
+  key: "own",
+  since: "2026-12-28",
+  grants: ["CC-BY-SA-4.0", "ODbL-1.0"].map((licence) => ({ licence, scope: "all" })),
+  attributionShort: "© own",
+  changes: "None.",
+  fetch: { ...SOURCE.fetch, schedule: "paused" },
+};
+
+/** A repository with ParaglidingEarth and `own`; `files` are further files by their paths. */
+export async function repository(t, files = {}) {
+  const root = await mkdtemp(path.join(os.tmpdir(), "launch-sites-own-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const licences = { "CC-BY-SA-3.0": {}, "CC-BY-SA-4.0": {}, "ODbL-1.0": {} };
+  for (const id of Object.keys(licences)) licences[id] = { name: id, url: "https://example.org/" };
+  const accepts = ["CC-BY-SA-3.0", "CC-BY-SA-4.0"];
+  const all = {
+    "sets.json": {
+      licences,
+      sources: [{ key: "pge", minLaunches: 1, minLandings: 0 }, { key: "own", minLaunches: 0, minLandings: 0 }],
+      sets: [{ id: "all", title: "All", licence: "CC-BY-SA-4.0", accepts, minLaunches: 0, minLandings: 0 }],
+    },
+    "matching/decisions.json": [],
+    "sources/paraglidingearth/source.json": { ...SOURCE, attributionShort: "© pge", changes: "None." },
+    "sources/paraglidingearth/import.json": FETCHED,
+    "sources/paraglidingearth/sites/at.json": [site("1", 47, 11)],
+    "sources/own/source.json": OWN_SOURCE,
+    ...files,
+  };
+  for (const [name, content] of Object.entries(all)) {
+    await mkdir(path.dirname(path.join(root, name)), { recursive: true });
+    await writeFile(path.join(root, name), formatJson(content));
+  }
+  return root;
+}
+
+/** The body that GitHub makes from the form. */
+export function issueBody(values, consent = `- [X] ${CONSENT}`) {
+  const textOf = ({ id, isBox }) => (isBox ? `- [${values[id] ? "X" : " "}] ${values[id] ?? CONTACT_CONSENT}` : (values[id] ?? "_No response_"));
+  const parts = FIELDS.map((field) => `### ${field.label}\n\n${textOf(field)}`);
+  return [...parts, `### ${CONSENT_LABEL}\n\n${consent}`].join("\n\n");
 }

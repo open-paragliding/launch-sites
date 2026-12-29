@@ -1,6 +1,6 @@
 // Checks the folders of the sources: source.json, import.json, the fields of every site by the adapter of the source,
 // unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/,
-// the decisions about duplicates and the minimum numbers in sets.json.
+// the decisions about duplicates and the minimum numbers in sets.json; readSources stops at contact data in a text.
 //
 // Usage: node src/check-data.mjs [<source folder> ...]     without a folder all in sources/
 
@@ -11,7 +11,9 @@ import { pathToFileURL } from "node:url";
 
 import { CORRECTIONS_FOLDER, correctionsFileErrors } from "./corrections.mjs";
 import { count, day, fieldErrors, filledText, isObject, matches, optional, text, timestamp, valueErrors } from "./fields.mjs";
-import { makeSets, positionNotices, readSources, sourceOf } from "./sets.mjs";
+import { positionNotices } from "./merge.mjs";
+import { sourceOf } from "./model.mjs";
+import { makeSets, readSources } from "./pipeline.mjs";
 import {
   compareIds,
   DATASET_FILE,

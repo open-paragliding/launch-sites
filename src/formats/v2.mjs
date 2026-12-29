@@ -82,7 +82,8 @@ function noticeText(set) {
   );
   const common = [
     "Changes to all sources: only launches and landing places are kept, and their fields are brought into one form.",
-    "Values that stand for unknown are left out. Phone numbers, e-mail addresses and names of persons to contact are removed from",
+    "Values that stand for unknown, impossible altitudes and notes about an earlier import are left out.",
+    "Phone numbers, e-mail addresses and names of persons to contact are removed from",
     "the texts of the sources. A contact that somebody has given to launch-sites for publication is in `texts.contact`.",
   ];
   if (set.kind === "combined") {

@@ -9,9 +9,9 @@ import { isDeepStrictEqual } from "node:util";
 import { CONSENT, CONSENT_LABEL, FIELDS, KINDS, labelOf, lacksRules, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
 import { compareCorrections, correctionErrors, correctionsFile, valueOf, withValue } from "./corrections.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
-import { withoutEmpty } from "./model.mjs";
+import { sourceOf, withoutEmpty } from "./model.mjs";
 import { withoutHiddenPersonalData } from "./personal-data.mjs";
-import { makeSets, sourceOf } from "./sets.mjs";
+import { makeSets } from "./pipeline.mjs";
 import { formatJson } from "./source.mjs";
 import * as own from "./sources/own.mjs";
 
@@ -187,6 +187,7 @@ function changePlace({ contribution, issue, sources, sets }) {
   const siteIn = (lists, member) => lists[LISTS[kind]].find((site) => site.id === member);
   const members = (place.members ?? [place.id]).map((member) => siteIn(sourceOfId(member), member));
   const originalOf = (member) => siteIn(sourceOfId(member).originals, member);
+  const storedOf = (member) => siteIn(sourceOfId(member).stored, member);
   const origin = { reason: basis, date: observed, issue };
   const result = { places: [["Position", place]] };
   const files = new Map();
@@ -199,7 +200,7 @@ function changePlace({ contribution, issue, sources, sets }) {
       { entry: { id: member, gone: true, ...origin }, isNeeded: true },
       { entry: { id: member, field: CONTACT }, isNeeded: false },
     ]);
-    for (const site of members.filter(isOwn).map((member) => originalOf(member.id)).filter(({ texts }) => texts?.contact)) {
+    for (const site of members.filter(isOwn).map((member) => storedOf(member.id)).filter(({ texts }) => texts?.contact)) {
       files.set(...withContact(site));
     }
     for (const [name, text] of correctionFiles(changes, sources)) files.set(name, text);
@@ -226,7 +227,7 @@ function changePlace({ contribution, issue, sources, sets }) {
       if (isDeepStrictEqual(published, corrected)) continue;
       if (field === CONTACT) lines.push("", `${site.id} contact: ${corrected ? CONTACT_LINE : "removed"}`);
       if (field === CONTACT && isOwn(site)) {
-        files.set(...withContact(originalOf(site.id), corrected ?? undefined));
+        files.set(...withContact(storedOf(site.id), corrected ?? undefined));
         continue;
       }
       const was = valueOf(originalOf(site.id), field) ?? null;

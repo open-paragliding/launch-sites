@@ -67,6 +67,9 @@ export const COUNTRIES = (
   "VN VU WF WS XK YE YT ZA ZM ZW"
 ).split(" ");
 
+/** Whether a text is only the word "null": some program has written it for "no text". */
+export const isNullText = (text) => /^\s*null\s*$/iu.test(text);
+
 /** Stands in a correction for an empty list of wind directions, and for a contact that is to be removed. */
 export const NONE = "none";
 /** A text may be this much longer than its field once it is written with plain letters. */
@@ -116,7 +119,8 @@ function readDay(text, now) {
 }
 
 /**
- * Reads the values of a contribution: texts by the ids of the fields, a missing or empty one is not given.
+ * Reads the values of a contribution: texts by the ids of the fields, a missing or empty one is not given, nor a long
+ * text that is only "null".
  *
  * @returns `{ contribution, problems }`. A problem is `{ field, text }`; its text never repeats a value.
  */
@@ -132,7 +136,7 @@ export function readValues(values, now = new Date()) {
     if (text.length > max) problem(id, `“${label}” is too long: ${text.length} characters, at most ${max} are possible.`);
     // A sign such as ㌖ stands for a whole word, and the search for contact data spells it out.
     else if (text.normalize("NFKC").length > PLAIN_FACTOR * max) problem(id, `“${label}” is too long when its signs are spelled out.`);
-    else if (text !== "") given.set(id, text);
+    else if (text !== "" && !(isLong && isNullText(text))) given.set(id, text);
   }
   const read = (id, reader, hint) => {
     if (!given.has(id)) return undefined;

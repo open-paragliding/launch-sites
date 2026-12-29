@@ -2,6 +2,9 @@
 
 export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
+/** The key of the source of a launch or landing place, from its id. */
+export const sourceOf = ({ id }) => id.slice(0, id.indexOf(":"));
+
 /** Trims a text and unifies its line ends; undefined when it says nothing. */
 export function cleanText(value) {
   const text = String(value ?? "").replace(/\r\n?/gu, "\n").trim();
@@ -16,6 +19,9 @@ export function positionOf(latitude, longitude) {
   const valid = Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
   return valid ? { lat, lon } : undefined;
 }
+
+/** Whether a height in metres can be one of a place on land. */
+export const isPossibleElevation = (metres) => metres > -500 && metres < 9000;
 
 /** An object without its empty values: undefined, empty lists and empty objects. */
 export function withoutEmpty(object) {

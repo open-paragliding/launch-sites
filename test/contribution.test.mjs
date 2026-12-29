@@ -14,8 +14,9 @@ import { planContribution } from "../src/contribution.mjs";
 import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution, withdrawContribution } from "../src/contribution-pull-request.mjs";
 import { applyCorrections, correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
 import { launchErrors } from "../src/model.mjs";
-import { makeSets } from "../src/sets.mjs";
+import { makeSets } from "../src/pipeline.mjs";
 import { checkRecord, landingsOf, normalize } from "../src/sources/own.mjs";
+import { issueBody } from "./sites.mjs";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
 const KNOWN = { observed: "2026-08-15", basis: "I flew there" };
@@ -23,13 +24,6 @@ const ADD = { "change-type": "add", "place-kind": "launch", "site-name": "New hi
 
 const CORRECT = { "change-type": "correct", "place-kind": "launch", ...KNOWN };
 const GONE = { ...CORRECT, "change-type": "gone" };
-
-/** The body that GitHub makes from the form. */
-function bodyOf(values, consent = `- [X] ${CONSENT}`) {
-  const textOf = ({ id, isBox }) => (isBox ? `- [${values[id] ? "X" : " "}] ${values[id] ?? CONTACT_CONSENT}` : (values[id] ?? "_No response_"));
-  const parts = FIELDS.map((field) => `### ${field.label}\n\n${textOf(field)}`);
-  return [...parts, `### ${CONSENT_LABEL}\n\n${consent}`].join("\n\n");
-}
 
 const launch = (id, changes = {}) => ({ id, kind: "takeoff", name: "Test hill", lat: 47, lon: 11, ...changes });
 const landing = (id, changes = {}) => ({ id: id.replace(":", ":landing-"), lat: 47.02, lon: 11, ...changes });
@@ -46,8 +40,9 @@ const source = (key, licence, { launches = [], landings = [] }, changes = {}) =>
   launches,
   landings,
   originals: { launches, landings },
+  stored: { launches, landings },
   corrections: [],
-  dropped: [],
+  report: { dropped: [], applied: 0, outdated: [], unlinked: [] },
   ...changes,
 });
 const PGE = {
@@ -75,7 +70,7 @@ const inputOf = (pge = {}) => ({
   decisions: [],
 });
 const plan = (values, { input = inputOf(), consent } = {}) =>
-  planContribution({ body: bodyOf(values, consent), issue: 12, input, now: NOW });
+  planContribution({ body: issueBody(values, consent), issue: 12, input, now: NOW });
 /** The corrections of a plan, by their files; every file has to pass the check. */
 function correctionsOf({ problems, files }) {
   assert.deepEqual(problems, []);
@@ -151,6 +146,15 @@ test("the rules of a place are added and corrected; a permission needs a text th
   assert.deepEqual(plan({ ...CORRECT, "place-id": "pge:2", "place-status": "restricted" }, { input }).problems, []);
   const landing = { ...CORRECT, "place-kind": "landing", "place-id": "pge:landing-1", "place-status": "restricted" };
   assert.match(plan(landing, { input }).problems.join(), /^Write under “Rules and permission”/u);
+});
+
+test("a text that is only the word null is not given, so it is no rule for a permission", () => {
+  const rules = { "place-status": "restricted", "place-rules": " Null " };
+  assert.match(plan({ ...ADD, ...rules }).problems.join(), /what to do before flying/u);
+  assert.match(plan({ ...CORRECT, "place-id": "pge:1", "place-description": "null" }).problems.join(), /Nothing is changed/u);
+  // Other fields keep their check: a wrong direction must not silently replace the wind.
+  const wind = { "wind-good": "null", "wind-possible": "SW" };
+  assert.match(plan({ ...CORRECT, "place-id": "pge:1", ...wind }).problems.join(), /“Good wind directions” cannot be read/u);
 });
 
 test("whoever adds a place need not say how it is known; a correction and a report do", () => {
@@ -247,12 +251,12 @@ test("an issue of the form before it had the rules and the contact stays valid; 
     FIELDS.filter(({ id }) => ids.includes(id)).reduce((text, { label }) => text.replace(new RegExp(`### ${label}\\n\\n[^#]*`, "u"), ""), body);
   const planBody = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW });
   const later = ["place-status", "place-rules", "place-contact", "contact-consent"];
-  const old = without(bodyOf(ADD), ...later);
+  const old = without(issueBody(ADD), ...later);
   assert.doesNotMatch(old, /May anyone|Rules and|Whom to ask|Consent for/u);
   assert.deepEqual(planBody(old).problems, []);
   assert.deepEqual([...planBody(old).files], [...plan(ADD).files]);
   for (const { id } of FIELDS.filter((field) => !later.includes(field.id))) assert.match(planBody(without(old, id)).problems.join(), /headings/u, id);
-  assert.match(planBody(without(bodyOf({ ...ADD, ...WITH_CONTACT }), "contact-consent")).problems.join(), /Tick the box for the contact/u);
+  assert.match(planBody(without(issueBody({ ...ADD, ...WITH_CONTACT }), "contact-consent")).problems.join(), /Tick the box for the contact/u);
   assert.match(planBody(`${old}\n\n### Rules and permission\n\nx`).problems.join(), /headings/u);
 });
 
@@ -460,7 +464,7 @@ const pull = (number, ref, changes = {}) => ({
 
 /** Runs proposeContribution on a repository with these pull requests, issues and reviews. */
 async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {}, closers = {}, problemsOf, onWait, onClose, isManual } = {}) {
-  const issue = { number: 12, state: "open", body: bodyOf(ADD), user: USER };
+  const issue = { number: 12, state: "open", body: issueBody(ADD), user: USER };
   const calls = [];
   const api = async (method, path, body) => {
     calls.push([`${method} ${path}`, body]);
@@ -546,7 +550,7 @@ test("nothing is pushed for an old text, a closed pull request, or one that merg
 });
 
 test("a contribution whose consent is taken back closes its pull request; a valid edit makes a new one", async () => {
-  const text = bodyOf({ ...ADD, ...WITH_CONTACT, "contact-consent": undefined });
+  const text = issueBody({ ...ADD, ...WITH_CONTACT, "contact-consent": undefined });
   const problemsOf = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW }).problems;
   const withdraw = (options) => propose({ problemsOf, current: { body: text }, ...options });
   const remove = `DELETE git/refs/heads/${BRANCH}`;
@@ -576,7 +580,7 @@ test("a contribution whose consent is taken back closes its pull request; a vali
     assert.deepEqual(changes, []);
     assert.match(answer, /Until then nothing changes/u);
   }
-  const valid = await withdraw({ pulls: [pull(40, BRANCH)], current: { body: bodyOf(ADD) } });
+  const valid = await withdraw({ pulls: [pull(40, BRANCH)], current: { body: issueBody(ADD) } });
   assert.deepEqual([valid.answer, valid.changes], [undefined, []]);
 
   const { answer, changes } = await propose({ pulls: [closed], closers });
@@ -586,8 +590,8 @@ test("a contribution whose consent is taken back closes its pull request; a vali
 });
 
 test("a pull request is open only while its issue is open; a merge, which closes the issue too, is left alone", async () => {
-  const valid = bodyOf(ADD);
-  const unticked = bodyOf({ ...ADD, ...WITH_CONTACT, "contact-consent": undefined });
+  const valid = issueBody(ADD);
+  const unticked = issueBody({ ...ADD, ...WITH_CONTACT, "contact-consent": undefined });
   const problemsOf = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW }).problems;
   const withdraw = (options) => propose({ problemsOf, ...options });
   const closing = ["PATCH pulls/40", "POST issues/40/comments", `DELETE git/refs/heads/${BRANCH}`];
@@ -662,7 +666,7 @@ test("contributions from the queue count for the contributor, not for the accoun
 });
 
 test("a run that is started with a number reads this issue, if it is one that is open", async () => {
-  const issues = { 12: { number: 12, state: "open", body: bodyOf(ADD) }, 13: { number: 13, state: "closed", body: bodyOf(ADD) } };
+  const issues = { 12: { number: 12, state: "open", body: issueBody(ADD) }, 13: { number: 13, state: "closed", body: issueBody(ADD) } };
   const server = createServer(({ url }, response) => {
     const issue = issues[url.split("/").at(-1)];
     response.writeHead(issue ? 200 : 404);

@@ -1,4 +1,4 @@
-// Reports for the people who decide about doubtful cases and outdated corrections.
+// Reports for the people who decide about doubtful cases and outdated corrections, and what the cleaning has changed.
 
 import { tsvText } from "./tables.mjs";
 
@@ -37,6 +37,18 @@ export function buildReports({ report }) {
 
 /** The corrections that do not hold, of all sources. */
 export function buildCorrectionReport(sources) {
-  const rows = sources.flatMap(({ outdated = [] }) => outdated.map(({ id, field, state, issue, reason }) => [id, field, state, issue, reason]));
+  const rows = sources.flatMap(({ report }) => report.outdated.map(({ id, field, state, issue, reason }) => [id, field, state, issue, reason]));
   return new Map([["outdated.tsv", tsvText(["record", "field", "state", "issue", "reason"], rows)]]);
+}
+
+/** Every value that a rule of src/clean.mjs has changed, of all sources. */
+export function buildCleaningReport(sources) {
+  const shown = (field, value = "") => {
+    if (field.startsWith("texts.") && value) return value.map(({ text }) => text).join(" | ");
+    return typeof value === "object" ? JSON.stringify(value) : value;
+  };
+  const rows = sources.flatMap(({ report }) =>
+    report.cleaned.map(({ rule, id, field, was, now }) => [rule, id, field, shown(field, was), shown(field, now)]),
+  );
+  return new Map([["changes.tsv", tsvText(["rule", "record", "field", "was", "now"], rows)]]);
 }

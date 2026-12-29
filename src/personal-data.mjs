@@ -93,7 +93,7 @@ export function hasPersonalData(text, isPublic) {
 }
 
 /** The text as it looks: without invisible characters, and with plain letters for full-width and similar ones. */
-const plainText = (text) => withoutInvisible(text).normalize("NFKC");
+export const plainText = (text) => withoutInvisible(text).normalize("NFKC");
 
 /** For texts that anybody can send: finds contact data also when it is written with other characters to hide it. */
 export function hasHiddenPersonalData(text) {
