@@ -1,6 +1,7 @@
 // Checks the built site. In each set: the manifest, the size, hash and number of sites of every tile, coordinates inside
 // the tile, unique ids, the name index against the one rebuilt from the tiles, the other names, the fields of the
-// launches and landing places, the links between them and the licences of the sources.
+// launches and landing places, the links between them and the licences of the sources. Then every file against the
+// contract of the format, src/contract.mjs.
 //
 // Usage: node src/check-build.mjs <folder of the site>
 
@@ -12,6 +13,7 @@ import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 
 import { SNAPSHOT_FOLDER } from "./build-site.mjs";
+import { readContract, siteErrors } from "./contract.mjs";
 import { buildNames, buildOtherNames, KINDS, SCHEMA_VERSION } from "./formats/v2.mjs";
 import { landingErrors, launchErrors, sourceOf } from "./model.mjs";
 import { isMissing } from "./source.mjs";
@@ -191,6 +193,7 @@ export async function checkSite(dir, config) {
       lines.push(...result.lines.map((line) => `${format}/${id}: ${line}`));
     }
   }
+  if (errors.length === 0) errors.push(...(await siteErrors(dir, await readContract())));
   const bytes = await folderBytes(dir);
   if (bytes > MAX_SITE_BYTES) errors.push(`The site is larger than ${MAX_SITE_BYTES} bytes`);
   lines.push(`The site has ${(bytes / 1e6).toFixed(1)} MB`);

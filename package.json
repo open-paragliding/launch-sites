@@ -12,6 +12,7 @@
     "test": "node --test",
     "check": "node src/check-data.mjs",
     "build": "node src/build-site.mjs build/site",
-    "check-build": "node src/check-build.mjs build/site"
+    "check-build": "node src/check-build.mjs build/site",
+    "check-contract": "node src/contract.mjs origin/master"
   }
 }

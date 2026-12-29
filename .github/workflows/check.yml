@@ -38,3 +38,8 @@ jobs:
         run: npm run build
       - name: Check the built files
         run: npm run check-build
+      - name: Compare the contract of the format with the one on master
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/master:refs/remotes/origin/master
+          npm run check-contract
