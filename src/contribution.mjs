@@ -117,12 +117,12 @@ function addPlace({ contribution, issue, sources, sets }) {
   const record = own.recordOf(
     withoutEmpty({
       id: String(issue),
-      kind: kind === "landing" ? "landing" : "takeoff",
+      place: kind,
       ...rest,
       ...position,
       wind: withoutEmpty(wind ?? {}),
       parking: parking?.added,
-      landings: landingRecords.map(({ id }) => id),
+      landings: landingRecords.map(({ id }) => ({ id })),
       texts: withoutEmpty({ ...texts, contact: textEntry(contact) }),
       observed,
       issue,
@@ -211,15 +211,16 @@ function landingLists({ added, removed }, { known, members, sources, position })
   const receivers = new Map();
   for (const landing of placesWith(known, added)) {
     const receiver =
-      members.find(({ landings = [] }) => landings.some((id) => isSame(id, landing.id))) ??
+      members.find(({ landings = [] }) => landings.some(({ id }) => isSame(id, landing.id))) ??
       members.find((member) => idIn(landing, sourceOf(member))) ??
       members[0];
     const record = nearestRecord(landing, position ?? receiver, sources);
     if (isFar(position ?? receiver, record)) return { problems: [FAR_LANDING_PROBLEM.text] };
     receivers.set(record.id, receiver);
   }
-  const change = { added: [...receivers.keys()], removed };
-  return { lists: changedLists("landings", change, members, { isSame, receiverOf: (id) => receivers.get(id) }) };
+  const entries = (ids) => ids.map((id) => ({ id }));
+  const change = { added: entries([...receivers.keys()]), removed: entries(removed) };
+  return { lists: changedLists("landings", change, members, { isSame: (a, b) => isSame(a.id, b.id), receiverOf: ({ id }) => receivers.get(id) }) };
 }
 
 /** The parking and landing places for the links to the maps. */

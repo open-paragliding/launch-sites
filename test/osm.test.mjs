@@ -37,18 +37,17 @@ test("launches are taken with the listed tags, a way at its centre, in the order
 });
 
 test("spellings of a launch count, landings and closed or former launches do not", () => {
-  const kindOf = (tags) => {
+  const methodsOf = (tags) => {
     const [record] = parse(answer([{ type: "node", id: 1, lat: 47, lon: 11, tags }]));
-    return (record && normalize(record)?.kind) ?? null;
+    return (record && normalize(record)?.launchBy.join()) ?? null;
   };
   const takeoffs = ["takeoff", "take-off", "take_off", "takoff", "launch", "takeoff;landing", "landing,takeoff"];
-  for (const site of [...takeoffs, "towing;takeoff"]) {
-    assert.equal(kindOf({ "free_flying:site": site }), "takeoff", site);
-  }
-  assert.equal(kindOf({ "free_flying:site": "landing", "free_flying:takeoff": "yes" }), "takeoff");
-  for (const site of ["towing", "trowing"]) assert.equal(kindOf({ "free_flying:site": site }), "winch", site);
+  for (const site of takeoffs) assert.equal(methodsOf({ "free_flying:site": site }), "hill", site);
+  assert.equal(methodsOf({ "free_flying:site": "towing;takeoff" }), "hill,winch");
+  assert.equal(methodsOf({ "free_flying:site": "landing", "free_flying:takeoff": "yes" }), "hill");
+  for (const site of ["towing", "trowing"]) assert.equal(methodsOf({ "free_flying:site": site }), "winch", site);
   for (const site of ["landing", "toplanding", "training", "50"]) {
-    assert.equal(kindOf({ "free_flying:site": site }), null, site);
+    assert.equal(methodsOf({ "free_flying:site": site }), null, site);
   }
   for (const tags of [
     { "free_flying:takeoff": "no" },
@@ -56,7 +55,7 @@ test("spellings of a launch count, landings and closed or former launches do not
     { abandoned: "yes" },
     { "disused:sport": "free_flying" },
   ]) {
-    assert.equal(kindOf({ ...LAUNCH, ...tags }), null, JSON.stringify(tags));
+    assert.equal(methodsOf({ ...LAUNCH, ...tags }), null, JSON.stringify(tags));
   }
 });
 
@@ -71,7 +70,9 @@ test("landing places are taken in their spellings, an object that is also a laun
   assert.deepEqual(idsOf({ "free_flying:landing": "yes" }), ["osm:landing-w1"]);
   assert.deepEqual(idsOf({ "free_flying:site": "takeoff;landing" }), ["osm:w1", "osm:landing-w1"]);
   const both = { id: "w1", lat: 47, lon: 11, tags: { "free_flying:site": "takeoff;landing" } };
-  assert.deepEqual(normalize(both).landings, ["osm:landing-w1"]);
+  assert.deepEqual(normalize(both).landings, [{ id: "osm:landing-w1" }]);
+  const kindOf = (site) => landingsOf({ id: "w1", lat: 47, lon: 11, tags: { "free_flying:site": site } })[0].kind;
+  assert.deepEqual(["toplanding", "takeoff;toplanding", "landing", "landing;toplanding"].map(kindOf), ["top", "top", undefined, undefined]);
   assert.deepEqual(idsOf({ "free_flying:site": "landing", "free_flying:landing": "no" }), []);
   assert.deepEqual(idsOf({ "free_flying:site": "landing", abandoned: "yes" }), []);
   const [landing] = landingsOf({ id: "w1", lat: 47, lon: 11, tags: { name: "Meadow", "free_flying:landing": "discouraged" } });
@@ -81,7 +82,7 @@ test("landing places are taken in their spellings, an object that is also a laun
 test("a site has only what the tags tell", () => {
   assert.deepEqual(siteOf({}), {
     id: "osm:n1",
-    kind: "takeoff",
+    launchBy: ["hill"],
     lat: 47,
     lon: 11,
     links: [{ source: "osm", url: "https://www.openstreetmap.org/node/1" }],
@@ -97,7 +98,9 @@ test("a site has only what the tags tell", () => {
   });
   assert.equal(full.elevation, 1250);
   assert.deepEqual(full.wind, { good: ["S"], possible: ["SE", "SW"] });
-  assert.deepEqual(full.sports, ["paragliding"]);
+  assert.deepEqual([full.sports, full.notFor], [["paragliding"], ["hanggliding"]]);
+  const rigid = siteOf({ "free_flying:rigid": "yes", "free_flying:hanggliding": "no" });
+  assert.deepEqual([rigid.sports, rigid.notFor], [["hanggliding"], undefined]);
   assert.equal(full.status, undefined);
 });
 
@@ -123,19 +126,14 @@ test("orientations are read in all their forms, and unclear ones are left out", 
     south: "S",
     "South-West": "SW",
     "south west; north": "N SW",
-    112.5: "E SE",
     "22.5-67.5": "NE",
     "22,5-67,5": "NE",
     "180.225": "S SW",
     "0.0-360.0": "N NE E SE S SW W NW",
     "160-190": "S",
-    "310-350": "N NW",
-    SSW: "S SW",
-    210: "SW",
     "NW-NE": "N NE NW",
     "E-SE-S": "E SE S",
     "315-45": "N NE NW",
-    "100-120": "E SE",
     "0-360": "N NE E SE S SW W NW",
     "O;SO;W": "E SE W", // German: Ost
     "O,SO,S,SE": "SE S SW W", // French: ouest
@@ -148,6 +146,22 @@ test("orientations are read in all their forms, and unclear ones are left out", 
   for (const [text, points] of Object.entries(orientations)) {
     assert.equal(siteOf({ "free_flying:site_orientation": text }).wind?.good.join(" ") ?? null, points, text);
   }
+  // A direction is good only when its very bearing is in the range; the others that it touches are possible.
+  for (const [text, good, possible] of [
+    ["140-185", "S", "SE"],
+    ["WNW", undefined, "W NW"],
+    ["WNW-N", "N NW", "W"],
+    ["E-SE", "E SE", undefined],
+    ["310-350", "NW", "N"],
+    ["100-120", undefined, "E SE"],
+    ["155-160", undefined, "SE S"],
+    ["210", undefined, "SW"],
+    ["SSE;S", "S", "SE"],
+  ]) {
+    const { wind } = siteOf({ direction: text });
+    assert.deepEqual([wind.good?.join(" "), wind.possible?.join(" ")], [good, possible], text);
+  }
+  assert.deepEqual(siteOf({ direction: "W-NW", "direction:ideal": "WNW" }).wind, { possible: ["W", "NW"] });
   assert.deepEqual(siteOf({ "free_flying:site_orientation": "NO", direction: "NE" }).wind.good, ["NE"]);
   assert.deepEqual(siteOf({ "free_flying:site_orientation": "S", direction: "NE" }).wind.good, ["NE"]);
 });

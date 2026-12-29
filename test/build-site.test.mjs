@@ -47,7 +47,7 @@ const LAUNCHES = {
     },
   ],
   generatedAt: DATASET.generatedAt,
-  launches: [{ id: "test:1", kind: "takeoff", lat: 46.7, lon: 7.75 }],
+  launches: [{ id: "test:1", lat: 46.7, lon: 7.75 }],
   landings: [],
 };
 
@@ -78,7 +78,7 @@ const source = (id, licence, launches, landings = []) => ({
   landings,
 });
 const launches = (id, number, country, lat = 46) =>
-  Array.from({ length: number }, (_, index) => ({ id: `${id}:${index}`, kind: "takeoff", lat: lat + index / 1000, lon: 7, country }));
+  Array.from({ length: number }, (_, index) => ({ id: `${id}:${index}`, lat: lat + index / 1000, lon: 7, country }));
 const BY = { id: "CC-BY-4.0", name: "CC BY 4.0", url: "https://example.org/by" };
 const ODBL = { id: "ODbL-1.0", name: "ODbL 1.0", url: "https://example.org/odbl" };
 const landings = (id, number) => Array.from({ length: number }, (_, index) => ({ id: `${id}:landing-${index}`, lat: 46, lon: 7 }));

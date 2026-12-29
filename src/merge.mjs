@@ -2,7 +2,7 @@
 // which record. Also what people should look at: values that differ a lot, and decisions that do not count.
 
 import { compareWinds, distanceOf, nameKey } from "./match.mjs";
-import { DIRECTIONS, LAUNCH_FIELD_NAMES, sourceOf, TEXT_NAMES, withoutEmpty } from "./model.mjs";
+import { DIRECTIONS, FLYING, LAUNCH_FIELD_NAMES, LAUNCH_METHODS, sourceOf, SPORTS, TEXT_NAMES, uniqueLandings, withoutEmpty } from "./model.mjs";
 import { compareIds as compareRecordIds } from "./source.mjs";
 
 /** Orders ids by their source, then as in the files of the source. */
@@ -13,7 +13,7 @@ export function compareSiteIds(a, b) {
 }
 
 /** The values without repeats. */
-export const unique = (values) => [...new Map(values.map((value) => [JSON.stringify(value), value])).values()];
+const unique = (values) => [...new Map(values.map((value) => [JSON.stringify(value), value])).values()];
 
 const STRICTEST = ["closed", "restricted", "open"];
 
@@ -49,7 +49,8 @@ function otherNamesOf(members, name) {
 
 /**
  * Makes one launch, or with LANDING_FIELD_NAMES one landing place, from its members, given in the order of the sources.
- * No value is mixed from two members, except the bad wind directions, which are warnings. `place` is the member whose
+ * No value is mixed from two members, except the bad wind directions, which are warnings, and `launchBy`, `flying`
+ * and `notFor`: what one source lists there does not contradict another one. `place` is the member whose
  * position and elevation count, if people have chosen one; without an elevation of its own there is none.
  */
 export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES, place = undefined) {
@@ -65,7 +66,7 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
   };
   const position = pick("position", () => true);
   const site = { id: senior.id, lat: position.lat, lon: position.lon };
-  const single = ["kind", "name", "elevation", "country", "sports", "flying", "wind", "parking", "updated"];
+  const single = ["name", "elevation", "country", "kind", "sports", "level", "wind", "parking", "walkMinutes", "updated"];
   for (const name of single.filter((field) => fieldNames.includes(field))) {
     // A wind that only says what is not suitable is less than one with a good direction.
     const hasBest = name === "wind" && members.some(({ wind }) => wind?.good) ? ({ wind }) => wind?.good : (member) => member[name];
@@ -77,6 +78,15 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
       if (sources) from["wind.bad"] = sources;
     }
   }
+  const collect = (name, allowed) => {
+    const givers = members.filter((member) => member[name]?.some((value) => allowed.includes(value)));
+    site[name] = allowed.filter((value) => givers.some((member) => member[name].includes(value)));
+    const sources = unique(givers.map(sourceOf));
+    if (sources.some((key) => key !== sourceOf(senior))) from[name] = sources;
+  };
+  collect("launchBy", LAUNCH_METHODS);
+  collect("flying", FLYING);
+  collect("notFor", SPORTS.filter((sport) => !site.sports?.includes(sport)));
   site.otherNames = otherNamesOf(members, site.name);
   site.status = STRICTEST.find((status) => members.some((member) => member.status === status));
   if (site.status) pick("status", (member) => member.status === site.status);
@@ -84,7 +94,7 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
     Object.fromEntries(TEXT_NAMES.map((name) => [name, unique(members.flatMap((member) => member.texts?.[name] ?? []))])),
   );
   site.links = members.flatMap((member) => member.links ?? []);
-  site.landings = unique(members.flatMap((member) => member.landings ?? []));
+  site.landings = uniqueLandings(members.flatMap((member) => member.landings ?? []));
   site.members = members.map((member) => member.id);
   site.from = from;
   return withoutEmpty(Object.fromEntries(fieldNames.map((name) => [name, site[name]])));

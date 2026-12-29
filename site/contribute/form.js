@@ -25,7 +25,7 @@ export const FIELDS = [
   { id: "altitude", label: "Altitude in metres", max: 10 },
   { id: "country", label: "Country", max: 2 },
   { id: "sports", label: "Sports", max: 40 },
-  { id: "launch-type", label: "Kind of launch", max: 10 },
+  { id: "launch-type", label: "Kind of launch", max: 20 },
   { id: "wind-good", label: "Good wind directions", max: 40 },
   { id: "wind-possible", label: "Possible wind directions", max: 40 },
   { id: "place-description", label: "Description", max: 3000, isLong: true },
@@ -48,8 +48,8 @@ export const ACTIONS = {
   correct: (kind) => `Correct a ${KINDS[kind]}`,
   gone: (kind) => `Report that a ${KINDS[kind]} is gone`,
 };
-/** The values of `kind` of a launch in the common model, by those of the form. */
-export const LAUNCH_TYPES = { hill: "takeoff", winch: "winch" };
+/** The values of `launchBy` in the common model. */
+export const LAUNCH_METHODS = { hill: "From a hill", winch: "By winch or tow" };
 /** Less than the limit of src/pipeline.mjs: the records of a joined place are apart, and the map measures a little differently. */
 export const MAX_LANDING_METRES = 20_000;
 export const FAR_LANDING_PROBLEM = {
@@ -197,7 +197,7 @@ export function readValues(values, now = new Date()) {
     elevation: read("altitude", readAltitude, "Write whole metres above sea level, for example: 1250"),
     country: read("country", (text) => COUNTRIES.find((code) => code === text), "Use the code of two letters, for example: AT"),
     sports: read("sports", (text) => (text === NONE ? undefined : readList(text, SPORTS)), `Use ${SPORTS.join(", ")}.`),
-    kind: read("launch-type", (text) => (Object.hasOwn(LAUNCH_TYPES, text) ? LAUNCH_TYPES[text] : undefined), "Use hill or winch."),
+    launchBy: read("launch-type", (text) => (text === NONE ? undefined : readList(text, Object.keys(LAUNCH_METHODS))), "Use hill, winch or both."),
     wind: good || possible ? { good: good ?? [], possible: possible ?? [] } : undefined,
     description: readText("place-description"),
     warnings: readText("place-warnings"),

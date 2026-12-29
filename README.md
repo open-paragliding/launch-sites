@@ -58,39 +58,83 @@ is under the ODbL, so it stays out of it and has only its own set.
 | `launches/names.tsv` | id, position, country and name of every launch that has a name, for the search |
 | `launches/other-names.tsv` | combined set only: id and name, a line for each entry of `otherNames`, for the search; `names.tsv` has one line for an id |
 | `launches/ids.tsv` | combined set only: the launch that holds a record of a source |
-| `launches.geojson`, `launches.csv` | all launches in one file; the CSV has the main fields without the long texts, and `other_names` in the combined set |
+| `launches.geojson`, `launches.csv` | all launches in one file; the CSV has the main fields without the texts |
 | `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places |
 | `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and our changes |
 
 `generatedAt` in the manifest is the time of the last commit that changed the set, `dataDate` of a source is the age of
-its data. `id`, `lat`, `lon` and the `kind` of a launch are always there, in the combined set `members` and `from` too;
-any other field is missing when its value is unknown.
+its data. Only `id`, `lat` and `lon` are always there, in the combined set `members` and `from` too; any other field is
+missing when its value is unknown.
 
 | Field | Meaning |
 |---|---|
-| `id` | `<source>:<id in the source>`, such as `pge:11216`; a number alone in format 1 is the same as `pge:<number>`; `hpgt:<site>-<lat>-<lon>` for a further launch of a site |
-| `kind` | launches: `takeoff` or `winch` |
-| `name`, `lat`, `lon` | name; position in degrees, WGS 84 |
-| `otherNames` | combined set: the names of the members that differ from `name` in more than case, accents and punctuation, as `{ source, name }` |
+| `id` | `<source>:<id in the source>`, such as `pge:11216`; a number alone in format 1 is the same as `pge:<number>`; `hpgt:<site>-<lat>-<lon>` for a further launch of a site. After the colon only letters, digits, `_`, `.` and `-` |
+| `name` | as people have written it, in no stated language |
+| `otherNames` | further names of the place: `{ source, name }`, and `lang` when the language is known. In the combined set those of the members that differ from `name` in more than case, accents and punctuation |
+| `lat`, `lon` | position in degrees, WGS 84 |
 | `elevation` | metres above sea level |
-| `country` | ISO 3166-1, two letters |
-| `sports` | `paragliding`, `hanggliding` |
-| `flying` | launches: `thermal`, `soaring`, `xc`, `flatland`, `hike` |
-| `wind` | lists of the directions `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`: `good`, `possible`, `bad`. FFVL lists a direction as bad on purpose; ParaglidingEarth rates every direction, so its `bad` only means “not suitable”. HPGT and OpenStreetMap name no bad ones |
-| `status` | `open`, `restricted` (ask or look at the rules first), `closed`, also for a time |
-| `landings` | launches: ids of the landing places, where the source names them or people have added them here |
-| `parking` | parking places: `lat`, `lon`; `for` is `landing` at a launch when the source has a parking place for a landing place that it does not give |
-| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`, `contact`: lists of `{ source, lang, text }`; `contact` says whom to ask before flying and is there only when people have contributed it here with a consent; other contact data only of the organisations in [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs) |
+| `country` | of the position: ISO 3166-1, two letters |
+| `launchBy` | launches: `hill`, on a slope without a tow; `winch`, by a winch or another tow. What the source names; the other way is unknown then, not impossible |
+| `kind` | landing places: `emergency`, only for an emergency; `top`, on top beside a launch. Without it the place is for planned landings |
+| `sports` | `paragliding`, `hanggliding`: possible here |
+| `notFor` | values of `sports`: unsuitable or forbidden here; never also in `sports` |
+| `flying` | launches: `thermal`, `soaring`, `xc`, `flatland`, `hike` (hike and fly) |
+| `level` | the least experience that the source recommends or asks for: `{ system, value }`, such as `{ "system": "ippi", "value": "4" }`, and `sport` when it is only for one. `system` is the scale: `ippi`, or `parapro` of the values `PP1` to `PP5`; `value` is a text in its notation |
+| `wind` | lists of the directions `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`: `good`, `possible`, `bad`; see [below](#wind-and-status) |
+| `status` | `open`, `restricted`, `closed`; see [below](#wind-and-status) |
+| `landings` | launches: `{ id }` of the landing places of the launch or its site, where the source names them or people have added them here; `main: true` for the main one. The order has no meaning |
+| `parking` | parking places: `{ lat, lon }` |
+| `walkMinutes` | minutes on foot from the parking place, as the source says; in a joined record that can be another place than those in `parking` |
+| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`, `contact`: lists of `{ source, lang, text }`; see [below](#texts-and-languages) |
 | `links` | pages of the place: `{ source, url }` |
-| `updated` | date of the last change in the source; for a place contributed here the day of the observation; for a joined place the date of one of its sources, not of all values |
+| `updated` | date of the last change in the source, for FFVL only after 20 October 2026, when it changed all its records at once; for a place contributed here the day of the observation; for a joined place the date of one of its sources, not of all values |
 | `members` | combined set: the records this launch or landing place is made of |
-| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`. `wind.bad` is there when other sources add bad directions, and names all sources of that list together; without it `bad` is from the source of `wind`, without that from `*`. Texts, links and other names have their `source` with them; `landings` are those of all members |
+| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`. `wind.bad`, `launchBy`, `flying` and `notFor` can be put together from several sources and name them all; without `wind.bad` the bad directions are from the source of `wind`, without that from `*`. Texts, links and other names have their `source` with them; `landings` are those of all members |
+
+The CSV files have the main fields without the texts. A list is in one column, divided by spaces, `level` and `other_names`
+by ` | `. `landings` has only the ids there, not which one is the main one.
 
 The id of a landing place is `<source>:landing-<id>`. FFVL and OpenStreetMap have records of landing places, whose id it
 is. ParaglidingEarth has one in the record of a launch, without a number, so it is the number of the launch; HPGT names
 them by site, so it is `<site>-<lat>-<lon>`. A record that is a launch and a landing place gives one of each, and the
 launch names the landing place. Beyond that FFVL and OpenStreetMap do not say which landing places belong to a launch, and
 we do not guess it. A landing place more than 25 km from its launch is as a rule an error, so the launch does not name it.
+
+#### Wind and status
+
+A wind direction stands for “about this direction”. When a source has degrees or finer directions, it is `good` only if the
+range of the source holds its very bearing; the others that the range clearly touches are `possible`. So 140° to 185° gives `S` as good
+and `SE` as possible, and WNW alone gives `W` and `NW` as possible and no good one. For a landing place the
+directions are those in which it can be used. FFVL lists a direction as bad on purpose; ParaglidingEarth rates every direction, so its
+`bad` only means “not suitable”. HPGT and OpenStreetMap name no bad ones.
+
+| `status` | Meaning |
+|---|---|
+| `open` | the source says that the place is in use and names no condition |
+| `restricted` | there is something to check before going, such as a permission, a membership, a fee or a season, or the source advises against the place |
+| `closed` | do not fly or land here: forbidden or out of use, also for a time |
+| missing | not said; the place can be closed or need a permission |
+
+What limits flying is always in `status` and in the texts under `rules`, dangers are in `warnings`, also when a finer field or
+topic says it too. As far as the source gives it: read the texts even where `status` is `open` or missing.
+
+#### Texts and languages
+
+`text` is always the original, as its author wrote it. `lang` is the language of it as a BCP 47 tag, such as `de` or
+`pt-BR`; `und` means unknown or several, and can become a language later. The entries of a topic are different texts,
+not translations of each other. `contact` says whom to ask before flying and is there only when people have contributed it here
+with a consent; other contact data only of the organisations in [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs).
+
+An entry can have `machineTranslations`, texts by the tags of their languages. **None are published yet.** English is planned first;
+other languages can follow without notice.
+
+```json
+{ "source": "ffvl", "lang": "fr", "text": "Interdit par vent d'ouest.", "machineTranslations": { "en": "Forbidden in west wind." } }
+```
+
+**A machine translation is unreliable.** A machine has made it and nobody has checked it. It can be wrong, also about wind, bans and
+dangers. Use it at your own risk, and only as a fallback for people who do not read the original. An app that shows it marks it as
+a machine translation and keeps the original at hand. It can be missing for any text, and vanish when the original changes.
 
 #### What can change in format 2
 
@@ -102,12 +146,20 @@ these rules hold.
 - optional fields at any level of the JSON files, the manifest and `index.json`;
 - files, sets and sources;
 - columns at the end of the CSV files;
-- values of `sports`, `flying` and `for` in `parking`, and topics in `texts`.
+- values of `sports`, `notFor`, `flying`, `launchBy`, the `kind` of a landing place and the `system` of a level; topics in `texts`,
+  languages in `machineTranslations`.
 
 **So a reader:**
 
 - skips fields and values it does not know, and keeps the record;
 - takes a missing field as unknown, never as “none” or “open”; a wind direction in none of the lists is unknown too;
+- takes a place without `sports` as one for paragliding, as nearly all of them are, unless `notFor` names it. Hang gliding is
+  confirmed only where it is listed;
+- takes a place whose `sports` or `launchBy` has no value that it knows as one for something else, and says so or leaves it out;
+- does not offer a landing place with a `kind`, also an unknown one, for a planned landing, and looks at the `status` of a landing
+  place before it offers it for a launch;
+- shows all texts of a topic, whatever their language, and also topics that it does not know. The language of the user can decide
+  the order;
 - takes an id as a whole; only the source key before the colon and `landing-` after it have a meaning;
 - finds a saved favourite again by `members` or `ids.tsv`, as its place can get another id when records are joined or
   separated. An id stands for a record of the source: save the position too, because a source can move a record or
@@ -119,7 +171,7 @@ these rules hold.
 **Only in a format 3:**
 
 - a field, file or column is removed or renamed, or gets another type or meaning;
-- a new value of `kind` or `status`, a new wind direction or a new list beside `good`, `possible` and `bad`. A finer fact
+- a new value of `status`, a new wind direction or a new list beside `good`, `possible` and `bad`. A finer fact
   comes as a new field, while the old one keeps the cautious value;
 - other columns in `names.tsv`, `other-names.tsv` or `ids.tsv`;
 - another division into tiles;
@@ -138,6 +190,8 @@ these rules hold.
 
 Format 2 is for flying, not a phone book. A phone number or address that pilots have posted in a database does not mean
 that the person agrees to its publication here.
+
+A translation follows the same rules as its original.
 
 - **Shown:** contacts of organisations, such as clubs, schools, control towers, weather stations and offices, that are listed in
   [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs); and `texts.contact`, given here with the consent of the person.
@@ -220,8 +274,9 @@ the same rules: pairs with their verdict, and groups.
 
 [`src/merge.mjs`](src/merge.mjs) makes one launch of a group. It has the id of the source that comes first in
 `sets.json`; new sources are added at the end, so ids stay.
-Each value comes from one source, nothing is averaged: position, name and altitude from the first source, kind and wind
-from the national database, the strictest `status`, and all texts and links. Only `bad` of the wind is put together: a
+Each value comes from one source, nothing is averaged: position, name and altitude from the first source, the wind
+from the national database, the strictest `status`, and all texts, links and landing places. Put together are `launchBy`, `flying` and
+`notFor`, without what is in `sports`, and `bad` of the wind: a
 direction that another source calls bad is added unless the source of the wind calls it good or possible.
 
 Landing places have rules of their own, without wind. Their names are compared, and those of the launches that lead there:
@@ -378,20 +433,20 @@ Add a launch or a landing place, correct one or report that one is gone on the
 [page with the map](https://cloudbasepredictor.github.io/launch-sites/contribute/); [CONTRIBUTING.md](CONTRIBUTING.md)
 says what happens then and under which licence. The files are:
 
-- `sources/own/sites/<issue>.json`: a new launch or landing place (`"kind": "landing"`), in the fields of format 2 with
+- `sources/own/sites/<issue>.json`: a new launch (`"place": "launch"`) or landing place (`"place": "landing"`), in the fields of format 2 with
   `observed` (date) and `issue`. The number of the issue is its id.
 - `corrections/<source>.json`: corrections of a source, in the fields of format 2. `position` stands for `lat` and `lon`.
 
 ```json
 [
   { "id": "pge:1", "field": "elevation", "was": 900, "value": 950, "reason": "read on the map board", "date": "2027-02-01", "issue": 12 },
-  { "id": "pge:1", "field": "landings", "was": ["pge:landing-1"], "value": ["pge:landing-1", "ffvl:landing-8"], "reason": "I land there", "date": "2027-02-01", "issue": 12 },
+  { "id": "pge:1", "field": "landings", "was": [{ "id": "pge:landing-1" }], "value": [{ "id": "pge:landing-1" }, { "id": "ffvl:landing-8" }], "reason": "I land there", "date": "2027-02-01", "issue": 12 },
   { "id": "pge:2", "gone": true, "reason": "overgrown", "date": "2027-02-01", "issue": 13 },
   { "id": "pge:landing-3", "gone": true, "reason": "built over", "date": "2027-02-01", "issue": 14 }
 ]
 ```
 
-A correction holds while the source still has the value `was`; `null` means no value, also one that the
+A correction holds while the source still has the value `was`, whatever the `lang` of a text; `null` means no value, also one that the
 [cleaning](#how-the-data-is-made) has removed. When the source changes it, the
 source wins, and `/reports/corrections/outdated.tsv` lists the correction. Corrections count in all sets of format 2.
 Maintainers can add one without `issue`, in a pull request, when the source itself gives the value in a text or a name;

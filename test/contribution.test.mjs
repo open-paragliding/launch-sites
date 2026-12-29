@@ -25,7 +25,7 @@ const ADD = { "change-type": "add", "place-kind": "launch", "site-name": "New hi
 const CORRECT = { "change-type": "correct", "place-kind": "launch", ...KNOWN };
 const GONE = { ...CORRECT, "change-type": "gone" };
 
-const launch = (id, changes = {}) => ({ id, kind: "takeoff", name: "Test hill", lat: 47, lon: 11, ...changes });
+const launch = (id, changes = {}) => ({ id, name: "Test hill", lat: 47, lon: 11, ...changes });
 const landing = (id, changes = {}) => ({ id: id.replace(":", ":landing-"), lat: 47.02, lon: 11, ...changes });
 const source = (key, licence, { launches = [], landings = [] }, changes = {}) => ({
   key,
@@ -47,7 +47,7 @@ const source = (key, licence, { launches = [], landings = [] }, changes = {}) =>
 });
 const PGE = {
   launches: [
-    launch("pge:1", { elevation: 900, wind: { good: ["W"], bad: ["E", "SW"] }, landings: ["pge:landing-1"] }),
+    launch("pge:1", { elevation: 900, wind: { good: ["W"], bad: ["E", "SW"] }, landings: [{ id: "pge:landing-1" }] }),
     launch("pge:2", { lat: 47.5 }),
   ],
   landings: [landing("pge:1", { elevation: 500 })],
@@ -101,7 +101,7 @@ test("a new launch becomes a record of own, and launches close to it are listed,
   assert.deepEqual(JSON.parse(text), [
     {
       id: "12",
-      kind: "takeoff",
+      place: "launch",
       name: "New hill",
       lat: 48.5,
       lon: 12.25,
@@ -376,7 +376,7 @@ test("a landing place is added, corrected and reported as gone like a launch, wi
   const added = plan({ ...ADD, "place-kind": "landing", "site-name": "", altitude: "480", "place-description": "Mown" });
   assert.deepEqual(added.problems, []);
   const [record] = JSON.parse(added.files.get("sources/own/sites/12.json"));
-  assert.deepEqual([record.kind, record.name, record.elevation], ["landing", undefined, 480]);
+  assert.deepEqual([record.place, record.name, record.elevation], ["landing", undefined, 480]);
   assert.equal(added.title, "Add a landing place from issue 12");
   assert.match(added.summary, /222 m {2}osm:landing-n9 {2}Field/u);
   assert.doesNotMatch(added.summary, /osm:n5/u);
@@ -406,21 +406,23 @@ test("a new launch has a winch, warnings, parking places and a published landing
   const { problems, files, notes, summary } = plan({ ...ADD, ...DETAILS, "place-landings": "pge:landing-2" }, { input });
   assert.deepEqual(problems, []);
   const [record] = JSON.parse(files.get("sources/own/sites/12.json"));
-  assert.equal(record.kind, "winch");
+  assert.deepEqual(record.launchBy, ["winch"]);
   assert.deepEqual(record.texts, { warnings: [{ source: "own", lang: "und", text: "Power line in the east, call [phone removed]" }] });
   assert.deepEqual(notes, ["Contact data or a name was removed from “Warnings”."]);
   assert.deepEqual(record.parking, [{ lat: 48.501, lon: 12.251 }, { lat: 48.502, lon: 12.252 }]);
-  assert.deepEqual(record.landings, ["pge:landing-2"]);
+  assert.deepEqual(record.landings, [{ id: "pge:landing-2" }]);
   assert.match(summary, /- Parking: .+mlat=48\.501000.+\n- Parking: .+\n- Landing place: .+mlat=48\.600000/u);
 
   const place = { ...ADD, "place-kind": "landing", ...DETAILS, "launch-type": undefined };
   const [landingRecord] = JSON.parse(plan(place).files.get("sources/own/sites/12.json"));
-  assert.deepEqual([landingRecord.kind, landingRecord.parking.length], ["landing", 2]);
+  assert.deepEqual([landingRecord.place, landingRecord.parking.length], ["landing", 2]);
   for (const [id, value] of [["launch-type", "winch"], ["place-landings", "pge:landing-1"]]) {
     assert.match(plan({ ...place, [id]: value }).problems.join(), /empty for a landing place/u);
   }
+  const methodsOf = (value) => JSON.parse(plan({ ...ADD, "launch-type": value }).files.get("sources/own/sites/12.json"))[0].launchBy;
+  assert.deepEqual([methodsOf("winch, hill"), methodsOf(undefined)], [["hill", "winch"], undefined]);
   const wrong = [
-    [{ "launch-type": "takeoff" }, /Use hill or winch/u],
+    [{ "launch-type": "takeoff" }, /Use hill, winch or both/u],
     [{ "place-parking": "48.5; 12.25" }, /“Parking” cannot be read/u],
     [{ "place-parking": "remove 48.5, 12.25" }, /Nothing can be removed from “Parking”/u],
     [{ "place-landings": "pge:landing-1, pge:landing-2" }, /“Landing places of this launch” cannot be read/u],
@@ -437,7 +439,7 @@ test("a correction of one field leaves the lists of several parking and landing 
   const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", "place-warnings": "Rotor in the lee", "launch-type": "winch" }));
   const short = Object.values(files).flat().map(({ id, field, value }) => [id, field, value]);
   const text = [{ source: "own", lang: "und", text: "Rotor in the lee" }];
-  assert.deepEqual(short, [["pge:1", "kind", "winch"], ["pge:1", "texts.warnings", text], ["ffvl:7", "kind", "winch"]]);
+  assert.deepEqual(short, [["pge:1", "launchBy", ["winch"]], ["pge:1", "texts.warnings", text]]);
 });
 
 test("an empty list as a correction takes the value away", () => {

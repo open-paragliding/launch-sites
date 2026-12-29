@@ -58,7 +58,7 @@ body:
     id: launch-type
     attributes:
       label: Kind of launch
-      description: "Only for a launch. `winch`: by winch or tow. `hill`, or empty for a new launch: from a hill."
+      description: "Only for a launch. `hill`: from a hill. `winch`: by winch or tow. Or both: `hill, winch`. Empty when you do not know it."
   - type: input
     id: wind-good
     attributes:

@@ -13,8 +13,8 @@ import path from "node:path";
 import { cleanSites } from "./clean.mjs";
 import { applyCorrections, readCorrections } from "./corrections.mjs";
 import { distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
-import { compareSiteIds, mergeGroups, unique, unusedPositions } from "./merge.mjs";
-import { LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, sourceOf, withoutEmpty } from "./model.mjs";
+import { compareSiteIds, mergeGroups, unusedPositions } from "./merge.mjs";
+import { LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, sourceOf, textsOfEntry, uniqueLandings, withoutEmpty } from "./model.mjs";
 import { isOrganisationOf } from "./organisation-contacts.mjs";
 import { hasPersonalData, plainText } from "./personal-data.mjs";
 import { acceptedSources, describeCombinedSet, describeSourceSet } from "./sets.mjs";
@@ -110,7 +110,7 @@ function combine(sources, { definition, config, decisions }) {
 function withLandingIds(launches, idOf) {
   return launches.map((launch) => {
     if (!launch.landings) return launch;
-    return withoutEmpty({ ...launch, landings: unique(launch.landings.flatMap((id) => idOf(id) ?? [])) });
+    return withoutEmpty({ ...launch, landings: uniqueLandings(launch.landings.map((entry) => ({ ...entry, id: idOf(entry.id) })).filter(({ id }) => id)) });
   });
 }
 
@@ -171,7 +171,7 @@ function linkLandings(sources) {
     };
     const launches = source.launches.map((launch) => {
       if (!launch.landings) return launch;
-      return withoutEmpty({ ...launch, landings: launch.landings.filter((id) => isLinked(launch, id)) });
+      return withoutEmpty({ ...launch, landings: launch.landings.filter(({ id }) => isLinked(launch, id)) });
     });
     return { ...source, launches, report: { ...source.report, outdated: [...source.report.outdated, ...missing], unlinked } };
   });
@@ -179,8 +179,8 @@ function linkLandings(sources) {
 
 /** The `{ issue, reason }` by which people have added a landing place to a launch; undefined when the source names it. */
 function whoNamed({ key, corrections }, launch, landing) {
-  const correction = corrections.find(({ id, field, value, was }) =>
-    id === launch.id && field === "landings" && value.includes(landing) && !was?.includes(landing));
+  const names = (list) => list?.some(({ id }) => id === landing);
+  const correction = corrections.find(({ id, field, value, was }) => id === launch.id && field === "landings" && names(value) && !names(was));
   if (correction) return { issue: correction.issue, reason: correction.reason };
   return key === OWN ? { issue: Number(launch.id.slice(OWN.length + 1)), reason: "" } : undefined;
 }
@@ -196,7 +196,7 @@ function assertNoContacts(stages) {
   const sites = stages.flatMap(({ launches, landings }) => [...launches, ...landings]);
   const found = sites.flatMap(({ id, texts = {} }) => {
     const isPublic = isOrganisationOf(id.replace(":landing-", ":"));
-    const hasContact = ({ text }) => [text, plainText(text)].some((it) => hasPersonalData(it, isPublic));
+    const hasContact = (entry) => textsOfEntry(entry).flatMap((text) => [text, plainText(text)]).some((it) => hasPersonalData(it, isPublic));
     return Object.keys(texts).filter((name) => name !== "contact" && texts[name].some(hasContact)).map((name) => `${id} texts.${name}`);
   });
   if (found.length > 0) {
@@ -215,7 +215,7 @@ function withLaunchNames(sources) {
   const names = new Map(landings.map(({ id }) => [id, []]));
   for (const source of sources) {
     for (const launch of source.launches) {
-      for (const id of launch.landings ?? []) if (!isItself(launch, id, source)) names.get(id)?.push(launch.name);
+      for (const { id } of launch.landings ?? []) if (!isItself(launch, id, source)) names.get(id)?.push(launch.name);
     }
   }
   return landings.map((landing) => ({ ...landing, launches: names.get(landing.id) }));

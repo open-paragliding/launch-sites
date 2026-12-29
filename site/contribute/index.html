@@ -83,9 +83,11 @@
 <label class="check"><input type="checkbox" name="sports" value="paragliding"> Paragliding</label>
 <label class="check"><input type="checkbox" name="sports" value="hanggliding"> Hang gliding</label>
 </fieldset>
-<div class="field for-launch">
-<label class="check"><input type="checkbox" id="launch-type" name="launch-type"> Launch by winch or tow</label>
-</div>
+<fieldset class="field for-launch" id="launch-type">
+<legend>How to launch <span class="optional">optional</span></legend>
+<label class="check"><input type="checkbox" name="launch-by" value="hill"> From a hill</label>
+<label class="check"><input type="checkbox" name="launch-by" value="winch"> By winch or tow</label>
+</fieldset>
 <fieldset class="field for-launch" id="wind-good" tabindex="-1">
 <legend>Wind <span class="optional">optional</span></legend>
 <p class="hint" id="rose-hint">Where the wind comes from. Tap a direction once for good, twice for possible.</p>

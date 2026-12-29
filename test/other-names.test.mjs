@@ -10,7 +10,7 @@ import { applyCorrections } from "../src/corrections.mjs";
 import { buildCsv, buildFiles } from "../src/formats/v2.mjs";
 import { mergeSites } from "../src/merge.mjs";
 
-const launch = (id, name) => ({ id, kind: "takeoff", ...(name && { name }), lat: 45, lon: 7 });
+const launch = (id, name) => ({ id, ...(name && { name }), lat: 45, lon: 7 });
 const landing = (id, name) => ({ id, name, lat: 45.02, lon: 7 });
 const merge = (...sites) => mergeSites(sites);
 const SOREZE = [launch("pge:1", "Soreze"), launch("ffvl:2", "SORÈZE - BERNIQUAUT")];
@@ -78,17 +78,23 @@ test("a combined set has the other names in a file of their own and in a column 
   assert.match(await errorsOf(), /other-names\.tsv differs from the names in the tiles/u);
 });
 
-test("the table keeps the order of its columns, and has the kind, the status and the bad wind behind them", () => {
-  const old = "id,name,lat,lon,elevation,country,wind_good,wind_possible,sports,sources,link";
-  const facts = { status: "closed", wind: { good: ["S"], bad: ["N", "NE"] } };
-  const launches = [mergeSites([{ ...launch("pge:1", "Hill"), ...facts }])];
-  const landings = [{ ...landing("ffvl:landing-2", "Field"), ...facts }];
+test("the table has the facts of launches and landing places without the texts", () => {
+  const facts = {
+    status: "closed", wind: { good: ["S"], bad: ["N", "NE"] }, sports: ["paragliding"], notFor: ["hanggliding"], walkMinutes: 5,
+    level: [{ system: "ippi", value: "4" }, { system: "bhpa", value: "CP", sport: "paragliding" }],
+  };
+  const landingIds = [{ id: "ffvl:landing-2", main: true }, { id: "ffvl:landing-3" }];
+  const launches = [mergeSites([{ ...launch("pge:1", "Hill"), ...facts, launchBy: ["hill", "winch"], landings: landingIds }])];
+  const landings = [{ ...landing("ffvl:landing-2", "Field"), ...facts, kind: "top" }];
+  const common = "sports,not_for,level,wind_good,wind_possible,wind_bad,status";
+  const values = "paragliding,hanggliding,ippi 4 | bhpa CP paragliding,S,,N NE,closed";
   assert.equal(
     buildCsv(launches, { kind: "launches", withOtherNames: true }),
-    `${old},landings,other_names,kind,status,wind_bad\npge:1,Hill,45,7,,,S,,,pge,,,,takeoff,closed,N NE\n`,
+    `id,name,other_names,lat,lon,elevation,country,launch_by,${common},landings,walk_minutes,sources,link\n` +
+      `pge:1,Hill,,45,7,,,hill winch,${values},ffvl:landing-2 ffvl:landing-3,5,pge,\n`,
   );
   assert.equal(
     buildCsv(landings, { kind: "landings" }),
-    `${old},status,wind_bad\nffvl:landing-2,Field,45.02,7,,,S,,,ffvl,,closed,N NE\n`,
+    `id,name,lat,lon,elevation,country,kind,${common},walk_minutes,sources,link\nffvl:landing-2,Field,45.02,7,,,top,${values},5,ffvl,\n`,
   );
 });

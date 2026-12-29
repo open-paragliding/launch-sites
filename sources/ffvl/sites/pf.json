@@ -9,6 +9,8 @@
     "altitude": 7,
     "status": "actif",
     "wind_orientations_ok": "N;E;O;",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Egalement plateforme de gonflage."
   },
   {
@@ -22,6 +24,9 @@
     "status": "actif",
     "wind_orientations_ok": "N",
     "wind_orientations_nok": "E;SE;S;SO",
+    "terrain_experience_conseillee": "ippi4",
+    "walking_time_from_parking_minutes": 20,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Vol Facile. Vent de 10 à 25km/h.\r\nVol dynamique\r\nPas de restrictions",
     "access_description": "Chemin 4x4 de 1km jusqu'au décollage.\r\nhttp://www.airevasion-tahiti.com/sitedevol.html",
     "ideal_conditions_description": "plein nord",
@@ -38,6 +43,9 @@
     "status": "actif",
     "wind_orientations_ok": "E;SE",
     "wind_orientations_nok": "N;NE;S;SO;O;NO",
+    "terrain_experience_conseillee": "ippi5",
+    "walking_time_from_parking_minutes": 1,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "restrictions": "Contact obligatoire avec un membre du club de parapente",
     "ideal_conditions_description": "Vent météo faible de secteur est à sud est ou vent nul.",
     "warnings": "Moustiques vecteurs de la dengue, de la filariose et du chikungugna...",
@@ -54,6 +62,9 @@
     "status": "actif",
     "wind_orientations_ok": "E;SE",
     "wind_orientations_nok": "N;NE;S",
+    "terrain_experience_conseillee": "ippi5",
+    "walking_time_from_parking_minutes": 15,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Niveau de brevet conseillé.\r\nContact préalable obligatoire avec le contrôle aérien et un membre de l'association. \r\nUne zone est interdite aux PUL au Nord de l'Ile.",
     "restrictions": "Contact obligatoire avec un membre du club de parapente",
     "access_description": "Carte IGN Tahiti, archipel de la société.\r\nAccès à pied,marche de 1/4 heure.",
@@ -71,6 +82,9 @@
     "status": "actif",
     "wind_orientations_ok": "E;SE;S",
     "wind_orientations_nok": "N;NE;SO;O;NO",
+    "terrain_experience_conseillee": "ippi5",
+    "walking_time_from_parking_minutes": 60,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Niveau de brevet fortement conseillé.\r\nContact préalable obligatoire avec le contrôle aérien et un membre de l'association. \r\nUne zone est interdite auw PUL au Nord de l'Ile.",
     "restrictions": "Contact obligatoire avec un membre du club de parapente",
     "access_description": "Carte IGN Tahiti, archipel de la société.\r\nAccès à pied - moyenne montagne forte déclivité - marche de 1 heure.",
@@ -89,6 +103,9 @@
     "status": "actif",
     "wind_orientations_ok": "SO;O",
     "wind_orientations_nok": "N;NE;E;SE;S;NO",
+    "terrain_experience_conseillee": "ippi5",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Niveau de brevet fortement conseillé.\r\nContact préalable obligatoire avec le contrôle aérien et un membre de l'association. \r\nUne zone est interdite aux PUL au Nord de l'Ile.",
     "restrictions": "Contact obligatoire avec un membre du club de parapente",
     "access_description": "Carte IGN Tahiti, archipel de la société.\r\nAccès à pied,marche de 1/2 heure.",
@@ -106,6 +123,9 @@
     "status": "actif",
     "wind_orientations_ok": "SO;O",
     "wind_orientations_nok": "N;NE;E;SE;S;NO",
+    "terrain_experience_conseillee": "ippi5",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Niveau de brevet fortement conseillé.\r\nContact préalable obligatoire avec le contrôle aérien et un membre de l'association. \r\nUne zone est interdite aux PUL au Nord de l'Ile.",
     "access_description": "Carte IGN Tahiti, archipel de la société.\r\nAccès à pied,marche de 1/4 heure.",
     "ideal_conditions_description": "vent faible",
@@ -122,6 +142,9 @@
     "status": "actif",
     "wind_orientations_ok": "NE;E;SE",
     "wind_orientations_nok": "N;S;SO;O;NO",
+    "terrain_experience_conseillee": "ippi5",
+    "walking_time_from_parking_minutes": 1,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "ideal_conditions_description": "vent de secteur sud est",
     "warnings": "lignes électriques"
   },
@@ -136,6 +159,9 @@
     "status": "actif",
     "wind_orientations_ok": "N;NE",
     "wind_orientations_nok": "E;SE;S;SO;O;NO",
+    "terrain_experience_conseillee": "ippi5",
+    "walking_time_from_parking_minutes": 45,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Niveau de brevet conseillé.\r\nContact préalable obligatoire avec le contrôle aérien et un membre de l'association. \r\nUne zone est interdite aux PUL au Nord de l'Ile.",
     "access_description": "Carte IGN Tahiti, archipel de la société.\r\nAccès 4x4 (2,7 Km) ou à pied, marche 1 heure",
     "ideal_conditions_description": "vent de nord est faible. Conditions thermiques",
@@ -151,6 +177,8 @@
     "altitude": 1387,
     "status": "actif",
     "wind_orientations_ok": "E",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Vol engagé: décollage court et finesse 7 pour le 1er atterrissage.\r\nDépart de cross.",
     "access_description": "Route de Saint Hilaire et accès relais TV.\r\nhttp://www.airevasion-tahiti.com/sitedevol.html",
     "warnings": "."
@@ -165,6 +193,9 @@
     "altitude": 447,
     "status": "actif",
     "wind_orientations_ok": "O",
+    "terrain_experience_conseillee": "ippi3",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Plateforme rectangulaire de 800m x 300m.\r\n4 niveaux de formation selon emplacement:\r\n- gonflage sans décollage\r\n- gonflage avec course pilotée de 800m\r\n- saut de puce aménagé (Vertical 4m)\r\n- petits vols de 1 à 5 mètres de haut sur 100 à 200m.\r\nPas de restriction",
     "access_description": "Accès privé, le site est accessible par un chemin privé de 4 km dont le club a l'exclusivité du passage.\r\nPas de carte IGN.\r\nhttp://www.airevasion-tahiti.com/sitedevol.html",
     "warnings": "."
@@ -179,6 +210,8 @@
     "altitude": 1,
     "status": "actif",
     "wind_orientations_ok": "E;SE;",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Renforcement du vent possible lors de passage de grains tropicaux.\r\n==> surveillance des nuages en provenance de l'océan\r\n\r\nContact téléphonique obligatoire avec la tour de contrôle (600490)avant et après chaque vol pour activer et clôturer la zone aérienne \"parapente\".\r\n\r\nSurvol maritime INTERDIT\r\n",
     "access_description": "A la sortie d'UTUROA, prendre la route du temple Mormons puis poursuivre par le chemin d'accès privé qui est ouvert aux parapentistes"
   },
@@ -192,6 +225,8 @@
     "altitude": 1,
     "status": "actif",
     "wind_orientations_ok": "E;SE;",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "description": "Renforcement du vent possible lors de passage de grains tropicaux.\r\n==> surveillance des nuages en provenance de l'océan\r\n\r\nContact téléphonique obligatoire avec la tour de contrôle (600490)avant et après chaque vol pour activer et clôturer la zone aérienne \"parapente\".\r\n\r\nSurvol maritime INTERDIT\r\n"
   },
   {
@@ -204,6 +239,8 @@
     "altitude": 1,
     "status": "actif",
     "wind_orientations_ok": "SE;",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "access_description": "200m avant la baie de FAAROA, prendre la route direction quartier Brothers. A 200m, après le passage d'un petit pont, prendre le chemin de gauche puis poursuivre le chemin à pied jusqu'aux terrasses Wilson."
   },
   {
@@ -216,6 +253,8 @@
     "altitude": 1,
     "status": "actif",
     "wind_orientations_ok": "SE;",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:56+02:00",
     "access_description": "200m avant la baie de FAAROA, prendre la route direction quartier Brothers. A 200m, après le passage d'un petit pont, prendre le chemin de gauche puis poursuivre le chemin à pied jusqu'aux terrasses Wilson."
   },
   {
@@ -229,6 +268,9 @@
     "status": "actif",
     "wind_orientations_ok": "N;NE;S;NO",
     "wind_orientations_nok": "E;SE;SO;O",
+    "terrain_experience_conseillee": "ippi3",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:57+02:00",
     "warnings": "sans objet",
     "flying_rules_description": "hors zone règlementé"
   },
@@ -242,6 +284,9 @@
     "altitude": 556,
     "status": "actif",
     "wind_orientations_ok": "N;S;SO;O;NO",
+    "terrain_experience_conseillee": "ippi3",
+    "walking_time_from_parking_minutes": 15,
+    "last_modification_datetime": "2026-10-20T18:01:57+02:00",
     "description": "\"Facile\" et bien aménagé, orienté de Nord à Sud (Dôme). Vol thermique. Posé plage \"facile\". Reconnaissance de la plage pour voir la hauteur de la marée, pour les pilotes peu précis.",
     "restrictions": "aucun",
     "warnings": "néant",
@@ -256,6 +301,9 @@
     "longitude": -149.61000061,
     "altitude": 10,
     "status": "actif",
+    "terrain_experience_conseillee": "ippi3",
+    "walking_time_from_parking_minutes": 5,
+    "last_modification_datetime": "2026-10-20T18:01:57+02:00",
     "description": "Posé plage \"facile\". Reconnaissance de la plage pour voir la hauteur de la marée, pour les pilotes peu précis.",
     "warnings": "néant",
     "flying_rules_description": "zone réservée NTD24"
@@ -271,6 +319,8 @@
     "status": "actif",
     "wind_orientations_ok": "NE;E;SE;SO;O;NO",
     "wind_orientations_nok": "N;S",
+    "walking_time_from_parking_minutes": 0,
+    "last_modification_datetime": "2026-10-20T18:01:57+02:00",
     "access_description": "Parking devant l'école élémentaire 2+2=4",
     "warnings": "Aucun",
     "flying_rules_description": "Zone NDT24"
@@ -286,6 +336,9 @@
     "status": "actif",
     "wind_orientations_ok": "S;SO;O",
     "wind_orientations_nok": "N;NE;NO",
+    "terrain_experience_conseillee": "ippi3",
+    "walking_time_from_parking_minutes": 35,
+    "last_modification_datetime": "2026-10-20T18:01:57+02:00",
     "access_description": "Terrain accessible en 4x4 depuis une piste privée. Décollage accessible uniquement aux membres du club Airevasion.",
     "ideal_conditions_description": "Alizé d'Est soutenu qui provoque un retour Ouest. Site favorable aux décollages durant l’après-midi avec l'activité thermique et la restitution.",
     "warnings": "Décollage sous le vent lors que le vent est NO à NE. "
@@ -299,6 +352,8 @@
     "longitude": -149.6035,
     "altitude": 295,
     "status": "actif",
+    "walking_time_from_parking_minutes": 10,
+    "last_modification_datetime": "2026-10-20T18:01:57+02:00",
     "warnings": "Attention au marée haute et forte houle qui peuvent recouvrir une partie de l'atterrissage "
   }
 ]

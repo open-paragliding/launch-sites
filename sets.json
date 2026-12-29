@@ -21,7 +21,6 @@
       "licence": "CC-BY-SA-4.0",
       "accepts": ["CC0-1.0", "CC-BY-4.0", "etalab-2.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0"],
       "prefer": {
-        "kind": ["ffvl", "hpgt", "pge"],
         "wind": ["ffvl", "hpgt", "pge"]
       },
       "minLaunches": 8000,

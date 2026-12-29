@@ -1,7 +1,7 @@
 // Adapter of the flying sites of the FFVL, the French free flight federation:
 // https://www.data.gouv.fr/datasets/terrains-de-pratique-de-la-ffvl-federation-francaise-de-vol-libre
 
-import { fieldErrors, filledFields, filledText, optional, text, within } from "../fields.mjs";
+import { count, fieldErrors, filledFields, filledText, matches, optional, text, within } from "../fields.mjs";
 import { cleanText, sortDirections, textsOf, withoutEmpty } from "../model.mjs";
 import { isOrganisationIn } from "../organisation-contacts.mjs";
 import { hasPersonalData, withoutPersonalData, withSourceHint } from "../personal-data.mjs";
@@ -29,7 +29,10 @@ const TEXT_FIELDS = [
   "ideal_conditions_description",
   "warnings",
   "flying_rules_description",
+  "environmental_description",
 ];
+/** Until this day all records have the date of one change of the whole database. */
+const BULK_CHANGE = "2026-10-20";
 /** The federation marks the records it took from other databases (ParaglidingEarth, DHV, Camptocamp) with this word. */
 const FOREIGN_ORIGIN = "{CREDITS}";
 /**
@@ -50,6 +53,7 @@ const TEXTS_WITH_NAMES = {
   1594: ["access_description"],
   1751: ["description"],
   13097: ["flying_rules_description"],
+  13180: ["environmental_description"],
   13358: ["description"],
   13670: ["description"],
   13678: ["restrictions"],
@@ -77,7 +81,13 @@ const PLACES = {
 /** Good directions of launches whose only one is also in the list of bad ones, where the description names it. */
 const GOOD_BY_TEXT = { 5311: "SE" };
 /** Texts that say "nothing to report". */
-const NOTHING = /^(?:ras|aucune?|n[ée]ant|rien|non)\P{L}*$/iu;
+const NOTHING = /^(?:ras|aucune?|n[ée]ant|rien|non|sans objet)\P{L}*$/iu;
+/** Lines of the form about nature that name only a charter or an organisation, but no ban. */
+const FORMAL_LINE = /^\s*(?:charte(?: :.*|[\p{L} ]*\.?)|organisme\(s\)(?!.*interdi).*)$/iu;
+const isAddress = (word) => /^(?:https?:\/\/|www\.)|^[\w.-]+\.[a-z]{2,3}$|^\P{L}*$/iu.test(word);
+/** A way up on foot from the landing place, and words that speak against it. */
+const ON_FOOT = /(?<!\p{L})(?:sentiers?|chemins?|[àa] pieds?|marche|randonn[ée]e|rando-vol|itin[ée]raires?|(?:re)?mont(?:er|[ée]e)|GR)(?!\p{L})/iu;
+const NOT_ON_FOOT = /(?<!\p{L})(?:pas (?:d['’]|de |aller)|interdi|d[ée]conseill|impossible)/iu;
 /** Overseas territories: south, north, west, east. The postcodes are not reliable enough. */
 const TERRITORIES = {
   RE: [-21.6, -20.7, 55, 56],
@@ -102,11 +112,21 @@ const FIELDS = {
   status: (value) => Object.hasOwn(STATUS, value),
   wind_orientations_ok: optional(isDirections),
   wind_orientations_nok: optional(isDirections),
+  terrain_experience_conseillee: optional(filledText),
+  walking_time_from_parking_minutes: optional(count),
+  last_modification_datetime: optional(matches(/^\d{4}-\d{2}-\d{2}T/u)),
   ...Object.fromEntries(TEXT_FIELDS.map((name) => [name, optional(text)])),
 };
 
 const sportsOf = ({ possible_usages_text: usages }) =>
   [["parapente", "paragliding"], ["delta", "hanggliding"]].filter(([name]) => listOf(usages).includes(name)).map(([, sport]) => sport);
+
+/** The text about nature without what is only formal, and without notes where a contact was; "" when nothing else is in it. */
+function natureLimits(text) {
+  const lines = text.split(/\r?\n/u).filter((line) => !FORMAL_LINE.test(line));
+  const words = lines.join(" ").replace(/\[[a-z-]+ removed\]/gu, "").split(/\s+/u);
+  return words.every(isAddress) ? "" : lines.join("\n").trim();
+}
 
 export async function download({ fetch, userAgent, timeoutMs }) {
   const response = await fetch(URL, { headers: { "User-Agent": userAgent }, signal: AbortSignal.timeout(timeoutMs) });
@@ -129,6 +149,10 @@ export function parse(raw) {
           "[name removed]",
         );
       }
+      // Most of these texts are only formal, and many of the names in them are in those lines.
+      const limits = natureLimits(record.environmental_description ?? "");
+      if (limits) record.environmental_description = limits;
+      else delete record.environmental_description;
       return record;
     });
 }
@@ -178,8 +202,17 @@ function windOf({ id, wind_orientations_ok: ok, wind_orientations_nok: nok }) {
   return good.length === 0 && listOf(ok).length > 0 ? undefined : withoutEmpty({ good, bad });
 }
 
+/** The level that the federation recommends, such as "ippi4". */
+function levelOf({ terrain_experience_conseillee: advice = "" }) {
+  const [, value] = /^ippi(\d)$/u.exec(advice) ?? [];
+  return value ? [{ system: "ippi", value }] : [];
+}
+
+const isHike = ({ hike_and_fly_description: text = "" }) => ON_FOOT.test(text) && !NOT_ON_FOOT.test(text);
+
 /** What a record says about its place, as a launch and as a landing place. */
 function placeOf(record) {
+  const changed = record.last_modification_datetime?.slice(0, 10) ?? "";
   return {
     name: cleanText(record.toponym)?.replace(/\s+/gu, " "),
     lat: record.latitude,
@@ -187,24 +220,33 @@ function placeOf(record) {
     elevation: record.altitude === undefined || record.altitude === 0 ? undefined : Math.round(record.altitude),
     country: countryOf(record),
     sports: sportsOf(record),
+    level: levelOf(record),
     wind: windOf(record),
     status: STATUS[record.status],
+    // The source writes 0 also when it does not know the time.
+    walkMinutes: record.walking_time_from_parking_minutes || undefined,
     texts: textsOf("ffvl", "fr", {
       warnings: joined(record.alert_msg, record.warnings),
       description: joined(record.description),
       access: joined(record.access_description, record.hike_and_fly_description),
-      rules: joined(record.restrictions, record.flying_rules_description),
+      rules: joined(record.restrictions, record.flying_rules_description, record.environmental_description),
       weather: joined(record.ideal_conditions_description),
     }),
     links: [{ source: "ffvl", url: `https://federation.ffvl.fr/terrain/${record.id}` }],
+    updated: changed > BULK_CHANGE ? changed : undefined,
   };
 }
 
 /** The launch; null when the record is none. Of its landing places the source names only the record itself. */
 export function normalize(record) {
   if (!isLaunch(record)) return null;
-  const kind = hasFunction(record, "décollage") ? "takeoff" : "winch";
-  return withoutEmpty({ id: `ffvl:${record.id}`, kind, ...placeOf(record), landings: landingsOf(record).map((landing) => landing.id) });
+  return withoutEmpty({
+    id: `ffvl:${record.id}`,
+    ...placeOf(record),
+    launchBy: [["décollage", "hill"], ["treuil", "winch"]].filter(([name]) => hasFunction(record, name)).map(([, method]) => method),
+    flying: isHike(record) ? ["hike"] : [],
+    landings: landingsOf(record).map(({ id }) => ({ id })),
+  });
 }
 
 export function landingsOf(record) {

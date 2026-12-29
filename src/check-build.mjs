@@ -108,8 +108,6 @@ async function checkTiles(dir, part, { minimum, folder, countOf, sitesOf, positi
 async function readManifest(dir, version, errors) {
   const manifest = JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8"));
   if (manifest.schemaVersion !== version) errors.push(`schemaVersion must be ${version}, got ${manifest.schemaVersion}`);
-  if (!manifest.source?.name) errors.push("source.name is required");
-  if (!manifest.source?.license) errors.push("source.license is required");
   if (Number.isNaN(Date.parse(manifest.generatedAt))) errors.push("generatedAt must be a date");
   return manifest;
 }
@@ -118,6 +116,8 @@ async function readManifest(dir, version, errors) {
 export async function checkFormat1(dir, minLaunches) {
   const errors = [];
   const manifest = await readManifest(dir, 1, errors);
+  if (!manifest.source?.name) errors.push("source.name is required");
+  if (!manifest.source?.license) errors.push("source.license is required");
   const { siteCount: count, nameIndex: names, tiles, datasetId } = manifest;
   await checkTiles(
     dir,
@@ -172,7 +172,7 @@ export async function checkFormat2(dir, { minLaunches, minLandings, accepts }) {
         countOf: (tile) => tile.count,
         sitesOf: (tile) => tile[kind],
         positionOf: ({ lat, lon }) => [lon, lat],
-        namesOf: (sites) => buildNames(kind, sites, manifest.source ?? {}),
+        namesOf: (sites) => buildNames(kind, sites, manifest),
       },
       errors,
     );
@@ -189,7 +189,7 @@ export async function checkFormat2(dir, { minLaunches, minLandings, accepts }) {
   const landingIds = new Set(objects.landings.map(({ id }) => id));
   for (const { id, landings = [] } of objects.launches) {
     if (landingIds.has(id)) errors.push(`${id} is a launch and a landing place`);
-    for (const landing of landings) if (!landingIds.has(landing)) errors.push(`${id} names the unknown landing place ${landing}`);
+    for (const { id: landing } of landings) if (!landingIds.has(landing)) errors.push(`${id} names the unknown landing place ${landing}`);
   }
   for (const { key, licences } of manifest.sources) {
     if (accepts && !licences.every((licence) => accepts.includes(licence.id))) {

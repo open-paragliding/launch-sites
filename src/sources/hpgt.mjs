@@ -11,9 +11,11 @@ const URL = "https://flysteder.hpgt.com/flysteder.geojson";
 const OPEN_ORIGINS = ["manual", "gpx", "local_knowledge", "kartverket", "old_site"];
 const CATEGORIES = ["PG", "SPG", "PPG", "WINCH"];
 
+/** `primary` marks the main landing place of the site. */
+const PLACE_FIELDS = { name: text, latitude: within(90), longitude: within(180), primary: optional((value) => value === true) };
 const isPlaces = (value) =>
   Array.isArray(value) &&
-  value.every((place) => fieldErrors(place, { name: text, latitude: within(90), longitude: within(180) }).length === 0);
+  value.every((place) => fieldErrors(place, PLACE_FIELDS).length === 0);
 /** Which directions are for which kind of flying. */
 const isLaunchGroups = (value) =>
   Array.isArray(value) &&
@@ -26,6 +28,7 @@ const FIELDS = {
   longitude: within(180),
   source: (value) => OPEN_ORIGINS.includes(value),
   categories: listOf(CATEGORIES),
+  level: optional(filledText),
   launch_groups: optional(isLaunchGroups),
   directions: optional(listOf(DIRECTIONS)),
   directions_primary: optional(listOf(DIRECTIONS)),
@@ -52,6 +55,7 @@ function placesOf(features, siteId, kind) {
       name: properties.name,
       latitude: coordinates[1],
       longitude: coordinates[0],
+      ...(properties.primary === true && { primary: true }),
     }));
 }
 
@@ -116,16 +120,18 @@ function directionsOf({ launch_groups: groups = [] }, directions = []) {
 
 const placeOf = ({ latitude, longitude }) => ({ lat: latitude, lon: longitude });
 
+/** The site and the rounded position of a landing place. */
+const landingIdOf = (record, place) => `hpgt:landing-${record.id.replace(/-\d+\.\d{3}-\d+\.\d{3}$/u, "")}-${roundedPosition(place)}`;
+
 /**
  * The landing places of the site of a launch. They have no ids at the source, so they get the site and the rounded
  * position, as further launches do. Every launch of a site gives the same ones.
  */
 export function landingsOf(record) {
   if (dropReason(record) !== null) return [];
-  const site = record.id.replace(/-\d+\.\d{3}-\d+\.\d{3}$/u, "");
   return (record.landings ?? []).map((place) =>
     withoutEmpty({
-      id: `hpgt:landing-${site}-${roundedPosition(place)}`,
+      id: landingIdOf(record, place),
       name: place.name || undefined,
       ...placeOf(place),
       country: "NO",
@@ -139,17 +145,19 @@ export function normalize(record) {
   if (dropReason(record) !== null) return null;
   return withoutEmpty({
     id: `hpgt:${record.id}`,
-    kind: record.categories.includes("PG") ? "takeoff" : "winch",
     name: record.site_name,
     ...placeOf(record),
     elevation: record.elevation_m === undefined ? undefined : Math.round(record.elevation_m),
     country: "NO",
+    launchBy: [["PG", "hill"], ["WINCH", "winch"]].filter(([category]) => record.categories.includes(category)).map(([, method]) => method),
     sports: ["paragliding"],
+    // The stages of ParaPro, such as PP2.
+    level: record.level ? [{ system: "parapro", value: record.level }] : [],
     wind: withoutEmpty({
       good: directionsOf(record, record.directions ?? record.directions_primary),
       possible: directionsOf(record, record.directions_possible),
     }),
-    landings: landingsOf(record).map(({ id }) => id),
+    landings: (record.landings ?? []).map((place) => withoutEmpty({ id: landingIdOf(record, place), main: place.primary })),
     parking: (record.parking ?? []).map(placeOf),
     links: [{ source: "hpgt", url: record.site_url }],
   });
