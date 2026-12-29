@@ -320,6 +320,7 @@ says what happens then and under which licence. The files are:
 ```json
 [
   { "id": "pge:1", "field": "elevation", "was": 900, "value": 950, "reason": "read on the map board", "date": "2027-02-01", "issue": 12 },
+  { "id": "pge:1", "field": "landings", "was": ["pge:landing-1"], "value": ["pge:landing-1", "ffvl:landing-8"], "reason": "I land there", "date": "2027-02-01", "issue": 12 },
   { "id": "pge:2", "gone": true, "reason": "overgrown", "date": "2027-02-01", "issue": 13 },
   { "id": "pge:landing-3", "gone": true, "reason": "built over", "date": "2027-02-01", "issue": 14 }
 ]
@@ -332,6 +333,11 @@ Maintainers can add one without `issue`, in a pull request, when the source itse
 `reason` then says where. A removal always needs an issue.
 Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
 launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
+
+`landings` and `parking` are lists, and `value` is the whole new list; an empty one, `[]`, takes away what the source has. The
+page shows all entries and changes only those that a person adds or removes. `landings` can name a landing place of
+another source, at most 25 km away. The link is published in the sets that have both; the landing places of OpenStreetMap
+are in no combined set, so only its own launches can name them.
 
 **To have a contact removed**, choose the place on the page, press “Correct it”, empty “Whom to ask before flying” and send
 it, or [open an issue](https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml) with `none` in

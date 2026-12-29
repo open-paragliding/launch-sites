@@ -1,7 +1,7 @@
 // Read this first: how the stored records of the sources become the published sets, step by step from top to bottom.
 //
-//   readSources   1 read, 2 normalize, 3 clean, 4 correct, 5 link the landing places and check for contact data:
-//                 every source by itself
+//   readSources   1 read, 2 normalize, 3 clean, 4 correct, 5 check for contact data: every source by itself;
+//                 then link the launches with their landing places
 //   makeSets      6 deduplicate, 7 merge: the sources together
 //   src/build-site.mjs calls both and writes the files (8).
 //
@@ -10,6 +10,7 @@
 
 import path from "node:path";
 
+import { MAX_LANDING_METRES } from "../site/contribute/form.js";
 import { cleanSites } from "./clean.mjs";
 import { applyCorrections, readCorrections } from "./corrections.mjs";
 import { distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
@@ -23,7 +24,7 @@ import { IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_F
 /** Prepares all sources of sets.json. */
 export async function readSources(root) {
   const config = await readJson(path.join(root, "sets.json"));
-  const sources = await Promise.all(config.sources.map((entry) => prepareSource(root, entry)));
+  const sources = linkLandings(await Promise.all(config.sources.map((entry) => prepareSource(root, entry)))); // 5
   return { config, sources, decisions: await readJson(path.join(root, "matching", "decisions.json")) };
 }
 
@@ -35,20 +36,20 @@ async function prepareSource(root, entry) {
   const { changes: cleaned, ...originals } = cleanSites(normalized); // 3, src/clean.mjs
   const corrections = await readCorrections(root, entry.key);
   const { launches, landings, applied, outdated } = applyCorrections(originals, corrections, entry.key); // 4, src/corrections.mjs
-  const linked = linkLandings(launches, landings, adapter.farLandings); // 5
-  assertNoContacts([normalized, originals, { launches: linked.launches, landings }]);
+  assertNoContacts([normalized, originals, { launches, landings }]); // 5
   return {
     ...source,
     ...entry,
     hasLandingRecords: adapter.hasLandingRecords,
-    launches: linked.launches,
+    farLandings: adapter.farLandings,
+    launches,
     landings,
     // Before the corrections: `was` of a correction is compared with these.
     originals,
     // Before the cleaning, for a new version of a stored record.
     stored: normalized,
     corrections,
-    report: { dropped, cleaned, applied, outdated, unlinked: linked.unlinked },
+    report: { dropped, cleaned, applied, outdated },
   };
 }
 
@@ -62,7 +63,7 @@ export function makeSets({ config, sources, decisions, changedAt = () => undefin
   const sets = [
     ...sources.map((source) => ({
       ...describeSourceSet(source, { config, changedAt }),
-      launches: source.launches,
+      launches: withLandingIds(source.launches, (id) => (sourceOf({ id }) === source.key ? id : undefined)),
       landings: source.landings,
     })),
     ...config.sets.map((definition) => {
@@ -91,11 +92,9 @@ function combine(sources, { definition, config, decisions }) {
 
   // A launch names the merged landing place instead of its members.
   const mergedId = new Map(landings.merged.flatMap(({ id, members }) => members.map((member) => [member, id])));
-  const withMergedLandings = (launch) =>
-    launch.landings ? { ...launch, landings: unique(launch.landings.map((id) => mergedId.get(id))) } : launch;
   const memberLists = [...launches.merged, ...landings.merged].map(({ members }) => members);
   return {
-    launches: launches.merged.map(withMergedLandings),
+    launches: withLandingIds(launches.merged, (id) => mergedId.get(id)),
     landings: landings.merged,
     report: {
       launches: launches.report,
@@ -105,6 +104,14 @@ function combine(sources, { definition, config, decisions }) {
       dropped: sources.flatMap(({ report }) => report.dropped),
     },
   };
+}
+
+/** The launches with the ids that their landing places have in the set; `idOf` gives none for one that is only in another set. */
+function withLandingIds(launches, idOf) {
+  return launches.map((launch) => {
+    if (!launch.landings) return launch;
+    return withoutEmpty({ ...launch, landings: unique(launch.landings.flatMap((id) => idOf(id) ?? [])) });
+  });
 }
 
 // The steps that need no file of their own.
@@ -137,34 +144,32 @@ function normalizeRecords(records, adapter) {
   return { launches, landings: [...landings.values()], dropped };
 }
 
-/** A landing place further from its launch is as a rule an error in one of the two positions. */
-const MAX_LANDING_METRES = 25_000;
-
 /**
- * Step 5: follows the ids of the landing places in the launches: those that are gone or far away are left out.
- *
- * @param farLandings the ids of those that are far away and still right
- * @returns `{ launches, unlinked }`; `unlinked` are those that are far away, for the report
+ * Step 5: follows the ids of the landing places in the launches: those that are gone or far away are left out. A person can
+ * have chosen a landing place of another source. `farLandings` of a source has the ids of those that are far away and still
+ * right; `unlinked` in its report are the others.
  */
-function linkLandings(launches, landings, farLandings = new Set()) {
-  const byId = new Map(landings.map((landing) => [landing.id, landing]));
-  const unlinked = [];
-  const isLinked = (launch, landing) => {
-    if (!landing) return false;
-    const metres = distanceOf(launch, landing);
-    if (metres <= MAX_LANDING_METRES || farLandings.has(landing.id)) return true;
-    unlinked.push({ launch: launch.id, landing: landing.id, metres });
-    return false;
-  };
-  const linked = launches.map((launch) => {
-    if (!launch.landings) return launch;
-    return withoutEmpty({ ...launch, landings: launch.landings.filter((id) => isLinked(launch, byId.get(id))) });
+function linkLandings(sources) {
+  const byId = new Map(sources.flatMap(({ landings }) => landings).map((landing) => [landing.id, landing]));
+  return sources.map(({ farLandings = new Set(), ...source }) => {
+    const unlinked = [];
+    const isLinked = (launch, landing) => {
+      if (!landing) return false;
+      const metres = distanceOf(launch, landing);
+      if (metres <= MAX_LANDING_METRES || farLandings.has(landing.id)) return true;
+      unlinked.push({ launch: launch.id, landing: landing.id, metres });
+      return false;
+    };
+    const launches = source.launches.map((launch) => {
+      if (!launch.landings) return launch;
+      return withoutEmpty({ ...launch, landings: launch.landings.filter((id) => isLinked(launch, byId.get(id))) });
+    });
+    return { ...source, launches, report: { ...source.report, unlinked } };
   });
-  return { launches: linked, unlinked };
 }
 
 /**
- * The end of step 5: the adapters have removed contact data from the texts, and nothing they have missed may be published,
+ * Step 5 too: the adapters have removed contact data from the texts, and nothing they have missed may be published,
  * neither in a set nor in the report of the cleaning, which also shows removed values and places that are gone. So the
  * sites of every step are checked. Contacts of listed organisations and `texts.contact`, given with a consent, are meant
  * to be there. Names are not checked: some look like a contact. The message goes into public logs, so it does not repeat
@@ -193,7 +198,7 @@ function withLaunchNames(sources) {
   const names = new Map(landings.map(({ id }) => [id, []]));
   for (const source of sources) {
     for (const launch of source.launches) {
-      for (const id of launch.landings ?? []) if (!isItself(launch, id, source)) names.get(id).push(launch.name);
+      for (const id of launch.landings ?? []) if (!isItself(launch, id, source)) names.get(id)?.push(launch.name);
     }
   }
   return landings.map((landing) => ({ ...landing, launches: names.get(landing.id) }));

@@ -13,6 +13,7 @@ Add a launch or a landing place that is missing, correct one, or report that one
 What happens then:
 
 - A launch and its landing place are two contributions. After a new launch the page offers to add its landing place.
+  A landing place that is published already is chosen in the form of the launch; a new one can be chosen once it is published.
 - A pull request is made from the issue. A person looks at it and merges it; then the issue is closed.
 - How you know it is needed for a correction and for a report that a place is gone.
 - To change something, edit your issue. The pull request follows. If something is wrong, a comment says what to fix.

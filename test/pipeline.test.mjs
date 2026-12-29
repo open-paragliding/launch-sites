@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { planContribution } from "../src/contribution.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
-import { issueBody, repository, site } from "./sites.mjs";
+import { issueBody, LANDING, repository, site } from "./sites.mjs";
 
 const PGE_FILE = "sources/paraglidingearth/sites/at.json";
 const OWN = { kind: "takeoff", lat: 48, lon: 12, observed: "2026-08-15" };
@@ -54,6 +54,23 @@ test("the merged launch takes the value of another member for one that the clean
     input.sources[0].report.cleaned.map(({ rule, field }) => [rule, field]),
     [["importNotes", "texts.comments"], ["nullTexts", "texts.description"], ["impossibleElevation", "elevation"]],
   );
+});
+
+test("a contributed launch names the landing place of another source; the link ends when that one is far away or gone", async (t) => {
+  const landing = { ...LANDING, landing_lat: "48.01", landing_lng: "12" };
+  const pge = site("1", 48.02, 12, { landing_lat: "48.01", landing_lng: "12", landing });
+  const own = (lat) => [{ id: "12", ...OWN, lat, landings: ["pge:landing-1"], issue: 12 }];
+  const landingsOf = async (files) => {
+    const input = await readSources(await repository(t, { [PGE_FILE]: [pge], ...files }));
+    const sets = Object.fromEntries(makeSets(input).map(({ id, launches }) => [id, launches.find((launch) => launch.id === "own:12")?.landings]));
+    return { ...sets, unlinked: input.sources.find(({ key }) => key === "own").report.unlinked.length };
+  };
+  const file = "sources/own/sites/12.json";
+  // Its own set does not have that landing place.
+  assert.deepEqual(await landingsOf({ [file]: own(48.1) }), { pge: undefined, own: undefined, all: ["pge:landing-1"], unlinked: 0 });
+  assert.deepEqual(await landingsOf({ [file]: own(48.3) }), { pge: undefined, own: undefined, all: undefined, unlinked: 1 });
+  const gone = [{ id: "pge:landing-1", gone: true, reason: "built over", date: "2026-08-15", issue: 7 }];
+  assert.deepEqual(await landingsOf({ [file]: own(48.1), "corrections/pge.json": gone }), { pge: undefined, own: undefined, all: undefined, unlinked: 0 });
 });
 
 test("a new contact in a record of our own leaves the stored values that the cleaning removes", async (t) => {

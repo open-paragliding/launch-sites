@@ -11,7 +11,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { isLandingId } from "../site/contribute/form.js";
 import { count, day, fieldErrors, filledText, isObject, optional, text } from "./fields.mjs";
-import { LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, textValues } from "./model.mjs";
+import { LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, textValues, withoutEmpty } from "./model.mjs";
 import { hasHiddenPersonalData } from "./personal-data.mjs";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
 
@@ -23,6 +23,9 @@ export const FIELDS = [
 ];
 /** The others are only for launches. */
 const LANDING_FIELDS = FIELDS.filter((name) => name === "position" || name.startsWith("texts.") || LANDING_FIELD_NAMES.includes(name));
+/** An empty list as `value` of these removes what the source has. */
+const REMOVABLE = ["landings", "parking"];
+export const isEmptyList = (value) => Array.isArray(value) && value.length === 0;
 const isIssue = (value) => count(value) && value > 0;
 const ORIGIN = { reason: filledText, date: day };
 /** Without an issue it is a value that the source gives itself, in a text or a name; `reason` says where. */
@@ -64,7 +67,8 @@ export function correctionErrors(entry, key) {
   }
   const isLanding = isLandingId(entry.id);
   if (isLanding && !LANDING_FIELDS.includes(field)) return [...errors, `has a field that landing places do not have: ${field}`];
-  const site = withValue({ id: entry.id, ...(!isLanding && { kind: "takeoff" }), lat: 0, lon: 0 }, field, value);
+  const place = { id: entry.id, ...(!isLanding && { kind: "takeoff" }), lat: 0, lon: 0 };
+  const site = REMOVABLE.includes(field) && isEmptyList(value) ? place : withValue(place, field, value);
   errors.push(...(isLanding ? landingErrors(site) : launchErrors(site)));
   if ([entry.reason, ...textValues(site)].some(hasHiddenPersonalData)) errors.push("has contact data");
   return errors;
@@ -137,7 +141,7 @@ export function applyCorrections({ launches, landings }, corrections, key) {
     }
     const now = valueOf(originals.get(id), field) ?? null;
     if (isDeepStrictEqual(now, was)) {
-      if (corrected.has(id)) corrected.set(id, withValue(corrected.get(id), field, value));
+      if (corrected.has(id)) corrected.set(id, withoutEmpty(withValue(corrected.get(id), field, value)));
       applied += 1;
     } else {
       report(correction, isDeepStrictEqual(now, value) ? "the source has the corrected value now" : "the source has changed the value");
