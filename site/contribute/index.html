@@ -92,12 +92,30 @@
 <div class="field">
 <label for="place-description">Description <span class="optional">optional</span></label>
 <textarea id="place-description" name="place-description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea>
-<p id="description-hint" class="hint">In your own words. Leave out phone numbers, e-mail addresses and names of persons; they are removed.</p>
+<p id="description-hint" class="hint">In your own words. Leave out phone numbers, e-mail addresses and names of persons; they are removed. A contact has a field of its own.</p>
 </div>
 <div class="field">
 <label for="place-access">Access <span class="optional">optional</span></label>
 <textarea id="place-access" name="place-access" rows="3" maxlength="1500" aria-describedby="access-hint"></textarea>
 <p id="access-hint" class="hint">The way there, in your own words.</p>
+</div>
+<div class="field">
+<label for="place-status"><span id="status-label">May anyone fly here?</span> <span class="optional">optional</span></label>
+<select id="place-status" name="place-status"><option value="">Not known</option></select>
+</div>
+<div class="field">
+<label for="place-rules">Rules and permission <span class="optional">optional</span></label>
+<textarea id="place-rules" name="place-rules" rows="3" maxlength="1500" aria-describedby="rules-hint"></textarea>
+<p id="rules-hint" class="hint">What to do before flying, and which club or organisation to ask.</p>
+</div>
+<div class="field">
+<label for="place-contact">Whom to ask before flying <span class="optional">optional</span></label>
+<input id="place-contact" name="place-contact" autocomplete="off" maxlength="200" aria-describedby="contact-hint">
+<p id="contact-hint" class="hint">Name, phone, e-mail or link of the owner, the caretaker or the club. It is published as you write it.</p>
+</div>
+<div class="field" id="contact-box" hidden>
+<label class="check"><input type="checkbox" id="contact-consent" name="contact-consent" aria-describedby="consent-hint"> <span id="contact-consent-text"></span></label>
+<p id="consent-hint" class="hint">The data is open and others copy it, so a contact cannot be taken back completely.</p>
 </div>
 </div>
 
@@ -106,25 +124,29 @@
 <input id="observed" name="observed" type="date" min="1970-01-01">
 </div>
 <div class="field">
-<label for="basis">How do you know it</label>
+<label for="basis">How do you know it <span class="optional">optional</span></label>
 <textarea id="basis" name="basis" rows="2" maxlength="300" aria-describedby="basis-hint"></textarea>
 <p id="basis-hint" class="hint">For example: I flew there, or it is on the board there.</p>
 </div>
 <div id="problems" class="problem" role="alert"></div>
+<p class="hint">Nothing is sent yet. You send it in the next step.</p>
 <div class="row">
-<button class="primary">Continue</button>
+<button class="primary">Continue to sending</button>
 <button type="button" id="cancel">Cancel</button>
 </div>
 </form>
 
 <section id="send" hidden>
-<h2 id="send-title" tabindex="-1">Send it</h2>
+<h2 id="send-title" tabindex="-1">Not sent yet</h2>
+<p id="send-state" role="status">Choose below how to send it.</p>
+<div id="send-licence">
 <p>Everybody can read what you send. You send it under this licence:</p>
 <blockquote id="consent"></blockquote>
+</div>
 <div id="send-here"></div>
 <div id="send-github">
 <h3>Send it with a GitHub account</h3>
-<p>GitHub opens with the form filled in. Tick the box for the licence and press the button at the end.</p>
+<p>GitHub opens with the form filled in. Tick the boxes there and press the button at the end.</p>
 <div id="omitted"></div>
 <div class="row">
 <a id="open-issue" class="button" target="_blank" rel="noopener">Open GitHub</a>
@@ -132,11 +154,15 @@
 </div>
 <p id="copy-result" role="status"></p>
 </div>
+<div id="send-next" hidden>
 <div id="send-near"></div>
+<div class="row"><button type="button" id="another">Add or correct another place</button></div>
+</div>
 </section>
 
 <section id="account">
 <h3 id="account-title" tabindex="-1">Your contributions</h3>
+<p id="account-state" role="status" hidden></p>
 <p id="account-problem" class="problem" role="alert"></p>
 <p id="account-result" role="status"></p>
 
@@ -155,7 +181,7 @@
 <label for="email">Or get a link by e-mail</label>
 <div class="row">
 <input id="email" type="email" autocomplete="email" maxlength="254">
-<button id="email-button">Send the link</button>
+<button id="email-button">E-mail me the link</button>
 </div>
 </form>
 </div>
@@ -179,7 +205,7 @@
 <summary>What is stored</summary>
 <p>Firebase, a service of Google, does the signing in. It stores your e-mail address, the name and the address of the picture from your Google or GitHub account, and when you have signed in, and it logs your IP address. Nothing of it is loaded before you press “Sign in” or open the link of the e-mail. Until then your browser keeps the address and the contribution.</p>
 <p>What you send waits in a database of Firebase together with the id of your account. Once it is an issue on GitHub or is refused, the database keeps only its title and what became of it, for a while, so you can see it here. It also keeps your number and how many contributions you have sent. You and the people who run this project can read this.</p>
-<p>On GitHub everybody can read the contribution and your number. Your name, your e-mail address and the id of your account do not get there.</p>
+<p>On GitHub everybody can read the contribution and your number. Your name, your e-mail address and the id of your account do not get there, unless you write them into the contribution.</p>
 <p>“Delete my account” deletes the account and what is waiting at once, and the rest from the database after the end of the day. Only a ban stays. What is on GitHub stays there.</p>
 </details>
 </section>

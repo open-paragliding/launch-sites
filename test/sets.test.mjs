@@ -318,7 +318,7 @@ test("the built site passes its check, is the same for another order of the site
   const files = site.folders.get("v2/combined-by-sa");
   assert.equal(files.get("launches/ids.tsv"), "member\tid\nffvl:7\tpge:1\nown:1\town:1\npge:1\tpge:1\npge:2\tpge:2\n");
   assert.equal(JSON.parse(files.get("launches.geojson")).features.length, 3);
-  for (const text of ["Data of pge, 2026-01-02.", "Data of ffvl, 2026-03-01.", "Data of own"]) {
+  for (const text of ["Data of pge, 2026-01-02.", "Data of ffvl, 2026-03-01.", "Data of own", "removed from\nthe texts of the sources. A contact"]) {
     assert.ok(files.get("NOTICE.txt").includes(text));
   }
 

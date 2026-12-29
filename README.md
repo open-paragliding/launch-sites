@@ -79,7 +79,7 @@ its data. A field without a value is missing. Readers ignore fields they do not 
 | `status` | `open`, `restricted` (ask or look at the rules first), `closed`, also for a time |
 | `landings` | launches: ids of the landing places, where the source names them |
 | `parking` | parking places: `lat`, `lon`; `for` is `landing` at a launch when the source has a parking place for a landing place that it does not give |
-| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ source, lang, text }`; contact data only of the organisations in [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs) |
+| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`, `contact`: lists of `{ source, lang, text }`; `contact` says whom to ask before flying and is there only when people have contributed it here with a consent; other contact data only of the organisations in [`src/organisation-contacts.mjs`](src/organisation-contacts.mjs) |
 | `links` | pages of the place: `{ source, url }` |
 | `updated` | date of the last change in the source |
 | `members` | combined set: the records this launch or landing place is made of |
@@ -284,6 +284,15 @@ Maintainers can add one without `issue`, in a pull request, when the source itse
 `reason` then says where. A removal always needs an issue.
 Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
 launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
+
+**To have a contact removed**, choose the place on the page, press “Correct it”, empty “Whom to ask before flying” and send
+it, or [open an issue](https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml) with `none` in
+that field. Maintainers can also delete `texts.contact` from the record in `sources/own/` or its entry in `corrections/`,
+and delete the issue that gave the contact, after closing its pull request if that is still open. The next publication is without it; the history of git, closed pull requests and the
+copies of others keep it. A report that the place is gone removes its contact too.
+
+The pull request of a contribution is open only while its issue is open and valid. After five for one issue start the next one:
+`gh workflow run contribution.yml -R CloudbasePredictor/launch-sites -f issue=12`.
 
 ### The queue of the page
 

@@ -6,7 +6,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 
-import { CONSENT, CONSENT_LABEL, FIELDS, KINDS, labelOf, readValues } from "../site/contribute/form.js";
+import { CONSENT, CONSENT_LABEL, FIELDS, KINDS, labelOf, lacksRules, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
 import { compareCorrections, correctionErrors, correctionsFile, valueOf, withValue } from "./corrections.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
 import { withoutEmpty } from "./model.mjs";
@@ -18,8 +18,11 @@ import * as own from "./sources/own.mjs";
 const NEAR_METRES = 300;
 const PLURALS = { launch: "launches", landing: "landing places" };
 const NO_ANSWER = "_No response_";
+const CONTACT = "texts.contact";
 /** The fields of a correction by those of the form. */
-const CORRECTION_FIELDS = { description: "texts.description", access: "texts.access" };
+const CORRECTION_FIELDS = { description: "texts.description", access: "texts.access", rules: "texts.rules", contact: CONTACT };
+/** Fields that the form did not have at first: an issue made before has no headings for them, and says nothing about them. */
+const LATER_FIELDS = ["place-status", "place-rules", "place-contact", "contact-consent"];
 /** The list in a source or set by the kind of the form. */
 const LISTS = { launch: "launches", landing: "landings" };
 /** Where a text of the form comes from. */
@@ -27,14 +30,19 @@ const TEXT_SOURCES = {
   name: "site-name",
   description: "place-description",
   access: "place-access",
+  rules: "place-rules",
   basis: "basis",
 };
 
-/** The ids of the fields with free text, in which contact data is looked for. All others allow only a few characters. */
+/**
+ * The ids of the fields with free text, in which contact data is looked for. The others allow only a few characters, but the
+ * contact, which is published as it is written.
+ */
 export const TEXT_FIELDS = Object.values(TEXT_SOURCES);
 
 /**
- * Reads the body of an issue. It must have the headings of the form, each once and in their order; a heading inside a
+ * Reads the body of an issue. It must have the headings of the form, each once and in their order, only those of
+ * LATER_FIELDS may be missing; a heading inside a
  * text makes the issue invalid, it cannot fill another field.
  *
  * @returns `{ contribution, problems, notes }`; `problems` and `notes` are texts without anything from the issue
@@ -48,18 +56,25 @@ export function readIssue(body, now = new Date()) {
     else if (sections.length > 0) sections.at(-1).lines.push(line);
     else if (line.trim() !== "") sections.push({ label: null, lines: [] });
   }
-  if (sections.map(({ label }) => label).join("\n") !== labels.join("\n")) {
+  const found = new Map(sections.map(({ label, lines }) => [label, lines.join("\n").trim()]));
+  const mayMiss = LATER_FIELDS.map(labelOf);
+  const expected = labels.filter((label) => found.has(label) || !mayMiss.includes(label));
+  if (sections.map(({ label }) => label).join("\n") !== expected.join("\n")) {
     const text = "The headings of the form are changed, repeated or missing. Restore them, or open a new issue with the form.";
     return { problems: [text], notes: [] };
   }
-  const texts = sections.map(({ lines }) => lines.join("\n").trim());
-  const values = Object.fromEntries(FIELDS.map(({ id }, index) => [id, texts[index] === NO_ANSWER ? "" : texts[index]]));
+  const valueFor = ({ label, isBox }) => {
+    const text = found.get(label) ?? "";
+    if (text === NO_ANSWER || (isBox && text.startsWith("- [ ] "))) return "";
+    return isBox ? text.replace(/^- \[[xX]\] /u, "") : text;
+  };
+  const values = Object.fromEntries(FIELDS.map((field) => [field.id, valueFor(field)]));
   const { contribution, problems } = readValues(values, now);
-  const found = problems.map(({ text }) => text);
-  if (!["x", "X"].some((mark) => texts.at(-1) === `- [${mark}] ${CONSENT}`)) {
-    found.push(`Tick the box below “${CONSENT_LABEL}” and leave its text as it is. Without this consent the data cannot be used.`);
+  const wrong = problems.map(({ text }) => text);
+  if (!["x", "X"].some((mark) => found.get(CONSENT_LABEL) === `- [${mark}] ${CONSENT}`)) {
+    wrong.push(`Tick the box below “${CONSENT_LABEL}” and leave its text as it is. Without this consent the data cannot be used.`);
   }
-  return { contribution, problems: found, notes: found.length > 0 ? [] : cleanContribution(contribution) };
+  return { contribution, problems: wrong, notes: wrong.length > 0 ? [] : cleanContribution(contribution) };
 }
 
 /** Removes contact data from the texts, in place. Returns what was done, for the contributor. */
@@ -72,16 +87,19 @@ function cleanContribution(contribution) {
     holder[name] = text;
   };
   const { fields } = contribution;
-  for (const name of ["name", "description", "access"]) clean(fields, name, TEXT_SOURCES[name]);
+  for (const name of ["name", "description", "access", "rules"]) clean(fields, name, TEXT_SOURCES[name]);
   clean(contribution, "basis", TEXT_SOURCES.basis);
   return notes;
 }
 
 const textEntry = (text) => text && [{ source: own.key, lang: "und", text }];
+/** The contact is not repeated in the pull request, so it can be removed in fewer places. */
+const CONTACT_LINE = "given, and its publication here is agreed to; see the changed file";
 
 function addPlace({ contribution, issue, sets }) {
   const { kind, fields, observed } = contribution;
-  const { description, access, position, wind, ...rest } = fields;
+  const { description, access, rules, contact, position, wind, ...rest } = fields;
+  const texts = withoutEmpty({ description: textEntry(description), access: textEntry(access), rules: textEntry(rules) });
   const record = own.recordOf(
     withoutEmpty({
       id: String(issue),
@@ -89,7 +107,7 @@ function addPlace({ contribution, issue, sets }) {
       ...rest,
       ...position,
       wind: withoutEmpty(wind ?? {}),
-      texts: withoutEmpty({ description: textEntry(description), access: textEntry(access) }),
+      texts: withoutEmpty({ ...texts, contact: textEntry(contact) }),
       observed,
       issue,
     }),
@@ -99,7 +117,9 @@ function addPlace({ contribution, issue, sets }) {
   return {
     files: new Map([[`sources/${own.folder}/sites/${own.fileOf(record)}`, formatJson([record])]]),
     title: `Add a ${KINDS[kind]} from issue ${issue}`,
-    lines: Object.entries({ ...record, reason: contribution.basis }).map(([name, value]) => `${name}: ${valueText(value)}`),
+    lines: Object.entries({ ...withoutEmpty({ ...record, texts, contact: contact && CONTACT_LINE }), reason: contribution.basis }).map(
+      ([name, value]) => `${name}: ${valueText(value)}`,
+    ),
     places: [["Position", record]],
     near: nearPlaces(sets, kind, record),
   };
@@ -127,7 +147,7 @@ function nearPlaces(sets, kind, place, id) {
 
 /** The new value of a field for one record, in the common model. */
 function correctedValue(name, value, site) {
-  if (name === "description" || name === "access") return textEntry(value);
+  if (CORRECTION_FIELDS[name]) return textEntry(value);
   if (name === "wind") {
     const bad = (site.wind?.bad ?? []).filter((direction) => !value.good.includes(direction) && !value.possible.includes(direction));
     return withoutEmpty({ ...value, bad });
@@ -152,6 +172,13 @@ function correctionFiles(changes, sources) {
   return files;
 }
 
+/** The file of a record of our own with another contact, or without one. A correction would keep the old one in the record. */
+function withContact(site, contact) {
+  const { contact: old, ...texts } = site.texts ?? {};
+  const record = own.recordOfSite(withoutEmpty({ ...site, texts: withoutEmpty({ ...texts, contact }) }));
+  return [`sources/${own.folder}/sites/${own.fileOf(record)}`, formatJson([record])];
+}
+
 function changePlace({ contribution, issue, sources, sets }) {
   const { action, kind, id, fields, observed, basis } = contribution;
   const place = publishedPlaces(sets, kind).find(({ site }) => site.id === id || site.members?.includes(id))?.site;
@@ -162,16 +189,27 @@ function changePlace({ contribution, issue, sources, sets }) {
   const originalOf = (member) => siteIn(sourceOfId(member).originals, member);
   const origin = { reason: basis, date: observed, issue };
   const result = { places: [["Position", place]] };
+  const files = new Map();
+  const isOwn = (site) => sourceOf(site) === own.key;
   const head = [`${place.id}: ${valueText(place.name)}`, `records: ${members.map((site) => site.id).join(", ")}`];
 
   if (action === "gone") {
-    const changes = members.map((site) => ({ entry: { id: site.id, gone: true, ...origin }, isNeeded: true }));
+    // Nobody can choose the place any more to have its contact removed, so that goes now.
+    const changes = members.flatMap(({ id: member }) => [
+      { entry: { id: member, gone: true, ...origin }, isNeeded: true },
+      { entry: { id: member, field: CONTACT }, isNeeded: false },
+    ]);
+    for (const site of members.filter(isOwn).map((member) => originalOf(member.id)).filter(({ texts }) => texts?.contact)) {
+      files.set(...withContact(site));
+    }
+    for (const [name, text] of correctionFiles(changes, sources)) files.set(name, text);
     const lines = [...head, `reason: ${valueText(basis)}`, `observed: ${observed}`];
     result.near = nearPlaces(sets, kind, place, place.id);
     result.nearIntro = "They stay published. Each one that is gone needs a report of its own";
-    return { ...result, files: correctionFiles(changes, sources), title: `Remove a ${KINDS[kind]} that is gone, from issue ${issue}`, lines };
+    return { ...result, files, title: `Remove a ${KINDS[kind]} that is gone, from issue ${issue}`, lines };
   }
 
+  if (lacksRules(fields, place)) return { problems: [RULES_PROBLEM.text] };
   const changes = [];
   const lines = [...head];
   for (const [name, value] of Object.entries(fields)) {
@@ -184,15 +222,20 @@ function changePlace({ contribution, issue, sources, sets }) {
     const receivers = isHidden ? members : holders.length > 0 ? holders : members.slice(0, 1);
     for (const site of receivers) {
       const corrected = correctedValue(name, value, site);
-      const published = valueOf(site, field);
+      const published = valueOf(site, field) ?? null;
       if (isDeepStrictEqual(published, corrected)) continue;
+      if (field === CONTACT) lines.push("", `${site.id} contact: ${corrected ? CONTACT_LINE : "removed"}`);
+      if (field === CONTACT && isOwn(site)) {
+        files.set(...withContact(originalOf(site.id), corrected ?? undefined));
+        continue;
+      }
       const was = valueOf(originalOf(site.id), field) ?? null;
       const entry = { id: site.id, field, was, value: corrected, ...origin };
       changes.push({ entry, isNeeded: !isDeepStrictEqual(was, corrected) });
-      lines.push("", `${site.id} ${field}`, `  was: ${valueText(published)}`, `  new: ${valueText(corrected)}`);
+      if (field !== CONTACT) lines.push("", `${site.id} ${field}`, `  was: ${valueText(published)}`, `  new: ${valueText(corrected)}`);
     }
   }
-  if (changes.length === 0) return { problems: [`The published ${KINDS[kind]} has these values already.`] };
+  if (changes.length + files.size === 0) return { problems: [`The published ${KINDS[kind]} has these values already.`] };
   if (fields.position) {
     const moved = withValue(place, "position", fields.position);
     lines.push("", `moved by ${Math.round(distanceOf(place, moved))} m`);
@@ -200,7 +243,8 @@ function changePlace({ contribution, issue, sources, sets }) {
     result.near = nearPlaces(sets, kind, moved, place.id);
   }
   lines.push("", `reason: ${valueText(basis)}`, `observed: ${observed}`);
-  return { ...result, files: correctionFiles(changes, sources), title: `Correct a ${KINDS[kind]} from issue ${issue}`, lines };
+  for (const [name, text] of correctionFiles(changes, sources)) files.set(name, text);
+  return { ...result, files, title: `Correct a ${KINDS[kind]} from issue ${issue}`, lines };
 }
 
 /** A value of the common model as one readable text. */

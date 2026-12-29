@@ -57,6 +57,10 @@ export function correctionErrors(entry, key) {
   if (entry.gone) return hasHiddenPersonalData(entry.reason) ? [...errors, "has contact data"] : errors;
   const { field, value } = entry;
   if (field === "position" && (!isObject(value) || Object.keys(value).join() !== "lat,lon")) return [...errors, "has an invalid position"];
+  // The old contact would stay in the file. One in a record of our own is changed there, see src/contribution.mjs.
+  if (field === "texts.contact" && (entry.issue === undefined || entry.was !== null)) {
+    errors.push("is a contact without an issue or with the one before");
+  }
   const isLanding = isLandingId(entry.id);
   if (isLanding && !LANDING_FIELDS.includes(field)) return [...errors, `has a field that landing places do not have: ${field}`];
   const site = withValue({ id: entry.id, ...(!isLanding && { kind: "takeoff" }), lat: 0, lon: 0 }, field, value);

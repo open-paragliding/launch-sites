@@ -14,6 +14,7 @@ export const isImported = false;
 const ISSUES_URL = "https://github.com/CloudbasePredictor/launch-sites/issues/";
 /** Made by `normalize` or by the sets. */
 const DERIVED = ["otherNames", "links", "updated", "members", "from"];
+const LANDING_KIND = "landing";
 const FIELDS = [...LAUNCH_FIELD_NAMES.filter((name) => !DERIVED.includes(name)), "observed", "issue"];
 
 /** The newest observation; without records the day on which the source began. */
@@ -25,6 +26,12 @@ export function dataDateOf(records, source) {
 /** The record with its fields in their order. */
 export function recordOf(values) {
   return Object.fromEntries(FIELDS.filter((name) => values[name] !== undefined).map((name) => [name, values[name]]));
+}
+
+/** The record of a launch or landing place that `normalize` or `landingsOf` has made. */
+export function recordOfSite({ id, updated, ...site }) {
+  const issue = id.match(/\d+$/u)[0];
+  return recordOf({ kind: LANDING_KIND, ...site, id: issue, observed: updated, issue: Number(issue) });
 }
 
 export function fileOf({ id }) {
@@ -52,8 +59,6 @@ export function checkRecord(record) {
 export function dropReason() {
   return null;
 }
-
-const LANDING_KIND = "landing";
 
 /** The fields that a launch and a landing place get alike. */
 const derivedOf = ({ observed, issue }) => ({ links: [{ source: key, url: `${ISSUES_URL}${issue}` }], updated: observed });

@@ -7,9 +7,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check the fields, tick the box at the end and press the button. The page with the map has filled them in:
+        Check the fields, tick the box at the end and press the button. Only then is it sent. The page with the map has filled them in:
         <https://cloudbasepredictor.github.io/launch-sites/contribute/>. A pull request is made from this issue, and a
-        person looks at it. Everybody can read this issue: write no phone numbers, e-mail addresses or names of persons.
+        person looks at it. Everybody can read this issue: write no phone numbers, e-mail addresses or names of persons, but in
+        “Whom to ask before flying”.
   - type: input
     id: change-type
     attributes:
@@ -73,6 +74,28 @@ body:
       label: Access
       description: "The way there, in your own words."
   - type: input
+    id: place-status
+    attributes:
+      label: May anyone fly or land here
+      description: "`open`: yes, freely. `restricted`: only with permission or under conditions; then fill in the next field too. `closed`. Empty when you do not know it."
+  - type: textarea
+    id: place-rules
+    attributes:
+      label: Rules and permission
+      description: "What to do before flying, and which club or organisation to ask."
+  - type: input
+    id: place-contact
+    attributes:
+      label: Whom to ask before flying
+      description: "Name, phone, e-mail or link of the owner, the caretaker or the club. It is published as you write it, and needs the box below. For `correct`, `none` removes the published contact."
+  - type: checkboxes
+    id: contact-consent
+    attributes:
+      label: Consent for the contact
+      description: "Only for a contact. The data is open and others copy it, so a contact cannot be taken back completely."
+      options:
+        - label: "This is my own contact, or the person has agreed to its publication here."
+  - type: input
     id: observed
     attributes:
       label: Date of the observation
@@ -83,9 +106,7 @@ body:
     id: basis
     attributes:
       label: How do you know it
-      description: "For example: I flew there, or it is on the board there."
-    validations:
-      required: true
+      description: "Needed for `correct` and `gone`. For example: I flew there, or it is on the board there."
   - type: checkboxes
     id: consent
     attributes:

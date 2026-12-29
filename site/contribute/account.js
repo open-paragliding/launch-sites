@@ -38,7 +38,7 @@ const UNREACHABLE = `The sign-in cannot be reached. Try again later. ${GITHUB_WA
 let firebase;
 let auth;
 let queue;
-/** What the form has prepared: `{ key, values, title, isSent }`. The key stays the same for the same contribution. */
+/** What the form has prepared: `{ key, values, title, isSending, isSent, isOnGithub }`. The key stays the same for the same contribution. */
 let draft = null;
 /** Whether the draft comes from before the e-mail, so the form does not show it. */
 let isRestored = false;
@@ -71,7 +71,10 @@ function store(value) {
 // --- What the page shows ---
 
 const report = (text) => (byId("account-result").textContent = text);
-const showProblem = (text) => (byId("account-problem").textContent = text);
+function showProblem(text) {
+  byId("account-problem").textContent = text;
+  if (text) byId("account-problem").scrollIntoView({ block: "nearest" });
+}
 
 function showError(error) {
   showProblem(PROBLEMS[error.code] ?? UNREACHABLE);
@@ -93,6 +96,30 @@ async function run(action) {
   }
 }
 
+/** All that could change or leave the contribution. */
+const OTHER_PARTS = ["map-box", "start", "place", "form", "send-github", "send-next"];
+
+/** While it is sent nothing else can be used, so the answer finds the page as it was. */
+function setSending(isSending) {
+  for (const id of OTHER_PARTS) byId(id).inert = isSending;
+  draft = { ...draft, isSending };
+  render();
+}
+
+/** Whether the draft is sent, and what is to be done until it is: a title and a text. */
+function stateOfDraft() {
+  if (draft.isSent) {
+    return ["Sent", "Thank you. It is in the queue, and a pull request will be made from it. Come back to see what became of it."];
+  }
+  if (draft.isSending) return ["Not sent yet", "Sending …"];
+  if (draft.isOnGithub) {
+    const text = "It is sent when you have pressed the button at the end of the form there. Then GitHub shows it with a number.";
+    return ["Finish it on GitHub", text];
+  }
+  if (auth?.currentUser) return ["Not sent yet", "Tick the box for the licence and press “Send”."];
+  return ["Not sent yet", "Sign in to send it here, or open GitHub and send it there."];
+}
+
 function render() {
   const user = auth?.currentUser;
   const isReady = Boolean(auth);
@@ -100,11 +127,24 @@ function render() {
   byId("sign-in").hidden = !isReady || Boolean(user);
   byId("signed-in").hidden = !user;
   const inForm = Boolean(draft) && !isRestored;
-  byId("account-title").textContent = draft ? (draft.isSent ? "Sent" : "Send it here") : "Your contributions";
+  const [title, text] = draft ? stateOfDraft() : [];
+  byId("account-title").textContent = isRestored ? title : draft && !draft.isSent ? "Send it here" : "Your contributions";
+  byId("account-state").textContent = isRestored ? text : "";
+  byId("account-state").hidden = !isRestored;
+  if (inForm) {
+    byId("send-title").textContent = title;
+    byId("send-state").textContent = text;
+    byId("send-licence").hidden = draft.isSent;
+  }
   byId("account-text").textContent = draft
     ? "Sign in with Google, GitHub or a link by e-mail."
     : "Sign in to see what became of a contribution that you have sent here.";
+  byId("account-open").classList.toggle("primary", Boolean(draft));
+  const isToSend = Boolean(user && draft && !draft.isSent);
   byId("draft").hidden = !draft || draft.isSent;
+  // What goes wrong is said where the person looks: at the button that was pressed.
+  if (isToSend) byId("draft").append(byId("account-problem"));
+  else byId("account-state").after(byId("account-problem"));
   byId("send-github").hidden = inForm && draft.isSent;
   byId("draft-text").hidden = !isRestored;
   byId("draft-licence").hidden = !isRestored;
@@ -181,7 +221,10 @@ async function loadFirebase() {
   queue = openQueue({ projectId: FIREBASE.projectId, token: () => auth.currentUser.getIdToken() });
   // Also when the link of the e-mail was opened in another tab: this one, with the form, is signed in as well.
   auth.onAuthStateChanged((user) => {
+    if (user && draft) draft.isOnGithub = false;
     render();
+    // Signing in is not sending: what is left to do comes into view.
+    if (user && draft && !draft.isSent && !isRestored) byId("send-title").scrollIntoView({ block: "start" });
     byId("entries").replaceChildren();
     if (user) showEntries().catch(showError);
   });
@@ -195,14 +238,15 @@ async function signInWith(provider) {
 async function sendLink(email) {
   await firebase.sendSignInLinkToEmail(auth, email, { url: `${location.origin}${location.pathname}`, handleCodeInApp: true });
   store({ email, draft });
-  report("The link is on its way. Open it in this browser, then you are signed in here too.");
+  const next = draft ? "Your contribution is sent only when you have pressed “Send” after that." : "Then you are signed in here too.";
+  report(`The link is on its way. Open it in this browser. ${next}`);
 }
 
 /** The link works once; from here on the form sends a new one. */
 function forgetLink() {
   cameByLink = false;
   history.replaceState(null, "", location.pathname);
-  byId("email-button").textContent = "Send the link";
+  byId("email-button").textContent = "E-mail me the link";
 }
 
 /** Finishes the sign-in with the link of the e-mail that has opened this page. */
@@ -222,6 +266,7 @@ async function finishLink(email) {
   }
   render();
   report("You are signed in.");
+  byId("account-title").scrollIntoView({ block: draft ? "start" : "center" });
 }
 
 byId("account-open").addEventListener("click", () =>
@@ -252,6 +297,9 @@ byId("send").addEventListener("prepared", ({ detail }) => {
   draft = isSame ? draft : { key: crypto.randomUUID(), isSent: false, ...detail };
   isRestored = false;
   if (!isSame) byId("agree").checked = false;
+  // The link of the e-mail brings back what the form has now, not what it had when the link was ordered.
+  const stored = readStored();
+  if (stored.email) store({ ...stored, draft });
   showProblem("");
   report("");
   render();
@@ -263,6 +311,11 @@ new MutationObserver(() => {
   render();
 }).observe(byId("send"), { attributes: true, attributeFilter: ["hidden"] });
 
+byId("open-issue").addEventListener("click", () => {
+  draft.isOnGithub = true;
+  render();
+});
+
 byId("queue-send").addEventListener("click", () => {
   if (!byId("agree").checked) {
     showProblem("Tick the box for the licence first.");
@@ -273,12 +326,15 @@ byId("queue-send").addEventListener("click", () => {
     const { uid } = auth.currentUser;
     const { key, values, title } = draft;
     let result;
+    setSending(true);
     try {
       result = await sendEntry(queue, { uid, key, label: title, consent: CONSENT, values });
     } catch (error) {
       if (error.code !== "PERMISSION_DENIED" || !(await isBanned(queue, uid))) throw error;
       showProblem(PROBLEMS["auth/user-disabled"]);
       return;
+    } finally {
+      setSending(false);
     }
     if (result === "limit") {
       showProblem(`You have sent ${PER_DAY} contributions today, more are not possible here. ${GITHUB_WAY}`);
@@ -286,8 +342,12 @@ byId("queue-send").addEventListener("click", () => {
     }
     draft = { ...draft, isSent: true };
     render();
-    await showEntries();
-    report("Thank you. It is in the queue, and a pull request will be made from it. Come back to see what became of it.");
+    if (isRestored) byId("account-title").scrollIntoView({ block: "start" });
+    else byId("send").dispatchEvent(new CustomEvent("sent"));
+    await showEntries().catch(() => showProblem("It is sent, but the list of your contributions cannot be loaded now."));
+  }).then(() => {
+    // A button that was switched off meanwhile has lost the focus.
+    if (draft && !draft.isSent) byId("queue-send").focus({ preventScroll: true });
   });
 });
 
@@ -321,7 +381,10 @@ if (cameByLink) {
     if (email) await finishLink(email);
     else {
       byId("email-button").textContent = "Finish";
-      report("Write your e-mail address once more to finish signing in.");
+      report(
+        "This is not the browser in which you asked for the link. A contribution that you have prepared there is not sent and is " +
+          "not here: open the link in that browser to send it. To sign in here, write your e-mail address once more.",
+      );
       byId("email").focus();
     }
   });

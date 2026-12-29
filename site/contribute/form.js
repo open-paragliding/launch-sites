@@ -9,8 +9,13 @@ export const CONSENT =
   "of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under " +
   "other free and open licences.";
 export const CONSENT_LABEL = "Licence";
+/** For a contact, which is published as it is written. */
+export const CONTACT_CONSENT = "This is my own contact, or the person has agreed to its publication here.";
 
-/** In the order of the issue form. `id` is also the name of the field in the address that fills the form. */
+/**
+ * In the order of the issue form. `id` is also the name of the field in the address that fills the form; a box has its text
+ * as value when it is ticked, and only a person can tick it on GitHub.
+ */
 export const FIELDS = [
   { id: "change-type", label: "What to do", max: 10 },
   { id: "place-kind", label: "Kind of place", max: 10 },
@@ -24,6 +29,10 @@ export const FIELDS = [
   { id: "wind-possible", label: "Possible wind directions", max: 40 },
   { id: "place-description", label: "Description", max: 3000, isLong: true },
   { id: "place-access", label: "Access", max: 1500, isLong: true },
+  { id: "place-status", label: "May anyone fly or land here", max: 50 },
+  { id: "place-rules", label: "Rules and permission", max: 1500, isLong: true },
+  { id: "place-contact", label: "Whom to ask before flying", max: 200 },
+  { id: "contact-consent", label: "Consent for the contact", max: 100, isBox: true },
   { id: "observed", label: "Date of the observation", max: 10 },
   { id: "basis", label: "How do you know it", max: 300, isLong: true },
 ];
@@ -34,6 +43,14 @@ export const ACTIONS = {
   add: (kind) => `Add a ${KINDS[kind]}`,
   correct: (kind) => `Correct a ${KINDS[kind]}`,
   gone: (kind) => `Report that a ${KINDS[kind]} is gone`,
+};
+/** The values of `status` in the common model. */
+export const STATUSES = { open: "Yes, freely", restricted: "Only with permission or under conditions", closed: "Closed" };
+/** Whoever needs a permission has to read which one: in this contribution, or already published at the place. */
+export const lacksRules = ({ status, rules }, place) => status === "restricted" && !rules && !place?.texts?.rules;
+export const RULES_PROBLEM = {
+  field: "place-rules",
+  text: "Write under “Rules and permission” what to do before flying, or which club or organisation to ask.",
 };
 /** Whether an id is that of a landing place, such as pge:landing-123. */
 export const isLandingId = (id) => /^[a-z][a-z0-9]*:landing-/u.test(id);
@@ -50,7 +67,7 @@ export const COUNTRIES = (
   "VN VU WF WS XK YE YT ZA ZM ZW"
 ).split(" ");
 
-/** Stands for an empty list of wind directions in a correction. */
+/** Stands in a correction for an empty list of wind directions, and for a contact that is to be removed. */
 export const NONE = "none";
 /** A text may be this much longer than its field once it is written with plain letters. */
 const PLAIN_FACTOR = 2;
@@ -142,7 +159,16 @@ export function readValues(values, now = new Date()) {
     wind: good || possible ? { good: good ?? [], possible: possible ?? [] } : undefined,
     description: readText("place-description"),
     access: readText("place-access"),
+    status: read("place-status", (text) => (Object.hasOwn(STATUSES, text) ? text : undefined), "Use open, restricted or closed."),
+    rules: readText("place-rules"),
+    contact: readText("place-contact"),
   };
+  // Null removes the published contact.
+  if (fields.contact?.toLowerCase() === NONE) fields.contact = action === "correct" ? null : undefined;
+  const hasConsent = read("contact-consent", (text) => text === CONTACT_CONSENT || undefined, "Leave its text as it is.");
+  if (fields.contact && !hasConsent) {
+    problem("contact-consent", "Tick the box for the contact, or delete the contact. It is published only with this consent.");
+  }
   const contribution = {
     action,
     kind,
@@ -156,9 +182,12 @@ export function readValues(values, now = new Date()) {
   // Most landing places have no name.
   const forNew = kind === "landing" ? ["position"] : ["site-name", "position"];
   const required = { add: forNew, correct: ["place-id"], gone: ["place-id"] }[action] ?? [];
-  for (const field of ["change-type", "place-kind", ...required, "observed", "basis"]) {
+  // Whoever adds a place has most often been there; what changes published data needs a reason.
+  const reason = action === "correct" || action === "gone" ? ["basis"] : [];
+  for (const field of ["change-type", "place-kind", ...required, "observed", ...reason]) {
     if (!wasGiven(field)) problem(field, `“${labelOf(field)}” is missing.`);
   }
+  if (action === "add" && lacksRules(fields)) problems.push(RULES_PROBLEM);
   if (action === "add" && given.has("place-id")) problem("place-id", "Leave “Id” empty for a place that is missing.");
   else if (kind && id && isLandingId(id) !== (kind === "landing")) problem("place-kind", "“Kind of place” and “Id” do not fit together.");
   if (kind === "landing") {
@@ -166,7 +195,7 @@ export function readValues(values, now = new Date()) {
       if (given.has(field)) problem(field, `Leave “${labelOf(field)}” empty for a landing place.`);
     }
   }
-  const isOther = (field) => !["change-type", "place-kind", "place-id", "observed", "basis"].includes(field.id) && given.has(field.id);
+  const isOther = ({ id: field }) => !["change-type", "place-kind", "place-id", "contact-consent", "observed", "basis"].includes(field) && given.has(field);
   if (action === "correct" && !FIELDS.some(isOther) && problems.length === 0) problem("site-name", "Nothing is changed yet.");
   if (action === "gone") {
     for (const field of FIELDS.filter(isOther)) problem(field.id, `Leave “${field.label}” empty for a place that is gone.`);
@@ -196,7 +225,7 @@ export function issueUrl(values, title) {
   for (let count = 0; ; count += 1) {
     const omitted = long.slice(0, count);
     const query = new URLSearchParams({ template: TEMPLATE, title });
-    for (const { id } of FIELDS) if (values[id] && !omitted.includes(id)) query.set(id, values[id]);
+    for (const { id, isBox } of FIELDS) if (values[id] && !isBox && !omitted.includes(id)) query.set(id, values[id]);
     const url = `${NEW_ISSUE_URL}?${query}`;
     if (encodeURIComponent(url).length <= MAX_URL_LENGTH || count === long.length) return { url, omitted };
   }

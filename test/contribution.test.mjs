@@ -9,11 +9,13 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { CONSENT, CONSENT_LABEL, FIELDS, issueUrl, readPosition, readValues } from "../site/contribute/form.js";
+import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, FIELDS, issueUrl, readPosition, readValues } from "../site/contribute/form.js";
 import { planContribution } from "../src/contribution.mjs";
-import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution } from "../src/contribution-pull-request.mjs";
-import { applyCorrections, correctionsFileErrors } from "../src/corrections.mjs";
+import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution, withdrawContribution } from "../src/contribution-pull-request.mjs";
+import { applyCorrections, correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
+import { launchErrors } from "../src/model.mjs";
 import { makeSets } from "../src/sets.mjs";
+import { checkRecord, landingsOf, normalize } from "../src/sources/own.mjs";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
 const KNOWN = { observed: "2026-08-15", basis: "I flew there" };
@@ -24,7 +26,8 @@ const GONE = { ...CORRECT, "change-type": "gone" };
 
 /** The body that GitHub makes from the form. */
 function bodyOf(values, consent = `- [X] ${CONSENT}`) {
-  const parts = FIELDS.map(({ id, label }) => `### ${label}\n\n${values[id] ?? "_No response_"}`);
+  const textOf = ({ id, isBox }) => (isBox ? `- [${values[id] ? "X" : " "}] ${values[id] ?? CONTACT_CONSENT}` : (values[id] ?? "_No response_"));
+  const parts = FIELDS.map((field) => `### ${field.label}\n\n${textOf(field)}`);
   return [...parts, `### ${CONSENT_LABEL}\n\n${consent}`].join("\n\n");
 }
 
@@ -89,6 +92,9 @@ test("the issue form has the fields and the consent of the page, in the same ord
   const found = [...form.matchAll(/^ {4}id: (.+)\n {4}attributes:\n {6}label: (.+)$/gmu)].map(([, id, label]) => [id, label]);
   assert.deepEqual(found, [...FIELDS.map(({ id, label }) => [id, label]), ["consent", CONSENT_LABEL]]);
   assert.ok(form.includes(`- label: "${CONSENT}"\n          required: true`));
+  assert.ok(form.includes(`- label: "${CONTACT_CONSENT}"\n  - type`));
+  const required = [...form.matchAll(/^ {4}id: (.+)\n(?: {4}attributes:\n(?: {6}.+\n)*) {4}validations:\n {6}required: true$/gmu)];
+  assert.deepEqual(required.map(([, id]) => id), ["change-type", "place-kind", "observed"]);
   assert.ok((await readFile(new URL("../CONTRIBUTING.md", import.meta.url), "utf8")).replace(/\n> ?/gu, " ").includes(CONSENT));
 });
 
@@ -118,6 +124,144 @@ test("a new launch becomes a record of own, and launches close to it are listed,
   assert.doesNotMatch(summary, /landing-n9/u);
   assert.match(summary, /111 m {2}osm:n5 .+\(set osm: osm\)/u);
   assert.match(summary, /mlat=48\.500000&mlon=12\.250000/u);
+});
+
+test("the rules of a place are added and corrected; a permission needs a text that says which one", () => {
+  const recordOf = (values) => JSON.parse(plan(values).files.get("sources/own/sites/12.json"))[0];
+  const rules = "Register at the club, tel. 0660 123 45 67";
+  for (const kind of ["launch", "landing"]) {
+    const record = recordOf({ ...ADD, "place-kind": kind, "place-status": "restricted", "place-rules": rules });
+    assert.equal(record.status, "restricted");
+    assert.deepEqual(record.texts, { rules: [{ source: "own", lang: "und", text: "Register at the club, tel. [phone removed]" }] });
+    assert.match(plan({ ...ADD, "place-kind": kind, "place-status": "restricted" }).problems.join(), /^Write under “Rules and permission”/u);
+  }
+  assert.equal(recordOf({ ...ADD, "place-status": "closed" }).status, "closed");
+  assert.match(plan({ ...ADD, "place-status": "Yes, freely" }).problems.join(), /Use open, restricted or closed/u);
+  assert.match(plan({ ...GONE, "place-id": "pge:1", "place-status": "closed" }).problems.join(), /Leave “May anyone fly/u);
+
+  const text = (value) => [{ source: "pge", lang: "en", text: value }];
+  const sites = { launches: [launch("pge:2", { status: "open", texts: { rules: text("Old") } })], landings: PGE.landings };
+  const input = inputOf({ ...sites, originals: sites });
+  const corrected = plan({ ...CORRECT, "place-id": "pge:2", "place-status": "restricted", "place-rules": "Ask" }, { input });
+  assert.deepEqual(correctionsOf(corrected)["corrections/pge.json"].map(({ field, was, value }) => [field, was, value]), [
+    ["status", "open", "restricted"],
+    ["texts.rules", text("Old"), [{ source: "own", lang: "und", text: "Ask" }]],
+  ]);
+  // The published rules are enough; without any the text is asked for.
+  assert.deepEqual(plan({ ...CORRECT, "place-id": "pge:2", "place-status": "restricted" }, { input }).problems, []);
+  const landing = { ...CORRECT, "place-kind": "landing", "place-id": "pge:landing-1", "place-status": "restricted" };
+  assert.match(plan(landing, { input }).problems.join(), /^Write under “Rules and permission”/u);
+});
+
+test("whoever adds a place need not say how it is known; a correction and a report do", () => {
+  const { problems, files, summary } = plan({ ...ADD, basis: undefined });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(checkRecord(JSON.parse(files.get("sources/own/sites/12.json"))[0]), []);
+  assert.match(summary, /\nreason: -\n/u);
+  for (const values of [{ ...CORRECT, "site-name": "New" }, GONE]) {
+    assert.deepEqual(plan({ ...values, "place-id": "pge:1", basis: undefined }).problems, ["“How do you know it” is missing."]);
+  }
+});
+
+const CONTACT = "Anna Berger, +43 660 1234567, anna@example.org";
+const WITH_CONTACT = { "place-contact": CONTACT, "contact-consent": CONTACT_CONSENT };
+const contactEntry = (text) => [{ source: "own", lang: "und", text }];
+
+test("a contact is published as it is written, only with its consent, and the pull request does not repeat it", () => {
+  for (const kind of ["launch", "landing"]) {
+    const { problems, files, summary, notes } = plan({ ...ADD, "place-kind": kind, ...WITH_CONTACT, "place-access": CONTACT });
+    assert.deepEqual([problems, notes.length], [[], 1]);
+    const [record] = JSON.parse(files.get("sources/own/sites/12.json"));
+    assert.deepEqual(record.texts.contact, contactEntry(CONTACT));
+    assert.doesNotMatch(record.texts.access[0].text, /1234567|@/u);
+    assert.deepEqual(checkRecord(record), []);
+    assert.match(summary, /\ncontact: given, and its publication here is agreed to/u);
+    assert.doesNotMatch(summary, /1234567|example/u);
+  }
+  for (const consent of [undefined, "I agree"]) {
+    const { problems, files } = plan({ ...ADD, ...WITH_CONTACT, "contact-consent": consent });
+    assert.match(problems.join(), /Tick the box for the contact/u);
+    assert.doesNotMatch(problems.join(), /1234567|Berger/u);
+    assert.equal(files, undefined);
+  }
+  // The box alone says nothing, and “none” is no contact.
+  assert.match(plan({ ...CORRECT, "place-id": "pge:1", "contact-consent": CONTACT_CONSENT }).problems.join(), /Nothing is changed/u);
+  assert.equal(JSON.parse(plan({ ...ADD, "place-contact": "none" }).files.get("sources/own/sites/12.json"))[0].texts, undefined);
+});
+
+test("a contact is corrected and removed, and no old one stays in a file", () => {
+  const correct = (id, values, input) => plan({ ...CORRECT, "place-id": id, ...values }, { input });
+  const added = correctionsOf(correct("pge:2", WITH_CONTACT));
+  const [entry] = added["corrections/pge.json"];
+  assert.deepEqual([entry.field, entry.was, entry.value], ["texts.contact", null, contactEntry(CONTACT)]);
+  const published = { ...PGE.launches[1], texts: { contact: contactEntry(CONTACT) } };
+  const input = inputOf({ launches: [PGE.launches[0], published], corrections: [entry] });
+  const removed = correct("pge:2", { "place-contact": "None" }, input);
+  assert.deepEqual([...removed.files], [["corrections/pge.json", null]]);
+  assert.match(removed.summary, /pge:2 contact: removed/u);
+  assert.doesNotMatch(removed.summary, /1234567/u);
+  assert.match(correct("pge:2", { "place-contact": "none" }).problems.join(), /these values already/u);
+
+  // In a record of our own the file itself is changed.
+  for (const kind of ["launch", "landing"]) {
+    const [record] = JSON.parse(plan({ ...ADD, "place-kind": kind, ...WITH_CONTACT, "place-rules": "Ask" }).files.get("sources/own/sites/12.json"));
+    const sites = { launches: [normalize(record)].filter(Boolean), landings: landingsOf(record) };
+    const withOwn = inputOf();
+    withOwn.sources.push(source("own", "CC-BY-SA-4.0", sites));
+    const id = (sites.launches[0] ?? sites.landings[0]).id;
+    const about = { "place-kind": kind };
+    const { texts, ...rest } = record;
+    const fileAfter = (values) => {
+      const { problems, files } = correct(id, { ...about, ...values }, withOwn);
+      assert.deepEqual([problems, [...files.keys()]], [[], ["sources/own/sites/12.json"]]);
+      return JSON.parse(files.get("sources/own/sites/12.json"));
+    };
+    assert.deepEqual(fileAfter({ "place-contact": "none" }), [{ ...rest, texts: { rules: texts.rules } }]);
+    assert.deepEqual(fileAfter({ ...WITH_CONTACT, "place-contact": "The club" })[0].texts.contact, contactEntry("The club"));
+  }
+});
+
+test("a report that a place is gone takes its contact out of the files", () => {
+  const entry = { id: "pge:2", field: "texts.contact", was: null, value: contactEntry(CONTACT), reason: "x", date: "2026-01-01", issue: 3 };
+  const other = { ...entry, field: "name", was: "Test hill", value: "Hill" };
+  const { problems, files } = plan({ ...GONE, "place-id": "pge:2" }, { input: inputOf({ corrections: [other, entry] }) });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(JSON.parse(files.get("corrections/pge.json")).map((it) => it.field ?? "gone"), ["gone", "name"]);
+
+  for (const kind of ["launch", "landing"]) {
+    const [record] = JSON.parse(plan({ ...ADD, "place-kind": kind, ...WITH_CONTACT }).files.get("sources/own/sites/12.json"));
+    const sites = { launches: [normalize(record)].filter(Boolean), landings: landingsOf(record) };
+    const input = inputOf();
+    input.sources.push(source("own", "CC-BY-SA-4.0", sites));
+    const { id } = sites.launches[0] ?? sites.landings[0];
+    const gone = plan({ ...GONE, "place-kind": kind, "place-id": id }, { input });
+    const { texts, ...rest } = record;
+    assert.deepEqual(JSON.parse(gone.files.get("sources/own/sites/12.json")), [rest]);
+    assert.doesNotMatch([...gone.files.values(), gone.summary].join(), /1234567/u);
+    assert.match(gone.files.get("corrections/own.json"), /"gone": true/u);
+  }
+});
+
+test("an issue of the form before it had the rules and the contact stays valid; no other heading may be missing", () => {
+  const without = (body, ...ids) =>
+    FIELDS.filter(({ id }) => ids.includes(id)).reduce((text, { label }) => text.replace(new RegExp(`### ${label}\\n\\n[^#]*`, "u"), ""), body);
+  const planBody = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW });
+  const later = ["place-status", "place-rules", "place-contact", "contact-consent"];
+  const old = without(bodyOf(ADD), ...later);
+  assert.doesNotMatch(old, /May anyone|Rules and|Whom to ask|Consent for/u);
+  assert.deepEqual(planBody(old).problems, []);
+  assert.deepEqual([...planBody(old).files], [...plan(ADD).files]);
+  for (const { id } of FIELDS.filter((field) => !later.includes(field.id))) assert.match(planBody(without(old, id)).problems.join(), /headings/u, id);
+  assert.match(planBody(without(bodyOf({ ...ADD, ...WITH_CONTACT }), "contact-consent")).problems.join(), /Tick the box for the contact/u);
+  assert.match(planBody(`${old}\n\n### Rules and permission\n\nx`).problems.join(), /headings/u);
+});
+
+test("a contact comes only from a contribution", () => {
+  const ofSource = launch("pge:1", { texts: { contact: [{ source: "pge", lang: "en", text: "x" }] } });
+  assert.match(launchErrors(ofSource).join(), /invalid texts/u);
+  const entry = { id: "pge:1", field: "texts.contact", was: null, value: contactEntry("x"), reason: "x", date: "2026-08-15", issue: 1 };
+  assert.deepEqual(correctionErrors(entry, "pge"), []);
+  assert.match(correctionErrors({ ...entry, issue: undefined }, "pge").join() + correctionErrors({ ...entry, was: "y" }, "pge").join(), /contact/u);
 });
 
 test("no text of an issue mentions somebody, names an issue or leaves its code block in the pull request", () => {
@@ -315,7 +459,7 @@ const pull = (number, ref, changes = {}) => ({
 });
 
 /** Runs proposeContribution on a repository with these pull requests, issues and reviews. */
-async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {} } = {}) {
+async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {}, closers = {}, problemsOf, onWait, onClose, isManual } = {}) {
   const issue = { number: 12, state: "open", body: bodyOf(ADD), user: USER };
   const calls = [];
   const api = async (method, path, body) => {
@@ -323,14 +467,23 @@ async function propose({ pulls = [], current = {}, owners = {}, reviews = [], mi
     const [name, query = ""] = path.split("?");
     if (method === "GET" && missing[name]) throw Object.assign(new Error("missing"), { status: missing[name] });
     if (method === "GET" && name === "issues/12") return { ...issue, ...current };
-    if (method === "GET" && name.startsWith("issues/")) return { user: { id: owners[name.slice(7)] ?? USER.id } };
+    if (method === "GET" && name.startsWith("issues/")) {
+      const number = name.slice(7);
+      return { user: { id: owners[number] ?? USER.id }, closed_by: { login: closers[number] ?? "maintainer" } };
+    }
     if (method === "GET" && name === "pulls") {
       const head = new URLSearchParams(query).get("head");
       return pulls.filter(({ state, head: { ref } }) => (head ? head === `owner:${ref}` : state === "open"));
     }
     if (method === "GET" && name.endsWith("/reviews")) return reviews;
     if (method === "POST" && name === "pulls") return { number: 50 };
-    if (method === "PATCH" || method === "PUT") return {};
+    if (method === "GET" && /^pulls\/\d+$/u.test(name)) return pulls.find(({ number }) => name === `pulls/${number}`);
+    if (method === "PATCH" && body.state === "closed") return onClose?.() ?? {};
+    if (method === "PATCH" || method === "PUT" || name.endsWith("/comments")) return {};
+    if (method === "DELETE") {
+      if (missing[name]) throw Object.assign(new Error("missing"), { status: missing[name] });
+      return null;
+    }
     throw new Error(`Unexpected ${method} ${path}`);
   };
   const commands = [];
@@ -339,13 +492,15 @@ async function propose({ pulls = [], current = {}, owners = {}, reviews = [], mi
     return "abc";
   };
   const written = [];
-  const result = await proposeContribution({
+  const wait = async () => onWait?.({ pulls, current });
+  const result = problemsOf ? await withdrawContribution({ api, owner: "owner", issue, problemsOf, wait }) : await proposeContribution({
     api,
     git,
     write: async (files) => written.push(...files.keys()),
     owner: "owner",
     issue,
     plan: plan(ADD),
+    isManual,
   });
   const changes = calls.filter(([call]) => !call.startsWith("GET"));
   return { ...result, changes, commands, written };
@@ -388,6 +543,95 @@ test("nothing is pushed for an old text, a closed pull request, or one that merg
     if (expected) assert.match(answer, expected);
     else assert.equal(answer, undefined);
   }
+});
+
+test("a contribution whose consent is taken back closes its pull request; a valid edit makes a new one", async () => {
+  const text = bodyOf({ ...ADD, ...WITH_CONTACT, "contact-consent": undefined });
+  const problemsOf = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW }).problems;
+  const withdraw = (options) => propose({ problemsOf, current: { body: text }, ...options });
+  const remove = `DELETE git/refs/heads/${BRANCH}`;
+
+  // Also one that is about to be merged.
+  for (const changes of [{}, { auto_merge: {} }]) {
+    const { answer, changes: calls, commands } = await withdraw({ pulls: [pull(40, BRANCH, changes)] });
+    assert.deepEqual(calls.map(([call]) => call), ["PATCH pulls/40", "POST issues/40/comments", remove]);
+    assert.deepEqual(calls[0][1], { state: "closed" });
+    assert.match(answer, /Tick the box for the contact[^]+#40 is closed until then/u);
+    assert.doesNotMatch(JSON.stringify([answer, calls]), /1234567|Berger/u);
+    assert.deepEqual(commands, []);
+  }
+  // Without the form in it the text is as invalid.
+  assert.equal((await withdraw({ pulls: [pull(40, BRANCH)], current: { body: "" } })).changes.length, 3);
+
+  const closed = pull(40, BRANCH, { state: "closed" });
+  const closers = { 40: "github-actions[bot]" };
+  // A run that stopped after the closing is finished by the next one, also when the branch is gone.
+  const again = await withdraw({ pulls: [closed], closers, missing: { [`git/refs/heads/${BRANCH}`]: 422 } });
+  assert.deepEqual(again.changes.map(([call]) => call), [remove]);
+  const failing = withdraw({ pulls: [closed], closers, missing: { [`git/refs/heads/${BRANCH}`]: 500 } });
+  await assert.rejects(failing, /missing/u);
+  // Nothing to close: none yet, one that a person has closed or merged, a newer text that is valid.
+  for (const options of [{}, { pulls: [closed] }, { pulls: [{ ...closed, merged_at: "x" }], closers }]) {
+    const { answer, changes } = await withdraw(options);
+    assert.deepEqual(changes, []);
+    assert.match(answer, /Until then nothing changes/u);
+  }
+  const valid = await withdraw({ pulls: [pull(40, BRANCH)], current: { body: bodyOf(ADD) } });
+  assert.deepEqual([valid.answer, valid.changes], [undefined, []]);
+
+  const { answer, changes } = await propose({ pulls: [closed], closers });
+  assert.deepEqual(changes.map(([call]) => call), ["POST pulls"]);
+  assert.match(answer, /#50 has your data/u);
+  assert.match((await propose({ pulls: [{ ...closed, merged_at: "x" }], closers })).answer, /#40, is closed/u);
+});
+
+test("a pull request is open only while its issue is open; a merge, which closes the issue too, is left alone", async () => {
+  const valid = bodyOf(ADD);
+  const unticked = bodyOf({ ...ADD, ...WITH_CONTACT, "contact-consent": undefined });
+  const problemsOf = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW }).problems;
+  const withdraw = (options) => propose({ problemsOf, ...options });
+  const closing = ["PATCH pulls/40", "POST issues/40/comments", `DELETE git/refs/heads/${BRANCH}`];
+  const callsOf = ({ answer, changes }) => {
+    assert.equal(answer, undefined);
+    return changes.map(([call]) => call);
+  };
+  // Closed, unticked and then closed, closed and then unticked: the run finds one of these texts.
+  for (const body of [valid, unticked, ""]) {
+    assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH)], current: { state: "closed", body } })), closing);
+  }
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH, { auto_merge: {} })], current: { state: "closed", body: valid } })), closing);
+  assert.deepEqual(callsOf(await withdraw({ current: { state: "closed", body: valid } })), []);
+  // The next run of the same story finds it closed and changes nothing but the branch.
+  const done = { pulls: [pull(40, BRANCH, { state: "closed" })], closers: { 40: "github-actions[bot]" } };
+  assert.deepEqual(callsOf(await withdraw({ ...done, current: { state: "closed", body: unticked } })), closing.slice(2));
+  // Opened again it gets a new one; opened again before the first run is done, it keeps its own.
+  assert.deepEqual(callsOf({ ...(await propose(done)), answer: undefined }), ["POST pulls"]);
+  const reopen = ({ current }) => (current.state = "open");
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH)], current: { state: "open", body: valid } })), []);
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH)], current: { state: "closed", body: valid }, onWait: reopen })), []);
+  const still = await withdraw({ pulls: [pull(40, BRANCH)], current: { state: "closed", body: unticked }, onWait: reopen });
+  assert.deepEqual(still.changes.map(([call]) => call), closing);
+  assert.match(still.answer, /#40 is closed until then/u);
+
+  // Merged: seen at once, only after a while, or only in the answer to the closing.
+  const merged = { state: "closed", merged_at: "2026-08-15T00:00:00Z" };
+  const current = { state: "closed", body: valid };
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH, merged)], current })), []);
+  const merge = ({ pulls }) => Object.assign(pulls[0], merged);
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH)], current: { ...current }, onWait: merge })), []);
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH)], current, onClose: () => merged })), closing.slice(0, 1));
+});
+
+test("after five pull requests of one issue only a maintainer can start another one", async () => {
+  const closers = Object.fromEntries([41, 42, 43, 44, 45].map((number) => [number, "github-actions[bot]"]));
+  const closed = Object.keys(closers).map((number) => pull(Number(number), BRANCH, { state: "closed" })).reverse();
+  const { answer, changes, commands } = await propose({ pulls: closed, closers });
+  assert.deepEqual([changes, commands], [[], []]);
+  assert.match(answer, /has had 5 pull requests.+maintainer/u);
+  assert.equal((await propose({ pulls: closed, closers, isManual: true })).sha, "abc");
+  assert.equal((await propose({ pulls: closed.slice(1), closers })).sha, "abc");
+  // The fifth one can still be edited.
+  assert.equal((await propose({ pulls: [pull(45, BRANCH), ...closed.slice(1)], closers })).sha, "abc");
 });
 
 test("a person has at most five open contributions; those of others and of forks do not count", async () => {
