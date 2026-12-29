@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { CONSENT, CONSENT_LABEL, FIELDS, KINDS, labelOf, readValues } from "../site/contribute/form.js";
 import { compareCorrections, correctionErrors, correctionsFile, valueOf, withValue } from "./corrections.mjs";
-import { distanceOf } from "./match.mjs";
+import { distanceOf, nameKey } from "./match.mjs";
 import { withoutEmpty } from "./model.mjs";
 import { withoutHiddenPersonalData } from "./personal-data.mjs";
 import { makeSets, sourceOf } from "./sets.mjs";
@@ -173,8 +173,9 @@ function changePlace({ contribution, issue, sources, sets }) {
   const lines = [...head];
   for (const [name, value] of Object.entries(fields)) {
     const field = CORRECTION_FIELDS[name] ?? name;
-    // Every record that has the field, else the first one gets it.
-    const holders = members.filter((site) => valueOf(site, field) !== undefined);
+    // Every record that has the field, else the first one gets it. Of the names only the published one changes.
+    const isOtherName = (site) => field === "name" && nameKey(site.name) !== nameKey(place.name);
+    const holders = members.filter((site) => valueOf(site, field) !== undefined && !isOtherName(site));
     // A launch without a published altitude can have records with one: that of the chosen position decides, see mergeSites.
     const isHidden = field === "elevation" && place.elevation === undefined;
     const receivers = isHidden ? members : holders.length > 0 ? holders : members.slice(0, 1);
