@@ -93,10 +93,13 @@ test("ParaglidingEarth: a launch has no contact data, other numbers stay", () =>
   const { texts } = pge.normalize(site("5", 47, 11, { going_there: text }));
   assert.equal(
     texts.access[0].text,
-    "Call [name removed] [private phone removed, see the source record], [private e-mail removed, see the source record]. Gate 0900-1700, GPS N 49 02 42.8, 1400-1500-1800 m, 143.987.5 MHz",
+    "Call [private phone removed, see the source record], [private e-mail removed, see the source record]. Gate 0900-1700, GPS N 49 02 42.8, 1400-1500-1800 m, 143.987.5 MHz",
   );
   const named = pge.normalize(site("14870", 47, 11, { comments: "The owner Jo Example tel: 0555 010 012 MUST be contacted." }));
   assert.equal(named.texts.comments[0].text, "The owner [name removed] tel: [private phone removed, see the source record] MUST be contacted.");
+  const owner = pge.normalize(site("15054", 47, 11, { flight_rules: "Call 0555 010 012 to contact Jo.", comments: "With permission of Jo Example of Test School." }));
+  assert.equal(owner.texts.rules[0].text, "Call [private phone removed, see the source record] to contact [name removed].");
+  assert.equal(owner.texts.comments[0].text, "With permission of [private name removed, see the source record] of Test School.");
   const contacts = pge.normalize(site("9896", 47, 11, { going_there: "Ask Jo before you enter Nepal. Contact Jo Example on 0555 010 012" }));
   assert.equal(contacts.texts.access[0].text, "Ask [name removed] before you enter Nepal. Contact [name removed] on [private phone removed, see the source record]");
 });
@@ -128,12 +131,13 @@ test("contact data is found in unusual groupings and right after a word, other n
   }
 });
 
-test("the published notes lead to the source record; a hidden name only without another note, never in an address", () => {
+test("the published notes lead to the source record; a hidden name only without another note, once, never in an address", () => {
   const hint = "removed, see the source record]";
   for (const [text, expected] of [
     ["Ask [name removed], [phone removed]", `Ask [name removed], [private phone ${hint}`],
     ["Join [contact removed]", `Join [private contact ${hint}`],
-    ["Ask [name removed] first", `Ask [private name ${hint} first`],
+    ["Ask [name removed]: [phone removed]", `Ask [private phone ${hint}`],
+    ["Ask [name removed] first, or [name removed]", `Ask [private name ${hint} first, or [name removed]`],
     ["https://example.org/[name removed]/14", "https://example.org/[name removed]/14"],
   ]) {
     assert.equal(withSourceHint(text), expected);
