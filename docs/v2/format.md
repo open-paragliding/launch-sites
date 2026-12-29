@@ -3,8 +3,8 @@
 The launches and landing places of every set, in the same form for all sources. How an app loads and stores them is in
 [Loading the data in an app](caching.md).
 
-**Format 2 is not final yet.** Until it is declared final here, anything in it can change at the same address. From
-then on the rules in [What can change](#what-can-change) hold.
+**Format 2 is final.** It can still grow, but nothing an app relies on changes at the same address:
+[What can change](#what-can-change) has the rules.
 
 [`contract.json`](contract.json) has the files, fields, types and values as data; every build is checked against it.
 
