@@ -1,0 +1,38 @@
+[
+  {
+    "id": "21",
+    "kind": "takeoff",
+    "name": "Test launch, do not merge",
+    "lat": 47.258107,
+    "lon": 48.460693,
+    "sports": [
+      "paragliding"
+    ],
+    "wind": {
+      "good": [
+        "S",
+        "SW",
+        "W"
+      ]
+    },
+    "status": "restricted",
+    "texts": {
+      "rules": [
+        {
+          "source": "own",
+          "lang": "und",
+          "text": "Test of the form: ask the club before flying."
+        }
+      ],
+      "contact": [
+        {
+          "source": "own",
+          "lang": "und",
+          "text": "Test Club, https://example.org/"
+        }
+      ]
+    },
+    "observed": "2026-12-29",
+    "issue": 21
+  }
+]
