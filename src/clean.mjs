@@ -21,8 +21,16 @@ function withTexts(site, change) {
 /** A text that is only the word "null": some program has written it for "no text". */
 const nullTexts = (site) => withTexts(site, (text) => (/^\s*null\s*$/iu.test(text) ? "" : text));
 
+/**
+ * The note of an old import at the begin of a comment, "initialy imported from International Leonardo", also in brackets.
+ * The origins are listed: a text or an address after them on the same line stays, and so does a note with a new origin.
+ */
+const IMPORT_NOTE =
+  /^[([]?initiall?y imported from (?:(?:\p{L}+ ){0,3}?Leonardo|Liga XC Portugal|FAVL Argentina League|an unidentified web source)(?!\p{L})[\s.)\]]*/iu;
+const importNotes = (site) => withTexts(site, (text, name) => (name === "comments" ? text.replace(IMPORT_NOTE, "") : text));
+
 /** They run from top to bottom. */
-export const RULES = [nullTexts];
+export const RULES = [nullTexts, importNotes];
 
 /** Applies all rules. `changes` has every changed field as `{ rule, id, field, was, now }`. */
 export function cleanSites({ launches, landings }) {
