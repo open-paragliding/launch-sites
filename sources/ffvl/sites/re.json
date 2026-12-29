@@ -17,7 +17,8 @@
     "restrictions": "Soyez Respectueux de la nature, ce décollage est situé en coeur de parc des Hauts de la Réunion, c'est donc un site sensible au niveau de la biodiversité.",
     "access_description": "Carte 4405 RT\r\nAller jusqu'au village des Makes (au dessus de St Louis), ensuite prendre la route de la fenêtre jusqu'au décollage dans un virage en béton à droite vers 2000 mètres après le Camp 2000.\r\nNous avons l'autorisation de l'ONF pour emprunter la piste forestière au-delà de la barrière située à 1700 m d'altitude (5 minutes après le déco du 1400), ATTENTION DE BIEN LA REFERMER APRES VOTRE PASSAGE!\r\nUn véhicule de type 4x4 est fortement conseillé pour arriver au déco sans toucher ou casser...\r\n",
     "warnings": "VENT D'EST OU NORD FORT",
-    "flying_rules_description": "Zone RMZ sur Saint Louis"
+    "flying_rules_description": "Zone RMZ sur Saint Louis",
+    "environmental_description": "Organisme(s) : ONF/ PARC NATIONAL"
   },
   {
     "id": "1277",
@@ -98,7 +99,7 @@
     "access_description": "Carte 4406 RT.\r\nSt Pierre puis Bourg Murat ensuite direction Piton de la Fournaise. Décollage au pied de la grosse antenne relais située sur la gauche de la route qui mène au volcan.",
     "warnings": "1. ennuagement rapide et plafond bas\r\n2. au décollage, si le vent vient de la droite, vous êtes en condition de vol sous le vent\r\n3. Ne pas trop coller le rempart à gauche du décollage (côté ouest)",
     "flying_rules_description": "ZONE AERIENNE D2.2 ET D2.1 (CHAMP DE TIRS MILITAIRE ...)\r\nConformément à l'arrêté préfectoral n°3359 DR.1 relatif à l'utilisation des planeurs ultra-légers (PUL) : \r\n-Les vols peuvent être pratiqués librement sous les conditions suivantes pour la pratique encadrée dans une structure fédérale (EFVL et CEFVL) : être âgé d'au moins 12 ans, être porteur des EPI dans le respect des textes en vigueur (voir chartes EFVL et CEFVL)\r\n-La possession d'une responsabilité civile aérienne en cours de validité est obligatoire\r\n-Les PUL sont soumis aux règles de l'air. Leurs utilisateurs doivent respecter les prescriptions établies par le code de l'aviation civile. Ils doivent aussi respecter les recommandations de la FFVL.\r\n-Le public et les accompagnants doivent se conformer strictement aux règles de circulation piétonne : interdiction de circuler sur l'aire de préparation et de décollage.\r\n-Tout contrevenant s'expose à des exclusions temporaire ou définitive du site",
-    "environmental_description": "www.reunion-parcnational.fr/\nDécollage situé en coeur de Parc national."
+    "environmental_description": "Organisme(s) : Parc national de La Réunion\nwww.reunion-parcnational.fr/\nDécollage situé en coeur de Parc national."
   },
   {
     "id": "1281",
@@ -577,7 +578,8 @@
     "hike_and_fly_description": "Il faut revenir vers l'école des Makes en empruntant le sentier de découverte botanique.\r\nEnsuite aller vers l'observatoire puis prendre la route forestière des Goyaves jusqu'au bout et enfin le sentier de la 11e ligne.\r\nVous arriverez au bout d'une heure et demie en marchant correctement sur la piste forestière du Tévelave. Redescendre sur environ 200 mètres pour retrouver le décollage.",
     "ideal_conditions_description": "Si on a une bonne brise de face, il faut tenter le petit rempart à gauche du déco qui va permettre de tenir en thermodynamique au-dessus de la cascade et de remonter sur la forêt en attendant de beaux thermiques en aval du rempart...",
     "warnings": "Attention d'arriver suffisamment haut pour l'atterrissage, effet bagnard possible lorsque les conditions sont bonnes ou fortes, ne pas faire se enterrer dans la ravine à droite de l'atterro",
-    "flying_rules_description": "Zone RMZ sur Saint Louis"
+    "flying_rules_description": "Zone RMZ sur Saint Louis",
+    "environmental_description": "Organisme(s) : ONF"
   },
   {
     "id": "13192",
@@ -770,7 +772,8 @@
     "restrictions": "Suivant convention, le terrain est accessible pendant 6 mois à 1 an.",
     "access_description": "Chemin du Tour des Roches sur le parking à côté du lotissement.",
     "ideal_conditions_description": "Brise thermique calme et vent faible",
-    "warnings": "Atterrissage turbulent avec gradient possible et thermique de septembre à Janvier."
+    "warnings": "Atterrissage turbulent avec gradient possible et thermique de septembre à Janvier.",
+    "environmental_description": "Organisme(s) : ENTREPRISE EGATA."
   },
   {
     "id": "13594",

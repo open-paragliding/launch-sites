@@ -83,26 +83,8 @@ const PLACES = {
 const GOOD_BY_TEXT = { 5311: "SE" };
 /** Texts that say "nothing to report". */
 const NOTHING = /^(?:ras|aucune?|n[ée]ant|rien|non|sans objet)\P{L}*$/iu;
-/** Lines of the form about nature that say whether there is a charter, or name an organisation. */
-const FORMAL_LINE = /^\s*(?:charte|organisme\(s\))\s*:?(.*)$/iu;
-/** Words that the names in these lines have, beside those with a capital, in the import of December 2026. */
-const NAME_WORDS = new Set(
-  ("de des du la le les et en ar oui non bon bonne bonnes pratique pratiques environnementale national nationale régional régionale " +
-    "regional départemental naturel naturelle naturels parc réserve conservatoire littoral espace espaces site sites grand mixte dunaire " +
-    "sensibles protégé vol libre envol air parapente kite club mairie agglo chemins fonciers propriétaire défense maritime onf nord sud " +
-    "ardennes aveyron bard bed chapelle herault isere ordanais penn pioupiou planetair treh volensud vosges zeld").split(" "),
-);
-/** Words of a rule, also in capitals: a line with one of them stays, and so does one with any other word. */
-const RULE_WORD =
-  /interdi|autori|oblig|permi|accord|contact|demand|ferm[ée]|(?<!\p{L})ouver|uniq|seul|limit|respect|[ée]vit|survol|d[ée]coll|atterri|r[ée]serv[ée]e?s? (?:à|aux?)|(?<!\p{L})(?:pas|ne|avant|apr[èe]s|sauf|janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)(?!\p{L})/iu;
-const isNameWord = (word) => isAddress(word) || /^\p{Lu}/u.test(word) || NAME_WORDS.has(word);
-const NOTE = /\[[a-z-]+ removed\]/gu;
-const isAddress = (word) => /^(?:https?:\/\/|www\.)|^[\w.-]+\.[a-z]{2,3}$|^\P{L}*$/iu.test(word);
-/** Words that say for certain that people walk up, and those that leave a doubt: then nothing is said. */
-const ON_FOOT =
-  /(?<!\p{L})(?:marche[ -](?:et[ -])?vol|rando-vol|sentiers?|(?:chemins?|itin[ée]raires?) (?:p[ée]destres?|de (?:randonn[ée]e|montagne)|forestiers?|balis[ée]s?|fl[ée]ch[ée]s?)|chemins? (?:qui )?(?:re)?monte|(?:acc[èe]s|(?:re)?mont(?:er|[ée]e)|retour)(?: au d[ée]co(?:llage)?)? (?:[àa] pieds?|p[ée]destre))(?!\p{L})/iu;
-const ON_FOOT_DOUBT =
-  /(?<!\p{L})(?:aucun|pas|jamais|sans|ne|non|trop|peu|risque|compliqu|interdi|d[ée]conseill|impossible|dangereu|en voiture|voiture (?:uniquement|seulement)|v[ée]hicule|4 ?x ?4|ski|t[ée]l[ée](?:ph|si|ca))|(?<!\p{L})n['’]/iu;
+/** Lines of the form about nature in which only the name of the question is filled in, or whether there is a charter. */
+const EMPTY_LINE = /^\s*(?:charte\s*:\s*(?:oui|non)?|organisme\(s\)\s*:)\s*$/iu;
 /** Overseas territories: south, north, west, east. The postcodes are not reliable enough. */
 const TERRITORIES = {
   RE: [-21.6, -20.7, 55, 56],
@@ -137,19 +119,6 @@ const FIELDS = {
 const sportsOf = ({ possible_usages_text: usages }) =>
   [["parapente", "paragliding"], ["delta", "hanggliding"]].filter(([name]) => listOf(usages).includes(name)).map(([, sport]) => sport);
 
-function isFormal(line) {
-  const [, rest] = FORMAL_LINE.exec(line.replace(NOTE, "")) ?? [];
-  if (rest === undefined || RULE_WORD.test(rest)) return false;
-  return rest.replace(/(?<!\p{L})[dl]['’]/giu, "").split(/[\s,;"«»()]+|\.(?=\s|$)/u).every(isNameWord);
-}
-
-/** The text about nature without what is only formal, and without notes where a contact was; "" when nothing else is in it. */
-function natureLimits(text) {
-  const lines = text.split(/\r?\n/u).filter((line) => !isFormal(line));
-  const words = lines.join(" ").replace(NOTE, "").split(/\s+/u);
-  return words.every(isAddress) ? "" : lines.join("\n").trim();
-}
-
 export async function download({ fetch, userAgent, timeoutMs }) {
   const response = await fetch(URL, { headers: { "User-Agent": userAgent }, signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -171,9 +140,8 @@ export function parse(raw) {
           "[name removed]",
         );
       }
-      // Most of these texts are only formal, and many of the names in them are in those lines.
-      const limits = natureLimits(record.environmental_description ?? "");
-      if (limits) record.environmental_description = limits;
+      const nature = (record.environmental_description ?? "").split(/\r?\n/u).filter((line) => !EMPTY_LINE.test(line)).join("\n").trim();
+      if (nature) record.environmental_description = nature;
       else delete record.environmental_description;
       return record;
     });
@@ -248,8 +216,6 @@ function levelOf({ terrain_experience_conseillee: advice = "" }) {
 const amenitiesOf = ({ available_equipments_text: equipment }) =>
   [["wc", "toilet"], ["douches", "shower"]].filter(([name]) => listOf(equipment).includes(name)).map(([, amenity]) => amenity);
 
-const isHike = ({ hike_and_fly_description: text = "" }) => ON_FOOT.test(text) && !ON_FOOT_DOUBT.test(text);
-
 /** What a record says about its place, as a launch and as a landing place. */
 function placeOf(record) {
   const changed = record.last_modification_datetime?.slice(0, 10) ?? "";
@@ -285,7 +251,6 @@ export function normalize(record) {
     id: `ffvl:${record.id}`,
     ...placeOf(record),
     launchBy: [["décollage", "hill"], ["treuil", "winch"]].filter(([name]) => hasFunction(record, name)).map(([, method]) => method),
-    flying: isHike(record) ? ["hike"] : [],
     landings: landingsOf(record).map(({ id }) => ({ id })),
   });
 }

@@ -251,46 +251,36 @@ test("FFVL: French directions and the status are translated", () => {
   assert.deepEqual(launch.texts, { rules: [{ source: "ffvl", lang: "fr", text: "Accord du club" }] });
 });
 
-test("FFVL: level, walk, date and hike and fly are taken only where the source says something", () => {
+test("FFVL: level, walk and date are taken only where the source says something", () => {
   const launchOf = (changes) => ffvl.normalize(parseTerrains(terrain(1, changes))[0]);
   const full = launchOf({
     terrain_experience_conseillee: "ippi4",
     walking_time_from_parking_minutes: 15,
     last_modification_datetime: "2026-12-10T10:00:00+01:00",
-    hike_and_fly_description: "Sentier balisé depuis l'atterrissage",
   });
   assert.deepEqual(launchErrors(full), []);
-  const factsOf = ({ level, walkMinutes, updated, flying }) => [level, walkMinutes, updated, flying];
-  assert.deepEqual(factsOf(full), [[{ system: "ippi", value: "4" }], 15, "2026-12-10", ["hike"]]);
+  const factsOf = ({ level, walkMinutes, updated }) => [level, walkMinutes, updated];
+  assert.deepEqual(factsOf(full), [[{ system: "ippi", value: "4" }], 15, "2026-12-10"]);
   // A room, a changing room and a place to rinse the glider have no value.
   assert.deepEqual(launchOf({ available_equipments_text: "wc;douches;rinçage;vestiaire;local" }).amenities, ["toilet", "shower"]);
   assert.equal(launchOf({ available_equipments_text: "accueil;local" }).amenities, undefined);
   // 0 stands for an unknown time as well, and on 20 October the whole database was changed.
   const empty = launchOf({ walking_time_from_parking_minutes: 0, last_modification_datetime: "2026-10-20T18:01:56+02:00" });
-  assert.deepEqual(factsOf(empty), [undefined, undefined, undefined, undefined]);
-  const unclear = [
-    "Pas de remontée possible depuis la plage", "Atterrissage au sommet", "Sentier interdit", "Aucun sentier depuis l’atterrissage", "Ne pas monter à pied",
-    "Remonter en voiture uniquement", "100 m de marche",
-  ];
-  for (const text of unclear) {
-    assert.equal(launchOf({ hike_and_fly_description: text }).flying, undefined, text);
-  }
+  assert.deepEqual(factsOf(empty), [undefined, undefined, undefined]);
 });
 
-test("FFVL: the text about nature gives rules without its formal lines", () => {
+test("FFVL: the text about nature goes into the rules, only its empty lines and the charter with yes or no go", () => {
   const recordOf = (text) => parseTerrains(terrain(1, { restrictions: "Accord du club", environmental_description: text }))[0];
   const rulesOf = (text) => ffvl.normalize(recordOf(text)).texts.rules[0].text;
-  const formal = "Charte : oui\r\nOrganisme(s) : Parc Exemple\r\nhttps://example.org/parc\r\n";
-  assert.equal(rulesOf(`${formal}Survol interdit du 15 février au 15 juin, tel. 06 12 34 56 78\r\n`),
-    "Accord du club\n\nhttps://example.org/parc\nSurvol interdit du 15 février au 15 juin, tel. [private phone removed, see the source record]");
-  const rules = [
-    "Organisme(s) : ONF (feux interdits)", "Charte : décollage interdit en été", "Organisme(s) : autorisation obligatoire", "ORGANISME(S) : AUTORISATION OBLIGATOIRE",
-    "Organisme(s) : vols après la récolte",
+  const rest = "Organisme(s) : Parc Exemple\nhttps://example.org/parc\nSurvol interdit du 15 février au 15 juin, tel. ";
+  assert.equal(rulesOf(`Charte : oui\r\n${rest}06 12 34 56 78\r\n`), `Accord du club\n\n${rest}[private phone removed, see the source record]`);
+  const kept = [
+    "Charte : VOL PROHIBÉ EN ÉTÉ", "Charte : non, vol interdit", "Charte signée", "Organisme(s) : autorisation obligatoire", "Organisme(s) : Club Exemple",
   ];
-  for (const text of rules) assert.equal(rulesOf(text), `Accord du club\n\n${text}`);
+  for (const text of kept) assert.equal(rulesOf(text), `Accord du club\n\n${text}`);
   // The same paragraph in several fields is there once.
   assert.equal(rulesOf("Fermé en été\n\nAccord  du club\n\nFermé en été"), "Fermé en été\n\nAccord  du club");
-  for (const text of [formal, "Organisme(s) : Réserve naturelle d’Exemple", "Charte : non", "Organisme(s) : Club Exemple\r\na.b@example.org\r\n"]) {
+  for (const text of ["Charte : oui\r\nOrganisme(s) :\r\n", "Charte : NON", "Charte :"]) {
     assert.ok(!Object.hasOwn(recordOf(text), "environmental_description"));
     assert.equal(rulesOf(text), "Accord du club");
   }
