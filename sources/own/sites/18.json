@@ -1,0 +1,21 @@
+[
+  {
+    "id": "18",
+    "kind": "takeoff",
+    "name": "test launch",
+    "lat": 47.258107,
+    "lon": 48.460693,
+    "sports": [
+      "paragliding"
+    ],
+    "wind": {
+      "good": [
+        "S",
+        "SW",
+        "W"
+      ]
+    },
+    "observed": "2026-12-09",
+    "issue": 18
+  }
+]
