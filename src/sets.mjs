@@ -4,7 +4,7 @@
 import path from "node:path";
 
 import { applyCorrections, correctionsFile, readCorrections } from "./corrections.mjs";
-import { compareWinds, distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
+import { compareWinds, distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES, nameKey } from "./match.mjs";
 import { DIRECTIONS, LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, TEXT_NAMES, withoutEmpty } from "./model.mjs";
 import { compareIds as compareRecordIds, IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
 
@@ -177,6 +177,17 @@ function mergeBadWinds(members, chosen) {
   return { bad: DIRECTIONS.filter((direction) => bad.has(direction)), sources: isMixed ? [...sources] : undefined };
 }
 
+/** The names of the members that are not only another spelling of `name` or of one before, with their sources. */
+function otherNamesOf(members, name) {
+  const keys = new Set(["", nameKey(name)]);
+  return members.flatMap((member) => {
+    const key = nameKey(member.name);
+    if (keys.has(key)) return [];
+    keys.add(key);
+    return [{ source: sourceOf(member), name: member.name }];
+  });
+}
+
 /**
  * Makes one launch, or with LANDING_FIELD_NAMES one landing place, from its members, given in the order of the sources.
  * No value is mixed from two members, except the bad wind directions, which are warnings. `place` is the member whose
@@ -207,6 +218,7 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
       if (sources) from["wind.bad"] = sources.join(" ");
     }
   }
+  site.otherNames = otherNamesOf(members, site.name);
   site.status = STRICTEST.find((status) => members.some((member) => member.status === status));
   if (site.status) pick("status", (member) => member.status === site.status);
   site.texts = withoutEmpty(

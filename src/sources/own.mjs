@@ -13,7 +13,7 @@ export const isImported = false;
 
 const ISSUES_URL = "https://github.com/CloudbasePredictor/launch-sites/issues/";
 /** Made by `normalize` or by the sets. */
-const DERIVED = ["links", "updated", "members", "from"];
+const DERIVED = ["otherNames", "links", "updated", "members", "from"];
 const FIELDS = [...LAUNCH_FIELD_NAMES.filter((name) => !DERIVED.includes(name)), "observed", "issue"];
 
 /** The newest observation; without records the day on which the source began. */

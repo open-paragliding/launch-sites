@@ -56,8 +56,9 @@ is under the ODbL, so it stays out of it and has only its own set.
 | `manifest.json` | licence, sources with attribution and date; under `launches` and `landings` the number, the files and tiles with their hashes |
 | `launches/<lat>/<lon>.json` | `{ "launches": [ ... ] }`, the launches of 2 by 2 degrees |
 | `launches/names.tsv` | id, position, country and name of every launch, for the search |
+| `launches/other-names.tsv` | combined set only: id and name, a line for each entry of `otherNames`, for the search; `names.tsv` has one line for an id |
 | `launches/ids.tsv` | combined set only: the launch that holds a record of a source |
-| `launches.geojson`, `launches.csv` | all launches in one file, the CSV without the long texts |
+| `launches.geojson`, `launches.csv` | all launches in one file, the CSV without the long texts; in the combined set its last column has the other names |
 | `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places; `names.tsv` has only those with a name |
 | `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and our changes |
 
@@ -69,6 +70,7 @@ its data. A field without a value is missing. Readers ignore fields they do not 
 | `id` | `<source>:<id in the source>`, such as `pge:11216`; a number alone in format 1 is the same as `pge:<number>`; `hpgt:<site>-<lat>-<lon>` for a further launch of a site |
 | `kind` | launches: `takeoff` or `winch` |
 | `name`, `lat`, `lon` | name; position in degrees, WGS 84 |
+| `otherNames` | combined set: the names of the members that differ from `name` in more than case, accents and punctuation, as `{ source, name }` |
 | `elevation` | metres above sea level |
 | `country` | ISO 3166-1, two letters |
 | `sports` | `paragliding`, `hanggliding` |

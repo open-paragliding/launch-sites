@@ -63,15 +63,21 @@ export function distanceOf(a, b) {
   return 2 * EARTH_RADIUS * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** The words, numbers and directions of a name, without accents and case. */
-function nameParts(name) {
-  const folded = String(name ?? "")
+/** A name without accents and case. */
+const foldName = (name) =>
+  String(name ?? "")
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replace(/[łøæœßđ]/gu, (letter) => ({ ł: "l", ø: "o", æ: "ae", œ: "oe", ß: "ss", đ: "d" })[letter]);
+
+/** What a name is without accents, case and punctuation; two spellings of one name have the same key. */
+export const nameKey = (name) => foldName(name).match(/[\p{L}\p{N}]+/gu)?.join(" ") ?? "";
+
+/** The words, numbers and directions of a name, without accents and case. */
+function nameParts(name) {
   const parts = { words: new Set(), numbers: new Set(), directions: new Set() };
-  for (const token of folded.match(/\p{L}+|\p{N}+/gu) ?? []) {
+  for (const token of foldName(name).match(/\p{L}+|\p{N}+/gu) ?? []) {
     const word = SHORT_FORMS[token] ?? token;
     if (/^\p{N}/u.test(word)) parts.numbers.add(String(Number(word)));
     else if (Object.hasOwn(DIRECTION_WORDS, word)) parts.directions.add(DIRECTION_WORDS[word]);
