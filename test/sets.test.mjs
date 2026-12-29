@@ -101,6 +101,26 @@ test("a wind with a good direction counts more than the preferred source, else a
   assert.deepEqual(mergeSites([launch("pge:1"), members[1]], prefer).wind, { bad: ["E"] });
 });
 
+test("the position that a decision names counts with its elevation, follows its record, and may be missing", () => {
+  const decision = { same: ["pge:2", "ffvl:7"], position: "ffvl:7" };
+  const resultOf = (changes) => {
+    const ffvl = launch("ffvl:7", { lat: 45.2, elevation: 800, ...changes });
+    const sources = [
+      source("pge", ["CC-BY-SA-3.0"], [launch("pge:2", { lat: 45.1, elevation: 700 })]),
+      source("ffvl", ["etalab-2.0"], changes ? [ffvl] : []),
+    ];
+    const set = setOf("combined-by-sa", sources, [decision]);
+    const [{ id, lat, elevation, members, from }] = set.launches;
+    return [[id, lat, elevation, members.length], [from.position, from.elevation], set.report.positions];
+  };
+  assert.deepEqual(resultOf({}), [["pge:2", 45.2, 800, 2], ["ffvl", "ffvl"], []]);
+  // Far away as well: the word of people counts more than the distance.
+  assert.deepEqual(resultOf({ lat: 45.3, elevation: 850 }), [["pge:2", 45.3, 850, 2], ["ffvl", "ffvl"], []]);
+  // The position of one record never gets the elevation of another one.
+  assert.deepEqual(resultOf({ elevation: undefined })[0], ["pge:2", 45.2, undefined, 2]);
+  assert.deepEqual(resultOf(undefined), [["pge:2", 45.1, 700, 1], [undefined, undefined], [decision]]);
+});
+
 test("bad winds of all members stay, unless the chosen wind calls them good or possible, and their sources are named", () => {
   const prefer = { wind: ["ffvl", "pge"] };
   const merge = (...winds) => {

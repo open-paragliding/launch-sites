@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { buildSite, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
-import { checkCorrections, checkData } from "../src/check-data.mjs";
+import { checkCorrections, checkData, decisionErrors } from "../src/check-data.mjs";
 import { applyCorrections } from "../src/corrections.mjs";
 import { importSource } from "../src/import.mjs";
 import { makeSets, readSources } from "../src/sets.mjs";
@@ -167,27 +167,19 @@ test("corrections count in every set of format 2, are named in its notice, and a
   assert.doesNotMatch(text("v2/own", "NOTICE.txt"), /Some values are corrected/u);
   assert.equal(
     text("reports/corrections", "outdated.tsv"),
-    "record\tfield\tstate\tissue\npge:1\televation\tthe source has changed the value\t7\n",
+    "record\tfield\tstate\tissue\treason\npge:1\televation\tthe source has changed the value\t7\tseen there\n",
   );
 });
 
-test("a value from another source counts only in the sets with that source, which name it; an own one counts everywhere", async (t) => {
-  const { issue, ...origin } = ORIGIN;
-  const root = await repository(t, {
-    "corrections/pge.json": [
-      { id: "pge:1", field: "name", was: "Test hill", value: "Right hill", from: "pge", ...origin },
-      { id: "pge:1", field: "elevation", was: 1220, value: 1300, from: "own", ...origin },
-    ],
-    "sources/own/sites/12.json": RECORD,
-  });
-  assert.deepEqual(await checkCorrections(path.join(root, "corrections"), ["pge", "own"]), []);
-  const { sitesOf } = await build(t, root);
-  const valuesOf = (set) => {
-    const { name, elevation, from } = sitesOf(set).find(({ id }) => id === "pge:1").properties;
-    return [name, elevation, from];
-  };
-  assert.deepEqual(valuesOf("pge").slice(0, 2), ["Right hill", 1220]);
-  assert.deepEqual(valuesOf("all"), ["Right hill", 1300, { "*": "pge", elevation: "own" }]);
+test("the check finds wrong decisions; a position has to be that of a record of the decision", () => {
+  const decision = { same: ["pge:1", "own:2"], position: "own:2", date: "2026-08-15", note: "one hill" };
+  const errorsOf = (changes) => decisionErrors([{ ...decision, ...changes }], ["pge", "own"]).join("\n");
+  assert.equal(errorsOf({}), "");
+  assert.match(errorsOf({ position: "own:3" }), /decision 1 has an invalid position/u);
+  assert.match(errorsOf({ same: ["pge:1", "x:2"] }), /invalid same/u);
+  const { same, position, ...rest } = decision;
+  assert.deepEqual(decisionErrors([{ different: same, ...rest }], ["pge", "own"]), []);
+  assert.match(decisionErrors([{ different: same, position, ...rest }], ["pge", "own"]).join(), /unknown fields: position/u);
 });
 
 test("the check finds wrong corrections", async (t) => {
@@ -205,7 +197,6 @@ test("the check finds wrong corrections", async (t) => {
   assert.match(await errorsOf([{ ...entry, value: "Ask fly@example.org" }]), /contact data/u);
   assert.match(await errorsOf([entry], "other.json"), /not of a source/u);
   const { issue, ...withoutIssue } = entry;
-  assert.match(await errorsOf([withoutIssue]), /needs either an issue or the source/u);
-  assert.match(await errorsOf([{ id: "pge:2", field: "name", was: "A", value: "B", from: "x", reason: "seen", date: "2026-08-15" }]), /unknown source: x/u);
-  assert.match(await errorsOf([{ id: "pge:2", gone: true, reason: "seen", date: "2026-08-15" }]), /issue/u);
+  assert.equal(await errorsOf([withoutIssue]), "");
+  assert.match(await errorsOf([{ id: "pge:2", gone: true, reason: "seen", date: "2026-08-15" }]), /misses issue/u);
 });

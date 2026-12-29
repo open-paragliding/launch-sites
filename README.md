@@ -37,7 +37,7 @@ draws its map, `launches.svg`, from the combined set.
 
 | Set | Content | Launches | Landing places | Licence |
 |---|---|---|---|---|
-| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,057 | 5,298 | CC BY-SA 4.0 |
+| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,060 | 5,299 | CC BY-SA 4.0 |
 | `pge` | ParaglidingEarth | 11,477 | 4,807 | CC BY-SA 3.0 |
 | `ffvl` | FFVL | 1,282 | 912 | Licence Ouverte 2.0 |
 | `hpgt` | HPGT flysteder | 17 | 21 | CC BY 4.0 |
@@ -130,9 +130,14 @@ also for landing places with their ids:
 ```json
 [
   { "same": ["pge:1", "ffvl:2"], "date": "2027-02-01", "note": "one launch, the names differ" },
+  { "same": ["pge:5", "ffvl:6"], "position": "ffvl:6", "date": "2027-02-01", "note": "equal name and wind" },
   { "different": ["pge:3", "ffvl:4"], "date": "2027-02-01", "note": "north and south launch" }
 ]
 ```
+
+`position` names the record whose position and altitude count for the joined launch, instead of those of the first source.
+They are read at every build, so they follow the source. When the record is missing, the usual order applies, and the
+check, the build and `positions.tsv` in the reports say so.
 
 The open cases are published in `/reports/combined-by-sa/`, in `launches/` and `landings/`: `candidates.tsv` (perhaps the
 same place) and `conflicts.tsv` (values that differ a lot). `landings/unlinked.tsv` has
@@ -272,9 +277,8 @@ says what happens then and under which licence. The files are:
 
 A correction holds while the source still has the value `was`; `null` means no value. When the source changes it, the
 source wins, and `/reports/corrections/outdated.tsv` lists the correction. Corrections count in all sets of format 2.
-Instead of `issue`, a correction can have `from`, the key of the source that has the value, for example `"from": "ffvl"`.
-Only maintainers add these, in a pull request, and `reason` names the evidence. The value stays under the licence of that
-source, so a value from another source counts only in the sets that have both, and `from` of the launch names the source.
+Maintainers can add one without `issue`, in a pull request, when the source itself gives the value in a text or a name;
+`reason` then says where. A removal always needs an issue.
 Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
 launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
 

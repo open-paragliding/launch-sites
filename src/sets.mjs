@@ -3,7 +3,7 @@
 
 import path from "node:path";
 
-import { applyCorrections, correctionsFile, originOf, readCorrections } from "./corrections.mjs";
+import { applyCorrections, correctionsFile, readCorrections } from "./corrections.mjs";
 import { compareWinds, distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
 import { DIRECTIONS, LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, TEXT_NAMES, withoutEmpty } from "./model.mjs";
 import { compareIds as compareRecordIds, IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
@@ -36,16 +36,9 @@ function linkLandings(launches, landings, farLandings = new Set()) {
   return { launches: linked, unlinked };
 }
 
-/** The launches and landing places of a source with the corrections whose values come from the sources that `accepts` allows. */
-function correctedRecords({ key, originals, corrections, farLandings }, accepts) {
-  const chosen = corrections.filter((correction) => accepts(originOf(correction)));
-  const { launches, landings, applied } = applyCorrections(originals, chosen, key);
-  return { corrected: applied, landings, ...linkLandings(launches, landings, farLandings) };
-}
-
 /**
  * Reads a source: its description, the date of its data, its launches and landing places, and the other records.
- * `launches` and `landings` are those of its own set, `originals` has both as the source gives them.
+ * `launches` and `landings` are corrected, `originals` has both as the source gives them.
  */
 async function readSource(root, { key, minLaunches, minLandings }) {
   const adapter = await loadAdapter(key);
@@ -69,8 +62,7 @@ async function readSource(root, { key, minLaunches, minLandings }) {
   }
   const originals = { launches, landings: [...landings.values()] };
   const corrections = await readCorrections(root, key);
-  const { outdated } = applyCorrections(originals, corrections, key);
-  const { farLandings } = adapter;
+  const { applied, outdated, ...corrected } = applyCorrections(originals, corrections, key);
   return {
     ...source,
     key,
@@ -79,11 +71,12 @@ async function readSource(root, { key, minLaunches, minLandings }) {
     folder,
     hasLandingRecords: adapter.hasLandingRecords,
     dataDate,
-    ...correctedRecords({ key, originals, corrections, farLandings }, (origin) => origin === key),
-    farLandings,
+    ...linkLandings(corrected.launches, corrected.landings, adapter.farLandings),
+    landings: corrected.landings,
     dropped,
     originals,
     corrections,
+    corrected: applied,
     outdated,
   };
 }
@@ -173,13 +166,12 @@ const STRICTEST = ["closed", "restricted", "open"];
 function mergeBadWinds(members, chosen) {
   const suitable = [...(chosen.wind.good ?? []), ...(chosen.wind.possible ?? [])];
   const bad = new Set(chosen.wind.bad);
-  const windSource = (member) => member.origins?.wind ?? sourceOf(member);
-  const main = windSource(chosen);
+  const main = sourceOf(chosen);
   const sources = new Set(bad.size > 0 ? [main] : []);
   for (const member of members) {
     const added = (member.wind?.bad ?? []).filter((direction) => !bad.has(direction) && !suitable.includes(direction));
     for (const direction of added) bad.add(direction);
-    if (added.length > 0) sources.add(windSource(member));
+    if (added.length > 0) sources.add(sourceOf(member));
   }
   const isMixed = [...sources].some((key) => key !== main);
   return { bad: DIRECTIONS.filter((direction) => bad.has(direction)), sources: isMixed ? [...sources] : undefined };
@@ -187,17 +179,18 @@ function mergeBadWinds(members, chosen) {
 
 /**
  * Makes one launch, or with LANDING_FIELD_NAMES one landing place, from its members, given in the order of the sources.
- * No value is mixed from two members, except the bad wind directions, which are warnings.
+ * No value is mixed from two members, except the bad wind directions, which are warnings. `place` is the member whose
+ * position and elevation count, if people have chosen one; without an elevation of its own there is none.
  */
-export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES) {
+export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES, place = undefined) {
   const [senior] = members;
   const from = { "*": sourceOf(senior) };
   const pick = (group, has) => {
     const order = prefer[group] ?? [];
     const rank = (site) => (order.includes(sourceOf(site)) ? order.indexOf(sourceOf(site)) : order.length);
-    const chosen = [...members].sort((a, b) => rank(a) - rank(b)).find(has);
-    const origin = chosen && (chosen.origins?.[group] ?? sourceOf(chosen));
-    if (origin && origin !== from["*"]) from[group] = origin;
+    const candidates = place && ["position", "elevation"].includes(group) ? [place] : [...members];
+    const chosen = candidates.sort((a, b) => rank(a) - rank(b)).find(has);
+    if (chosen && sourceOf(chosen) !== from["*"]) from[group] = sourceOf(chosen);
     return chosen;
   };
   const position = pick("position", () => true);
@@ -243,6 +236,12 @@ function conflictsOf(members) {
   return conflicts;
 }
 
+/** The decisions whose record with the position is not there; for these the ordinary merge applies. */
+export function missingPositions(decisions, sources) {
+  const ids = new Set(sources.flatMap(({ launches, landings }) => [...launches, ...landings].map(({ id }) => id)));
+  return decisions.filter(({ position }) => position && !ids.has(position));
+}
+
 /**
  * Joins the launches or the landing places of several sources.
  *
@@ -256,8 +255,10 @@ function joinRecords(records, { rules, decisions, seniority, prefer, fieldNames 
       .map((id) => byId.get(id))
       .sort((a, b) => seniority.get(sourceOf(a)) - seniority.get(sourceOf(b)) || compareIds(a.id, b.id)),
   );
+  const places = new Set(decisions.map(({ position }) => position));
+  const placeOf = (members) => members.find(({ id }) => places.has(id));
   return {
-    merged: memberLists.map((members) => mergeSites(members, prefer, fieldNames)),
+    merged: memberLists.map((members) => mergeSites(members, prefer, fieldNames, placeOf(members))),
     report: {
       candidates: candidates.map((pair) => ({ ...pair, siteA: byId.get(pair.a), siteB: byId.get(pair.b) })),
       conflicts: memberLists.flatMap(conflictsOf),
@@ -284,16 +285,10 @@ function withLaunchNames(sources) {
 }
 
 function combinedSet(definition, { config, sources, decisions, changedAt }) {
-  const offered = sources.flatMap((source) => {
+  const accepted = sources.flatMap((source) => {
     const licences = grantedLicences(source, config.licences).filter((licence) => definition.accepts.includes(licence));
     return licences.length > 0 ? [{ source, licences: licences.slice(0, 1) }] : [];
   });
-  const keys = new Set(offered.map(({ source }) => source.key));
-  const needsMore = ({ key, corrections = [] }) => corrections.some((correction) => originOf(correction) !== key);
-  const accepted = offered.map(({ source, licences }) => ({
-    source: needsMore(source) ? { ...source, ...correctedRecords(source, (origin) => keys.has(origin)) } : source,
-    licences,
-  }));
   if (accepted.length === 0) throw new Error(`No source may enter the set ${definition.id}`);
   // A source that gives nothing is not named.
   const present = accepted.filter(({ source }) => source.launches.length + source.landings.length > 0);
@@ -322,6 +317,7 @@ function combinedSet(definition, { config, sources, decisions, changedAt }) {
     report: {
       launches: launches.report,
       landings: landings.report,
+      positions: missingPositions(decisions, accepted.map(({ source }) => source)),
       unlinked: accepted.flatMap(({ source }) => source.unlinked ?? []),
       dropped: accepted.flatMap(({ source }) => source.dropped),
     },

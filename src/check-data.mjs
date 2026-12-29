@@ -1,6 +1,6 @@
 // Checks the folders of the sources: source.json, import.json, the fields of every site by the adapter of the source,
-// unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/
-// and the minimum numbers in sets.json.
+// unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/,
+// the decisions about duplicates and the minimum numbers in sets.json.
 //
 // Usage: node src/check-data.mjs [<source folder> ...]     without a folder all in sources/
 
@@ -10,7 +10,8 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 
 import { CORRECTIONS_FOLDER, correctionsFileErrors } from "./corrections.mjs";
-import { count, fieldErrors, filledText, isObject, matches, text, timestamp, valueErrors } from "./fields.mjs";
+import { count, day, fieldErrors, filledText, isObject, matches, optional, text, timestamp, valueErrors } from "./fields.mjs";
+import { missingPositions, readSources, sourceOf } from "./sets.mjs";
 import {
   compareIds,
   DATASET_FILE,
@@ -178,10 +179,23 @@ export async function checkCorrections(dir, keys) {
   for (const name of (await readdir(dir)).sort()) {
     if (name === "LICENSE.md") continue;
     const key = keys.find((it) => name === `${it}.json`);
-    const found = key ? correctionsFileErrors(await readFile(path.join(dir, name), "utf8"), key, keys) : ["is not of a source"];
+    const found = key ? correctionsFileErrors(await readFile(path.join(dir, name), "utf8"), key) : ["is not of a source"];
     errors.push(...found.map((error) => `${name} ${error}`));
   }
   return errors;
+}
+
+const DECISION = { date: day, note: filledText };
+
+/** Checks matching/decisions.json. `keys` are the keys of the sources. A record that is missing is no error. */
+export function decisionErrors(decisions, keys) {
+  const isIds = (value) => Array.isArray(value) && value.length > 1 && value.every((id) => typeof id === "string" && keys.includes(sourceOf({ id })));
+  return decisions.flatMap((decision, index) => {
+    const fields = isObject(decision) && Object.hasOwn(decision, "same")
+      ? { same: isIds, position: optional((id) => isIds(decision.same) && decision.same.includes(id)), ...DECISION }
+      : { different: isIds, ...DECISION };
+    return fieldErrors(decision, fields).map((error) => `decision ${index + 1} ${error}`);
+  });
 }
 
 /** Prints the errors of a folder, or that it is fine. */
@@ -212,6 +226,13 @@ async function main() {
   const keys = sources.map(({ key }) => key);
   printResult(CORRECTIONS_FOLDER, await checkCorrections(path.join(root, CORRECTIONS_FOLDER), keys));
   printResult("sets.json", minimumErrors(await readJson(path.join(root, "sets.json")), sources));
+  if (process.exitCode) return;
+  const { decisions, sources: records } = await readSources(root);
+  printResult("matching/decisions.json", decisionErrors(decisions, keys));
+  // Only a notice: a source may lose a record at any time.
+  for (const { position, same } of missingPositions(decisions, records)) {
+    console.warn(`  - ${position}, whose position counts for ${same.join(", ")}, is missing`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

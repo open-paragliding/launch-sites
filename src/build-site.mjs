@@ -136,10 +136,12 @@ async function main() {
       console.log(`${id}: ${set[kind].length} ${kind}${details}`);
     }
     if (report) console.log(`${id}: ${report.dropped.length} records are neither`);
+    for (const { position, same } of report?.positions ?? []) {
+      console.warn(`${id}: ${position}, whose position a decision wants for ${same.join(", ")}, is missing; the ordinary merge applies`);
+    }
   }
   const sum = (countOf) => input.sources.reduce((total, source) => total + countOf(source), 0);
-  const outdated = sum((source) => source.outdated.length);
-  console.log(`corrections: ${sum(({ corrections }) => corrections.length) - outdated} applied, ${outdated} outdated`);
+  console.log(`corrections: ${sum(({ corrected }) => corrected)} applied, ${sum(({ outdated }) => outdated.length)} outdated`);
   console.log(`Built the site in ${outputDir}`);
 }
 
