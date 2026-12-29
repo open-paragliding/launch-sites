@@ -57,6 +57,9 @@ export const FIELDS = [
 ];
 export const labelOf = (id) => FIELDS.find((field) => field.id === id).label;
 
+/** The version of the published format: the folder of its files, and its name in index.json. */
+export const FORMAT = "v2";
+
 export const KINDS = { launch: "launch", landing: "landing place" };
 export const ACTIONS = {
   add: (kind) => `Add a ${KINDS[kind]}`,

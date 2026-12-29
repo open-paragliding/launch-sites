@@ -1,6 +1,6 @@
-// Builds the files of format 1 from a source folder in the form of ParaglidingEarth: tiles of 2x2 degrees, manifest.json
-// and the name index names.tsv.
-// The same data gives the same bytes.
+// Builds the snapshot for Cloudbase Predictor from a source folder in the form of ParaglidingEarth: tiles of 2x2 degrees,
+// manifest.json and the name index names.tsv. That project runs this command and publishes the files itself, see
+// docs/data.md. The same data gives the same bytes.
 //
 // Usage: node src/build.mjs <source folder> <output folder>
 
@@ -29,6 +29,7 @@ export function buildFiles({ dataset, sites }) {
   const source = { name: dataset.name, license: dataset.license };
   const nameIndex = buildNameIndex(tiles.sites, source);
   const manifest = {
+    // Of the snapshot, not of the published format.
     schemaVersion: 1,
     datasetId: tiles.datasetId,
     generatedAt: dataset.generatedAt,

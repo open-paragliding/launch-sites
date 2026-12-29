@@ -80,7 +80,7 @@ export function freeTexts({ name, otherNames, level, radio, texts }) {
   return found.filter(([, text]) => typeof text === "string").map(([field, text]) => ({ field, text }));
 }
 
-/** Whether a list of `texts` has a machine translation. People write no such entry, see `texts` in README.md. */
+/** Whether a list of `texts` has a machine translation. People write no such entry, see docs/v2/format.md. */
 export const isTranslated = (entries) => Array.isArray(entries) && entries.some((entry) => entry?.machineTranslations !== undefined);
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);

@@ -42,7 +42,7 @@ export function compareObjects(stored, imported) {
 
 /**
  * The ids of the records whose difference changes no launch or landing place, such as training slopes and values that
- * only format 1 publishes.
+ * only the snapshot of src/build.mjs shows.
  */
 export function otherChanges(stored, imported, adapter) {
   const contentOf = (record) => JSON.stringify(record && [adapter.normalize(record), adapter.landingsOf(record)]);
@@ -55,7 +55,7 @@ export function otherChanges(stored, imported, adapter) {
     .sort(compareIds);
 }
 
-/** Why a person has to look at the other changes: format 1 publishes whole records, so they are not harmless. */
+/** Why a person has to look at the other changes: the snapshot of src/build.mjs has whole records, so they are not harmless. */
 export function otherReasons(others, { maxOtherChanged }) {
   return others.length > maxOtherChanged ? [`${others.length} records with other changes, the limit is ${maxOtherChanged}`] : [];
 }

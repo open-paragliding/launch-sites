@@ -26,7 +26,7 @@ What happens then:
   data. The data names only the number of the issue.
 - Only “Whom to ask before flying” is published as you write it. It needs the consent of the person, or the club or
   organisation publishes this contact itself. The
-  [README](README.md#contribute) says how a contact is removed.
+  [Contacts](docs/contacts.md#have-your-contact-or-name-removed) says how a contact is removed.
 
 ## Licence of your contribution
 

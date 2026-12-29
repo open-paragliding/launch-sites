@@ -1,7 +1,7 @@
 // The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
 // issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
 
-import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, RULES_PROBLEM, STATUSES, SURFACES } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, RULES_PROBLEM, STATUSES, SURFACES } from "./form.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -103,7 +103,7 @@ async function loadCatalog() {
   for (const id of new Set(LAYERS.map((layer) => layer.id))) {
     const entry = sets.find((set) => set.id === id);
     if (!entry) continue;
-    const manifestUrl = new URL(entry.formats.v2, ROOT);
+    const manifestUrl = new URL(entry.formats[FORMAT], ROOT);
     const manifest = await readJson(manifestUrl).catch(() => null);
     if (!manifest) {
       isComplete = false;

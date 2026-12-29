@@ -5,8 +5,8 @@
 //   makeSets      6 deduplicate, 7 merge: the sources together
 //   src/build-site.mjs calls both and writes the files (8).
 //
-// The records come from the weekly import, src/import.mjs. Format 1 shows them as they are and takes no part in this:
-// src/build.mjs.
+// The records come from the weekly import, src/import.mjs. The snapshot for Cloudbase Predictor has
+// them as they are and takes no part in this: src/build.mjs.
 
 import path from "node:path";
 
@@ -200,7 +200,7 @@ function assertNoContacts(stages) {
     return fieldsWithContact(texts, isPublic).map((field) => `${site.id} ${field}`);
   });
   if (found.length > 0) {
-    throw new Error(`Contact data is left in ${[...new Set(found)].join(", ")}. See “When the check finds a contact” in README.md`);
+    throw new Error(`Contact data is left in ${[...new Set(found)].join(", ")}. See “When the check finds a contact” in docs/contacts.md`);
   }
 }
 

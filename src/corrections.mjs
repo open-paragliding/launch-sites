@@ -1,5 +1,5 @@
 // Corrections of the sources, one list for each source in corrections/<key>.json. They are applied to the launches and
-// landing places in the common model, before these are matched, so they count in every set of format 2.
+// landing places in the common model, before these are matched, so they count in every set.
 //
 // A correction holds while the source still has the value `was` (null: no value). When the source has changed it, the
 // source wins and the correction is reported as outdated. The value of the source is the one after the rules of

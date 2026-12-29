@@ -4,29 +4,25 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promise
 import os from "node:os";
 import path from "node:path";
 
+import { FORMAT } from "../site/contribute/form.js";
 import { buildFiles } from "../src/build.mjs";
-import { buildSite, copyStatic, writeSite } from "../src/build-site.mjs";
-import { checkFormat1 } from "../src/check-build.mjs";
+import { buildSite, copyStatic, SNAPSHOT_FOLDER, writeSite } from "../src/build-site.mjs";
+import { checkSet, snapshotErrors } from "../src/check-build.mjs";
 import { DATASET, site } from "./sites.mjs";
 
-const SET = {
-  id: "test",
-  licenceUrl: "https://example.org/licence",
-  changes: "None.",
-  dataset: { ...DATASET, name: "Test <source>" },
-  sites: [site("1", 46.7, 7.75), site("2", 48, 8)],
-};
-
-test("a set is published in its own folder with its licence, its data files unchanged", async (t) => {
+test("the snapshot is published with its licence, its data files unchanged, and the list of sets does not name it", async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-site-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  await writeSite(dir, buildSite({ sets: [], v1: [SET] }));
-
-  assert.deepEqual((await checkFormat1(path.join(dir, "v1/test"), 2)).errors, []);
-  for (const [file, text] of buildFiles(SET)) {
-    assert.equal(await readFile(path.join(dir, "v1/test", file), "utf8"), text);
-  }
-  assert.match(await readFile(path.join(dir, "v1/test/LICENSE.txt"), "utf8"), /CC BY-SA 3\.0, https:\/\/example\.org\/licence/u);
+  const snapshot = { licenceUrl: "https://example.org/licence", changes: "None.", dataset: DATASET, sites: [site("1", 46.7, 7.75), site("2", 48, 8)] };
+  const built = buildSite({ sets: [LAUNCHES], snapshot });
+  await writeSite(dir, built);
+  const folder = path.join(dir, SNAPSHOT_FOLDER);
+  assert.deepEqual(await snapshotErrors(folder, 2), []);
+  for (const [file, text] of buildFiles(snapshot)) assert.equal(await readFile(path.join(folder, file), "utf8"), text);
+  assert.match(await readFile(path.join(folder, "LICENSE.txt"), "utf8"), /CC BY-SA 3\.0, https:\/\/example\.org\/licence/u);
+  for (const text of built.pages.values()) assert.ok(!text.includes(SNAPSHOT_FOLDER));
+  await writeFile(path.join(folder, "tiles/68/93.json"), "{}");
+  assert.equal((await snapshotErrors(folder, 3)).length, 3);
 });
 
 const LAUNCHES = {
@@ -51,8 +47,8 @@ const LAUNCHES = {
   landings: [],
 };
 
-test("the list of sets leads to the files of both formats and names licence and attribution", () => {
-  const { folders, pages } = buildSite({ sets: [LAUNCHES], v1: [SET] });
+test("the list of sets leads to its files and names licence and attribution", () => {
+  const { folders, pages } = buildSite({ sets: [LAUNCHES] });
   const [entry] = JSON.parse(pages.get("index.json")).sets;
   assert.equal(entry.licence, DATASET.license);
   assert.equal(entry.attribution, DATASET.attribution);
@@ -60,6 +56,38 @@ test("the list of sets leads to the files of both formats and names licence and 
   for (const file of [...Object.values(entry.formats), ...Object.values(entry.files).flatMap(Object.values)]) {
     assert.ok(folders.get(path.posix.dirname(file)).has(path.posix.basename(file)));
   }
+});
+
+test("the check finds changed, missing, unlisted and misplaced files and places of a set", async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-check-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const set = { ...LAUNCHES, launches: [...LAUNCHES.launches, { id: "test:2", lat: 48, lon: 8 }] };
+  const folder = path.join(dir, `${FORMAT}/test`);
+  const write = (value) => writeSite(dir, buildSite({ sets: [value] }));
+  const errors = async (minLaunches = 2) => (await checkSet(folder, { minLaunches, minLandings: 0 })).errors;
+  const tile = "launches/68/93.json";
+  await write(set);
+  assert.deepEqual(await errors(), []);
+  assert.deepEqual(await errors(3), ["launches: the count 2 is below the minimum of 3"]);
+  await writeFile(path.join(folder, "launches/1.json"), "{}");
+  assert.deepEqual(await errors(), ["launches/1.json is not in the manifest"]);
+
+  await write(set);
+  await writeFile(path.join(folder, tile), (await readFile(path.join(folder, tile), "utf8")).replace("46.7", "46.8"));
+  assert.ok((await errors()).includes(`${tile} has another sha256 than the manifest says`));
+  await rm(path.join(folder, tile));
+  assert.match((await errors())[0], /^launches\/68\/93\.json is missing or unreadable/u);
+
+  await write(set);
+  await writeFile(path.join(folder, "launches/names.tsv"), "");
+  assert.deepEqual(await errors(), ["launches/names.tsv differs from the index built from the tiles"]);
+
+  await write({ ...set, launches: [...LAUNCHES.launches, { id: "test:1", lat: 48, lon: 8 }] });
+  assert.deepEqual(await errors(), ["launches/69/94.json: site test:1 is also in launches/68/93.json"]);
+  const manifest = JSON.parse(await readFile(path.join(folder, "manifest.json"), "utf8"));
+  manifest.launches.tiles[1].north = 47;
+  await writeFile(path.join(folder, "manifest.json"), JSON.stringify(manifest));
+  assert.ok((await errors()).includes("launches/69/94.json: site test:1 lies outside the tile"));
 });
 
 test("the page escapes the texts of a source", () => {
@@ -95,8 +123,8 @@ test("the page takes numbers, licences, areas and files from the sets and shows 
   const card = (id) => page.split('<li class="source').find((part) => part.includes(`>Source ${id}<`));
   assert.match(card("open"), /<strong>1,234<\/strong> launches[^]*Switzerland[^]*CC BY 4\.0[^]*In the combined database <code>both<\/code>/u);
   assert.match(card("osm"), /<strong>5<\/strong> launches[^]*2 countries and territories[^]*ODbL 1\.0[^]*A set of its own/u);
-  const filesOf = (part) => [...part.matchAll(/href="(v2[^"]+)"/gu)].map(([, address]) => address);
-  const listed = (id, ...kinds) => kinds.flatMap((kind) => [`v2/${id}/${kind}.geojson`, `v2/${id}/${kind}.csv`]);
+  const filesOf = (part) => [...part.matchAll(/href="(v\d+\/[^"]+)"/gu)].map(([, address]) => address);
+  const listed = (id, ...kinds) => kinds.flatMap((kind) => [`${FORMAT}/${id}/${kind}.geojson`, `${FORMAT}/${id}/${kind}.csv`]);
   assert.match(card("open"), /<strong>1<\/strong> landing place<[^]*<b>Launches<\/b>[^]*<b>Landing places<\/b>/u);
   assert.deepEqual(filesOf(card("open")), listed("open", "launches", "landings"));
   // A kind that a set does not have is not shown.
@@ -109,10 +137,10 @@ test("the page takes numbers, licences, areas and files from the sets and shows 
   assert.doesNotMatch(text(page.slice(page.indexOf('<div class="hero-text">'), page.indexOf("</header>"))), /\d/u);
   // A program that opens the address finds the list of sets and the description of the format.
   assert.match(page, /<link rel="alternate" type="application\/json" href="index\.json"/u);
-  assert.match(page, /href="[^"]+#format-2">format description</u);
+  assert.match(page, /href="[^"]+\/docs\/v\d+\/format\.md">format description</u);
   // Every set is listed with its licence, the files that carry it, and what to show.
   const credits = page.slice(page.indexOf('<ul class="credits">'), page.indexOf("</ul>", page.indexOf('<ul class="credits">')));
-  for (const id of ["both", "open", "osm"]) assert.ok(credits.includes(`v2/${id}/LICENSE.txt`) && credits.includes(`v2/${id}/NOTICE.txt`), id);
+  for (const id of ["both", "open", "osm"]) assert.ok(credits.includes(`${FORMAT}/${id}/LICENSE.txt`) && credits.includes(`${FORMAT}/${id}/NOTICE.txt`), id);
   assert.ok(credits.includes(escapeAttribution(OSM)));
 });
 

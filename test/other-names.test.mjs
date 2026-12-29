@@ -4,8 +4,9 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { FORMAT } from "../site/contribute/form.js";
 import { writeSite } from "../src/build-site.mjs";
-import { checkFormat2 } from "../src/check-build.mjs";
+import { checkSet } from "../src/check-build.mjs";
 import { applyCorrections } from "../src/corrections.mjs";
 import { buildCsv, buildFiles } from "../src/formats/v2.mjs";
 import { mergeSites } from "../src/merge.mjs";
@@ -76,9 +77,9 @@ test("a combined set has the other names in a file of their own and in a column 
 
   const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-names-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  await writeSite(dir, { folders: new Map([["v2/all", files]]), pages: new Map() });
-  const folder = path.join(dir, "v2/all");
-  const errorsOf = async () => (await checkFormat2(folder, { minLaunches: 1, minLandings: 1 })).errors.join("\n");
+  await writeSite(dir, { folders: new Map([[`${FORMAT}/all`, files]]), pages: new Map() });
+  const folder = path.join(dir, `${FORMAT}/all`);
+  const errorsOf = async () => (await checkSet(folder, { minLaunches: 1, minLandings: 1 })).errors.join("\n");
   assert.equal(await errorsOf(), "");
   const file = path.join(folder, "launches/other-names.tsv");
   await writeFile(file, (await readFile(file, "utf8")).replace("BERNIQUAUT", "BERNICAUT"));

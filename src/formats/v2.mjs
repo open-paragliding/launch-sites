@@ -1,14 +1,14 @@
-// Format 2: the launches and the landing places of a set in the common model, each as tiles with a name index and as whole
+// Format 2, docs/v2/format.md: the launches and the landing places of a set in the common model, each as tiles with a name index and as whole
 // files, with one manifest.
 
-import { radioText } from "../../site/contribute/form.js";
+import { FORMAT, radioText } from "../../site/contribute/form.js";
 import { sourceOf } from "../model.mjs";
 import { buildNameIndex, NAME_INDEX_PATH } from "../name-index.mjs";
 import { formatJson } from "../source.mjs";
 import { buildTiles, sha256, TILE_SIZE_DEGREES } from "../tiles.mjs";
 import { csvText, tsvText } from "./tables.mjs";
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = Number(FORMAT.slice(1));
 /** The two lists of a set; an app can read one without the other. */
 export const KINDS = ["launches", "landings"];
 const NAMES_TITLES = { launches: "launch-site-names", landings: "landing-place-names" };
@@ -18,7 +18,7 @@ const byId = (a, b) => (a.id < b.id ? -1 : 1);
 export const namesOf = (licences) => licences.map((licence) => licence.name).join(" or ");
 
 /**
- * The name index of format 1, for the launches or landing places of the common model. Its first lines name the `sources`
+ * The name index for the launches or landing places of the common model. Its first lines name the `sources`
  * and `licences` of the manifest.
  */
 export function buildNames(kind, sites, { sources, licences }) {

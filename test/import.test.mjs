@@ -125,7 +125,7 @@ test("launches and landing places in the same records are counted and limited ap
   assert.equal(JSON.parse(await readFile(path.join(dir, "import.json"), "utf8")).launches.changed, 0);
 });
 
-test("changes that only format 1 publishes have a limit too", async (t) => {
+test("changes that only the snapshot of Cloudbase Predictor shows have a limit too", async (t) => {
   const dir = await sourceDir(t);
   const two = await importSites(dir, changedSites({ 9: { place: "" }, 10: { place: "" } }));
   assert.equal(two.outcome, "outside-limits");

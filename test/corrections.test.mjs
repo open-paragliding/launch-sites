@@ -4,6 +4,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { FORMAT } from "../site/contribute/form.js";
 import { buildSite, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
 import { checkCorrections, checkData, decisionErrors } from "../src/check-data.mjs";
@@ -24,7 +25,7 @@ async function build(t, root) {
   const dir = path.join(root, "build");
   await writeSite(dir, built);
   assert.deepEqual((await checkSite(dir, input.config)).errors, []);
-  const sitesOf = (set, kind = "launches") => JSON.parse(built.folders.get(`v2/${set}`).get(`${kind}.geojson`)).features;
+  const sitesOf = (set, kind = "launches") => JSON.parse(built.folders.get(`${FORMAT}/${set}`).get(`${kind}.geojson`)).features;
   return { sitesOf, text: (folder, file) => built.folders.get(folder).get(file) };
 }
 
@@ -33,7 +34,7 @@ test("own: an empty folder passes all checks and the combined set does not name 
   assert.deepEqual(await checkData(path.join(root, "sources/own"), own), { errors: [], siteCount: 0, fileCount: 0 });
   const { sitesOf, text } = await build(t, root);
   assert.deepEqual(sitesOf("own"), []);
-  assert.deepEqual(JSON.parse(text("v2/all", "manifest.json")).sources.map(({ key }) => key), ["pge"]);
+  assert.deepEqual(JSON.parse(text(`${FORMAT}/all`, "manifest.json")).sources.map(({ key }) => key), ["pge"]);
 });
 
 test("own: a launch gets into its set and the combined one, dated by its observation, with its issue as link", async (t) => {
@@ -45,7 +46,7 @@ test("own: a launch gets into its set and the combined one, dated by its observa
   assert.equal(properties.updated, "2026-08-15");
   assert.match(properties.links[0].url, /\/issues\/12$/u);
   assert.ok(!("observed" in properties) && !("issue" in properties));
-  assert.match(text("v2/own", "LICENSE.txt"), /CC-BY-SA-4\.0[^]*ODbL-1\.0/u);
+  assert.match(text(`${FORMAT}/own`, "LICENSE.txt"), /CC-BY-SA-4\.0[^]*ODbL-1\.0/u);
 });
 
 test("own: a landing place gets into its set and the combined one", async (t) => {
@@ -128,7 +129,7 @@ test("a missing value is added, a position moves as a whole, a removal counts mo
   assert.deepEqual(apply({ id: "pge:1", gone: true }, access), []);
 });
 
-test("corrections count in every set of format 2, are named in its notice, and an outdated one does not stop the build", async (t) => {
+test("corrections count in every set, are named in its notice, and an outdated one does not stop the build", async (t) => {
   const root = await repository(t, {
     "corrections/pge.json": [
       { id: "pge:1", field: "name", was: "Test hill", value: "Right hill", ...ORIGIN },
@@ -140,9 +141,9 @@ test("corrections count in every set of format 2, are named in its notice, and a
   for (const set of ["pge", "all"]) {
     assert.equal(sitesOf(set)[0].properties.name, "Right hill");
     assert.equal(sitesOf(set)[0].properties.elevation, 1220);
-    assert.match(text(`v2/${set}`, "NOTICE.txt"), /Some values are corrected[^]+released under the licence of the set/u);
+    assert.match(text(`${FORMAT}/${set}`, "NOTICE.txt"), /Some values are corrected[^]+released under the licence of the set/u);
   }
-  assert.doesNotMatch(text("v2/own", "NOTICE.txt"), /Some values are corrected/u);
+  assert.doesNotMatch(text(`${FORMAT}/own`, "NOTICE.txt"), /Some values are corrected/u);
   assert.equal(
     text("reports/corrections", "outdated.tsv"),
     "record\tfield\tstate\tissue\treason\npge:1\televation\tthe source has changed the value\t7\tseen there\n",

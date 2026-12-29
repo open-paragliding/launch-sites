@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+import { FORMAT } from "../site/contribute/form.js";
 import { buildSite, commitTime, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
 import { mergeSites } from "../src/merge.mjs";
@@ -288,7 +289,7 @@ test("launches and landing places are published apart, and a link to nowhere is 
   const site = buildSite({ sets: makeSets(input(WITH_LANDINGS)) });
   await writeSite(dir, site);
   assert.deepEqual((await checkSite(dir, config)).errors, []);
-  for (const [file, content] of site.folders.get("v2/combined-by-sa")) {
+  for (const [file, content] of site.folders.get(`${FORMAT}/combined-by-sa`)) {
     if (file.startsWith("launches")) assert.doesNotMatch(content, /Meadow|LES PRES/u);
   }
 
@@ -296,7 +297,7 @@ test("launches and landing places are published apart, and a link to nowhere is 
   broken[0].landings.pop();
   await writeSite(dir, buildSite({ sets: makeSets({ ...input(broken), config: { ...config, sets: [] } }) }));
   assert.deepEqual((await checkSite(dir, { ...config, sets: [] })).errors, [
-    "v2/pge: pge:3 names the unknown landing place pge:landing-3",
+    `${FORMAT}/pge: pge:3 names the unknown landing place pge:landing-3`,
   ]);
 });
 
@@ -348,7 +349,7 @@ test("the built site passes its check, is the same for another order of the site
   const reversed = SOURCES.map((entry) => ({ ...entry, launches: entry.launches.toReversed() }));
   assert.deepEqual(buildSite({ sets: makeSets(input(reversed)) }), site);
 
-  const files = site.folders.get("v2/combined-by-sa");
+  const files = site.folders.get(`${FORMAT}/combined-by-sa`);
   assert.equal(files.get("launches/ids.tsv"), "member\tid\nffvl:7\tpge:1\nown:1\town:1\npge:1\tpge:1\npge:2\tpge:2\n");
   assert.equal(JSON.parse(files.get("launches.geojson")).features.length, 3);
   for (const text of ["Data of pge, 2026-01-02.", "Data of ffvl, 2026-03-01.", "Data of own", "removed from\nthe texts of the sources. A contact"]) {
@@ -357,6 +358,6 @@ test("the built site passes its check, is the same for another order of the site
 
   config.sets[0].accepts = ["CC-BY-SA-3.0", "CC-BY-SA-4.0"];
   assert.deepEqual((await checkSite(dir, config)).errors, [
-    "v2/combined-by-sa: The licence of ffvl is not accepted in this set",
+    `${FORMAT}/combined-by-sa: The licence of ffvl is not accepted in this set`,
   ]);
 });
