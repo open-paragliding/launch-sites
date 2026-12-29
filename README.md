@@ -94,6 +94,8 @@ we do not guess it. A landing place more than 25 km from its launch is as a rule
 
 #### What can change in format 2
 
+No released app reads format 2 yet, so until one does it can still change at the same address. From then on these rules hold.
+
 **Added without notice:**
 
 - optional fields at any level of the JSON files, the manifest and `index.json`;
@@ -122,8 +124,8 @@ we do not guess it. A landing place more than 25 km from its launch is as a rule
 - another division into tiles;
 - ids that are made in another way.
 
-**The end of a format** is announced here and in new fields of its manifest. Its addresses stay. How long it is still
-updated after that is not decided yet.
+**The end of a format** is announced here and in new fields of its manifest. It is still updated for
+12 months after the new format is published, and its addresses stay.
 
 ### Format 1
 
