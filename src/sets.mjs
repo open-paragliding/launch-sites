@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { applyCorrections, correctionsFile, readCorrections } from "./corrections.mjs";
 import { compareWinds, distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
-import { LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, TEXT_NAMES, withoutEmpty } from "./model.mjs";
+import { DIRECTIONS, LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, TEXT_NAMES, withoutEmpty } from "./model.mjs";
 import { compareIds as compareRecordIds, IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
 
 export const sourceOf = ({ id }) => id.slice(0, id.indexOf(":"));
@@ -159,16 +159,37 @@ const unique = (values) => [...new Map(values.map((value) => [JSON.stringify(val
 const STRICTEST = ["closed", "restricted", "open"];
 
 /**
- * Makes one launch, or with LANDING_FIELD_NAMES one landing place, from its members, given in the order of the sources.
- * No value is mixed from two members.
+ * The bad directions of a merged wind: those of `chosen`, the member whose wind counts, and those of the other members
+ * that `chosen` does not call good or possible. `sources` are the sources of the list, that of `chosen` first; they are
+ * left out when it is the only one.
  */
-export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES) {
+function mergeBadWinds(members, chosen) {
+  const suitable = [...(chosen.wind.good ?? []), ...(chosen.wind.possible ?? [])];
+  const bad = new Set(chosen.wind.bad);
+  const main = sourceOf(chosen);
+  const sources = new Set(bad.size > 0 ? [main] : []);
+  for (const member of members) {
+    const added = (member.wind?.bad ?? []).filter((direction) => !bad.has(direction) && !suitable.includes(direction));
+    for (const direction of added) bad.add(direction);
+    if (added.length > 0) sources.add(sourceOf(member));
+  }
+  const isMixed = [...sources].some((key) => key !== main);
+  return { bad: DIRECTIONS.filter((direction) => bad.has(direction)), sources: isMixed ? [...sources] : undefined };
+}
+
+/**
+ * Makes one launch, or with LANDING_FIELD_NAMES one landing place, from its members, given in the order of the sources.
+ * No value is mixed from two members, except the bad wind directions, which are warnings. `place` is the member whose
+ * position and elevation count, if people have chosen one; without an elevation of its own there is none.
+ */
+export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES, place = undefined) {
   const [senior] = members;
   const from = { "*": sourceOf(senior) };
   const pick = (group, has) => {
     const order = prefer[group] ?? [];
     const rank = (site) => (order.includes(sourceOf(site)) ? order.indexOf(sourceOf(site)) : order.length);
-    const chosen = [...members].sort((a, b) => rank(a) - rank(b)).find(has);
+    const candidates = place && ["position", "elevation"].includes(group) ? [place] : [...members];
+    const chosen = candidates.sort((a, b) => rank(a) - rank(b)).find(has);
     if (chosen && sourceOf(chosen) !== from["*"]) from[group] = sourceOf(chosen);
     return chosen;
   };
@@ -178,7 +199,13 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
   for (const name of single.filter((field) => fieldNames.includes(field))) {
     // A wind that only says what is not suitable is less than one with a good direction.
     const hasBest = name === "wind" && members.some(({ wind }) => wind?.good) ? ({ wind }) => wind?.good : (member) => member[name];
-    site[name] = pick(name, (member) => hasBest(member) !== undefined)?.[name];
+    const chosen = pick(name, (member) => hasBest(member) !== undefined);
+    site[name] = chosen?.[name];
+    if (name === "wind" && chosen) {
+      const { bad, sources } = mergeBadWinds(members, chosen);
+      if (bad.length > 0) site.wind = { ...chosen.wind, bad };
+      if (sources) from["wind.bad"] = sources.join(" ");
+    }
   }
   site.status = STRICTEST.find((status) => members.some((member) => member.status === status));
   if (site.status) pick("status", (member) => member.status === site.status);
@@ -210,6 +237,30 @@ function conflictsOf(members) {
 }
 
 /**
+ * The decisions whose `position` does not count, with the reason as `state`: its record is missing, so the ordinary merge
+ * applies, or the group has a second decision with another one. An import can cause both. `groups` are the lists of
+ * members, `keys` the sources of the set; a position from another source is no case for people.
+ */
+function unusedPositions(decisions, groups, keys) {
+  const groupOf = new Map(groups.flatMap((members) => members.map((id) => [id, members])));
+  const places = placesOf(decisions);
+  return decisions.flatMap((decision) => {
+    const { position } = decision;
+    if (!position || !keys.includes(sourceOf({ id: position }))) return [];
+    const counting = groupOf.get(position)?.find((id) => places.has(id));
+    if (counting === position) return [];
+    return [{ ...decision, state: counting ? `${counting} of another decision counts` : "missing" }];
+  });
+}
+
+/** What the build and the check say about the decisions whose position does not count. */
+export const positionNotices = ({ id, report }) =>
+  (report?.positions ?? []).map(({ position, same, state }) => `${id}: position ${position} for ${same.join(", ")}: ${state}`);
+
+/** The ids of the records whose position people have chosen. */
+const placesOf = (decisions) => new Set(decisions.flatMap(({ position }) => position ?? []));
+
+/**
  * Joins the launches or the landing places of several sources.
  *
  * @returns `{ merged, report }`: the results in the order of the groups, and the cases for people
@@ -222,8 +273,10 @@ function joinRecords(records, { rules, decisions, seniority, prefer, fieldNames 
       .map((id) => byId.get(id))
       .sort((a, b) => seniority.get(sourceOf(a)) - seniority.get(sourceOf(b)) || compareIds(a.id, b.id)),
   );
+  const places = placesOf(decisions);
+  const placeOf = (members) => members.find(({ id }) => places.has(id));
   return {
-    merged: memberLists.map((members) => mergeSites(members, prefer, fieldNames)),
+    merged: memberLists.map((members) => mergeSites(members, prefer, fieldNames, placeOf(members))),
     report: {
       candidates: candidates.map((pair) => ({ ...pair, siteA: byId.get(pair.a), siteB: byId.get(pair.b) })),
       conflicts: memberLists.flatMap(conflictsOf),
@@ -282,6 +335,11 @@ function combinedSet(definition, { config, sources, decisions, changedAt }) {
     report: {
       launches: launches.report,
       landings: landings.report,
+      positions: unusedPositions(
+        decisions,
+        [...launches.merged, ...landings.merged].map(({ members }) => members),
+        accepted.map(({ source }) => source.key),
+      ),
       unlinked: accepted.flatMap(({ source }) => source.unlinked ?? []),
       dropped: accepted.flatMap(({ source }) => source.dropped),
     },

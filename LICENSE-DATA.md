@@ -11,7 +11,8 @@ its `LICENSE.md`:
 | `sources/osm/` | OpenStreetMap | [ODbL 1.0](sources/osm/LICENSE.md) |
 | `sources/own/` | contributors of this repository | [CC BY-SA 4.0 or ODbL 1.0](sources/own/LICENSE.md) |
 
-The corrections in `corrections/` are under [CC BY-SA 4.0 or ODbL 1.0](corrections/LICENSE.md), too.
+The corrections in `corrections/` that come from an issue are under [CC BY-SA 4.0 or ODbL 1.0](corrections/LICENSE.md),
+too. One without an issue has a value that the source gives itself, so it stays under the licence of that source.
 
 A built set of one source has the licence of the source. The combined set `combined-by-sa` is under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its `NOTICE.txt` names the sources and their licences.

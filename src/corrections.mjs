@@ -22,9 +22,18 @@ const FIELDS = [
 ];
 /** The others are only for launches. */
 const LANDING_FIELDS = FIELDS.filter((name) => name === "position" || name.startsWith("texts.") || LANDING_FIELD_NAMES.includes(name));
-const ORIGIN = { reason: filledText, date: day, issue: optional((value) => count(value) && value > 0) };
-const ENTRY = { id: text, field: (value) => FIELDS.includes(value), was: () => true, value: (value) => value !== null, ...ORIGIN };
-const REMOVAL = { id: text, gone: (value) => value === true, ...ORIGIN };
+const isIssue = (value) => count(value) && value > 0;
+const ORIGIN = { reason: filledText, date: day };
+/** Without an issue it is a value that the source gives itself, in a text or a name; `reason` says where. */
+const ENTRY = {
+  id: text,
+  field: (value) => FIELDS.includes(value),
+  was: () => true,
+  value: (value) => value !== null,
+  ...ORIGIN,
+  issue: optional(isIssue),
+};
+const REMOVAL = { id: text, gone: (value) => value === true, ...ORIGIN, issue: isIssue };
 
 export const correctionsFile = (key) => `${CORRECTIONS_FOLDER}/${key}.json`;
 
@@ -98,14 +107,14 @@ export async function readCorrections(root, key) {
 /**
  * Applies the corrections of a source to its launches and landing places. Returns
  * `{ launches, landings, applied, outdated }`: the number of corrections that hold, and the others as
- * `{ id, field, state, issue }`.
+ * `{ id, field, state, issue, reason }`.
  */
 export function applyCorrections({ launches, landings }, corrections, key) {
   const originals = new Map([...launches, ...landings].map((site) => [site.id, site]));
   const corrected = new Map(originals);
   const outdated = [];
   let applied = 0;
-  const report = ({ id, field, issue }, state) => outdated.push({ id, field: field ?? "gone", state, issue });
+  const report = ({ id, field, issue, reason }, state) => outdated.push({ id, field: field ?? "gone", state, issue, reason });
   for (const correction of corrections) {
     if (correctionErrors(correction, key).length > 0) {
       report(isObject(correction) ? correction : {}, "the correction is not valid");

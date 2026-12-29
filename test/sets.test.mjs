@@ -97,8 +97,74 @@ test("a merged launch takes each value from one source and names it", () => {
 test("a wind with a good direction counts more than the preferred source, else any wind is taken", () => {
   const members = [launch("pge:1", { wind: { good: ["W"] } }), launch("ffvl:7", { wind: { bad: ["E"] } })];
   const prefer = { wind: ["ffvl", "pge"] };
-  assert.deepEqual(mergeSites(members, prefer).wind, { good: ["W"] });
+  assert.deepEqual(mergeSites(members, prefer).wind, { good: ["W"], bad: ["E"] });
   assert.deepEqual(mergeSites([launch("pge:1"), members[1]], prefer).wind, { bad: ["E"] });
+});
+
+test("the position that a decision names counts with its elevation, follows its record, and may be missing", () => {
+  const decision = { same: ["pge:2", "ffvl:7"], position: "ffvl:7" };
+  const resultOf = (changes) => {
+    const ffvl = launch("ffvl:7", { lat: 45.2, elevation: 800, ...changes });
+    const sources = [
+      source("pge", ["CC-BY-SA-3.0"], [launch("pge:2", { lat: 45.1, elevation: 700 })]),
+      source("ffvl", ["etalab-2.0"], changes ? [ffvl] : []),
+    ];
+    const set = setOf("combined-by-sa", sources, [decision]);
+    const [{ id, lat, elevation, members, from }] = set.launches;
+    return [[id, lat, elevation, members.length], [from.position, from.elevation], set.report.positions];
+  };
+  assert.deepEqual(resultOf({}), [["pge:2", 45.2, 800, 2], ["ffvl", "ffvl"], []]);
+  // Far away as well: the word of people counts more than the distance.
+  assert.deepEqual(resultOf({ lat: 45.3, elevation: 850 }), [["pge:2", 45.3, 850, 2], ["ffvl", "ffvl"], []]);
+  // The position of one record never gets the elevation of another one.
+  assert.deepEqual(resultOf({ elevation: undefined })[0], ["pge:2", 45.2, undefined, 2]);
+  assert.deepEqual(resultOf(undefined), [["pge:2", 45.1, 700, 1], [undefined, undefined], [{ ...decision, state: "missing" }]]);
+});
+
+test("a second position in a group, also in one that the rules made, is reported; one of a source outside the set is not", () => {
+  const sources = [
+    source("pge", ["CC-BY-SA-3.0"], [launch("pge:1"), launch("pge:2", { lat: 45.1 })]),
+    source("ffvl", ["etalab-2.0"], [launch("ffvl:7", { lat: 45.2 })]),
+    source("osm", ["ODbL-1.0"], [launch("osm:n1", { lat: 45.3 })]),
+  ];
+  const positionsOf = (...decisions) => {
+    const { launches, report } = setOf("combined-by-sa", sources, decisions);
+    return [launches[0].lat, report.positions.map(({ position, state }) => [position, state])];
+  };
+  const first = { same: ["pge:1", "ffvl:7"], position: "ffvl:7" };
+  const second = { same: ["pge:1", "pge:2"], position: "pge:2" };
+  const expected = [45.1, [["ffvl:7", "pge:2 of another decision counts"]]];
+  assert.deepEqual(positionsOf(first, second), expected);
+  assert.deepEqual(positionsOf(second, first), expected);
+  assert.deepEqual(positionsOf(first), [45.2, []]);
+  // The rules join hpgt:a with pge:1, so an import can bring two decisions together.
+  sources.push(source("hpgt", ["CC-BY-4.0"], [launch("hpgt:a"), launch("hpgt:b", { lat: 45.4 })]));
+  const byRules = positionsOf(first, { same: ["hpgt:a", "hpgt:b"], position: "hpgt:b" });
+  assert.deepEqual(byRules, [45.2, [["hpgt:b", "ffvl:7 of another decision counts"]]]);
+  assert.deepEqual(positionsOf({ same: ["pge:1", "osm:n1"], position: "osm:n1" })[1], []);
+});
+
+test("bad winds of all members stay, unless the chosen wind calls them good or possible, and their sources are named", () => {
+  const prefer = { wind: ["ffvl", "pge"] };
+  const merge = (...winds) => {
+    const ids = ["pge:1", "ffvl:7", "hpgt:hill"];
+    const { wind, from } = mergeSites(winds.map((wind, index) => launch(ids[index], { wind })), prefer);
+    return [wind, from];
+  };
+  const pge = { good: ["S"], bad: ["N", "E", "SW", "W"] };
+  assert.deepEqual(merge(pge, { good: ["SW"], possible: ["W"] }), [
+    { good: ["SW"], possible: ["W"], bad: ["N", "E"] },
+    { "*": "pge", wind: "ffvl", "wind.bad": "pge" },
+  ]);
+  assert.deepEqual(merge(pge, { good: ["SW"], bad: ["NW"] }, { good: ["SW"], bad: ["NE"] }), [
+    { good: ["SW"], bad: ["N", "NE", "E", "W", "NW"] },
+    { "*": "pge", wind: "ffvl", "wind.bad": "ffvl pge hpgt" },
+  ]);
+  // Nothing to add: the list has one source.
+  assert.deepEqual(merge({ good: ["S"], bad: ["N"] }, { good: ["S"], bad: ["N", "E"] })[1], { "*": "pge", wind: "ffvl" });
+  // The added directions can come from the source that all other fields have.
+  const two = [launch("pge:1", { wind: { good: ["S"], bad: ["N"] } }), launch("pge:2", { wind: { good: ["S"], bad: ["E"] } })];
+  assert.deepEqual([mergeSites(two).wind.bad, mergeSites(two).from], [["N", "E"], { "*": "pge" }]);
 });
 
 test("texts of all members stay, and the strictest status wins", () => {

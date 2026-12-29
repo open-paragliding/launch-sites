@@ -1,0 +1,34 @@
+[
+  {
+    "id": "ffvl:1219",
+    "field": "wind",
+    "was": {
+      "good": [
+        "E",
+        "SE",
+        "W",
+        "NW"
+      ],
+      "bad": [
+        "NE",
+        "SW"
+      ]
+    },
+    "value": {
+      "good": [
+        "N",
+        "E",
+        "SE",
+        "S",
+        "W",
+        "NW"
+      ],
+      "bad": [
+        "NE",
+        "SW"
+      ]
+    },
+    "reason": "its own texts describe a north-south runway with a north and a south launch",
+    "date": "2026-12-29"
+  }
+]
