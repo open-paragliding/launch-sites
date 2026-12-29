@@ -235,7 +235,6 @@
   { "same": ["pge:2666", "ffvl:891"], "position": "ffvl:891", "date": "2026-12-29", "note": "each source has one launch named Lozzi, altitude 12 m apart; the federation landing places of Lozzi have the good winds of 2666" },
   { "same": ["pge:2553", "ffvl:913"], "position": "ffvl:913", "date": "2026-12-29", "note": "text of 2553 and name of 913 are about the launch 300, 30 minutes on foot" },
   { "same": ["pge:3000", "ffvl:998"], "position": "ffvl:998", "date": "2026-12-29", "note": "both names have La Sevoliere; equal good wind NW, altitude 1 m apart" },
-  { "same": ["pge:22027", "pge:22028", "ffvl:13602"], "date": "2026-12-29", "note": "one new site, entered twice before it had a name; the text of 22028 has the winds of 13602" },
   { "same": ["pge:9690", "hpgt:storhornet"], "position": "hpgt:storhornet", "date": "2026-12-29", "note": "both names have Storhornet; all five good winds are equal" },
   { "same": ["pge:landing-9157", "pge:landing-9158", "pge:landing-21645"], "date": "2026-12-29", "note": "same text about the field near the hotel Playacalida" },
   { "same": ["pge:landing-3021", "pge:landing-22527", "pge:landing-22626", "ffvl:landing-1087"], "date": "2026-12-29", "note": "all are named Chedde, similar altitude" },

@@ -37,7 +37,7 @@ draws its map, `launches.svg`, from the combined set.
 
 | Set | Content | Launches | Landing places | Licence |
 |---|---|---|---|---|
-| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,060 | 5,299 | CC BY-SA 4.0 |
+| `combined-by-sa` | all sources that may be shared under CC BY-SA, each place once | 12,061 | 5,299 | CC BY-SA 4.0 |
 | `pge` | ParaglidingEarth | 11,477 | 4,807 | CC BY-SA 3.0 |
 | `ffvl` | FFVL | 1,282 | 912 | Licence Ouverte 2.0 |
 | `hpgt` | HPGT flysteder | 17 | 21 | CC BY 4.0 |
