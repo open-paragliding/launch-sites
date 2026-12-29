@@ -102,6 +102,14 @@ test("ParaglidingEarth: a launch has no contact data, other numbers stay", () =>
   assert.equal(owner.texts.comments[0].text, "With permission of [private name removed, see the source record] of Test School.");
   const contacts = pge.normalize(site("9896", 47, 11, { going_there: "Ask Jo before you enter Nepal. Contact Jo Example on 0555 010 012" }));
   assert.equal(contacts.texts.access[0].text, "Ask [name removed] before you enter Nepal. Contact [name removed] on [private phone removed, see the source record]");
+  // A name hidden in one text is hidden in the other texts of the record too.
+  const repeated = [
+    ["9896", "Jo's briefings are short.", "[private name removed, see the source record]'s briefings are short."],
+    ["6118", "Site record 92.8km Jo Example May 2001", "Site record 92.8km [private name removed, see the source record] May 2001"],
+  ];
+  for (const [id, comments, published] of repeated) {
+    assert.equal(pge.normalize(site(id, 47, 11, { comments })).texts.comments[0].text, published);
+  }
 });
 
 test("contact data is found in unusual groupings and right after a word, other numbers stay", () => {
@@ -186,6 +194,11 @@ test("FFVL: no contact person, phone number, e-mail address or titled name is st
     "Appeler [name removed] au [phone removed] ou [phone removed], [e-mail removed]. Altitude 1200 m, fréquence 143.9875.",
   );
   assert.equal(record.warnings, "CONTACTER [name removed] avant le vol");
+  const address = "https://example.org/track/informations/";
+  for (const name of ["jo-example", "[name removed]"]) {
+    const [linked] = parseTerrains(terrain(677, { description: `${address}${name}/14` }));
+    assert.equal(linked.description, `${address}[name removed]/14`);
+  }
   assert.equal(record.restrictions, "[name removed] [phone removed] ou tel [phone removed]");
   assert.ok(!Object.hasOwn(record, "terrain_coordonnes_referent") && !Object.hasOwn(record, "tourist_info"));
   assert.deepEqual(ffvl.checkRecord(record), []);

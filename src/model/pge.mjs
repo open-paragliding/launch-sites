@@ -18,11 +18,13 @@ const PLACES = { 23304: "Arbas Herran" };
 /** Names of persons in the texts of these records, found by the words around them. */
 const NAMES_IN_TEXTS = {
   2766: [/\p{L}+'s(?= land\. tel)/gu],
+  6118: [/(?<=Site record [\d.]+km )\p{L}+ \p{L}+/gu],
   7202: [/(?<=property owner, )Sr \p{L}+ \p{L}+/gu],
   7261: [/\p{L}+ \p{L}+(?= for the details)/gu],
   7342: [/(?<=permission from )\p{L}+/gu, /\p{L}+ \p{L}+(?=\s+\[phone removed\] Home)/gu],
   9773: [/(?<=contact )\p{L}+ \p{L}+(?= \(paragliding)/gu],
   9837: [/(?<=contac )\p{L}+/gu],
+  9896: [/\p{L}+(?='s briefings)/gu],
   10128: [/\w+ \w+(?= runs the weather station)/gu, /(?<=site manager )\w+ \w+/gu],
   10147: [/(?<=Contact: )\p{L}+ \p{L}+/gu],
   10195: [/\p{L}+ \p{L}+(?=\s+\[e-mail removed\])/gu],

@@ -107,7 +107,7 @@ that the person agrees to its publication here.
 - **Hidden:** phone numbers, e-mail addresses, messenger contacts and names of private persons to contact. A note stands in
   their place: `[private phone removed, see the source record]`. `links` leads to that record. It may say more about whom
   to ask, but not every source shows the contact. A name right before such a note
-  has no note of its own, elsewhere in the text it is `[name removed]`.
+  has no note of its own, elsewhere it is `[name removed]`. Where a text hides only names, the first note is the long one.
 - **A permission is needed:** the texts still say so, and `status` is `restricted` where the source says it in a field of its
   own or a maintainer has [corrected](#contribute) it from the text. Where `status` is missing, read the texts.
 

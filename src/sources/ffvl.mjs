@@ -57,12 +57,12 @@ const TEXTS_WITH_NAMES = {
 };
 /** Names in useful texts, found by the words around them: they alone are removed, by the id of the record. */
 const NAMES_IN_TEXTS = {
-  677: /(?<=\/informations\/)[^/\s]+/gu,
-  678: /(?<=\/informations\/)[^/\s]+/gu,
+  677: /(?<=\/informations\/)(?!\[name removed\])[^/\s]+/gu,
+  678: /(?<=\/informations\/)(?!\[name removed\])[^/\s]+/gu,
   1952: /(?<=l'atterrissage )"[^"]+"/gu,
-  1972: /(?<=\/informations\/)[^/\s]+/gu,
+  1972: /(?<=\/informations\/)(?!\[name removed\])[^/\s]+/gu,
   13188: /file:\/\/\S+/gu,
-  13315: /(?<=\/informations\/)[^/\s]+/gu,
+  13315: /(?<=\/informations\/)(?!\[name removed\])[^/\s]+/gu,
   14290: /(?<=\()ex\. \p{L}+(?=\))/gu,
 };
 /** Names of sites that hold the full name of a person, by the id of their record: only the place is stored. */
