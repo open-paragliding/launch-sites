@@ -19,13 +19,13 @@ export const CORRECTIONS_FOLDER = "corrections";
 /** `position` stands for `lat` and `lon` together. */
 export const FIELDS = [
   "name", "position", "elevation", "heightDifference", "country", "launchBy", "kind", "sports", "notFor", "flying", "level", "wind", "status", "official", "surface", "landings",
-  "parking", "walkMinutes", "amenities", "radio", "contacts",
+  "parking", "accessBy", "walkMinutes", "amenities", "radio", "contacts",
   ...TEXT_NAMES.map((name) => `texts.${name}`),
 ];
 /** The others are only for launches. */
 const LANDING_FIELDS = FIELDS.filter((name) => name === "position" || name.startsWith("texts.") || LANDING_FIELD_NAMES.includes(name));
 /** An empty list as `value` of these removes what the source has. */
-const REMOVABLE = ["level", "surface", "landings", "parking", "amenities", "radio"];
+const REMOVABLE = ["level", "surface", "landings", "parking", "accessBy", "amenities", "radio"];
 export const isEmptyList = (value) => Array.isArray(value) && value.length === 0;
 const isIssue = (value) => count(value) && value > 0;
 const ORIGIN = { reason: filledText, date: day };

@@ -35,6 +35,7 @@ export const FIELDS = [
   { id: "place-description", label: "Description", max: 3000, isLong: true },
   { id: "place-warnings", label: "Warnings", max: 1500, isLong: true },
   { id: "place-access", label: "Access", max: 1500, isLong: true },
+  { id: "place-access-by", label: "How to get there", max: 60 },
   { id: "place-parking", label: "Parking", max: 200 },
   { id: "place-landings", label: "Landing places of this launch", max: 400 },
   { id: "place-status", label: "May anyone fly or land here", max: 50 },
@@ -66,7 +67,10 @@ export const ACTIONS = {
 export const LAUNCH_METHODS = { hill: "From a hill", winch: "By winch or tow" };
 /** The words of the form for `official`. */
 export const OFFICIAL = { yes: true, no: false };
-/** The values of `surface`, of `amenities`, of `role` in `contacts` and of `use` in `radio` in the common model. */
+/** The values of `accessBy`, of `surface`, of `amenities`, of `role` in `contacts` and of `use` in `radio` in the common model. */
+export const ACCESS_WAYS = {
+  car: "Car", "4wd": "Only a four-wheel drive", foot: "On foot", publicTransport: "Public transport", shuttle: "Shuttle", cableCar: "Cable car or other lift",
+};
 export const SURFACES = {
   grass: "Grass", mat: "Mat or artificial grass", earth: "Earth", stones: "Stones", sand: "Sand", snow: "Snow", paved: "Paved", ramp: "Wooden or metal ramp",
 };
@@ -122,7 +126,7 @@ export const cleanValues = (values) => Object.fromEntries(FIELDS.map((field) => 
 /** Whether a text is only the word "null": some program has written it for "no text". */
 export const isNullText = (text) => /^\s*null\s*$/iu.test(text);
 
-/** Stands in a correction for an empty list of wind directions, surfaces or amenities, and removes all contacts of the place. */
+/** Stands in a correction for an empty list of wind directions, ways to get there, surfaces or amenities, and removes all contacts of the place. */
 export const NONE = "none";
 /** A text may be this much longer than its field once it is written with plain letters. */
 const PLAIN_FACTOR = 2;
@@ -322,6 +326,7 @@ export function readValues(values, now = new Date(), published = {}) {
     status: read("place-status", (text) => (Object.hasOwn(STATUSES, text) ? text : undefined), "Use open, restricted or closed."),
     rules: readText("place-rules"),
     official: read("place-official", (text) => (Object.hasOwn(OFFICIAL, text) ? OFFICIAL[text] : undefined), "Use yes or no."),
+    accessBy: readWords("place-access-by", "accessBy", Object.keys(ACCESS_WAYS)),
     surface: readWords("place-surface", "surface", Object.keys(SURFACES)),
     amenities: readWords("place-amenities", "amenities", Object.keys(AMENITIES)),
     radio: read("place-radio", (text) => readEntries(text, readRadio), `Write it like this: 143.9875 MHz (club). ${ENTRIES_HINT}`),

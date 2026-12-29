@@ -74,6 +74,7 @@ export function buildCsv(sites, { kind, withOtherNames }) {
     ["official", (site) => site.official],
     ["surface", (site) => site.surface?.join(" ")],
     ...(isLaunches ? [["landings", (site) => site.landings?.map(({ id }) => id).join(" ")]] : []),
+    ["access_by", (site) => site.accessBy?.join(" ")],
     ["walk_minutes", (site) => site.walkMinutes],
     ["amenities", (site) => site.amenities?.join(" ")],
     ["radio", (site) => site.radio?.map(radioText).join(" | ")],

@@ -84,6 +84,11 @@ body:
       label: Access
       description: "The way there, in your own words."
   - type: input
+    id: place-access-by
+    attributes:
+      label: How to get there
+      description: "`car`, `4wd` (only a four-wheel drive gets there), `foot`, `publicTransport`, `shuttle`, `cableCar` (any lift). For `correct`, your list replaces the published one, and `none` empties it."
+  - type: input
     id: place-parking
     attributes:
       label: Parking

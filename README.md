@@ -87,6 +87,7 @@ missing when its value is unknown.
 | `surface` | what the ground is: `grass`, `mat` (carpet, matting, artificial grass), `earth`, `stones`, `sand`, `snow`, `paved`, `ramp` (of wood or metal). Details are in the description |
 | `landings` | launches: `{ id }` of the landing places of the launch or its site, where the source names them or people have added them here; `main: true` for the main one. The order has no meaning |
 | `parking` | parking places: `{ lat, lon }` |
+| `accessBy` | how to get there: `car`, `4wd` (only a four-wheel drive gets there), `foot`, `publicTransport`, `shuttle`, `cableCar` (any lift: gondola, cable car, chair lift, funicular). Details are in the `access` texts |
 | `walkMinutes` | minutes on foot from the parking place, as the source says; in a joined record that can be another place than those in `parking` |
 | `amenities` | what is there: `water` (of any kind, for example for ballast, not known to be drinkable), `drinkingWater`, `toilet`, `shelter`, `food`, `windsock`. What is missing is unknown |
 | `radio` | channels: `{ source, channel }`, and `use` when it is known: `club`, `air` (pilots in the air) or `rescue`. `channel` is a text as pilots write it, such as `143.9875 MHz` or `UHF CB 20` |
@@ -95,7 +96,7 @@ missing when its value is unknown.
 | `links` | pages of the place: `{ source, url }` |
 | `updated` | date of the last change in the source, for FFVL only after 20 October 2026, when it changed all its records at once; for a place contributed here the day of the observation; for a joined place the date of one of its sources, not of all values |
 | `members` | combined set: the records this launch or landing place is made of |
-| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`. `wind.bad`, `launchBy`, `flying`, `level`, `surface`, `amenities` and `notFor` can be put together from several sources and name them all; without `wind.bad` the bad directions are from the source of `wind`, without that from `*`. Of a single value such as `official` that differs, the one of the first source counts, in the order of `sources` in the manifest. Texts, links, contacts, radio channels and other names have their `source` with them; `landings` are those of all members |
+| `from` | combined set: the sources of each field, always as a list: `{"*": ["pge"], "wind": ["ffvl"], "wind.bad": ["ffvl", "pge"]}`. `*` stands for all fields not named, `position` for `lat` and `lon`. `wind.bad`, `launchBy`, `flying`, `level`, `accessBy`, `surface`, `amenities` and `notFor` can be put together from several sources and name them all; without `wind.bad` the bad directions are from the source of `wind`, without that from `*`. Of a single value such as `official` that differs, the one of the first source counts, in the order of `sources` in the manifest. Texts, links, contacts, radio channels and other names have their `source` with them; `landings` are those of all members |
 
 The CSV files have the main fields without the texts. A list is in one column, divided by spaces, `level`, `radio` and
 `other_names` by ` | `. Contacts are only in the JSON files. `landings` has only the ids there, not which one is the main one.
@@ -156,7 +157,7 @@ these rules hold.
 - optional fields at any level of the JSON files, the manifest and `index.json`;
 - files, sets and sources;
 - columns at the end of the CSV files;
-- values of `sports`, `notFor`, `flying`, `launchBy`, `surface`, `amenities`, the `kind` of a landing place, the `system` of a level, the `role` of a
+- values of `sports`, `notFor`, `flying`, `launchBy`, `accessBy`, `surface`, `amenities`, the `kind` of a landing place, the `system` of a level, the `role` of a
   contact and the `use` of a radio channel; topics in `texts`,
   languages in `machineTranslations`.
 
@@ -283,7 +284,7 @@ the same rules: pairs with their verdict, and groups.
 [`src/merge.mjs`](src/merge.mjs) makes one launch of a group. It has the id of the source that comes first in
 `sets.json`; new sources are added at the end, so ids stay.
 Each value comes from one source, nothing is averaged: position, name and altitude from the first source, the wind
-from the national database, the strictest `status`, and all texts, links, landing places, contacts and radio channels. Put together are `launchBy`, `flying`, `level`, `surface`, `amenities` and
+from the national database, the strictest `status`, and all texts, links, landing places, contacts and radio channels. Put together are `launchBy`, `flying`, `level`, `accessBy`, `surface`, `amenities` and
 `notFor`, without what is in `sports`, and `bad` of the wind: a
 direction that another source calls bad is added unless the source of the wind calls it good or possible.
 
@@ -462,8 +463,8 @@ Maintainers can add one without `issue`, in a pull request, when the source itse
 Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
 launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
 
-`level`, `surface`, `landings`, `parking`, `amenities` and `radio` are lists, and `value` is the whole new list; an empty one, `[]`, takes away what the source has. A
-contribution replaces `surface` and `amenities` as whole lists. Of the others it says only what is added and what is removed, such as `47.1, 11.1; remove 47.2, 11.2`: a removed entry leaves every
+`level`, `surface`, `landings`, `parking`, `accessBy`, `amenities` and `radio` are lists, and `value` is the whole new list; an empty one, `[]`, takes away what the source has. A
+contribution replaces `accessBy`, `surface` and `amenities` as whole lists. Of the others it says only what is added and what is removed, such as `47.1, 11.1; remove 47.2, 11.2`: a removed entry leaves every
 record of the place, a new one goes into one record, and all others stay. `landings` can name a landing place of another
 source, at most 20 km away. The link is published in the sets that have both; the landing places of OpenStreetMap are in no
 combined set, so only its own launches can name them. When a landing place that people have added no longer exists,

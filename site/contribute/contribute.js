@@ -1,7 +1,7 @@
 // The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
 // issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
 
-import { ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, RULES_PROBLEM, STATUSES, SURFACES } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, RULES_PROBLEM, STATUSES, SURFACES } from "./form.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -368,6 +368,7 @@ function showSite(site) {
     ["Level", site.level?.map(levelName).join("; ")],
     ["Wind", windText(site.wind)],
     ["Main landing place", site.landings?.filter(({ main }) => main).map(({ id }) => landingName(loadedLanding(id) ?? { id, name: id })).join("; ")],
+    ["How to get there", namesFrom(ACCESS_WAYS, site.accessBy)],
     ["Walk from parking", site.walkMinutes && `${site.walkMinutes} min`],
     ["Surface", namesFrom(SURFACES, site.surface)],
     ["What is there", namesFrom(AMENITIES, site.amenities)],
@@ -759,7 +760,11 @@ const control = (id) => form.elements.namedItem(id);
 const TEXTS = { "place-description": "description", "place-warnings": "warnings", "place-access": "access", "place-rules": "rules" };
 
 /** The fields that are a list of boxes, with their values; an emptied list removes the published one. */
-const CHECKED_LISTS = { surface: SURFACES, amenities: AMENITIES };
+const CHECKED_LISTS = {
+  "place-access-by": ["accessBy", ACCESS_WAYS],
+  "place-surface": ["surface", SURFACES],
+  "place-amenities": ["amenities", AMENITIES],
+};
 /** The published contacts, radio channels and levels of the place that the person has not removed. */
 let kept = { contacts: [], radio: [], level: [] };
 const KEPT_LISTS = {
@@ -836,7 +841,7 @@ function formValues() {
     parkings.filter(({ input }) => input).map((row) => readPosition(parkingText(row))).filter(Boolean).map(positionText),
   );
   values["place-landings"] = changesOf(landings.filter((id) => !landingIds.includes(id)), landingIds.filter((id) => !landings.includes(id)));
-  for (const name of Object.keys(CHECKED_LISTS)) values[`place-${name}`] = checkedValues(name);
+  for (const [id, [name]] of Object.entries(CHECKED_LISTS)) values[id] = checkedValues(name);
   const [channel, use] = [byId("radio-channel").value.trim(), byId("radio-use").value];
   values["place-radio"] = changesOf(removedOf("radio").map(radioText), [channel && radioText({ channel, use })]);
   values["pilot-level"] = changesOf(removedOf("level").map(levelText), [levelValue()]);
@@ -858,7 +863,7 @@ function fillForm(site) {
   control("country").value = site.country ?? "";
   control("place-status").value = site.status ?? "";
   control("place-official").value = officialOf(site) ?? "";
-  for (const name of Object.keys(CHECKED_LISTS)) {
+  for (const [name] of Object.values(CHECKED_LISTS)) {
     for (const box of form.querySelectorAll(`input[name="${name}"]`)) box.checked = Boolean(site[name]?.includes(box.value));
   }
   showLevelFields();
@@ -976,7 +981,7 @@ function valuesToSend() {
   const isWindChanged = ["wind-good", "wind-possible"].some((id) => all[id] !== (initial[id] ?? ""));
   if (isWindChanged) for (const id of ["wind-good", "wind-possible"]) values[id] = all[id] || NONE;
   if (!isContactNew()) delete values["contact-consent"];
-  for (const id of Object.keys(CHECKED_LISTS).map((name) => `place-${name}`)) if (initial[id] && !all[id]) values[id] = NONE;
+  for (const id of Object.keys(CHECKED_LISTS)) if (initial[id] && !all[id]) values[id] = NONE;
   return cleanValues(values);
 }
 
@@ -1142,8 +1147,8 @@ control("place-status").append(...Object.entries(STATUSES).map(([value, text]) =
 const optionsOf = (names) => Object.entries(names).map(([value, text]) => make("option", { value }, text));
 control("contact-role").append(...optionsOf(CONTACT_ROLES));
 byId("radio-use").append(...optionsOf(RADIO_USES));
-for (const [name, texts] of Object.entries(CHECKED_LISTS)) {
-  byId(`${name}-list`).append(...Object.entries(texts).map(([value, text]) =>
+for (const [id, [name, texts]] of Object.entries(CHECKED_LISTS)) {
+  byId(`${id}-list`).append(...Object.entries(texts).map(([value, text]) =>
     make("label", { className: "check" }, make("input", { type: "checkbox", name, value }), text)));
 }
 control("observed").max = new Date().toLocaleDateString("sv");

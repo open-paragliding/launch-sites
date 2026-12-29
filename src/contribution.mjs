@@ -28,7 +28,7 @@ const CORRECTION_FIELDS = {
 };
 /** Fields that the form did not have at first: an issue made before has no headings for them, and says nothing about them. */
 const LATER_FIELDS = [
-  "launch-type", "place-warnings", "place-parking", "place-landings",
+  "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
   "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
   "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
 ];

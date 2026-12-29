@@ -360,6 +360,17 @@ test("whether a place is official and its surface are added, corrected and joine
   assert.deepEqual([joined.official, joined.from.official, joined.surface, joined.from.surface], [false, ["osm"], ["grass", "sand"], ["pge", "osm"]]);
 });
 
+test("the ways to get there are added, emptied and joined", () => {
+  const record = recordFrom({ "place-access-by": "cableCar, 4wd" });
+  assert.deepEqual([record.accessBy, checkRecord(record)], [["4wd", "cableCar"], []]);
+  assert.match(plan({ ...ADD, "place-access-by": "boat" }).problems.join(), /cannot be read/u);
+  const launches = [{ ...PGE.launches[1], accessBy: ["foot"] }];
+  const result = plan({ ...CORRECT, "place-id": "pge:2", "place-access-by": "none" }, { input: inputOf({ launches, originals: { ...PGE, launches } }) });
+  assert.deepEqual(correctionsOf(result)["corrections/pge.json"].map(({ field, value }) => [field, value]), [["accessBy", []]]);
+  const joined = mergeSites([{ id: "pge:1", lat: 47, lon: 11, accessBy: ["shuttle"] }, { id: "own:3", lat: 47, lon: 11, accessBy: ["car", "shuttle"] }]);
+  assert.deepEqual([joined.accessBy, joined.from.accessBy], [["car", "shuttle"], ["pge", "own"]]);
+});
+
 test("a list keeps a published value that the page does not know, and accepts no other one", () => {
   const values = { ...CORRECT, "place-id": "pge:2", "place-amenities": "toilet, sauna", "place-surface": "grass, lava" };
   const { contribution, problems } = readValues(values, new Date(), { amenities: ["sauna"], surface: ["lava"] });
@@ -393,7 +404,7 @@ test("an issue of the form before it had the rules and the contact stays valid; 
     FIELDS.filter(({ id }) => ids.includes(id)).reduce((text, { label }) => text.replace(new RegExp(`### ${label}\\n\\n[^#]*`, "u"), ""), body);
   const planBody = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW });
   const later = [
-    "launch-type", "place-warnings", "place-parking", "place-landings",
+    "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
     "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
     "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
   ];
@@ -404,7 +415,7 @@ test("an issue of the form before it had the rules and the contact stays valid; 
   for (const { id } of FIELDS.filter((field) => !later.includes(field.id))) assert.match(planBody(without(old, id)).problems.join(), /headings/u, id);
   assert.match(planBody(without(issueBody({ ...ADD, ...WITH_CONTACT }), "contact-consent")).problems.join(), /Tick the box for the contact/u);
   // The form with a contact in one line and one box.
-  const line = without(issueBody({ ...ADD, ...WITH_LINE }), "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url")
+  const line = without(issueBody({ ...ADD, ...WITH_LINE }), "place-access-by", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url")
     .replace(`\n- [ ] ${ORGANISATION_CONSENT}`, "");
   assert.doesNotMatch(line, /organisation itself|Role of/u);
   assert.deepEqual(JSON.parse(planBody(line).files.get("sources/own/sites/12.json"))[0].contacts, [own({ note: LINE })]);
