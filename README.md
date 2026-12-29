@@ -88,7 +88,7 @@ missing when its value is unknown.
 | `landings` | launches: `{ id }` of the landing places of the launch or its site, where the source names them or people have added them here; `main: true` for the main one. The order has no meaning |
 | `parking` | parking places: `{ lat, lon }` |
 | `walkMinutes` | minutes on foot from the parking place, as the source says; in a joined record that can be another place than those in `parking` |
-| `amenities` | what is there: `water` (of any kind, for example for ballast, not known to be drinkable), `drinkingWater`, `toilet`, `shelter`, `food`, `shower`, `lodging`, `windsock`. What is missing is unknown |
+| `amenities` | what is there: `water` (of any kind, for example for ballast, not known to be drinkable), `drinkingWater`, `toilet`, `shelter`, `food`, `windsock`. What is missing is unknown |
 | `radio` | channels: `{ source, channel }`, and `use` when it is known: `club`, `air` (pilots in the air) or `rescue`. `channel` is a text as pilots write it, such as `143.9875 MHz` or `UHF CB 20` |
 | `contacts` | whom to ask or to tell before flying, also the club that looks after the place: `{ source, role, name, phone, email, url, note }`, of which at least one besides `source` and `role` is there. `role` is `club`, `owner`, `caretaker`, `school`, `airfield` or `authority`; `note` is a contact in the words of the person who gave it. See [Private contacts](#private-contacts) |
 | `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ source, lang, text }`; see [below](#texts-and-languages) |

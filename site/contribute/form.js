@@ -41,7 +41,7 @@ export const FIELDS = [
   { id: "place-rules", label: "Rules and permission", max: 1500, isLong: true },
   { id: "place-official", label: "Official place", max: 3 },
   { id: "place-surface", label: "Surface", max: 60 },
-  { id: "place-amenities", label: "Amenities", max: 80 },
+  { id: "place-amenities", label: "Amenities", max: 60 },
   { id: "place-radio", label: "Radio", max: 100 },
   { id: "pilot-level", label: "Pilot level", max: 120 },
   { id: "place-contact", label: "Whom to ask before flying", max: 200 },
@@ -72,7 +72,7 @@ export const SURFACES = {
 };
 export const AMENITIES = {
   water: "Water for ballast", drinkingWater: "Drinking water", toilet: "Toilet", shelter: "Shelter", food: "Café or food",
-  shower: "Shower", lodging: "Lodging", windsock: "Windsock",
+  windsock: "Windsock",
 };
 export const CONTACT_ROLES = {
   club: "Club", owner: "Owner", caretaker: "Caretaker", school: "School", airfield: "Airfield", authority: "Authority",

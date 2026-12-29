@@ -262,7 +262,7 @@ test("FFVL: level, walk and date are taken only where the source says something"
   const factsOf = ({ level, walkMinutes, updated }) => [level, walkMinutes, updated];
   assert.deepEqual(factsOf(full), [[{ system: "ippi", value: "4" }], 15, "2026-12-10"]);
   // A room, a changing room and a place to rinse the glider have no value.
-  assert.deepEqual(launchOf({ available_equipments_text: "wc;douches;rinçage;vestiaire;local" }).amenities, ["water", "toilet", "shower"]);
+  assert.deepEqual(launchOf({ available_equipments_text: "wc;douches;rinçage;vestiaire;local" }).amenities, ["water", "toilet"]);
   assert.equal(launchOf({ available_equipments_text: "accueil;local" }).amenities, undefined);
   // 0 stands for an unknown time as well, and on 20 October the whole database was changed.
   const empty = launchOf({ walking_time_from_parking_minutes: 0, last_modification_datetime: "2026-10-20T18:01:56+02:00" });

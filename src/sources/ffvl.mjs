@@ -214,10 +214,10 @@ function levelOf({ terrain_experience_conseillee: advice = "" }) {
 
 /**
  * "rinçage" is a place to rinse the equipment: water, not said to be drinkable. Of the other words, "local" (a room),
- * "accueil" and "vestiaire" are none of the values.
+ * "accueil", "vestiaire" and "douches" are none of the values.
  */
 const amenitiesOf = ({ available_equipments_text: equipment }) =>
-  [["rinçage", "water"], ["wc", "toilet"], ["douches", "shower"]].filter(([name]) => listOf(equipment).includes(name)).map(([, amenity]) => amenity);
+  [["rinçage", "water"], ["wc", "toilet"]].filter(([name]) => listOf(equipment).includes(name)).map(([, amenity]) => amenity);
 
 /** What a record says about its place, as a launch and as a landing place. */
 function placeOf(record) {
