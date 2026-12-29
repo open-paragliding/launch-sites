@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 
 import { FIREBASE } from "../site/contribute/firebase-config.js";
-import { CONSENT, readValues } from "../site/contribute/form.js";
+import { CONSENT, CONTACT_CONSENT, FIELDS, readValues } from "../site/contribute/form.js";
 import { leaveQueue, openQueue, sendEntry } from "../site/contribute/queue.js";
 import { readIssue } from "../src/contribution.mjs";
 import { contributorOf, personOf } from "../src/contribution-pull-request.mjs";
@@ -454,6 +454,31 @@ test("contact data is not published, and the person is told", () => {
   assert.equal(plan.notes.length, 1);
   assert.match(body, /48\.5, 12\.25/u);
   assert.deepEqual(readContent(JSON.stringify(values)), values);
+});
+
+test("rules and a contact go through the queue; without its consent a contact gets into no issue and no log", async () => {
+  const contact = "Anna Berger, +43 660 1234567, <anna@example.org>";
+  const { basis, ...known } = ADD;
+  const values = { ...known, "place-status": "restricted", "place-rules": "Ask first", "place-contact": contact, "contact-consent": CONTACT_CONSENT };
+  const { problems, body, notes } = planEntry({ content: JSON.stringify(values), consent: CONSENT }, { input: INPUT, now: NOW });
+  assert.deepEqual([problems, notes], [[], []]);
+  const { contribution } = readIssue(body, NOW);
+  assert.deepEqual([contribution.fields.contact, contribution.fields.status, contribution.basis], [contact, "restricted", undefined]);
+
+  const github = repository();
+  const path = await put("anna", { values: { ...values, "contact-consent": "" } });
+  const log = await run(github);
+  const entry = await stateOf(path);
+  assert.equal(entry.state, "refused");
+  assert.match(entry.reasons.join(), /Tick the box for the contact/u);
+  assert.equal(github.issues.length, 0);
+  assert.doesNotMatch(JSON.stringify([entry, log]), /1234567|Berger/u);
+});
+
+test("the longest contribution fits into the queue", () => {
+  // Two characters for each: a line feed or a quotation mark in JSON.
+  const content = JSON.stringify(Object.fromEntries(FIELDS.map(({ id, max }) => [id, '"'.repeat(max)])));
+  assert.ok(content.length <= 20_000);
 });
 
 test("a person has five open contributions at most, and all together a number a day; the rest waits", async () => {

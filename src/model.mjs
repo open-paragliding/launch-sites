@@ -43,9 +43,10 @@ export function sortDirections(directions) {
   return DIRECTIONS.filter((direction) => directions.includes(direction));
 }
 
-/** All texts of a launch or landing place that people have written. */
+/** All texts of a launch or landing place that people have written, without the contact: that one is meant to be there. */
 export function textValues({ name, texts = {} }) {
-  const entries = Object.values(texts).filter(Array.isArray).flat();
+  const { contact, ...others } = texts;
+  const entries = Object.values(others).filter(Array.isArray).flat();
   return [name, ...entries.map((entry) => entry?.text)].filter((value) => typeof value === "string");
 }
 
@@ -57,7 +58,9 @@ const isPosition = (value) => Math.abs(value?.lat) <= 90 && Math.abs(value?.lon)
 const isFilled = (value) => typeof value === "string" && value.trim() !== "";
 const hasOnly = (value, names) => isObject(value) && Object.keys(value).every((name) => names.includes(name));
 
-export const TEXT_NAMES = ["warnings", "description", "access", "rules", "weather", "comments"];
+export const TEXT_NAMES = ["warnings", "description", "access", "rules", "weather", "comments", "contact"];
+/** Only people who contribute here can give a contact, with a consent; those in the texts of the sources are removed. */
+const CONTACT_SOURCE = "own";
 
 /** `for` stands at a parking place of a landing place that the source does not give. */
 const isParking = isList(
@@ -82,7 +85,8 @@ const LAUNCH_FIELDS = {
   parking: isParking,
   texts: (value) =>
     hasOnly(value, TEXT_NAMES) &&
-    Object.values(value).every(isList((entry) => isFilled(entry.source) && isFilled(entry.lang) && isFilled(entry.text))),
+    Object.values(value).every(isList((entry) => isFilled(entry.source) && isFilled(entry.lang) && isFilled(entry.text))) &&
+    (value.contact ?? []).every(({ source }) => source === CONTACT_SOURCE),
   links: isList((link) => isFilled(link.source) && /^https?:\/\/\S+$/u.test(link.url)),
   updated: (value) => /^\d{4}-\d{2}-\d{2}$/u.test(value),
   members: isList(isId),

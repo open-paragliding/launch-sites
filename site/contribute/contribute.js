@@ -1,7 +1,7 @@
 // The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
 // issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
 
-import { ACTIONS, asText, CONSENT, COUNTRIES, DIRECTIONS, FIELDS, issueUrl, isLandingId, KINDS, labelOf, NONE, POSITION_HINT, readPosition, readValues } from "./form.js";
+import { ACTIONS, asText, CONSENT, CONTACT_CONSENT, COUNTRIES, DIRECTIONS, FIELDS, issueUrl, isLandingId, KINDS, labelOf, lacksRules, NONE, POSITION_HINT, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -273,8 +273,9 @@ function show(id, title) {
     byId(section).hidden = section !== id && !(id === "send" && section === "form");
   }
   title.focus({ preventScroll: true });
-  // On a wide screen the panel is beside the map, on a phone below it.
-  title.scrollIntoView({ block: "nearest", behavior: "auto" });
+  // On a wide screen the panel is beside the map, on a phone below it. The last step comes below the form: with its title
+  // alone at the lower edge it would look as if nothing were left to do.
+  title.scrollIntoView({ block: id === "send" ? "start" : "nearest", behavior: "auto" });
 }
 
 function showStart() {
@@ -319,8 +320,13 @@ function dragMarker(latlng, className, title, onMove) {
   return marker;
 }
 
+const publishedText = ({ source, text }) => make("p", { className: "published" }, `${source}: ${text}`);
+
 const windText = (wind) =>
   ["good", "possible"].filter((name) => wind?.[name]?.length > 0).map((name) => `${name}: ${wind[name].join(", ")}`).join("; ");
+
+const STATUS_QUESTIONS = { launch: "May anyone fly here?", landing: "May anyone land here?" };
+const contactOf = (site) => (site.texts?.contact ?? []).map(({ text }) => text).join("; ");
 
 function showSite(site) {
   reset();
@@ -333,12 +339,18 @@ function showSite(site) {
     ["Altitude", site.elevation === undefined ? undefined : `${site.elevation} m`],
     ["Country", site.country && countryNames.of(site.country)],
     ["Wind", windText(site.wind)],
+    [STATUS_QUESTIONS[kind], STATUSES[site.status]],
+    ["Whom to ask", contactOf(site)],
     ["Launches", kind === "landing" && launchNames.get(site.id)?.join(", ")],
   ].filter(([, value]) => value);
+  const rules = site.texts?.rules ?? [];
   const links = (site.links ?? []).filter(({ url }) => /^https?:\/\//u.test(url));
   byId("place-title").textContent = nameOf(site);
   byId("place-details").replaceChildren(
     make("dl", {}, ...rows.flatMap(([name, value]) => [make("dt", {}, name), make("dd", {}, value)])),
+    rules.length > 0
+      ? make("div", { className: "rules", tabIndex: 0 }, make("h3", {}, "Rules and permission"), ...rules.map(publishedText))
+      : "",
     links.length > 0
       ? make("p", {}, "Source: ", ...links.flatMap(({ source, url }, index) => [index > 0 ? ", " : "", make("a", { href: url, target: "_blank", rel: "noopener" }, source)]))
       : "",
@@ -479,7 +491,7 @@ function showWind() {
 
 const form = byId("form");
 const control = (id) => form.elements.namedItem(id);
-const TEXTS = { "place-description": "description", "place-access": "access" };
+const TEXTS = { "place-description": "description", "place-access": "access", "place-rules": "rules" };
 
 /** The values in the form as texts by the ids of the fields; empty ones are missing. */
 function formValues() {
@@ -491,6 +503,7 @@ function formValues() {
   values.sports = [...form.querySelectorAll('input[name="sports"]:checked')].map(({ value }) => value).join(", ");
   values["wind-good"] = directionsOf("good").join(", ");
   values["wind-possible"] = directionsOf("possible").join(", ");
+  values["contact-consent"] = byId("contact-consent").checked ? CONTACT_CONSENT : "";
   return values;
 }
 
@@ -504,14 +517,15 @@ function fillForm(site) {
   control("position").value = positionText(site);
   control("altitude").value = site.elevation ?? "";
   control("country").value = site.country ?? "";
+  control("place-status").value = site.status ?? "";
+  control("place-contact").value = contactOf(site);
   for (const box of form.querySelectorAll('input[name="sports"]')) box.checked = Boolean(site.sports?.includes(box.value));
   for (const details of form.querySelectorAll(".published-texts")) details.remove();
   for (const [id, name] of Object.entries(TEXTS)) {
     const texts = site.texts?.[name] ?? [];
     if (texts.length === 0) continue;
-    const parts = texts.map(({ source, text }) => make("p", { className: "published" }, `${source}: ${text}`));
     const intro = make("p", { className: "hint" }, "Write a text only to replace this one.");
-    byId(id).before(make("details", { className: "published-texts" }, make("summary", {}, "Published text"), ...parts, intro));
+    byId(id).before(make("details", { className: "published-texts" }, make("summary", {}, "Published text"), ...texts.map(publishedText), intro));
   }
 }
 
@@ -531,11 +545,14 @@ function openForm(action, kind, { site, place }) {
   byId("form-title").textContent = site ? `${ACTIONS[action](kind)}: ${nameOf(site)}` : ACTIONS[action](kind);
   byId("form-intro").textContent = {
     add: "",
-    correct: "Change what is wrong. Only your changes are sent; a field that you empty changes nothing.",
+    correct: "Change what is wrong. Only your changes are sent; a field that you empty changes nothing." +
+      (contactOf(target) ? " Only the contact is removed when you empty it." : ""),
     gone: "Say when you saw it and what has changed, for example that the place is overgrown or built over.",
   }[action];
   form.dataset.action = action;
   form.dataset.kind = kind;
+  byId("status-label").textContent = STATUS_QUESTIONS[kind];
+  showContactBox();
   byId("wind-good").hidden = kind === "landing";
   byId("data-fields").hidden = action === "gone";
   byId("near").hidden = action === "correct";
@@ -559,6 +576,13 @@ async function sitesNearForm(kind, place, id) {
   return { near: sitesNear(kind, place, NEAR_METRES).filter(({ site }) => site.id !== id), isChecked };
 }
 
+/** A contact needs a consent when it is new or changed. */
+const isContactNew = () => !["", current.initial["place-contact"] ?? ""].includes(byId("place-contact").value.trim());
+
+function showContactBox() {
+  byId("contact-box").hidden = !isContactNew();
+}
+
 /** Shows which places of the same kind are close to a new one, again when it has moved, or to one that is gone. */
 async function updateNear() {
   const about = current;
@@ -579,10 +603,11 @@ async function updateNear() {
 
 /** What can follow: after a new launch its landing place, after a report that one is gone the others close to it. */
 async function showNext(about) {
+  byId("send-next").hidden = true;
   byId("send-near").replaceChildren();
   if (about.action === "add" && about.kind === "launch") {
     byId("send-near").replaceChildren(
-      make("p", {}, "Do you know its landing place? Send the launch first, then add it:"),
+      make("p", {}, "Do you know its landing place? It is a contribution of its own:"),
       actionButton("Add its landing place", showLandingChoice),
     );
   }
@@ -590,7 +615,7 @@ async function showNext(about) {
   const { near } = await sitesNearForm(about.kind, about.site, about.site.id);
   if (current !== about || near.length === 0) return;
   byId("send-near").replaceChildren(
-    make("p", {}, "Is one of these gone as well? Send this report first, then choose it:"),
+    make("p", {}, "Is one of these gone as well?"),
     make("ul", { className: "sites" }, ...siteList(near)),
   );
 }
@@ -604,13 +629,20 @@ function valuesToSend() {
   for (const { id } of FIELDS) if (!(id in values) && all[id] && all[id] !== initial[id]) values[id] = all[id];
   const isWindChanged = ["wind-good", "wind-possible"].some((id) => all[id] !== (initial[id] ?? ""));
   if (isWindChanged) for (const id of ["wind-good", "wind-possible"]) values[id] = all[id] || NONE;
+  if (!isContactNew()) delete values["contact-consent"];
+  if (initial["place-contact"] && !all["place-contact"]) values["place-contact"] = NONE;
   return values;
 }
 
+/** Each problem stands at its field, and all of them above the button. */
 function showProblems(problems) {
   for (const element of form.querySelectorAll("[aria-invalid]")) element.removeAttribute("aria-invalid");
-  for (const { field } of problems) byId(field)?.setAttribute("aria-invalid", "true");
-  byId("problems").replaceChildren(...(problems.length > 0 ? [make("ul", {}, ...problems.map(({ text }) => make("li", {}, text)))] : []));
+  for (const element of form.querySelectorAll(".field .problem")) element.remove();
+  for (const { field, text } of problems) {
+    byId(field)?.setAttribute("aria-invalid", "true");
+    byId(field)?.closest(".field")?.append(make("p", { className: "problem" }, text));
+  }
+  byId("problems").replaceChildren(...(problems.length > 0 ? [make("p", {}, "It cannot be sent like this:"), make("ul", {}, ...problems.map(({ text }) => make("li", {}, text)))] : []));
 }
 
 /** What was prepared for sending is old once something changes. */
@@ -621,6 +653,12 @@ function changed() {
 
 form.addEventListener("input", ({ target }) => {
   target.closest("[aria-invalid]")?.removeAttribute("aria-invalid");
+  target.closest(".field")?.querySelector(".problem")?.remove();
+  if (target.id === "place-contact") {
+    // The consent was for the contact that stood here before.
+    byId("contact-consent").checked = false;
+    showContactBox();
+  }
   if (!form.querySelector("[aria-invalid]")) showProblems([]);
   byId("send").hidden = true;
 });
@@ -636,7 +674,8 @@ byId("cancel").addEventListener("click", showStart);
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   const values = valuesToSend();
-  const { problems } = readValues(values);
+  const { contribution, problems } = readValues(values);
+  if (current.action === "correct" && lacksRules(contribution.fields, current.site)) problems.push(RULES_PROBLEM);
   showProblems(problems);
   if (problems.length > 0) {
     byId("send").hidden = true;
@@ -661,6 +700,20 @@ form.addEventListener("submit", (event) => {
   byId("send").dispatchEvent(new CustomEvent("prepared", { detail: { values, title } }));
 });
 
+/** account.js has sent it: the form is done, and the map is free for the next place. */
+byId("send").addEventListener("sent", () => {
+  form.hidden = true;
+  byId("send-next").hidden = false;
+  current = null;
+  removeMarker();
+  showHint();
+  byId("send-title").focus({ preventScroll: true });
+  byId("send-title").scrollIntoView({ block: "start" });
+});
+/** Whether it was sent there only the person knows. */
+byId("open-issue").addEventListener("click", () => (byId("send-next").hidden = false));
+byId("another").addEventListener("click", showStart);
+
 async function copy(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -683,5 +736,7 @@ control("country").append(
     .sort((a, b) => a.name.localeCompare(b.name, "en"))
     .map(({ code, name }) => make("option", { value: code }, name)),
 );
+control("place-status").append(...Object.entries(STATUSES).map(([value, text]) => make("option", { value }, text)));
+byId("contact-consent-text").textContent = CONTACT_CONSENT;
 control("observed").max = new Date().toLocaleDateString("sv");
 updateMap();

@@ -74,8 +74,9 @@ export function readContent(content) {
  * markup: an invisible character breaks it up, and the parser drops invisible characters.
  */
 export function issueBody(values, consent) {
-  const sections = FIELDS.map(({ id, label }) => {
+  const sections = FIELDS.map(({ id, label, isBox }) => {
     const text = (values[id] ?? "").trim();
+    if (isBox && text !== "") return `### ${label}\n\n- [x] ${text}`;
     return `### ${label}\n\n${text === "" ? "_No response_" : text.replace(MARKUP, `$&${ZERO_WIDTH_SPACE}`)}`;
   });
   return `${[...sections, `### ${CONSENT_LABEL}\n\n- [x] ${consent}`].join("\n\n")}\n`;

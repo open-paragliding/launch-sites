@@ -52,6 +52,7 @@ h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.15; letter-
 h1 { font-size: 1.9rem; margin: 0.15rem 0 0; }
 h2 { font-size: 1.45rem; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
 h2:focus { outline: none; }
+#send-title, #account-title { scroll-margin-top: 1rem; }
 h3 { font-size: 1rem; margin: 0 0 0.35rem; }
 p { margin: 0 0 0.75rem; }
 header, footer { padding: 0.75rem 1rem; }
@@ -82,13 +83,14 @@ footer p { margin: 0 0 0.25rem; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 label, legend { display: block; font-weight: 600; margin-bottom: 0.25rem; padding: 0; }
 .optional { color: var(--ink-soft); font-weight: 400; font-size: 0.85rem; }
-#form[data-action="correct"] .optional, #form[data-kind="launch"] .for-landing { display: none; }
+#form:not([data-action="add"]) .optional, #form[data-kind="launch"] .for-landing { display: none; }
 .hint { color: var(--ink-soft); font-size: 0.85rem; margin: 0.25rem 0 0; }
 .problem { color: var(--problem); }
 .problem:empty { display: none; }
 .problem ul { margin: 0 0 0.75rem; padding-left: 1.2rem; }
+.field .problem { margin: 0.25rem 0 0; font-size: 0.9rem; }
 .check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 400; margin: 0; }
-.check input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+.check input { flex: none; min-height: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
 
 input, select, textarea {
   width: 100%; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--ink-soft);
@@ -112,6 +114,7 @@ button, .button {
 dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 1rem; margin: 0 0 1rem; }
 dt { color: var(--ink-soft); }
 dd { margin: 0; overflow-wrap: anywhere; }
+.rules { max-height: 15rem; overflow-y: auto; }
 .published { white-space: pre-line; overflow-wrap: anywhere; color: var(--ink-soft); font-size: 0.9rem; }
 details { margin: 0.35rem 0; }
 summary { cursor: pointer; }
@@ -151,6 +154,7 @@ blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid va
 .leaflet-control-layers label { font-weight: 400; margin: 0; }
 
 /* The account and the queue, see account.js. */
+#send-near:not(:empty) { margin-bottom: 0.5rem; }
 h3 { font-size: 1.1rem; margin: 1.25rem 0 0.5rem; }
 h3:focus { outline: none; }
 #account { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 0.25rem; }

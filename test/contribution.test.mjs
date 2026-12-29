@@ -9,11 +9,13 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { CONSENT, CONSENT_LABEL, FIELDS, issueUrl, readPosition, readValues } from "../site/contribute/form.js";
+import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, FIELDS, issueUrl, readPosition, readValues } from "../site/contribute/form.js";
 import { planContribution } from "../src/contribution.mjs";
 import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution } from "../src/contribution-pull-request.mjs";
-import { applyCorrections, correctionsFileErrors } from "../src/corrections.mjs";
+import { applyCorrections, correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
+import { launchErrors } from "../src/model.mjs";
 import { makeSets } from "../src/sets.mjs";
+import { checkRecord, landingsOf, normalize } from "../src/sources/own.mjs";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
 const KNOWN = { observed: "2026-08-15", basis: "I flew there" };
@@ -24,7 +26,8 @@ const GONE = { ...CORRECT, "change-type": "gone" };
 
 /** The body that GitHub makes from the form. */
 function bodyOf(values, consent = `- [X] ${CONSENT}`) {
-  const parts = FIELDS.map(({ id, label }) => `### ${label}\n\n${values[id] ?? "_No response_"}`);
+  const textOf = ({ id, isBox }) => (isBox ? `- [${values[id] ? "X" : " "}] ${values[id] ?? CONTACT_CONSENT}` : (values[id] ?? "_No response_"));
+  const parts = FIELDS.map((field) => `### ${field.label}\n\n${textOf(field)}`);
   return [...parts, `### ${CONSENT_LABEL}\n\n${consent}`].join("\n\n");
 }
 
@@ -89,6 +92,9 @@ test("the issue form has the fields and the consent of the page, in the same ord
   const found = [...form.matchAll(/^ {4}id: (.+)\n {4}attributes:\n {6}label: (.+)$/gmu)].map(([, id, label]) => [id, label]);
   assert.deepEqual(found, [...FIELDS.map(({ id, label }) => [id, label]), ["consent", CONSENT_LABEL]]);
   assert.ok(form.includes(`- label: "${CONSENT}"\n          required: true`));
+  assert.ok(form.includes(`- label: "${CONTACT_CONSENT}"\n  - type`));
+  const required = [...form.matchAll(/^ {4}id: (.+)\n(?: {4}attributes:\n(?: {6}.+\n)*) {4}validations:\n {6}required: true$/gmu)];
+  assert.deepEqual(required.map(([, id]) => id), ["change-type", "place-kind", "observed"]);
   assert.ok((await readFile(new URL("../CONTRIBUTING.md", import.meta.url), "utf8")).replace(/\n> ?/gu, " ").includes(CONSENT));
 });
 
@@ -118,6 +124,109 @@ test("a new launch becomes a record of own, and launches close to it are listed,
   assert.doesNotMatch(summary, /landing-n9/u);
   assert.match(summary, /111 m {2}osm:n5 .+\(set osm: osm\)/u);
   assert.match(summary, /mlat=48\.500000&mlon=12\.250000/u);
+});
+
+test("the rules of a place are added and corrected; a permission needs a text that says which one", () => {
+  const recordOf = (values) => JSON.parse(plan(values).files.get("sources/own/sites/12.json"))[0];
+  const rules = "Register at the club, tel. 0660 123 45 67";
+  for (const kind of ["launch", "landing"]) {
+    const record = recordOf({ ...ADD, "place-kind": kind, "place-status": "restricted", "place-rules": rules });
+    assert.equal(record.status, "restricted");
+    assert.deepEqual(record.texts, { rules: [{ source: "own", lang: "und", text: "Register at the club, tel. [phone removed]" }] });
+    assert.match(plan({ ...ADD, "place-kind": kind, "place-status": "restricted" }).problems.join(), /^Write under “Rules and permission”/u);
+  }
+  assert.equal(recordOf({ ...ADD, "place-status": "closed" }).status, "closed");
+  assert.match(plan({ ...ADD, "place-status": "Yes, freely" }).problems.join(), /Use open, restricted or closed/u);
+  assert.match(plan({ ...GONE, "place-id": "pge:1", "place-status": "closed" }).problems.join(), /Leave “May anyone fly/u);
+
+  const text = (value) => [{ source: "pge", lang: "en", text: value }];
+  const sites = { launches: [launch("pge:2", { status: "open", texts: { rules: text("Old") } })], landings: PGE.landings };
+  const input = inputOf({ ...sites, originals: sites });
+  const corrected = plan({ ...CORRECT, "place-id": "pge:2", "place-status": "restricted", "place-rules": "Ask" }, { input });
+  assert.deepEqual(correctionsOf(corrected)["corrections/pge.json"].map(({ field, was, value }) => [field, was, value]), [
+    ["status", "open", "restricted"],
+    ["texts.rules", text("Old"), [{ source: "own", lang: "und", text: "Ask" }]],
+  ]);
+  // The published rules are enough; without any the text is asked for.
+  assert.deepEqual(plan({ ...CORRECT, "place-id": "pge:2", "place-status": "restricted" }, { input }).problems, []);
+  const landing = { ...CORRECT, "place-kind": "landing", "place-id": "pge:landing-1", "place-status": "restricted" };
+  assert.match(plan(landing, { input }).problems.join(), /^Write under “Rules and permission”/u);
+});
+
+test("whoever adds a place need not say how it is known; a correction and a report do", () => {
+  const { problems, files, summary } = plan({ ...ADD, basis: undefined });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(checkRecord(JSON.parse(files.get("sources/own/sites/12.json"))[0]), []);
+  assert.match(summary, /\nreason: -\n/u);
+  for (const values of [{ ...CORRECT, "site-name": "New" }, GONE]) {
+    assert.deepEqual(plan({ ...values, "place-id": "pge:1", basis: undefined }).problems, ["“How do you know it” is missing."]);
+  }
+});
+
+const CONTACT = "Anna Berger, +43 660 1234567, anna@example.org";
+const WITH_CONTACT = { "place-contact": CONTACT, "contact-consent": CONTACT_CONSENT };
+const contactEntry = (text) => [{ source: "own", lang: "und", text }];
+
+test("a contact is published as it is written, only with its consent, and the pull request does not repeat it", () => {
+  for (const kind of ["launch", "landing"]) {
+    const { problems, files, summary, notes } = plan({ ...ADD, "place-kind": kind, ...WITH_CONTACT, "place-access": CONTACT });
+    assert.deepEqual([problems, notes.length], [[], 1]);
+    const [record] = JSON.parse(files.get("sources/own/sites/12.json"));
+    assert.deepEqual(record.texts.contact, contactEntry(CONTACT));
+    assert.doesNotMatch(record.texts.access[0].text, /1234567|@/u);
+    assert.deepEqual(checkRecord(record), []);
+    assert.match(summary, /\ncontact: given, and its publication here is agreed to/u);
+    assert.doesNotMatch(summary, /1234567|example/u);
+  }
+  for (const consent of [undefined, "I agree"]) {
+    const { problems, files } = plan({ ...ADD, ...WITH_CONTACT, "contact-consent": consent });
+    assert.match(problems.join(), /Tick the box for the contact/u);
+    assert.doesNotMatch(problems.join(), /1234567|Berger/u);
+    assert.equal(files, undefined);
+  }
+  // The box alone says nothing, and “none” is no contact.
+  assert.match(plan({ ...CORRECT, "place-id": "pge:1", "contact-consent": CONTACT_CONSENT }).problems.join(), /Nothing is changed/u);
+  assert.equal(JSON.parse(plan({ ...ADD, "place-contact": "none" }).files.get("sources/own/sites/12.json"))[0].texts, undefined);
+});
+
+test("a contact is corrected and removed, and no old one stays in a file", () => {
+  const correct = (id, values, input) => plan({ ...CORRECT, "place-id": id, ...values }, { input });
+  const added = correctionsOf(correct("pge:2", WITH_CONTACT));
+  const [entry] = added["corrections/pge.json"];
+  assert.deepEqual([entry.field, entry.was, entry.value], ["texts.contact", null, contactEntry(CONTACT)]);
+  const published = { ...PGE.launches[1], texts: { contact: contactEntry(CONTACT) } };
+  const input = inputOf({ launches: [PGE.launches[0], published], corrections: [entry] });
+  const removed = correct("pge:2", { "place-contact": "None" }, input);
+  assert.deepEqual([...removed.files], [["corrections/pge.json", null]]);
+  assert.match(removed.summary, /pge:2 contact: removed/u);
+  assert.doesNotMatch(removed.summary, /1234567/u);
+  assert.match(correct("pge:2", { "place-contact": "none" }).problems.join(), /these values already/u);
+
+  // In a record of our own the file itself is changed.
+  for (const kind of ["launch", "landing"]) {
+    const [record] = JSON.parse(plan({ ...ADD, "place-kind": kind, ...WITH_CONTACT, "place-rules": "Ask" }).files.get("sources/own/sites/12.json"));
+    const sites = { launches: [normalize(record)].filter(Boolean), landings: landingsOf(record) };
+    const withOwn = inputOf();
+    withOwn.sources.push(source("own", "CC-BY-SA-4.0", sites));
+    const id = (sites.launches[0] ?? sites.landings[0]).id;
+    const about = { "place-kind": kind };
+    const { texts, ...rest } = record;
+    const fileAfter = (values) => {
+      const { problems, files } = correct(id, { ...about, ...values }, withOwn);
+      assert.deepEqual([problems, [...files.keys()]], [[], ["sources/own/sites/12.json"]]);
+      return JSON.parse(files.get("sources/own/sites/12.json"));
+    };
+    assert.deepEqual(fileAfter({ "place-contact": "none" }), [{ ...rest, texts: { rules: texts.rules } }]);
+    assert.deepEqual(fileAfter({ ...WITH_CONTACT, "place-contact": "The club" })[0].texts.contact, contactEntry("The club"));
+  }
+});
+
+test("a contact comes only from a contribution", () => {
+  const ofSource = launch("pge:1", { texts: { contact: [{ source: "pge", lang: "en", text: "x" }] } });
+  assert.match(launchErrors(ofSource).join(), /invalid texts/u);
+  const entry = { id: "pge:1", field: "texts.contact", was: null, value: contactEntry("x"), reason: "x", date: "2026-08-15", issue: 1 };
+  assert.deepEqual(correctionErrors(entry, "pge"), []);
+  assert.match(correctionErrors({ ...entry, issue: undefined }, "pge").join() + correctionErrors({ ...entry, was: "y" }, "pge").join(), /contact/u);
 });
 
 test("no text of an issue mentions somebody, names an issue or leaves its code block in the pull request", () => {
