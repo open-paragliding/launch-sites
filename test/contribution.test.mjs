@@ -22,7 +22,6 @@ const NOW = new Date("2026-12-28T12:00:00Z");
 const KNOWN = { observed: "2026-08-15", basis: "I flew there" };
 const ADD = { "change-type": "add", "place-kind": "launch", "site-name": "New hill", position: "48.5, 12.25", ...KNOWN };
 
-const KNOWN_ORIGIN = { reason: "I flew there", date: "2026-08-15", issue: 12 };
 const CORRECT = { "change-type": "correct", "place-kind": "launch", ...KNOWN };
 const GONE = { ...CORRECT, "change-type": "gone" };
 
@@ -283,6 +282,14 @@ test("no text of an issue mentions somebody, names an issue or leaves its code b
   assert.equal(JSON.parse(files.get("sources/own/sites/12.json"))[0].texts.description[0].text, hostile);
 });
 
+test("a line of a text that looks like a heading of the form stays in its text", () => {
+  const text = "Hill\n### Parking\nAt the gate\n### Warnings";
+  const filled = Object.fromEntries(new URL(issueUrl({ ...ADD, "place-description": text }, "Title").url).searchParams);
+  const { problems, files } = plan(filled);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(JSON.parse(files.get("sources/own/sites/12.json"))[0].texts, { description: [{ source: "own", lang: "und", text }] });
+});
+
 test("wrong issues are refused with our own words", () => {
   const problemsOf = (changes, options) => plan({ ...ADD, ...changes }, options).problems;
   const cases = [
@@ -415,11 +422,13 @@ test("a new launch has a winch, warnings, parking places and a published landing
   const wrong = [
     [{ "launch-type": "takeoff" }, /Use hill or winch/u],
     [{ "place-parking": "48.5; 12.25" }, /“Parking” cannot be read/u],
+    [{ "place-parking": "remove 48.5, 12.25" }, /Nothing can be removed from “Parking”/u],
+    [{ "place-landings": "pge:landing-1, pge:landing-2" }, /“Landing places of this launch” cannot be read/u],
     [{ "place-landings": "pge:1" }, /“Landing places of this launch” cannot be read/u],
     [{ "place-landings": "pge:landing-99" }, /not one of a published landing place/u],
     // OpenStreetMap is not in the combined set.
     [{ "place-landings": "osm:landing-n9" }, /not one of a published landing place/u],
-    [{ "place-landings": "pge:landing-1" }, /at most 25 km/u],
+    [{ "place-landings": "pge:landing-1" }, /at most 20 km/u],
   ];
   for (const [values, expected] of wrong) assert.match(plan({ ...ADD, ...values }, { input }).problems.join(), expected);
 });
@@ -431,56 +440,10 @@ test("a correction of one field leaves the lists of several parking and landing 
   assert.deepEqual(short, [["pge:1", "kind", "winch"], ["pge:1", "texts.warnings", text], ["ffvl:7", "kind", "winch"]]);
 });
 
-test("the landing places of a joined launch are changed one by one in its records, and the sets follow", () => {
-  // Meadow is one place with a record in both sources; each source has a further one of its own.
-  const sites = {
-    pge: {
-      launches: [launch("pge:1", { landings: ["pge:landing-1", "pge:landing-3"] })],
-      landings: [landing("pge:1"), landing("pge:3", { lat: 47.05, name: "Lake" })],
-    },
-    ffvl: {
-      launches: [launch("ffvl:7")],
-      landings: [landing("ffvl:8", { name: "Meadow" }), landing("ffvl:9", { lat: 47.08, name: "River" })],
-    },
-  };
-  const input = { ...inputOf(), sources: [source("pge", "CC-BY-SA-3.0", sites.pge), source("ffvl", "etalab-2.0", sites.ffvl)] };
-  const after = (text) => {
-    const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", "place-landings": text }, { input }));
-    const corrections = Object.values(files).flat();
-    const sources = input.sources.map((it) => ({ ...it, ...applyCorrections(it.originals, corrections.filter(({ id }) => id.startsWith(it.key)), it.key) }));
-    const landingsIn = Object.fromEntries(makeSets({ ...input, sources }).map(({ id, launches }) => [id, launches[0]?.landings]));
-    return { stored: corrections.map(({ id, value }) => [id, value]), landingsIn };
-  };
-  // One more, which only the second source has.
-  const more = after("pge:landing-1, pge:landing-3, ffvl:landing-9");
-  assert.deepEqual(more.stored, [["ffvl:7", ["ffvl:landing-9"]]]);
-  assert.deepEqual(more.landingsIn["combined-by-sa"], ["pge:landing-1", "pge:landing-3", "ffvl:landing-9"]);
-  // One less.
-  assert.deepEqual(after("pge:landing-3").stored, [["pge:1", ["pge:landing-3"]]]);
-  const none = after("none");
-  assert.deepEqual(none.stored, [["pge:1", []]]);
-  assert.equal(none.landingsIn["combined-by-sa"], undefined);
-  assert.match(plan({ ...CORRECT, "place-id": "ffvl:7", "place-landings": "ffvl:landing-8, pge:landing-3" }, { input }).problems.join(), /these values already/u);
-
-  // A launch whose source lacks the landing place names that of the other source; only the combined set has both.
-  input.sources[1] = source("ffvl", "etalab-2.0", { launches: [], landings: sites.ffvl.landings });
-  const foreign = after("pge:landing-1, pge:landing-3, ffvl:landing-9");
-  assert.deepEqual(foreign.stored, [["pge:1", ["pge:landing-1", "pge:landing-3", "ffvl:landing-9"]]]);
-  assert.equal(foreign.landingsIn["combined-by-sa"].length, 3);
-  assert.deepEqual(foreign.landingsIn.pge, ["pge:landing-1", "pge:landing-3"]);
-});
-
-test("a changed list of parking places keeps what the source says about those that stay; none removes them", () => {
-  const parking = [{ lat: 47.0000004, lon: 11 }, { lat: 47.01, lon: 11.01, for: "landing" }];
-  const sites = { launches: [launch("pge:2", { lat: 47.5, parking })] };
-  const input = inputOf({ ...sites, landings: [], originals: sites });
-  const valueFor = (text) => correctionsOf(plan({ ...CORRECT, "place-id": "pge:2", "place-parking": text }, { input }))["corrections/pge.json"][0].value;
-  assert.deepEqual(valueFor("47, 11; 47.01, 11.01; 47.02, 11"), [...parking, { lat: 47.02, lon: 11 }]);
-  assert.deepEqual(valueFor("47.01, 11.01"), [parking[1]]);
-  assert.deepEqual(valueFor("none"), []);
-  const [corrected] = applyCorrections({ ...sites, landings: [] }, [{ id: "pge:2", field: "parking", was: parking, value: [], ...KNOWN_ORIGIN }], "pge").launches;
-  assert.ok(!Object.hasOwn(corrected, "parking"));
-  assert.match(plan({ ...CORRECT, "place-id": "pge:1", "place-parking": "none" }).problems.join(), /these values already/u);
+test("an empty list as a correction takes the value away", () => {
+  const sites = { launches: [launch("pge:2", { parking: [{ lat: 47, lon: 11 }] })], landings: [] };
+  const entry = { id: "pge:2", field: "parking", was: sites.launches[0].parking, value: [], reason: "x", date: "2026-08-15", issue: 12 };
+  assert.ok(!Object.hasOwn(applyCorrections(sites, [entry], "pge").launches[0], "parking"));
 });
 
 test("a second correction replaces the first, and one back to the source deletes it", () => {

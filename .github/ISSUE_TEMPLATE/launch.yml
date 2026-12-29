@@ -87,12 +87,12 @@ body:
     id: place-parking
     attributes:
       label: Parking
-      description: "Latitude and longitude like the position, with a semicolon between two places. For `correct`, the list replaces the published one, and `none` removes it."
+      description: "A parking place to add, in latitude and longitude like the position. For `correct`, `remove` before it takes a published one away. Put a semicolon between two: `47.1, 11.1; remove 47.2, 11.2`. The others stay."
   - type: input
     id: place-landings
     attributes:
       label: Landing places of this launch
-      description: "Only for a launch: the ids of published landing places at most 25 km away, for example `pge:landing-11216`. For `correct`, the list replaces the published one, and `none` removes it."
+      description: "Only for a launch: the id of a published landing place at most 20 km away. For `correct`, `remove` before it takes one away. Put a semicolon between two: `pge:landing-1; remove pge:landing-2`. The others stay."
   - type: input
     id: place-status
     attributes:

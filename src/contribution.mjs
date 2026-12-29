@@ -7,7 +7,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { CONSENT, CONSENT_LABEL, FAR_LANDING_PROBLEM, FIELDS, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
-import { compareCorrections, correctionErrors, correctionsFile, isEmptyList, valueOf, withValue } from "./corrections.mjs";
+import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, valueOf, withValue } from "./corrections.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
 import { sourceOf, withoutEmpty } from "./model.mjs";
 import { withoutHiddenPersonalData } from "./personal-data.mjs";
@@ -108,11 +108,12 @@ const CONTACT_LINE = "given, and its publication here is agreed to; see the chan
 
 function addPlace({ contribution, issue, sets }) {
   const { kind, fields, observed } = contribution;
-  const { description, warnings, access, rules, contact, position, wind, landings: landingIds = [], ...rest } = fields;
+  const { description, warnings, access, rules, contact, position, wind, parking, landings: chosen, ...rest } = fields;
   const texts = withoutEmpty(Object.fromEntries(Object.entries({ warnings, description, access, rules }).map(([name, text]) => [name, textEntry(text)])));
-  const landings = landingsFor(sets).named(landingIds);
-  if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
-  if (landings.some((landing) => isFar(position, landing))) return { problems: [FAR_LANDING_PROBLEM.text] };
+  const known = landingsFor(sets);
+  const landings = (chosen?.added ?? []).map((landing) => placeWith(known, landing));
+  const wrong = landingProblems(position, landings);
+  if (wrong) return wrong;
   const record = own.recordOf(
     withoutEmpty({
       id: String(issue),
@@ -120,6 +121,7 @@ function addPlace({ contribution, issue, sets }) {
       ...rest,
       ...position,
       wind: withoutEmpty(wind ?? {}),
+      parking: parking?.added,
       landings: landings.map((landing) => idIn(landing, own.key) ?? landing.id),
       texts: withoutEmpty({ ...texts, contact: textEntry(contact) }),
       observed,
@@ -154,37 +156,55 @@ function publishedPlaces(sets, kind) {
 const placeWith = (places, id) => places.find((site) => site.id === id || site.members?.includes(id));
 const UNKNOWN_LANDING =
   `“${labelOf("place-landings")}” has an id that is not one of a published landing place in the same set as the launch.`;
-const isFar = (launch, landing) => distanceOf(launch, landing) > MAX_LANDING_METRES;
 /** The id of the record of a source in a published place. */
 const idIn = (place, key) => [place.id, ...(place.members ?? [])].find((id) => sourceOf({ id }) === key);
 
-/**
- * The landing places that a published launch can name: those of its set. A new launch gets into the combined sets.
- * `named` gives those with the ids, undefined for an unknown one.
- */
+/** The landing places that a published launch can name: those of its set. A new launch gets into the combined sets. */
 function landingsFor(sets, launch) {
   const isIn = (set) => (launch && !launch.members ? set.id === sourceOf(launch) : set.kind === "combined");
-  const known = sets.filter(isIn).flatMap((set) => set.landings);
-  return { named: (ids) => ids.map((id) => placeWith(known, id)) };
+  return sets.filter(isIn).flatMap((set) => set.landings);
+}
+
+/** Why a launch cannot name these landing places, as `problems`; undefined when it can. */
+function landingProblems(launch, landings) {
+  if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
+  return landings.some((landing) => distanceOf(launch, landing) > MAX_LANDING_METRES) ? { problems: [FAR_LANDING_PROBLEM.text] } : undefined;
 }
 
 /**
- * The landing places of each record of a launch when `wanted` are to be those of the launch. A record keeps its own, but
- * those that the person has taken away. A new one goes to the records whose source has it, else to the first record.
+ * The new list of each record: without the removed entries, wherever they are, and with the added ones, each in the record
+ * that `receiverOf` gives. All other entries stay. `isSame` compares two entries.
  */
-function landingsOfMembers(members, wanted, { named }, isNew) {
-  const added = wanted.filter(isNew);
+function changedLists(field, { added, removed }, members, { isSame, receiverOf }) {
   return new Map(
     members.map((member) => {
-      const kept = (member.landings ?? []).filter((id) => named([id]).every((landing) => !landing || wanted.includes(landing)));
-      const isHolder = (landing) => idIn(landing, sourceOf(member));
-      const newIds = added.flatMap((landing) => {
-        if (isHolder(landing)) return idIn(landing, sourceOf(member));
-        return member === members[0] && !members.some((it) => idIn(landing, sourceOf(it))) ? landing.id : [];
-      });
-      return [member.id, [...new Set([...kept, ...newIds])]];
+      const kept = (member[field] ?? []).filter((entry) => !removed.some((it) => isSame(entry, it)));
+      const isNew = (entry) => receiverOf(entry) === member && !kept.some((it) => isSame(it, entry));
+      return [member.id, [...kept, ...added.filter(isNew)]];
     }),
   );
+}
+
+const isSamePosition = (a, b) => ["lat", "lon"].every((name) => Number(a[name].toFixed(6)) === Number(b[name].toFixed(6)));
+
+/** The lists of parking places. A new one goes to the record whose list is published, so that it shows. */
+function parkingLists(change, place, members) {
+  const from = [place.from?.parking ?? place.from?.["*"] ?? sourceOf(place)].flat();
+  const receiver = members.find((member) => member.parking && from.includes(sourceOf(member))) ?? members[0];
+  return changedLists("parking", change, members, { isSame: isSamePosition, receiverOf: () => receiver });
+}
+
+/** The lists of landing places. A new one goes to a record of a source that has it, under the id there, else to the first. */
+function landingLists(change, known, members) {
+  const isSame = (a, b) => a === b || (placeWith(known, a) !== undefined && placeWith(known, a) === placeWith(known, b));
+  const holderOf = (id) =>
+    members.find(({ landings = [] }) => landings.some((it) => isSame(it, id))) ??
+    members.find((member) => idIn(placeWith(known, id), sourceOf(member)));
+  const added = change.added.map((id) => {
+    const holder = holderOf(id);
+    return (holder && idIn(placeWith(known, id), sourceOf(holder))) ?? placeWith(known, id).id;
+  });
+  return changedLists("landings", { ...change, added }, members, { isSame, receiverOf: (id) => holderOf(id) ?? members[0] });
 }
 
 /** The parking and landing places for the links to the maps. */
@@ -207,10 +227,6 @@ function correctedValue(name, value, site) {
   if (name === "wind") {
     const bad = (site.wind?.bad ?? []).filter((direction) => !value.good.includes(direction) && !value.possible.includes(direction));
     return withoutEmpty({ ...value, bad });
-  }
-  // A person sees only the position: an entry that stays keeps what else the source says about it.
-  if (name === "parking") {
-    return value.map((place) => (site.parking ?? []).find((old) => ["lat", "lon"].every((it) => Number(old[it].toFixed(6)) === place[it])) ?? place);
   }
   return value;
 }
@@ -245,7 +261,15 @@ function changePlace({ contribution, issue, sources, sets }) {
   if (!place) return { problems: [`“Id” is not the id of a published ${KINDS[kind]}.`] };
   const sourceOfId = (member) => sources.find(({ key }) => key === sourceOf({ id: member }));
   const siteIn = (lists, member) => lists[LISTS[kind]].find((site) => site.id === member);
-  const members = (place.members ?? [place.id]).map((member) => siteIn(sourceOfId(member), member));
+  // With all landing places that the records name, also those that are not published: they stay in a changed list.
+  const withNamedLandings = (site) => {
+    const { originals, corrections, key } = sourceOfId(site.id);
+    const launches = originals.launches.filter((launch) => launch.id === site.id);
+    const { landings } = applyCorrections({ launches, landings: [] }, corrections.filter((entry) => entry.id === site.id), key).launches[0];
+    return withoutEmpty({ ...site, landings });
+  };
+  const published = (place.members ?? [place.id]).map((member) => siteIn(sourceOfId(member), member));
+  const members = fields.landings ? published.map(withNamedLandings) : published;
   const originalOf = (member) => siteIn(sourceOfId(member).originals, member);
   const storedOf = (member) => siteIn(sourceOfId(member).stored, member);
   const origin = { reason: basis, date: observed, issue };
@@ -271,16 +295,14 @@ function changePlace({ contribution, issue, sources, sets }) {
   }
 
   if (lacksRules(fields, place)) return { problems: [RULES_PROBLEM.text] };
-  let landings = [];
-  let memberLandings;
-  if (fields.landings) {
-    const known = landingsFor(sets, place);
-    landings = known.named(fields.landings);
-    if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
-    const isNew = (landing) => !place.landings?.includes(landing.id);
-    if (landings.some((landing) => isNew(landing) && isFar(fields.position ?? place, landing))) return { problems: [FAR_LANDING_PROBLEM.text] };
-    memberLandings = landingsOfMembers(members, landings, known, isNew);
-  }
+  const known = landingsFor(sets, place);
+  const landings = (fields.landings?.added ?? []).map((landing) => placeWith(known, landing));
+  const wrong = landingProblems(fields.position ?? place, landings);
+  if (wrong) return wrong;
+  const lists = {
+    parking: fields.parking && parkingLists(fields.parking, place, members),
+    landings: fields.landings && landingLists(fields.landings, known, members),
+  };
   const changes = [];
   const lines = [...head];
   for (const [name, value] of Object.entries(fields)) {
@@ -290,9 +312,9 @@ function changePlace({ contribution, issue, sources, sets }) {
     const holders = members.filter((site) => valueOf(site, field) !== undefined && !isOtherName(site));
     // A launch without a published altitude can have records with one: that of the chosen position decides, see mergeSites.
     const isHidden = field === "elevation" && place.elevation === undefined;
-    const receivers = isHidden || field === "landings" ? members : holders.length > 0 ? holders : members.slice(0, 1);
+    const receivers = isHidden || lists[field] ? members : holders.length > 0 ? holders : members.slice(0, 1);
     for (const site of receivers) {
-      const wanted = field === "landings" ? memberLandings.get(site.id) : correctedValue(name, value, site);
+      const wanted = lists[field]?.get(site.id) ?? correctedValue(name, value, site);
       // Null is no value, also for a list without entries.
       const corrected = isEmptyList(wanted) ? null : wanted;
       const published = valueOf(site, field) ?? null;
@@ -315,7 +337,7 @@ function changePlace({ contribution, issue, sources, sets }) {
     result.places = [["Old position", place], ["New position", moved]];
     result.near = nearPlaces(sets, kind, moved, place.id);
   }
-  result.places.push(...furtherPlaces(fields.parking, landings));
+  result.places.push(...furtherPlaces(fields.parking?.added, landings));
   lines.push("", `reason: ${valueText(basis)}`, `observed: ${observed}`);
   for (const [name, text] of correctionFiles(changes, sources)) files.set(name, text);
   return { ...result, files, title: `Correct a ${KINDS[kind]} from issue ${issue}`, lines };

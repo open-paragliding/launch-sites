@@ -10,7 +10,6 @@
 
 import path from "node:path";
 
-import { MAX_LANDING_METRES } from "../site/contribute/form.js";
 import { cleanSites } from "./clean.mjs";
 import { applyCorrections, readCorrections } from "./corrections.mjs";
 import { distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
@@ -20,6 +19,7 @@ import { isOrganisationOf } from "./organisation-contacts.mjs";
 import { hasPersonalData, plainText } from "./personal-data.mjs";
 import { acceptedSources, describeCombinedSet, describeSourceSet } from "./sets.mjs";
 import { IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
+import { key as OWN } from "./sources/own.mjs";
 
 /** Prepares all sources of sets.json. */
 export async function readSources(root) {
@@ -144,17 +144,26 @@ function normalizeRecords(records, adapter) {
   return { launches, landings: [...landings.values()], dropped };
 }
 
+/** A landing place further from its launch is as a rule an error in one of the two positions. */
+const MAX_LANDING_METRES = 25_000;
+
 /**
  * Step 5: follows the ids of the landing places in the launches: those that are gone or far away are left out. A person can
- * have chosen a landing place of another source. `farLandings` of a source has the ids of those that are far away and still
- * right; `unlinked` in its report are the others.
+ * have chosen a landing place of another source; one that no longer exists is reported with the outdated corrections.
+ * `farLandings` of a source has the ids of those that are far away and still right; `unlinked` in its report are the others.
  */
 function linkLandings(sources) {
   const byId = new Map(sources.flatMap(({ landings }) => landings).map((landing) => [landing.id, landing]));
   return sources.map(({ farLandings = new Set(), ...source }) => {
     const unlinked = [];
-    const isLinked = (launch, landing) => {
-      if (!landing) return false;
+    const missing = [];
+    const isLinked = (launch, id) => {
+      const landing = byId.get(id);
+      if (!landing) {
+        const origin = whoNamed(source, launch, id);
+        if (origin) missing.push({ id: launch.id, field: "landings", state: `the landing place ${id} no longer exists`, ...origin });
+        return false;
+      }
       const metres = distanceOf(launch, landing);
       if (metres <= MAX_LANDING_METRES || farLandings.has(landing.id)) return true;
       unlinked.push({ launch: launch.id, landing: landing.id, metres });
@@ -162,10 +171,18 @@ function linkLandings(sources) {
     };
     const launches = source.launches.map((launch) => {
       if (!launch.landings) return launch;
-      return withoutEmpty({ ...launch, landings: launch.landings.filter((id) => isLinked(launch, byId.get(id))) });
+      return withoutEmpty({ ...launch, landings: launch.landings.filter((id) => isLinked(launch, id)) });
     });
-    return { ...source, launches, report: { ...source.report, unlinked } };
+    return { ...source, launches, report: { ...source.report, outdated: [...source.report.outdated, ...missing], unlinked } };
   });
+}
+
+/** The `{ issue, reason }` by which people have added a landing place to a launch; undefined when the source names it. */
+function whoNamed({ key, corrections }, launch, landing) {
+  const correction = corrections.find(({ id, field, value, was }) =>
+    id === launch.id && field === "landings" && value.includes(landing) && !was?.includes(landing));
+  if (correction) return { issue: correction.issue, reason: correction.reason };
+  return key === OWN ? { issue: Number(launch.id.slice(OWN.length + 1)), reason: "" } : undefined;
 }
 
 /**

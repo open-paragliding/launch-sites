@@ -1,7 +1,7 @@
 // The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
 // issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
 
-import { ACTIONS, asText, CONSENT, CONTACT_CONSENT, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueUrl, isLandingId, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, POSITION_HINT, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
+import { ACTIONS, asText, cleanValues, CONSENT, CONTACT_CONSENT, COUNTRIES, DIRECTIONS, FAR_LANDING_PROBLEM, FIELDS, issueText, issueUrl, isLandingId, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, POSITION_HINT, readPosition, readValues, RULES_PROBLEM, STATUSES } from "./form.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -521,7 +521,7 @@ function goBackTo(element) {
   element.scrollIntoView({ block: isSmall ? "center" : "nearest" });
 }
 
-/** The rows of the parking places: `{ input, item, marker }`. */
+/** The rows of the parking places: `{ item, marker }`, a published one also with `place`, a new one with `input`. */
 let parkings = [];
 /** The ids of the landing places of the launch. An id stays also when its landing place could not be loaded. */
 let landingIds = [];
@@ -542,9 +542,12 @@ function clearLists() {
   landingMarks.clearLayers();
 }
 
-/** Puts the marker of a parking place where its row says. */
+/** The position in the row of a new parking place; a semicolon stands between two entries of the list. */
+const parkingText = ({ input }) => input.value.replaceAll(";", " ").trim();
+
+/** Puts the marker of a new parking place where its row says. */
 function showParking(row) {
-  const place = readPosition(row.input.value);
+  const place = readPosition(parkingText(row));
   if (!place) {
     row.marker?.remove();
     row.marker = null;
@@ -556,9 +559,8 @@ function showParking(row) {
   }
 }
 
-function addParking(place) {
-  const input = make("input", { autocomplete: "off", maxLength: 40, value: place ? positionText(place) : "", placeholder: "47.12345, 11.12345" });
-  input.setAttribute("aria-label", "Position of the parking place");
+/** Adds a row with `content` and a button that takes it away. */
+function addParkingRow(row, content, name) {
   const removal = actionButton("Remove", () => {
     row.marker?.remove();
     row.item.remove();
@@ -567,18 +569,30 @@ function addParking(place) {
     changed();
     byId("parking-add").focus();
   });
-  removal.setAttribute("aria-label", "Remove this parking place");
-  const note = place?.for === "landing" ? make("p", { className: "hint" }, "This one is for the landing place.") : null;
-  const row = { input, marker: null, item: make("li", {}, make("div", { className: "row" }, input, removal), note) };
+  removal.setAttribute("aria-label", `Remove ${name}`);
+  row.item = make("li", {}, make("div", { className: "row" }, content, removal));
+  parkings.push(row);
+  byId("parking-list").append(row.item);
+  return removal;
+}
+
+/** A published parking place can only be removed: what else the source says about it belongs to this position. */
+function showPublishedParking(place) {
+  const icon = L.divIcon({ className: "sign", iconSize: [28, 28], html: "P" });
+  const marker = L.marker([place.lat, place.lon], { icon, interactive: false, keyboard: false, alt: "Parking place" }).addTo(map);
+  const text = positionText(place);
+  addParkingRow({ place, marker }, make("span", {}, text, place.for === "landing" ? " (for the landing place)" : ""), `the parking place ${text}`);
+}
+
+function addParking() {
+  const input = make("input", { autocomplete: "off", maxLength: 40, placeholder: "47.12345, 11.12345" });
+  input.setAttribute("aria-label", "Position of the parking place");
+  const row = { input, marker: null };
+  const removal = addParkingRow(row, input, "this parking place");
   input.addEventListener("change", () => {
     showParking(row);
     if (row.marker && pick?.row === row) endPick();
   });
-  parkings.push(row);
-  byId("parking-list").append(row.item);
-  showParking(row);
-  if (place) return;
-
   const toMap = actionButton("Show the map", goToMap, "for-phone");
   const hint = make("p", { className: "hint" }, "Tap it on the map, or type its position.");
   input.after(toMap);
@@ -604,7 +618,7 @@ function addParking(place) {
   });
   (isSmall ? toMap : input).focus();
 }
-byId("parking-add").addEventListener("click", () => addParking());
+byId("parking-add").addEventListener("click", addParking);
 
 /** A launch of OpenStreetMap can name only landing places from there, and the others only the others: the sets are apart. */
 const isInSetOfLaunch = (site) => isOfOsm(site) === Boolean(current.site && isOfOsm(current.site));
@@ -622,8 +636,7 @@ async function chooseLanding({ id }) {
   landingIds = [...landingIds, id];
   nearCount = 0;
   setPick(null);
-  changed();
-  await showLandings();
+  await changed();
   goBackTo(byId("landing-list").lastElementChild.querySelector("button"));
 }
 
@@ -675,7 +688,6 @@ async function showLandings({ isFitted = false } = {}) {
     }
     const removal = actionButton("Remove", () => {
       landingIds = landingIds.filter((it) => it !== id);
-      showLandings();
       changed();
       byId("landing-choose").focus();
     });
@@ -727,8 +739,14 @@ function formValues() {
   values["wind-good"] = directionsOf("good").join(", ");
   values["wind-possible"] = directionsOf("possible").join(", ");
   values["launch-type"] = byId("launch-type").checked ? "winch" : "hill";
-  values["place-parking"] = parkings.map(({ input }) => input.value.trim()).filter(Boolean).join("; ");
-  values["place-landings"] = [...landingIds].sort().join(", ");
+  // Of the lists only what changes: other entries can have come since the page was loaded.
+  const { parking = [], landings = [] } = current.site ?? {};
+  const changesOf = (removed, added) => [...removed.map((text) => `remove ${text}`), ...added].filter(Boolean).join("; ");
+  values["place-parking"] = changesOf(
+    parking.filter((place) => !parkings.some((row) => row.place === place)).map(positionText),
+    parkings.filter(({ input }) => input).map(parkingText),
+  );
+  values["place-landings"] = changesOf(landings.filter((id) => !landingIds.includes(id)), landingIds.filter((id) => !landings.includes(id)));
   values["contact-consent"] = byId("contact-consent").checked ? CONTACT_CONSENT : "";
   return values;
 }
@@ -764,7 +782,7 @@ function openForm(action, kind, { site, place }) {
   fillForm(target);
   // A launch is from a hill unless the person says something else.
   current = { action, kind, site, initial: { "launch-type": "hill" } };
-  if (action !== "gone") for (const parking of target.parking ?? []) addParking(parking);
+  if (action !== "gone") for (const parking of target.parking ?? []) showPublishedParking(parking);
   landingIds = [...(target.landings ?? [])];
   if (action === "add") {
     // The nearest launch tells the country, close to a border perhaps the wrong one: the person sees it in the form.
@@ -777,7 +795,7 @@ function openForm(action, kind, { site, place }) {
   byId("form-intro").textContent = {
     add: "",
     correct: "Change what is wrong. Only your changes are sent; a field that you empty changes nothing." +
-      (contactOf(target) || target.parking ? " A contact or a parking place is removed when you empty it." : ""),
+      (contactOf(target) ? " Only the contact is removed when you empty it." : ""),
     gone: "Say when you saw it and what has changed, for example that the place is overgrown or built over.",
   }[action];
   form.dataset.action = action;
@@ -857,13 +875,13 @@ function valuesToSend() {
   const { action, kind, site, initial } = current;
   const all = formValues();
   const values = { "change-type": action, "place-kind": kind, "place-id": site?.id, observed: all.observed, basis: all.basis };
-  if (action === "gone") return values;
+  if (action === "gone") return cleanValues(values);
   for (const { id } of FIELDS) if (!(id in values) && all[id] && all[id] !== initial[id]) values[id] = all[id];
   const isWindChanged = ["wind-good", "wind-possible"].some((id) => all[id] !== (initial[id] ?? ""));
   if (isWindChanged) for (const id of ["wind-good", "wind-possible"]) values[id] = all[id] || NONE;
   if (!isContactNew()) delete values["contact-consent"];
-  for (const id of ["place-contact", "place-parking", "place-landings"]) if (initial[id] && !all[id]) values[id] = NONE;
-  return values;
+  if (initial["place-contact"] && !all["place-contact"]) values["place-contact"] = NONE;
+  return cleanValues(values);
 }
 
 /** What stands in the way of sending the form as it is now. */
@@ -930,12 +948,12 @@ function showProblems(problems) {
   byId("problems").replaceChildren(make("p", {}, "It cannot be sent like this:"), make("ul", {}, ...items));
 }
 
-/** What was prepared for sending is old once something changes. */
+/** What was prepared for sending is old once something changes. The promise ends when the landing places are shown anew. */
 function changed() {
   byId("send").hidden = true;
   updateProblems();
   updateNear();
-  showLandings();
+  return showLandings();
 }
 
 form.addEventListener("input", ({ target }) => {
@@ -976,7 +994,7 @@ form.addEventListener("submit", (event) => {
   byId("copy").onclick = () => copy(asText(values));
   byId("omitted").replaceChildren(
     ...omitted.map((id) =>
-      make("p", {}, `“${labelOf(id)}” is too long for the address. Copy it and paste it into this field on GitHub. `, actionButton(`Copy “${labelOf(id)}”`, () => copy(values[id]))),
+      make("p", {}, `“${labelOf(id)}” is too long for the address. Copy it and paste it into this field on GitHub. `, actionButton(`Copy “${labelOf(id)}”`, () => copy(issueText(values[id])))),
     ),
   );
   showNext(current, values);

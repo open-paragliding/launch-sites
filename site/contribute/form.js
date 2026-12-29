@@ -50,8 +50,8 @@ export const ACTIONS = {
 };
 /** The values of `kind` of a launch in the common model, by those of the form. */
 export const LAUNCH_TYPES = { hill: "takeoff", winch: "winch" };
-/** A landing place further from its launch is as a rule an error in one of the two positions. */
-export const MAX_LANDING_METRES = 25_000;
+/** Less than the limit of src/pipeline.mjs: the records of a joined place are apart, and the map measures a little differently. */
+export const MAX_LANDING_METRES = 20_000;
 export const FAR_LANDING_PROBLEM = {
   field: "place-landings",
   text: `A landing place can be at most ${MAX_LANDING_METRES / 1000} km from its launch.`,
@@ -79,10 +79,17 @@ export const COUNTRIES = (
   "VN VU WF WS XK YE YT ZA ZM ZW"
 ).split(" ");
 
+/** The value of a field as it is checked and sent: without what is not visible. */
+function cleanValue({ id, isLong }, values) {
+  const text = visibleText(String(values[id] ?? "").toWellFormed().replace(/\r\n?/gu, "\n"));
+  return (isLong ? text : text.replace(/\s+/gu, " ")).trim();
+}
+export const cleanValues = (values) => Object.fromEntries(FIELDS.map((field) => [field.id, cleanValue(field, values)]).filter(([, text]) => text !== ""));
+
 /** Whether a text is only the word "null": some program has written it for "no text". */
 export const isNullText = (text) => /^\s*null\s*$/iu.test(text);
 
-/** Stands in a correction for an empty list, and for a contact that is to be removed. */
+/** Stands in a correction for an empty list of wind directions, and for a contact that is to be removed. */
 export const NONE = "none";
 /** A text may be this much longer than its field once it is written with plain letters. */
 const PLAIN_FACTOR = 2;
@@ -118,12 +125,20 @@ function readList(text, allowed) {
   return entries.every((entry) => allowed.includes(entry)) ? allowed.filter((entry) => entries.includes(entry)) : undefined;
 }
 
-/** The entries of a text between separators, each once, "none" is an empty list; undefined when `reader` cannot read one. */
-function readEntries(text, separator, reader) {
-  if (text.toLowerCase() === NONE) return [];
-  const entries = text.split(separator).map((entry) => entry.trim()).filter(Boolean).map(reader);
-  if (entries.length === 0 || entries.includes(undefined)) return undefined;
-  return [...new Map(entries.map((entry) => [JSON.stringify(entry), entry])).values()];
+const ENTRIES_HINT = "Put a semicolon between two entries, and “remove” before one that is to be taken away.";
+
+/**
+ * The changes of a list from a text such as "47.1, 11.1; remove 47.2, 11.2" as `{ added, removed }`; undefined when
+ * `reader` cannot read an entry.
+ */
+function readEntries(text, reader) {
+  const entries = text.split(";").map((entry) => entry.trim()).filter(Boolean).map((entry) => {
+    const value = entry.replace(/^remove\s+/iu, "");
+    return { isRemoved: value !== entry, value: reader(value) };
+  });
+  if (entries.length === 0 || entries.some(({ value }) => value === undefined)) return undefined;
+  const unique = (list) => [...new Map(list.map(({ value }) => [JSON.stringify(value), value])).values()];
+  return { added: unique(entries.filter((entry) => !entry.isRemoved)), removed: unique(entries.filter((entry) => entry.isRemoved)) };
 }
 
 const readId = (text) => (/^[a-z][a-z0-9]{0,15}:[\w.-]{1,60}$/u.test(text) ? text : undefined);
@@ -152,9 +167,9 @@ export function readValues(values, now = new Date()) {
     problems.push({ field, text });
   };
   const given = new Map();
-  for (const { id, label, max, isLong } of FIELDS) {
-    const raw = visibleText(String(values[id] ?? "").toWellFormed().replace(/\r\n?/gu, "\n"));
-    const text = (isLong ? raw : raw.replace(/\s+/gu, " ")).trim();
+  for (const field of FIELDS) {
+    const { id, label, max, isLong } = field;
+    const text = cleanValue(field, values);
     if (text.length > max) problem(id, `“${label}” is too long: ${text.length} characters, at most ${max} are possible.`);
     // A sign such as ㌖ stands for a whole word, and the search for contact data spells it out.
     else if (text.normalize("NFKC").length > PLAIN_FACTOR * max) problem(id, `“${label}” is too long when its signs are spelled out.`);
@@ -187,11 +202,11 @@ export function readValues(values, now = new Date()) {
     description: readText("place-description"),
     warnings: readText("place-warnings"),
     access: readText("place-access"),
-    parking: read("place-parking", (text) => readEntries(text, ";", readPosition), `${POSITION_HINT}. Put a semicolon between two places.`),
+    parking: read("place-parking", (text) => readEntries(text, readPosition), `${POSITION_HINT}. ${ENTRIES_HINT}`),
     landings: read(
       "place-landings",
-      (text) => readEntries(text, /[\s,;]+/u, (entry) => (isLandingId(entry) ? readId(entry) : undefined)),
-      "Use ids of landing places, for example: pge:landing-11216",
+      (text) => readEntries(text, (entry) => (isLandingId(entry) ? readId(entry) : undefined)),
+      `Use ids of landing places, for example: pge:landing-11216. ${ENTRIES_HINT}`,
     ),
     status: read("place-status", (text) => (Object.hasOwn(STATUSES, text) ? text : undefined), "Use open, restricted or closed."),
     rules: readText("place-rules"),
@@ -221,6 +236,9 @@ export function readValues(values, now = new Date()) {
   for (const field of ["change-type", "place-kind", ...required, "observed", ...reason]) {
     if (!wasGiven(field)) problem(field, `“${labelOf(field)}” is missing.`);
   }
+  for (const [name, field] of [["parking", "place-parking"], ["landings", "place-landings"]]) {
+    if (action === "add" && fields[name]?.removed.length > 0) problem(field, `Nothing can be removed from “${labelOf(field)}” of a new place.`);
+  }
   if (action === "add" && lacksRules(fields)) problems.push(RULES_PROBLEM);
   if (action === "add" && given.has("place-id")) problem("place-id", "Leave “Id” empty for a place that is missing.");
   else if (kind && id && isLandingId(id) !== (kind === "landing")) problem("place-kind", "“Kind of place” and “Id” do not fit together.");
@@ -249,6 +267,9 @@ export function asText(values) {
  */
 const MAX_URL_LENGTH = 7500;
 
+/** A text for a field of the issue form: a line in it that looks like a heading gets an invisible character, which the check drops. */
+export const issueText = (text) => text.replace(/^###/gmu, "$&\u200b");
+
 /**
  * The address of the issue form, filled. Returns `{ url, omitted }`; `omitted` are the ids of the long texts that did not
  * fit, the longest first: a person pastes them.
@@ -256,10 +277,11 @@ const MAX_URL_LENGTH = 7500;
 export function issueUrl(values, title) {
   const long = FIELDS.filter(({ id, isLong }) => isLong && values[id]).map(({ id }) => id);
   long.sort((a, b) => encodeURIComponent(values[b]).length - encodeURIComponent(values[a]).length);
+  const texts = Object.fromEntries(Object.entries(values).filter(([, text]) => text).map(([id, text]) => [id, issueText(text)]));
   for (let count = 0; ; count += 1) {
     const omitted = long.slice(0, count);
     const query = new URLSearchParams({ template: TEMPLATE, title });
-    for (const { id, isBox } of FIELDS) if (values[id] && !isBox && !omitted.includes(id)) query.set(id, values[id]);
+    for (const { id, isBox } of FIELDS) if (texts[id] && !isBox && !omitted.includes(id)) query.set(id, texts[id]);
     const url = `${NEW_ISSUE_URL}?${query}`;
     if (encodeURIComponent(url).length <= MAX_URL_LENGTH || count === long.length) return { url, omitted };
   }

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { planContribution } from "../src/contribution.mjs";
+import { outdatedText } from "../src/import-pull-request.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
 import { issueBody, LANDING, repository, site } from "./sites.mjs";
 
@@ -71,6 +72,110 @@ test("a contributed launch names the landing place of another source; the link e
   assert.deepEqual(await landingsOf({ [file]: own(48.3) }), { pge: undefined, own: undefined, all: undefined, unlinked: 1 });
   const gone = [{ id: "pge:landing-1", gone: true, reason: "built over", date: "2026-08-15", issue: 7 }];
   assert.deepEqual(await landingsOf({ [file]: own(48.1), "corrections/pge.json": gone }), { pge: undefined, own: undefined, all: undefined, unlinked: 0 });
+});
+
+/** Runs a correction through the repository: the sources with its files, and the combined set they give. */
+async function correct(t, files, values) {
+  const about = { "change-type": "correct", observed: "2026-08-15", basis: "seen there" };
+  const input = await readSources(await repository(t, files));
+  const result = planContribution({ body: issueBody({ ...about, ...values }), issue: 21, input });
+  assert.deepEqual(result.problems, []);
+  const changed = Object.fromEntries([...result.files].filter(([, text]) => text).map(([name, text]) => [name, JSON.parse(text)]));
+  const { sources } = await readSources(await repository(t, { ...files, ...changed }));
+  const byId = new Map(sources.flatMap(({ launches, landings }) => [...launches, ...landings]).map((place) => [place.id, place]));
+  return { sources, byId, combined: makeSets({ ...input, sources }).find(({ kind }) => kind === "combined"), corrections: Object.values(changed).flat() };
+}
+const listsOf = (byId, field, ids) => ids.map((id) => byId.get(id)[field]);
+const withLanding = (id, lat, lon, landing, changes = {}) =>
+  site(id, lat, lon, { landing_lat: landing[0], landing_lng: landing[1], landing: { ...LANDING, landing_lat: landing[0], landing_lng: landing[1], ...changes } });
+
+test("a parking place is added to and removed from a joined landing place, and those of its other records stay", async (t) => {
+  // Three records of one meadow near Palmira, Colombia, as ParaglidingEarth has them.
+  const parking = (lat, lon) => ({ landing_parking_lat: lat, landing_parking_lng: lon });
+  const files = {
+    [PGE_FILE]: [
+      { ...withLanding("10211", 3.64662, -76.1697, ["3.62363", "-76.195"]), ...parking("3.6236", "-76.195") },
+      { ...withLanding("10884", 3.62095, -76.1685, ["3.62375", "-76.1947"]), ...parking("3.62341", "-76.1946") },
+      { ...withLanding("21341", 3.63587, -76.1773, ["3.6238", "-76.1951"], { landing_name: "Piedechinche" }), ...parking("3.62389", "-76.1945") },
+    ],
+  };
+  const ids = ["pge:landing-10211", "pge:landing-10884", "pge:landing-21341"];
+  const [first, second, third] = [{ lat: 3.6236, lon: -76.195 }, { lat: 3.62341, lon: -76.1946 }, { lat: 3.62389, lon: -76.1945 }];
+  const about = { "place-kind": "landing", "place-id": ids[0] };
+
+  const added = await correct(t, files, { ...about, "place-parking": "3.624, -76.196" });
+  assert.deepEqual(added.combined.landings.map(({ members }) => members), [ids]);
+  assert.deepEqual(listsOf(added.byId, "parking", ids), [[first, { lat: 3.624, lon: -76.196 }], [second], [third]]);
+  assert.deepEqual(added.combined.landings[0].parking, [first, { lat: 3.624, lon: -76.196 }]);
+  assert.deepEqual(added.corrections.map(({ was, value }) => [was, value]), [[[first], [first, { lat: 3.624, lon: -76.196 }]]]);
+
+  // One that is not there any more is no error; the removed one leaves every record that has it.
+  const removed = await correct(t, files, { ...about, "place-parking": "remove 3.6236, -76.195; remove 1, 1; 3.624, -76.196" });
+  assert.deepEqual(listsOf(removed.byId, "parking", ids), [[{ lat: 3.624, lon: -76.196 }], [second], [third]]);
+});
+
+test("a parking place for the landing place stays so when another one changes", async (t) => {
+  const changes = { takeoff_parking_lat: "47.01", takeoff_parking_lng: "11", landing_parking_lat: "47.02", landing_parking_lng: "11" };
+  const { byId } = await correct(t, { [PGE_FILE]: [site("1", 47, 11, changes)] }, { "place-kind": "launch", "place-id": "pge:1", "place-parking": "remove 47.01, 11; 47.03, 11" });
+  assert.deepEqual(byId.get("pge:1").parking, [{ lat: 47.02, lon: 11, for: "landing" }, { lat: 47.03, lon: 11 }]);
+});
+
+test("a landing place is added and removed; one that came after the form was opened stays", async (t) => {
+  const own = (id, lat, values) => ({ [`sources/own/sites/${id}.json`]: [{ id, ...OWN, lat, lon: 11, ...values, issue: Number(id) }] });
+  // The launch is joined of two records. The person has seen only the landing place of the first one.
+  const files = {
+    [PGE_FILE]: [withLanding("1", 47, 11, ["47.02", "11"])],
+    ...own("12", 47, { name: "Test hill", landings: ["own:landing-14"] }),
+    ...own("13", 47.05, { kind: "landing", name: "Lake" }),
+    ...own("14", 47.08, { kind: "landing", name: "River" }),
+  };
+  const about = { "place-kind": "launch", "place-id": "pge:1" };
+  const ids = ["pge:1", "own:12"];
+  const launchOf = ({ combined }) => combined.launches.find(({ id }) => id === "pge:1");
+
+  const added = await correct(t, files, { ...about, "place-landings": "own:landing-13" });
+  assert.deepEqual(launchOf(added).members, ids);
+  assert.deepEqual(listsOf(added.byId, "landings", ids), [["pge:landing-1"], ["own:landing-14", "own:landing-13"]]);
+  assert.deepEqual(launchOf(added).landings, ["pge:landing-1", "own:landing-14", "own:landing-13"]);
+
+  const removed = await correct(t, files, { ...about, "place-landings": "remove pge:landing-1; remove pge:landing-99" });
+  assert.deepEqual(listsOf(removed.byId, "landings", ids), [undefined, ["own:landing-14"]]);
+  assert.deepEqual(removed.corrections.map(({ id, value }) => [id, value]), [["pge:1", []]]);
+
+  // Without a record of the source of the landing place the launch names it all the same.
+  const alone = await correct(t, { [PGE_FILE]: files[PGE_FILE], ...own("13", 47.05, { kind: "landing" }) }, { ...about, "place-landings": "own:landing-13" });
+  assert.deepEqual(launchOf(alone).landings, ["pge:landing-1", "own:landing-13"]);
+});
+
+test("every landing place that the form accepts is linked, also when the record in the joined place is further away", async (t) => {
+  const own = { id: "13", ...OWN, kind: "landing", lat: 47.1002, lon: 11, issue: 13 };
+  const files = { [PGE_FILE]: [withLanding("1", 47.12, 11, ["47.1", "11"])], "sources/own/sites/13.json": [own] };
+  const input = await readSources(await repository(t, files));
+  const planAt = (lat) => planContribution({
+    body: issueBody({ "change-type": "add", "place-kind": "launch", "site-name": "Far hill", position: `${lat}, 11`, "place-landings": "pge:landing-1", observed: "2026-08-15" }),
+    issue: 21,
+    input,
+  });
+  const [[name, text]] = planAt(46.9202).files;
+  assert.deepEqual(JSON.parse(text)[0].landings, ["own:landing-13"]);
+  const { launches } = makeSets(await readSources(await repository(t, { ...files, [name]: JSON.parse(text) }))).find(({ kind }) => kind === "combined");
+  assert.deepEqual(launches.find(({ id }) => id === "own:21").landings, ["pge:landing-1"]);
+  assert.match(planAt(46.9).problems.join(), /at most 20 km/u);
+});
+
+test("a landing place that people have added and that no longer exists is reported, one that the source has dropped is not", async (t) => {
+  const correction = { id: "pge:1", field: "landings", was: ["pge:landing-1"], value: ["pge:landing-1", "own:landing-13"], reason: "seen", date: "2026-08-15", issue: 7 };
+  const { sources } = await readSources(await repository(t, {
+    [PGE_FILE]: [withLanding("1", 47, 11, ["47.02", "11"])],
+    "corrections/pge.json": [correction, { id: "pge:landing-1", gone: true, reason: "built over", date: "2026-08-15", issue: 8 }],
+    "sources/own/sites/12.json": [{ id: "12", ...OWN, landings: ["pge:landing-99"], issue: 12 }],
+  }));
+  assert.deepEqual(sources.flatMap(({ report }) => report.outdated.map(({ id, field, state, issue }) => [id, field, state, issue])), [
+    ["pge:1", "landings", "the landing place own:landing-13 no longer exists", 7],
+    ["own:12", "landings", "the landing place pge:landing-99 no longer exists", 12],
+  ]);
+  assert.match(outdatedText(sources), /- pge:1 landings: the landing place own:landing-13 no longer exists, issue 7\n- own:12/u);
+  assert.equal(outdatedText([]), "");
 });
 
 test("a new contact in a record of our own leaves the stored values that the cleaning removes", async (t) => {
