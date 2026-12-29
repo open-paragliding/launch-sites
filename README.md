@@ -260,6 +260,10 @@ The same data gives the same bytes.
 `node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
 Sources with `"schedule": "weekly"` in `source.json` are imported every week.
 
+Cloudbase Predictor builds format 1 with `node src/build.mjs <source folder> <output folder>`, and its installed apps take
+new data only when `generatedAt` grows. So keep this command, and when format 1 changes without an import, raise
+`generatedAt` in `dataset.json` and `dataDate` in `import.json` of ParaglidingEarth to the same later time.
+
 ## Contribute
 
 Add a launch or a landing place, correct one or report that one is gone on the

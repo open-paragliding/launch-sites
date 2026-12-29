@@ -17,7 +17,7 @@
   "changes": "Broken letters in some texts are repaired.",
   "privacy": "No field with personal data is imported.",
   "fetch": {
-    "schedule": "paused",
+    "schedule": "weekly",
     "minIntervalDays": 7,
     "attempts": 1,
     "timeoutSeconds": 90
