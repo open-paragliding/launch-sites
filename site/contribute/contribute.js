@@ -373,7 +373,7 @@ function showSite(site) {
     ["What is there", namesFrom(AMENITIES, site.amenities)],
     ["Radio", site.radio?.map(channelText).join("; ")],
     [STATUS_QUESTIONS[kind], STATUSES[site.status]],
-    ["Official place", officialOf(site)],
+    ["Official place", { yes: "Yes", no: "No" }[officialOf(site)]],
     ["Whom to ask", site.contacts?.map(contactText).join("; ")],
     ["Launches", kind === "landing" && launchNames.get(site.id)?.join(", ")],
   ].filter(([, value]) => value);
