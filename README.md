@@ -125,7 +125,8 @@ directions are those in which it can be used. FFVL lists a direction as bad on p
 only its text names the limit. The condition is in `rules` where the source gives it as a rule. Else it can stand in another
 text, or nowhere: OpenStreetMap often says only that there is one. The page of the source in `links` can say more.
 Dangers are in `warnings` or in another text. We can have missed a limit: the texts can name one even where `status` is `open` or missing.
-Limits of the airspace, and bans that hold only for a part of the area around the place, are in the texts alone.
+Limits of the airspace, and bans that hold only for a part of the area around the place, are in the texts alone,
+and so are conditions only for groups or schools: they are no limit for a single pilot.
 
 #### Texts and languages
 
@@ -281,7 +282,7 @@ the same rules: pairs with their verdict, and groups.
 [`src/merge.mjs`](src/merge.mjs) makes one launch of a group. It has the id of the source that comes first in
 `sets.json`; new sources are added at the end, so ids stay.
 Each value comes from one source, nothing is averaged: position, name and altitude from the first source, the wind
-from the national database, the strictest `status`, and all texts, links, landing places, contacts and radio channels. Put together are `launchBy`, `flying`, `amenities` and
+from the national database, the strictest `status`, and all texts, links, landing places, contacts and radio channels. Put together are `launchBy`, `flying`, `level`, `surface`, `amenities` and
 `notFor`, without what is in `sports`, and `bad` of the wind: a
 direction that another source calls bad is added unless the source of the wind calls it good or possible.
 
@@ -460,8 +461,8 @@ Maintainers can add one without `issue`, in a pull request, when the source itse
 Format 1 stays as the source has it. A landing place that is gone also disappears from the launches that name it. For a
 launch or landing place with several `members`, each record needs its own correction; the page takes care of that.
 
-`landings`, `parking`, `amenities` and `radio` are lists, and `value` is the whole new list; an empty one, `[]`, takes away what the source has. A
-contribution says only what is added and what is removed, such as `47.1, 11.1; remove 47.2, 11.2`: a removed entry leaves every
+`level`, `surface`, `landings`, `parking`, `amenities` and `radio` are lists, and `value` is the whole new list; an empty one, `[]`, takes away what the source has. A
+contribution replaces `surface` and `amenities` as whole lists. Of the others it says only what is added and what is removed, such as `47.1, 11.1; remove 47.2, 11.2`: a removed entry leaves every
 record of the place, a new one goes into one record, and all others stay. `landings` can name a landing place of another
 source, at most 20 km away. The link is published in the sets that have both; the landing places of OpenStreetMap are in no
 combined set, so only its own launches can name them. When a landing place that people have added no longer exists,

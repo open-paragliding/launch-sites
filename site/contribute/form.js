@@ -71,7 +71,7 @@ export const SURFACES = {
   grass: "Grass", mat: "Mat or artificial grass", earth: "Earth", stones: "Stones", sand: "Sand", snow: "Snow", paved: "Paved", ramp: "Wooden or metal ramp",
 };
 export const AMENITIES = {
-  water: "Water for ballast", drinkingWater: "Drinking water", toilet: "Toilet", shelter: "Shelter", food: "Café or food",
+  water: "Water", drinkingWater: "Drinking water", toilet: "Toilet", shelter: "Shelter", food: "Café or food",
   windsock: "Windsock",
 };
 export const CONTACT_ROLES = {
@@ -266,11 +266,12 @@ function readDay(text, now) {
 
 /**
  * Reads the values of a contribution: texts by the ids of the fields, a missing or empty one is not given, nor a long
- * text that is only "null".
+ * text that is only "null". `published` is the place to correct: what its lists have can be kept, also a value that a page
+ * loaded some time ago does not know yet.
  *
  * @returns `{ contribution, problems }`. A problem is `{ field, text }`; its text never repeats a value.
  */
-export function readValues(values, now = new Date()) {
+export function readValues(values, now = new Date(), published = {}) {
   const problems = [];
   const problem = (field, text) => {
     problems.push({ field, text });
@@ -291,6 +292,7 @@ export function readValues(values, now = new Date()) {
     return value;
   };
   const readText = (id) => read(id, (text) => (/[\p{L}\p{N}]/u.test(text) ? text : undefined), "Write it with letters or digits.");
+  const readWords = (id, name, words) => read(id, (text) => readList(text, [...new Set([...words, ...(published[name] ?? [])])]), `Use ${words.join(", ")}.`);
   const directions = `Use ${DIRECTIONS.join(", ")}, for example: S, SW`;
 
   const action = read("change-type", (text) => (Object.hasOwn(ACTIONS, text) ? text : undefined), "Use add, correct or gone.");
@@ -320,8 +322,8 @@ export function readValues(values, now = new Date()) {
     status: read("place-status", (text) => (Object.hasOwn(STATUSES, text) ? text : undefined), "Use open, restricted or closed."),
     rules: readText("place-rules"),
     official: read("place-official", (text) => (Object.hasOwn(OFFICIAL, text) ? OFFICIAL[text] : undefined), "Use yes or no."),
-    surface: read("place-surface", (text) => readList(text, Object.keys(SURFACES)), `Use ${Object.keys(SURFACES).join(", ")}.`),
-    amenities: read("place-amenities", (text) => readList(text, Object.keys(AMENITIES)), `Use ${Object.keys(AMENITIES).join(", ")}.`),
+    surface: readWords("place-surface", "surface", Object.keys(SURFACES)),
+    amenities: readWords("place-amenities", "amenities", Object.keys(AMENITIES)),
     radio: read("place-radio", (text) => readEntries(text, readRadio), `Write it like this: 143.9875 MHz (club). ${ENTRIES_HINT}`),
     level: read("pilot-level", (text) => readEntries(text, readLevel), `Write the scale and the value, for example: ippi 4, or parapro PP3. ${ENTRIES_HINT}`),
     contacts: readContacts(),

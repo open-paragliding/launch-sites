@@ -1,13 +1,5 @@
 [
   {
-    "id": "ffvl:8",
-    "field": "status",
-    "was": "open",
-    "value": "restricted",
-    "reason": "its own rules say that a decree forbids all activity from 15 February to 15 June (it names the year 2015)",
-    "date": "2026-12-29"
-  },
-  {
     "id": "ffvl:64",
     "field": "status",
     "was": "open",
@@ -85,6 +77,14 @@
     "was": "open",
     "value": "restricted",
     "reason": "its own warnings say that launching is forbidden on working days",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:225",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about nature says that it is private ground with horses, and hay is made there at the beginning of summer",
     "date": "2026-12-29"
   },
   {
@@ -189,6 +189,14 @@
     "was": "open",
     "value": "restricted",
     "reason": "its own rules say that a pilot licence is mandatory",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:546",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that the first pilot there must call the operations centre of the airspace and tell the other pilots",
     "date": "2026-12-29"
   },
   {
@@ -445,6 +453,14 @@
     "was": "open",
     "value": "restricted",
     "reason": "its own rules say that launching is forbidden in July and August",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:1120",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own text about the access says that the private way to it is locked, and the manager must be contacted",
     "date": "2026-12-29"
   },
   {
@@ -723,7 +739,7 @@
     "id": "ffvl:1566",
     "field": "status",
     "was": "open",
-    "value": "restricted",
+    "value": "closed",
     "reason": "its own description says that it is forbidden for the moment",
     "date": "2026-12-29"
   },
@@ -1304,6 +1320,14 @@
     "date": "2026-12-29"
   },
   {
+    "id": "ffvl:13259",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that winch launches have conditions, such as a notice to other pilots and a qualified person at the radio of the airfield",
+    "date": "2026-12-29"
+  },
+  {
     "id": "ffvl:13265",
     "field": "status",
     "was": "open",
@@ -1848,6 +1872,14 @@
     "date": "2026-12-29"
   },
   {
+    "id": "ffvl:14273",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that shepherds and their animals have priority from 1 June to 30 October",
+    "date": "2026-12-29"
+  },
+  {
     "id": "ffvl:14279",
     "field": "status",
     "was": "open",
@@ -1860,7 +1892,7 @@
     "field": "status",
     "was": "open",
     "value": "restricted",
-    "reason": "its own description says that it is open to pilots from the blue level on",
+    "reason": "its own description says that paragliding needs the blue level or an instructor, and hang gliding the brown level",
     "date": "2026-12-29"
   },
   {
@@ -2272,6 +2304,14 @@
     "date": "2026-12-29"
   },
   {
+    "id": "ffvl:landing-13379",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that other events can occupy the field, such as a circus or a fair",
+    "date": "2026-12-29"
+  },
+  {
     "id": "ffvl:landing-13408",
     "field": "status",
     "was": "open",
@@ -2680,6 +2720,14 @@
     "date": "2026-12-29"
   },
   {
+    "id": "ffvl:landing-1437",
+    "field": "status",
+    "was": "open",
+    "value": "restricted",
+    "reason": "its own rules say that landing is only tolerated, and the field must be left at once",
+    "date": "2026-12-29"
+  },
+  {
     "id": "ffvl:landing-1502",
     "field": "status",
     "was": "open",
@@ -2761,6 +2809,14 @@
   },
   {
     "id": "ffvl:landing-1647",
+    "field": "kind",
+    "was": null,
+    "value": "emergency",
+    "reason": "its own rules say that it is only for emergencies",
+    "date": "2026-12-29"
+  },
+  {
+    "id": "ffvl:landing-1647",
     "field": "status",
     "was": "open",
     "value": "restricted",
@@ -2812,7 +2868,7 @@
     "field": "status",
     "was": "open",
     "value": "restricted",
-    "reason": "its own rules say that flying is forbidden while animals are there",
+    "reason": "its own rules say that flying is forbidden while animals are there, except for pilots who are sure to land back at the launch",
     "date": "2026-12-29"
   },
   {
@@ -2996,7 +3052,7 @@
     "field": "status",
     "was": "open",
     "value": "restricted",
-    "reason": "its own rules say that a pilot licence is mandatory",
+    "reason": "its own description says that a pilot licence is mandatory",
     "date": "2026-12-29"
   },
   {

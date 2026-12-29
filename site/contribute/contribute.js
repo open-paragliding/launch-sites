@@ -812,8 +812,9 @@ byId("level-system").addEventListener("change", showLevelFields);
 
 const landingIdsOf = (site) => (site?.landings ?? []).map(({ id }) => id);
 
-/** The published sports without a box in the form: they stay. */
-const furtherSports = (site) => (site?.sports ?? []).filter((sport) => !form.querySelector(`input[name="sports"][value="${CSS.escape(sport)}"]`));
+/** The published values of a list without a box in the form: they stay. */
+const furtherValues = (name, site) => (site?.[name] ?? []).filter((value) => !form.querySelector(`input[name="${name}"][value="${CSS.escape(value)}"]`));
+const checkedValues = (name) => [...[...form.querySelectorAll(`input[name="${name}"]:checked`)].map(({ value }) => value), ...furtherValues(name, current.site)].join(", ");
 
 /** The values in the form as texts by the ids of the fields; empty ones are missing. */
 function formValues() {
@@ -822,7 +823,7 @@ function formValues() {
     const element = byId(id);
     if (element?.name) values[id] = element.value.trim();
   }
-  values.sports = [...[...form.querySelectorAll('input[name="sports"]:checked')].map(({ value }) => value), ...furtherSports(current.site)].join(", ");
+  values.sports = checkedValues("sports");
   values["wind-good"] = directionsOf("good").join(", ");
   values["wind-possible"] = directionsOf("possible").join(", ");
   values["launch-type"] = [...form.querySelectorAll('input[name="launch-by"]:checked')].map(({ value }) => value).join(", ");
@@ -835,7 +836,7 @@ function formValues() {
     parkings.filter(({ input }) => input).map((row) => readPosition(parkingText(row))).filter(Boolean).map(positionText),
   );
   values["place-landings"] = changesOf(landings.filter((id) => !landingIds.includes(id)), landingIds.filter((id) => !landings.includes(id)));
-  for (const name of Object.keys(CHECKED_LISTS)) values[`place-${name}`] = [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(({ value }) => value).join(", ");
+  for (const name of Object.keys(CHECKED_LISTS)) values[`place-${name}`] = checkedValues(name);
   const [channel, use] = [byId("radio-channel").value.trim(), byId("radio-use").value];
   values["place-radio"] = changesOf(removedOf("radio").map(radioText), [channel && radioText({ channel, use })]);
   values["pilot-level"] = changesOf(removedOf("level").map(levelText), [levelValue()]);
@@ -864,7 +865,7 @@ function fillForm(site) {
   byId("more").open = false;
   for (const box of form.querySelectorAll('input[name="launch-by"]')) box.checked = Boolean(site.launchBy?.includes(box.value));
   for (const box of form.querySelectorAll('input[name="sports"]')) box.checked = Boolean(site.sports?.includes(box.value));
-  const further = furtherSports(site);
+  const further = furtherValues("sports", site);
   byId("sports-further").textContent = further.length > 0 ? `Also published: ${namesFrom(SPORT_NAMES, further)}` : "";
   for (const details of form.querySelectorAll(".published-texts")) details.remove();
   for (const [id, name] of Object.entries(TEXTS)) {
@@ -981,7 +982,7 @@ function valuesToSend() {
 
 /** What stands in the way of sending the form as it is now. */
 function problemsNow() {
-  const { contribution, problems } = readValues(valuesToSend());
+  const { contribution, problems } = readValues(valuesToSend(), new Date(), current.site);
   if (current.action === "correct" && lacksRules(contribution.fields, current.site)) problems.push(RULES_PROBLEM);
   const isFarLanding = (id) => {
     const site = landingIdsOf(current.site).includes(id) ? undefined : loadedLanding(id);

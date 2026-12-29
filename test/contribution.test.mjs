@@ -360,6 +360,13 @@ test("whether a place is official and its surface are added, corrected and joine
   assert.deepEqual([joined.official, joined.from.official, joined.surface, joined.from.surface], [false, ["osm"], ["grass", "sand"], ["pge", "osm"]]);
 });
 
+test("a list keeps a published value that the page does not know, and accepts no other one", () => {
+  const values = { ...CORRECT, "place-id": "pge:2", "place-amenities": "toilet, sauna", "place-surface": "grass, lava" };
+  const { contribution, problems } = readValues(values, new Date(), { amenities: ["sauna"], surface: ["lava"] });
+  assert.deepEqual([problems, contribution.fields.amenities, contribution.fields.surface], [[], ["toilet", "sauna"], ["grass", "lava"]]);
+  assert.deepEqual(readValues(values).problems.map(({ field }) => field), ["place-surface", "place-amenities"]);
+});
+
 test("a report that a place is gone takes its contact out of the files", () => {
   const entry = { id: "pge:2", field: "contacts", was: null, value: [own(CLUB)], reason: "x", date: "2026-01-01", issue: 3 };
   const other = { ...entry, field: "name", was: "Test hill", value: "Hill" };
