@@ -291,6 +291,9 @@ that field. Maintainers can also delete `texts.contact` from the record in `sour
 and delete the issue that gave the contact. The next publication is without it; the history of git, closed pull requests and the
 copies of others keep it. A report that the place is gone removes its contact too.
 
+The pull request of a contribution is open only while its issue is open and valid. After five for one issue start the next one:
+`gh workflow run contribution.yml -R CloudbasePredictor/launch-sites -f issue=12`.
+
 ### The queue of the page
 
 Whoever signs in on the page sends the contribution into a queue in Firestore, the database of the Firebase project

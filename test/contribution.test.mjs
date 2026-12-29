@@ -459,7 +459,7 @@ const pull = (number, ref, changes = {}) => ({
 });
 
 /** Runs proposeContribution on a repository with these pull requests, issues and reviews. */
-async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {}, closers = {}, problemsOf } = {}) {
+async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {}, closers = {}, problemsOf, onWait, onClose, isManual } = {}) {
   const issue = { number: 12, state: "open", body: bodyOf(ADD), user: USER };
   const calls = [];
   const api = async (method, path, body) => {
@@ -477,6 +477,8 @@ async function propose({ pulls = [], current = {}, owners = {}, reviews = [], mi
     }
     if (method === "GET" && name.endsWith("/reviews")) return reviews;
     if (method === "POST" && name === "pulls") return { number: 50 };
+    if (method === "GET" && /^pulls\/\d+$/u.test(name)) return pulls.find(({ number }) => name === `pulls/${number}`);
+    if (method === "PATCH" && body.state === "closed") return onClose?.() ?? {};
     if (method === "PATCH" || method === "PUT" || name.endsWith("/comments")) return {};
     if (method === "DELETE") {
       if (missing[name]) throw Object.assign(new Error("missing"), { status: missing[name] });
@@ -490,13 +492,15 @@ async function propose({ pulls = [], current = {}, owners = {}, reviews = [], mi
     return "abc";
   };
   const written = [];
-  const result = problemsOf ? await withdrawContribution({ api, owner: "owner", issue, problemsOf }) : await proposeContribution({
+  const wait = async () => onWait?.({ pulls, current });
+  const result = problemsOf ? await withdrawContribution({ api, owner: "owner", issue, problemsOf, wait }) : await proposeContribution({
     api,
     git,
     write: async (files) => written.push(...files.keys()),
     owner: "owner",
     issue,
     plan: plan(ADD),
+    isManual,
   });
   const changes = calls.filter(([call]) => !call.startsWith("GET"));
   return { ...result, changes, commands, written };
@@ -566,21 +570,68 @@ test("a contribution whose consent is taken back closes its pull request; a vali
   assert.deepEqual(again.changes.map(([call]) => call), [remove]);
   const failing = withdraw({ pulls: [closed], closers, missing: { [`git/refs/heads/${BRANCH}`]: 500 } });
   await assert.rejects(failing, /missing/u);
-  // Nothing to close: none yet, one that a person has closed or merged, a newer text that is valid, a closed issue.
+  // Nothing to close: none yet, one that a person has closed or merged, a newer text that is valid.
   for (const options of [{}, { pulls: [closed] }, { pulls: [{ ...closed, merged_at: "x" }], closers }]) {
     const { answer, changes } = await withdraw(options);
     assert.deepEqual(changes, []);
     assert.match(answer, /Until then nothing changes/u);
   }
-  for (const current of [{ body: bodyOf(ADD) }, { body: text, state: "closed" }]) {
-    const { answer, changes } = await withdraw({ pulls: [pull(40, BRANCH)], current });
-    assert.deepEqual([answer, changes], [undefined, []]);
-  }
+  const valid = await withdraw({ pulls: [pull(40, BRANCH)], current: { body: bodyOf(ADD) } });
+  assert.deepEqual([valid.answer, valid.changes], [undefined, []]);
 
   const { answer, changes } = await propose({ pulls: [closed], closers });
   assert.deepEqual(changes.map(([call]) => call), ["POST pulls"]);
   assert.match(answer, /#50 has your data/u);
   assert.match((await propose({ pulls: [{ ...closed, merged_at: "x" }], closers })).answer, /#40, is closed/u);
+});
+
+test("a pull request is open only while its issue is open; a merge, which closes the issue too, is left alone", async () => {
+  const valid = bodyOf(ADD);
+  const unticked = bodyOf({ ...ADD, ...WITH_CONTACT, "contact-consent": undefined });
+  const problemsOf = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW }).problems;
+  const withdraw = (options) => propose({ problemsOf, ...options });
+  const closing = ["PATCH pulls/40", "POST issues/40/comments", `DELETE git/refs/heads/${BRANCH}`];
+  const callsOf = ({ answer, changes }) => {
+    assert.equal(answer, undefined);
+    return changes.map(([call]) => call);
+  };
+  // Closed, unticked and then closed, closed and then unticked: the run finds one of these texts.
+  for (const body of [valid, unticked, ""]) {
+    assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH)], current: { state: "closed", body } })), closing);
+  }
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH, { auto_merge: {} })], current: { state: "closed", body: valid } })), closing);
+  assert.deepEqual(callsOf(await withdraw({ current: { state: "closed", body: valid } })), []);
+  // The next run of the same story finds it closed and changes nothing but the branch.
+  const done = { pulls: [pull(40, BRANCH, { state: "closed" })], closers: { 40: "github-actions[bot]" } };
+  assert.deepEqual(callsOf(await withdraw({ ...done, current: { state: "closed", body: unticked } })), closing.slice(2));
+  // Opened again it gets a new one; opened again before the first run is done, it keeps its own.
+  assert.deepEqual(callsOf({ ...(await propose(done)), answer: undefined }), ["POST pulls"]);
+  const reopen = ({ current }) => (current.state = "open");
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH)], current: { state: "open", body: valid } })), []);
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH)], current: { state: "closed", body: valid }, onWait: reopen })), []);
+  const still = await withdraw({ pulls: [pull(40, BRANCH)], current: { state: "closed", body: unticked }, onWait: reopen });
+  assert.deepEqual(still.changes.map(([call]) => call), closing);
+  assert.match(still.answer, /#40 is closed until then/u);
+
+  // Merged: seen at once, only after a while, or only in the answer to the closing.
+  const merged = { state: "closed", merged_at: "2026-08-15T00:00:00Z" };
+  const current = { state: "closed", body: valid };
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH, merged)], current })), []);
+  const merge = ({ pulls }) => Object.assign(pulls[0], merged);
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH)], current: { ...current }, onWait: merge })), []);
+  assert.deepEqual(callsOf(await withdraw({ pulls: [pull(40, BRANCH)], current, onClose: () => merged })), closing.slice(0, 1));
+});
+
+test("after five pull requests of one issue only a maintainer can start another one", async () => {
+  const closers = Object.fromEntries([41, 42, 43, 44, 45].map((number) => [number, "github-actions[bot]"]));
+  const closed = Object.keys(closers).map((number) => pull(Number(number), BRANCH, { state: "closed" })).reverse();
+  const { answer, changes, commands } = await propose({ pulls: closed, closers });
+  assert.deepEqual([changes, commands], [[], []]);
+  assert.match(answer, /has had 5 pull requests.+maintainer/u);
+  assert.equal((await propose({ pulls: closed, closers, isManual: true })).sha, "abc");
+  assert.equal((await propose({ pulls: closed.slice(1), closers })).sha, "abc");
+  // The fifth one can still be edited.
+  assert.equal((await propose({ pulls: [pull(45, BRANCH), ...closed.slice(1)], closers })).sha, "abc");
 });
 
 test("a person has at most five open contributions; those of others and of forks do not count", async () => {

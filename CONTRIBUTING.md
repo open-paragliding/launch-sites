@@ -15,9 +15,9 @@ What happens then:
 - A launch and its landing place are two contributions. After a new launch the page offers to add its landing place.
 - A pull request is made from the issue. A person looks at it and merges it; then the issue is closed.
 - How you know it is needed for a correction and for a report that a place is gone.
-- To change something, edit your issue. The pull request follows. If something is wrong, a comment says what to fix, and
-  a pull request that is there already is closed until then. What
-  you have sent on the page you can withdraw while it waits.
+- To change something, edit your issue. The pull request follows. If something is wrong, a comment says what to fix.
+  A pull request is open only while its issue is open and valid; after five for one issue a maintainer has to start the next.
+  What you have sent on the page you can withdraw while it waits.
 - Five of your contributions can be open at the same time.
 - Send what you have seen yourself or may share. Do not copy from other maps, guides or websites.
 - Everybody can read the issue. Leave out phone numbers, e-mail addresses and names of persons; they are removed from the

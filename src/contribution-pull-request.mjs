@@ -3,7 +3,7 @@
 // Usage: node src/contribution-pull-request.mjs <step>     the steps are the jobs of contribution.yml, each with its rights
 //   read      checks the issue of the event, or the one of the input `issue`; the output `outcome` is valid or invalid
 //   propose   writes the files, pushes the branch contribution/<issue> and creates or updates the pull request; the output
-//             `sha` is its commit. For an invalid issue it closes the pull request and deletes the branch
+//             `sha` is its commit. For an issue that is invalid or closed it closes the pull request and deletes the branch
 //   check     runs the checks on SHA and reports them on the commit
 //   answer    creates or updates the one comment in the issue from ANSWER; without it a job has failed
 // The first two give the output `answer`: JSON with the text of the comment, made of our own sentences only.
@@ -23,6 +23,10 @@ import { readJson } from "./source.mjs";
 
 const BRANCH_PREFIX = "contribution/";
 export const MAX_OPEN_PULLS = 5;
+/** Of one issue, also closed ones; a maintainer can start the workflow for another one. */
+const MAX_PULLS = 5;
+/** A merge closes the issue as well. After this time GitHub shows it at the pull request. */
+const MERGE_MS = 30_000;
 const MARKER = "<!-- contribution -->";
 
 export const contributionBranch = (issue) => `${BRANCH_PREFIX}${issue}`;
@@ -46,13 +50,13 @@ const listOf = (texts) => texts.map((text) => `- ${text}`).join("\n");
 
 /** `closed` is the number of the pull request that was closed because of the problems. */
 export function problemsAnswer(problems, closed) {
-  const state = closed ? `#${closed} is closed until then; a valid edit makes a new pull request.` : "Until then nothing changes.";
+  const state = closed ? `#${closed} is closed until then.` : "Until then nothing changes.";
   return `Please edit the issue:\n\n${listOf(problems)}\n\n${state} The checks run again after each edit.`;
 }
 
 const CLOSED_COMMENT =
-  "The issue is not valid any more, for example because a consent was taken back, so this change must not be merged. A valid " +
-  "edit of the issue makes a new pull request.";
+  "The issue is closed or not valid any more, for example because a consent was taken back, so this change must not be merged. " +
+  "The issue can bring it back when it is open and valid again.";
 
 const FAILED_ANSWER =
   "The pull request could not be made or updated because of an error on our side. Edit the issue to try again.";
@@ -112,37 +116,51 @@ async function isWithdrawn(api, { number, state, merged_at: merged }) {
 }
 
 /**
- * Closes the pull request of an issue that is not valid any more, and deletes its branch with everything on it, like an edit
- * replaces it. `problemsOf` gives the problems of a text. Returns `{ answer }`.
+ * Closes the pull request of an issue that is closed or not valid any more, and deletes its branch with everything on it, like
+ * an edit replaces it. What is merged stays as it is. `problemsOf` gives the problems of a text. Returns `{ answer }`.
  */
-export async function withdrawContribution({ api, owner, issue, problemsOf }) {
-  const current = await readIssue(api, issue.number);
-  if (current?.state !== "open") return {};
-  // A newer text counts. Not every edit starts a run, so one that is invalid too is not left to the next run.
-  const problems = problemsOf(current.body);
-  if (problems.length === 0) return {};
+export async function withdrawContribution({ api, owner, issue, problemsOf, wait = sleep }) {
+  // The issue as it is now counts: null when it is open and valid, no problems when it is closed.
+  const problemsNow = async () => {
+    const current = await readIssue(api, issue.number);
+    if (current?.state !== "open") return [];
+    const problems = problemsOf(current.body);
+    return problems.length > 0 ? problems : null;
+  };
+  const answerFor = (problems, closed) => (problems.length > 0 ? { answer: problemsAnswer(problems, closed) } : {});
+
+  let problems = await problemsNow();
+  if (!problems) return {};
   const pulls = await pullsOf(api, { owner, issue: issue.number });
   const pull = pulls.find(({ state }) => state === "open") ?? pulls[0];
-  // A pull request that this has closed before can still have its branch, when the run stopped in between.
-  if (!pull || !(pull.state === "open" || (await isWithdrawn(api, pull)))) return { answer: problemsAnswer(problems) };
-  if (pull.state === "open") {
-    await api("PATCH", `pulls/${pull.number}`, { state: "closed" });
+  if (pull?.state === "open") {
+    if (problems.length === 0) {
+      await wait(MERGE_MS);
+      problems = await problemsNow();
+      if (!problems || (await api("GET", `pulls/${pull.number}`)).state !== "open") return {};
+    }
+    const { merged_at: merged } = await api("PATCH", `pulls/${pull.number}`, { state: "closed" });
+    if (merged) return {};
     await api("POST", `issues/${pull.number}/comments`, { body: CLOSED_COMMENT });
+  } else if (!pull || !(await isWithdrawn(api, pull))) {
+    return answerFor(problems);
   }
+  // One that was closed here before can still have its branch, when the run stopped in between.
   try {
     await api("DELETE", `git/refs/heads/${contributionBranch(issue.number)}`);
   } catch (error) {
     // GitHub answers 422 when the branch is not there.
     if (error.status !== 404 && error.status !== 422) throw error;
   }
-  return { answer: problemsAnswer(problems, pull.number) };
+  return answerFor(problems, pull.number);
 }
 
 /**
  * Creates or updates the pull request of an issue. `issue` is that of the event, `plan` the result of planContribution,
- * `write` writes its files. Returns `{ sha, answer }`; without `sha` nothing has changed.
+ * `write` writes its files. `isManual` says that a maintainer has started it. Returns `{ sha, answer }`; without `sha` nothing
+ * has changed.
  */
-export async function proposeContribution({ api, git = runGit, write = writePlan, owner, issue, plan }) {
+export async function proposeContribution({ api, git = runGit, write = writePlan, owner, issue, plan, isManual = false }) {
   if (!(await isCurrent(api, issue))) return {};
 
   const branch = contributionBranch(issue.number);
@@ -151,6 +169,10 @@ export async function proposeContribution({ api, git = runGit, write = writePlan
   if (!pull && pulls.length > 0 && !(await isWithdrawn(api, pulls[0]))) {
     const { number } = pulls[0];
     return { answer: `The pull request of this issue, #${number}, is closed. For another change open a new issue.` };
+  }
+  if (!pull && pulls.length >= MAX_PULLS && !isManual) {
+    const text = `This issue has had ${pulls.length} pull requests, and no more are made from it by edits. A maintainer can start the workflow for it.`;
+    return { answer: text };
   }
   if (pull?.auto_merge) {
     // Its next commit would be merged without a look at it.
@@ -200,8 +222,8 @@ async function writeOutputs(outputs) {
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, lines.join(""));
 }
 
-/** The issue that was opened or edited, or the one whose number the workflow was started with. */
-async function eventIssue({ issue, inputs }) {
+/** The issue of the event, or the one whose number the workflow was started with. */
+async function issueOf({ issue, inputs }) {
   if (issue) return issue;
   if (!/^[1-9]\d{0,9}$/u.test(inputs?.issue ?? "")) throw new Error("The input is not the number of an issue");
   const found = await repositoryApi()("GET", `issues/${inputs.issue}`);
@@ -211,12 +233,17 @@ async function eventIssue({ issue, inputs }) {
 
 async function main() {
   const [step] = process.argv.slice(2);
-  const issue = await eventIssue(await readJson(process.env.GITHUB_EVENT_PATH));
+  const event = await readJson(process.env.GITHUB_EVENT_PATH);
+  const issue = await issueOf(event);
   const input = ["read", "propose"].includes(step) ? await readSources(ROOT) : null;
   const planOf = (body) => planContribution({ body, issue: issue.number, input });
   const owner = process.env.GITHUB_REPOSITORY_OWNER;
   const steps = {
     async read() {
+      if (issue.state !== "open") {
+        await writeOutputs({ outcome: "closed" });
+        return;
+      }
       const { problems } = planOf(issue.body);
       if (problems.length === 0) await writeOutputs({ outcome: "valid" });
       else await writeOutputs({ outcome: "invalid", answer: JSON.stringify(problemsAnswer(problems)) });
@@ -224,9 +251,9 @@ async function main() {
     async propose() {
       const plan = planOf(issue.body);
       const { sha = "", answer } =
-        plan.problems.length > 0
+        issue.state !== "open" || plan.problems.length > 0
           ? await withdrawContribution({ api: repositoryApi(), owner, issue, problemsOf: (body) => planOf(body).problems })
-          : await proposeContribution({ api: repositoryApi(), owner, issue, plan });
+          : await proposeContribution({ api: repositoryApi(), owner, issue, plan, isManual: !event.issue });
       await writeOutputs({ sha, answer: answer === undefined ? "" : JSON.stringify(answer) });
     },
     async check() {
