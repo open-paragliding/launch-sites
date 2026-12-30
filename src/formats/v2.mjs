@@ -51,7 +51,7 @@ export function buildGeoJson(sites) {
   return `{"type":"FeatureCollection","features":[\n${features.join(",\n")}\n]}\n`;
 }
 
-/** The columns are found by their names. Once format 2 is final, new ones are added at the end. */
+/** The columns are found by their names. New ones are added at the end. */
 export function buildCsv(sites, { kind, withOtherNames }) {
   const isLaunches = kind === "launches";
   const columns = [

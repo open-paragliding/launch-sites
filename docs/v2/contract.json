@@ -1,7 +1,6 @@
 {
   "about": "What format 2 promises to the apps that read it, as data; docs/v2/format.md says what it means. Kept by hand, never made from the code: a change here is a change of the promise.",
   "format": 2,
-  "final": true,
   "legend": {
     "always": "true: always there; \"combined\": always in a combined set; without it the field can be missing",
     "values": "the possible values; with \"open\": true others can be added, else the list is closed",

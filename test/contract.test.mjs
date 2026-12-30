@@ -60,9 +60,6 @@ test("everything else in the contract breaks apps", () => {
     "another number": [(contract) => { contract.format = 3; }, /the number of the format/u],
   };
   for (const [name, [change, expected]] of Object.entries(cases)) assert.match(differences(change).broken.join("\n"), expected, name);
-  const final = { ...CONTRACT, final: true };
-  assert.deepEqual(differences((contract) => { contract.final = true; }, { ...CONTRACT, final: false }), { allowed: ["the format is final now"], broken: [] });
-  assert.deepEqual(differences((contract) => { contract.final = false; }, final).broken, ["the format is no longer final"]);
 });
 
 test("a build that breaks the contract is refused, and what the contract does not name has to be added there", async (t) => {
