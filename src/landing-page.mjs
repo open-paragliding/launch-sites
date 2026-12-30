@@ -12,6 +12,9 @@ const SITE_URL = "https://openlaunches.org/";
 /** The app that the database began with. */
 const APP_URL = "https://github.com/CloudbasePredictor/CloudbasePredictor";
 
+/** The same files on another host. */
+const SECOND_URL = "https://cloudbasepredictor.github.io/launch-sites/";
+
 /** The group on Telegram, for questions and for the authors of apps. */
 const GROUP_URL = "https://t.me/launch_sites_pg";
 
@@ -140,7 +143,7 @@ function hero() {
     <p class="actions">
       <a class="button primary" href="contribute/">See the map</a>
       <a class="button" href="#apps">Use it in an app</a>
-      <a class="button" href="#data">Download the files</a>
+      <a class="button" href="#files">Download the files</a>
       <a class="button" href="contribute/">Add a launch</a>
     </p>
   </div>
@@ -183,7 +186,7 @@ function licenceNote(combined, alone) {
       ? html`${subject(true)} ${verb} available under ${licenceLinks(entry)}`
       : html`, ${subject(false)} under ${licenceLinks(entry)}`,
   )}.
-    Each source keeps <a href="#data">its own licence</a>: compatible ones are
+    Each source keeps <a href="#sources">its own licence</a>: compatible ones are
     combined${alone.length > 0 && ", the others are published separately"}.
     Every set comes with its licence and credits.</p>`;
 }
@@ -207,8 +210,12 @@ function combinedCard(entry, sources) {
       <p>${listOf(members.map((source) => source.title))} in one database under ${licenceLinks(entry)}.
         ${entry.merged > 0 && html`${plural(entry.merged, "launch that several sources know is", "launches that several sources know are")}
         merged, and every launch names its sources.`}</p>
+      ${appsPart(entry)}
+      <div id="files" class="files">
+        <h4>Download the files</h4>
+        ${downloads(entry)}
+      </div>
       ${creditDetails(entry, members.map((source) => source.attribution))}
-      ${downloads(entry)}
       <p class="meta">Changed on <time datetime="${entry.generatedAt}">${day(entry.generatedAt)}</time></p>
     </div>
     <img class="combined-art" src="images/relief-map.avif" width="640" height="640" loading="lazy" alt="">
@@ -236,7 +243,7 @@ function sourceCard(entry, combined) {
 }
 
 /** How an app takes the data from the site: the short way here, all of it in the documents. */
-function appsSection({ id, folder }) {
+function appsPart({ id, folder }) {
   const code = `const base = "${SITE_URL}${folder}/";
 const get = async (path) => (await fetch(base + path)).json();
 
@@ -250,27 +257,29 @@ const tiles = manifest.launches.tiles.filter((tile) =>
 
 const parts = await Promise.all(tiles.map((tile) => get(tile.path)));
 const launches = parts.flatMap((part) => part.launches);`;
-  return html`<section id="apps" class="band" aria-labelledby="apps-title">
-  <h2 id="apps-title">Connect your app directly</h2>
-  <p class="intro">Your app can read the launches straight from this site: free, without a key, also from a web page.
-    The world is cut into small files by area. An app loads those on its map, keeps them for use without network, and
-    later loads only what has changed. <a href="${APP_URL}">Cloudbase Predictor</a> loads its launches this way.</p>
-  <details class="how">
-    <summary>How it works</summary>
-    <ol>
-      <li><a href="index.json"><code>index.json</code></a> lists the sets with their licences and the time of the last change.</li>
-      <li><a href="${folder}/manifest.json"><code>${folder}/manifest.json</code></a> lists the small files of the set
-        <code>${id}</code>: the borders of each area, its address and a hash that changes only with the content.</li>
-      <li>Load the files that touch your map, each of 2 by 2 degrees. Keep them, and load one again only when its hash
-        is another one.</li>
-    </ol>
-    <p>In JavaScript:</p>
-    <pre tabindex="0"><code>${code}</code></pre>
-  </details>
-  <p class="for-builders"><a href="${DOCS_URL}/caching.md">Loading the data in an app</a> says how to store and update
-    it, the <a href="${DOCS_URL}/format.md">format description</a> explains the fields.<br>
-    Working with an agent? Tell it to use the data of <a href="${SITE_URL}">${SITE_URL}</a></p>
-</section>`;
+  return html`<div id="apps" class="apps">
+    <h4>Connect your app</h4>
+    <p>It reads the launches straight from this site, free and without a key: only the area on its map, and later only what
+      has changed.</p>
+    <details>
+      <summary>How it works</summary>
+      <p>The world is cut into small files of 2 by 2 degrees. An app loads the few on its map, keeps them for use without
+        network, and loads one again only when its content has changed.
+        <a href="${APP_URL}">Cloudbase Predictor</a> works this way.</p>
+      <p>The same files are on two servers, <a href="${SITE_URL}">openlaunches.org</a> and
+        <a href="${SECOND_URL}">GitHub Pages</a>. Both addresses can change one day. Does your app rely on them, and you do
+        not follow this project? Write to us in the <a href="${GROUP_URL}">Telegram group</a>, so that we can tell you.</p>
+      <ul>
+        <li><a href="index.json"><code>index.json</code></a>: all sets with their licences, credits and the time of the last change.</li>
+        <li><a href="${folder}/manifest.json"><code>${folder}/manifest.json</code></a>: the small files of
+          <code>${id}</code> with their borders and hashes.</li>
+        <li><a href="${DOCS_URL}/caching.md">Loading the data in an app</a> and the
+          <a href="${DOCS_URL}/format.md">format description</a>.</li>
+        <li>Working with an agent? Tell it to use the data of <a href="${SITE_URL}">${SITE_URL}</a></li>
+      </ul>
+      <pre tabindex="0"><code>${code}</code></pre>
+    </details>
+  </div>`;
 }
 
 /**
@@ -321,14 +330,16 @@ ${hero()}
 ${hasMap && mapSection()}
 ${licenceNote(combined, alone)}
 
-${combined.length > 0 && appsSection(combined[0])}
-
 <section id="data" class="band" aria-labelledby="data-title">
-  <h2 id="data-title">One combined database, and each source on its own</h2>
-  <p class="intro">Sources whose licences fit together are combined into one database without duplicates. Every source
-    is also there on its own, under its own licence.
-    <a href="${REPOSITORY_URL}/tree/master/sources">See the source data on GitHub</a>.</p>
+  <h2 id="data-title">One combined database</h2>
+  <p class="intro">Sources whose licences fit together are combined into one database without duplicates.</p>
   ${combined.map((entry) => combinedCard(entry, sources))}
+</section>
+
+<section id="sources" class="band" aria-labelledby="sources-title">
+  <h2 id="sources-title">The sources</h2>
+  <p class="intro">Every database that we use is also here on its own, under its own licence.
+    <a href="${REPOSITORY_URL}/tree/master/sources">See the source data on GitHub</a>.</p>
   <ul class="sources">
     ${sources.map((entry) => sourceCard(entry, combined))}
   </ul>

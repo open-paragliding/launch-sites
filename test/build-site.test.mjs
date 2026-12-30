@@ -157,7 +157,7 @@ test("the short note on the licences is exact for no, one and two sources outsid
     "The combined database is available under CC BY 4.0, Source osm launches under ODbL 1.0. Each source keeps its own licence: " +
       "compatible ones are combined, the others are published separately. Every set comes with its licence and credits.",
   );
-  assert.match(note(OPEN, OSM, COMBINED), /<a href="https:\/\/example\.org\/by">CC BY 4\.0<\/a>[^]*<a href="https:\/\/example\.org\/odbl">ODbL 1\.0<\/a>[^]*<a href="#data">its own licence<\/a>/u);
+  assert.match(note(OPEN, OSM, COMBINED), /<a href="https:\/\/example\.org\/by">CC BY 4\.0<\/a>[^]*<a href="https:\/\/example\.org\/odbl">ODbL 1\.0<\/a>[^]*<a href="#sources">its own licence<\/a>/u);
   assert.equal(
     text(note(OPEN, COMBINED)),
     "The combined database is available under CC BY 4.0. Each source keeps its own licence: compatible ones are combined. " +
@@ -177,7 +177,7 @@ test("the short note on the licences is exact for no, one and two sources outsid
 test("the example for apps loads the places in view from the built files", async () => {
   const { pages, folders } = buildSite({ sets: [OPEN, COMBINED] });
   const page = pages.get("index.html");
-  assert.ok(page.indexOf('id="apps"') < page.indexOf('id="data"'));
+  assert.ok(page.indexOf('id="apps"') < page.indexOf('<ul class="sources">'));
   const code = page.match(/<pre[^>]*><code>([^]*?)<\/code>/u)[1].replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&quot;/gu, '"').replace(/&amp;/gu, "&");
   const asked = [];
   const fetch = async (address) => {

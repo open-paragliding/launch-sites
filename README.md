@@ -8,7 +8,7 @@ Landing places are there too.
   landing places.
 - **[Use it in your app](https://openlaunches.org/#apps)**: the app reads small files by area straight from the site,
   without a key.
-- **[Download the files](https://openlaunches.org/#data)**: everything in GeoJSON and CSV.
+- **[Download the files](https://openlaunches.org/#files)**: everything in GeoJSON and CSV.
 - **[Add your launch](https://openlaunches.org/contribute/)**: is a launch missing or wrong?
   Put it on the map, so that all pilots and all apps can use it.
 
