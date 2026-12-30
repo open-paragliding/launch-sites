@@ -36,8 +36,7 @@ async function prepareSource(root, entry) {
   const { dropped, ...normalized } = normalizeRecords(records, adapter); // 2
   const { changes: cleaned, ...originals } = cleanSites(normalized); // 3, src/clean.mjs
   const corrections = await readCorrections(root, entry.key);
-  const { applied, outdated, ...corrected } = applyCorrections(originals, corrections, entry.key); // 4, src/corrections.mjs
-  const [launches, landings] = [corrected.launches, corrected.landings].map((sites) => sites.map(withCountries)); // src/countries.mjs
+  const { launches, landings, applied, outdated } = applyCorrections(originals, corrections, entry.key); // 4, src/corrections.mjs
   assertNoContacts([normalized, originals, { launches, landings }]); // 5
   return {
     ...source,
@@ -96,8 +95,8 @@ function combine(sources, { definition, config, decisions }) {
   const mergedId = new Map(landings.merged.flatMap(({ id, members }) => members.map((member) => [member, id])));
   const memberLists = [...launches.merged, ...landings.merged].map(({ members }) => members);
   return {
-    launches: withLandingIds(launches.merged, (id) => mergedId.get(id)),
-    landings: landings.merged,
+    launches: withLandingIds(launches.merged, (id) => mergedId.get(id)).map(withCountries), // src/countries.mjs
+    landings: landings.merged.map(withCountries),
     report: {
       launches: launches.report,
       landings: landings.report,

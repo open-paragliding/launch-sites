@@ -72,7 +72,7 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
   };
   const position = pick("position", () => true);
   const site = { id: senior.id, lat: position.lat, lon: position.lon };
-  const single = ["name", "elevation", "heightDifference", "country", "countries", "kind", "sports", "wind", "official", "parking", "walkMinutes", "updated"];
+  const single = ["name", "elevation", "heightDifference", "country", "kind", "sports", "wind", "official", "parking", "walkMinutes", "updated"];
   for (const name of single.filter((field) => fieldNames.includes(field))) {
     // A wind that only says what is not suitable is less than one with a good direction.
     const hasBest = name === "wind" && members.some(({ wind }) => wind?.good) ? ({ wind }) => wind?.good : (member) => member[name];
@@ -83,11 +83,6 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
       if (bad.length > 0) site.wind = { ...chosen.wind, bad };
       if (sources) from["wind.bad"] = sources;
     }
-  }
-  // Close to such an area a member can be outside it.
-  if (site.countries) {
-    delete site.country;
-    delete from.country;
   }
   const noteGivers = (name, givers) => {
     const sources = unique(givers.map(sourceOf));

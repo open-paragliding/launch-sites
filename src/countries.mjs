@@ -1,5 +1,5 @@
-// A few places are in more than one country in OpenStreetMap. We follow it there: such a place has `countries`, all of
-// them by the alphabet, instead of the one `country` that its source names.
+// A few places are in more than one country in OpenStreetMap. In the combined sets such a place has `countries` too, all
+// of them by the alphabet, so it is found under each. `country` stays what the source says.
 
 /** `outline` is drawn by hand, only as exact as launches and landing places need it: longitude, latitude. */
 const SHARED_AREAS = [
@@ -19,10 +19,8 @@ const isInside = ({ lat, lon }, outline) =>
     return isCrossed ? !inside : inside;
   }, false);
 
-/** The launch or landing place with `countries` instead of `country` where it is in more than one; else as it is. */
+/** The launch or landing place, with `countries` where it is in more than one. */
 export function withCountries(site) {
   const area = SHARED_AREAS.find(({ outline }) => isInside(site, outline));
-  if (!area) return site;
-  const { country, ...rest } = site;
-  return { ...rest, countries: [...area.countries] };
+  return area ? { ...site, countries: [...area.countries] } : site;
 }

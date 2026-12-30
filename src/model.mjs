@@ -173,7 +173,6 @@ function modelErrors(object, fieldNames) {
     .filter((name) => !fieldNames.includes(name) || !FIELDS[name](object[name]))
     .map((name) => `has an unknown or invalid ${name}`);
   if (errors.length === 0 && object.notFor?.some((sport) => object.sports?.includes(sport))) errors.push("has a sport in sports and in notFor");
-  if (object.country && object.countries) errors.push("has country and countries");
   for (const name of ["id", "lat", "lon"]) if (!Object.hasOwn(object, name)) errors.push(`misses ${name}`);
   if (!isPosition(object)) errors.push("has an impossible position");
   return errors;
