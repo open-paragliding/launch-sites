@@ -107,6 +107,18 @@ ${alone.map((entry) => `- [${entry.title}, launches.geojson](${SITE_URL}${entry.
 - [Loading the data in an app](${SITE_URL}${FORMAT}/caching.txt): tiles, updates, use without network
 - [contract.json](${SITE_URL}${FORMAT}/contract.json): files, fields, types and values as data
 
+## The repository
+
+[${REPOSITORY_URL.replace("https://", "")}](${REPOSITORY_URL}) has all that the published files are built from, also the combined database:
+
+- \`sources/<source>/sites/\`: the records of every source, with its licence in \`sources/<source>/LICENSE.md\`
+- \`corrections/\` and \`translations/\`: what is changed and added here
+- \`src/\`: the scripts, under the MIT licence. \`npm run build\` makes all files of the site; it needs only Node.js.
+- [docs/data.md](${FILES_URL}docs/data.md): how the data is imported, joined and built
+- [LICENSE-DATA.md](${FILES_URL}LICENSE-DATA.md): the licence of each folder
+
+To use the launches, take the built files above: in the repository the sources are not joined yet, and a place can be in several.
+
 ## Licence and credit
 
 The combined database is under ${main.licence}. Keep the licence and show this credit: "${main.attribution}"
