@@ -62,6 +62,7 @@ jobs:
       pull-requests: write
       actions: write
       statuses: write
+      issues: write
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -84,14 +85,14 @@ jobs:
         id: import
         env:
           SOURCE: ${{ matrix.source }}
-        run: node src/import.mjs "$SOURCE" --summary "$RUNNER_TEMP/summary.md" || test "$?" -eq 3
+        run: node src/import.mjs "$SOURCE" --summary "$RUNNER_TEMP/summary.md" --reading "$RUNNER_TEMP/reading.md" || test "$?" -eq 3
       - name: Propose the change
         if: steps.import.outputs.outcome == 'within-limits' || steps.import.outputs.outcome == 'outside-limits'
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE: ${{ matrix.source }}
           OUTCOME: ${{ steps.import.outputs.outcome }}
-        run: node src/import-pull-request.mjs "$SOURCE" "$OUTCOME" "$RUNNER_TEMP/summary.md"
+        run: node src/import-pull-request.mjs "$SOURCE" "$OUTCOME" "$RUNNER_TEMP/summary.md" "$RUNNER_TEMP/reading.md"
 
   issues:
     name: Update the issues

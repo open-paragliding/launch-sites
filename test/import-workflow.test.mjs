@@ -65,7 +65,7 @@ test("a source that was asked within its interval is not asked again", async () 
 });
 
 /** Runs proposeImport; `jobConclusion` is the result of the checks. */
-async function propose({ outcome = "within-limits", jobConclusion = "success", answers = {} } = {}) {
+async function propose({ outcome = "within-limits", jobConclusion = "success", reading, answers = {} } = {}) {
   let polls = 0;
   const job = { name: "Tests, data and build", conclusion: jobConclusion, html_url: "https://example.org/job" };
   const github = fakeApi({
@@ -88,7 +88,7 @@ async function propose({ outcome = "within-limits", jobConclusion = "success", a
     commands.push(args);
     return "abc";
   };
-  const options = { key: "pge", folder: "paraglidingearth", name: "Test source", outcome, summary: "Summary", now: NOW };
+  const options = { key: "pge", folder: "paraglidingearth", name: "Test source", outcome, summary: "Summary", reading, now: NOW };
   const result = proposeImport({ api: github.api, git, wait: async () => {}, ...options });
   return { result: await result.catch((error) => error), commands, ...github };
 }
@@ -201,80 +201,49 @@ test("one issue per source is opened, kept and closed", async () => {
 });
 
 const BOT = { login: "github-actions[bot]" };
-const SINCE = "2026-03-30T01:17:00Z";
-const placesOf = (key, text, status) => {
-  const links = [{ source: key, url: `https://example.org/${key}/1` }];
-  return { launches: [{ id: `${key}:1`, links, status, texts: { rules: [{ source: key, lang: "und", text }] } }], landings: [] };
-};
-/** The description of the pull request of an import that has changed a text. */
-function importOf(key, number, { text = "Closed since May", was = null } = {}) {
-  const mark = { id: `${key}:1`, field: "status", was, value: "restricted" };
-  const list = readingList(placesOf(key, "Fine"), placesOf(key, text), [mark]);
-  return { number, title: "Update", user: BOT, created_at: "2026-03-30T01:20:00Z", pull_request: {}, body: `Summary\n${list}\nMore`.replaceAll("\n", "\r\n") };
-}
+const READING = "**New texts:**\n\n- pge:1 rules: `Closed`";
 
-/** GitHub with issues and comments that stay between the runs. */
-function gitHubWith(items) {
-  const comments = new Map();
-  const written = [];
-  const api = async (method, path, body) => {
-    if (method === "POST") written.push([path, body]);
-    if (method === "POST" && path === "issues") {
-      items.push({ number: 100 + items.length, state: "open", user: BOT, created_at: "2026-03-30T01:40:00Z", ...body });
-      return items.at(-1);
-    }
-    const number = Number(/^issues\/(\d+)\/comments/u.exec(path)?.[1]);
-    if (number && method === "POST") return comments.set(number, [...(comments.get(number) ?? []), { user: BOT, ...body }]);
-    if (number) return comments.get(number) ?? [];
-    if (path === "actions/runs/8") return { created_at: SINCE };
-    if (path.startsWith(`issues?state=all&since=${SINCE}`)) return items;
-    if (path.startsWith("issues?state=open")) return items.filter(({ state }) => state === "open");
-    throw new Error(`Unexpected ${method} ${path}`);
+test("what a person should read is reported before the checks and the merge; without a list there is no issue", async () => {
+  const { result, calls, namesOf } = await propose({ reading: READING, answers: { "GET issues?state=open": [], "POST issues": { number: 9 } } });
+  assert.match(result, /merged and published/u);
+  assert.deepEqual(namesOf().slice(0, 4), ["POST pulls", "GET issues?state=open", "POST issues", "POST actions/workflows/check.yml/dispatches"]);
+  assert.match(calls[0][1].body, /^Summary\n[^]*Changed texts to check/u);
+  assert.match(calls[2][1].body, /\n\nFrom #5:\n\n\*\*New texts:\*\*\n\n- pge:1 rules: `Closed`\n$/u);
+  assert.ok(!(await propose()).namesOf().some((call) => call.includes("issues")));
+});
+
+test("when the report fails, nothing is merged and the pull request is closed, so the next import brings the list again", async () => {
+  const { result, calls } = await propose({ reading: READING, answers: { "GET issues?state=open": [], "PATCH pulls/5": {} } });
+  assert.match(result.message, /5 is closed, because the issue with its texts to read failed: Unexpected POST issues/u);
+  assert.deepEqual(calls.at(-1), ["PATCH pulls/5", { state: "closed" }]);
+});
+
+test("the open issue gets a comment, whatever its title; one that is closed, of somebody else, or that only has the marker inside does not", async () => {
+  const report = async (issues, reading = READING) => {
+    const { api, calls } = fakeApi({ "GET issues?state=open": issues, "POST issues": { number: 9 }, "POST issues/*": {} });
+    await reportReading({ api, number: 12, reading });
+    return calls.slice(1);
   };
-  return { api, written, items };
-}
+  const [[path, { title, body }]] = await report([]);
+  assert.deepEqual([path, title], ["POST issues", "Changed texts to check"]);
+  const issue = { number: 7, user: BOT, title: "Texts (December)", body };
+  assert.deepEqual(await report([issue]), [["POST issues/7/comments", { body: `From #12:\n\n${READING}\n` }]]);
+  const others = [{ ...issue, user: { login: "somebody" } }, { ...issue, body: `### Name\n\n${body}` }, { ...issue, body: null }, { ...issue, pull_request: {} }];
+  assert.equal((await report(others))[0][0], "POST issues");
 
-test("what an import brings to read opens one issue for all sources, once; a later one comments on it", async () => {
-  const items = [importOf("ffvl", 12, { was: "open" }), importOf("pge", 11)];
-  const { api, written } = gitHubWith(items);
-  assert.deepEqual(await reportReading({ api, runId: "8" }), ["Opened #102 with texts to read", "Commented on #102"]);
-  const [[, issue], [path, comment]] = written;
-  assert.equal(issue.title, "Changed texts to check");
-  assert.match(issue.body, /\n\nFrom #11:\n\n\*\*Marks that no longer count[^]*- \[pge:1\]\(https:\/\/example\.org\/pge\/1\) status: restricted[^]*rules: `Closed since May`$/u);
-  assert.equal(path, "issues/102/comments");
-  assert.match(comment.body, /^From #12:\n\n\*\*Marks that still count[^]*\[ffvl:1\]/u);
-  assert.doesNotMatch(issue.body + comment.body, /Summary|More|<!--/u);
-
-  // The job runs again: with the issue open, and when a person has closed it.
-  assert.deepEqual(await reportReading({ api, runId: "8" }), []);
-  items.at(-1).state = "closed";
-  assert.deepEqual(await reportReading({ api, runId: "8" }), []);
-  items.unshift(importOf("pge", 13));
-  assert.deepEqual(await reportReading({ api, runId: "8" }), ["Opened #104 with texts to read"]);
-  assert.equal(written.length, 3);
+  // A list that is too long for one text goes on in comments, and nothing is lost.
+  const lines = Array.from({ length: 3000 }, (_, index) => `- pge:${index} ${"x".repeat(40)}`);
+  const parts = await report([], lines.join("\n"));
+  assert.deepEqual(parts.map(([name]) => name), ["POST issues", "POST issues/9/comments", "POST issues/9/comments"]);
+  assert.ok(parts.every(([, part]) => part.body.length < 65_536));
+  assert.deepEqual(parts.flatMap(([, part]) => part.body.split("\n").filter((line) => line.startsWith("- "))), lines);
 });
 
-test("no issue without something to read, for an older import, or for a pull request of somebody else", async () => {
-  const place = placesOf("pge", "Closed");
-  assert.equal(readingList(place, place, []), "");
-  const nothing = { ...importOf("pge", 11), body: "Summary" };
-  const older = { ...importOf("pge", 9), created_at: "2026-03-23T01:20:00Z" };
-  const foreign = { ...importOf("pge", 10), user: { login: "somebody" } };
-  const { api, written } = gitHubWith([nothing, older, foreign, { ...nothing, number: 14, body: null }]);
-  assert.deepEqual(await reportReading({ api, runId: "8" }), []);
-  assert.deepEqual(written, []);
-});
-
-test("an issue of somebody else with the same title gets no comment", async () => {
-  const { api } = gitHubWith([importOf("pge", 11), { number: 5, state: "open", title: "Changed texts to check", user: { login: "somebody" }, body: "From #11:" }]);
-  assert.deepEqual(await reportReading({ api, runId: "8" }), ["Opened #102 with texts to read"]);
-});
-
-test("a hostile text stays on one line in its code, without contacts, and cannot end the list or name another import", async () => {
-  const text = "Closed `@invented`\n<!-- end -->\nFrom #12:\n[x](https://example.org) Call\n\n\n1234567";
-  const { api, written } = gitHubWith([importOf("pge", 11, { text })]);
-  await reportReading({ api, runId: "8" });
-  const line = written[0][1].body.split("\n").at(-1);
-  assert.match(line, /^- \[pge:1\]\(https:\/\/example\.org\/pge\/1\) rules: `Closed '@invented' <!-- end --> From #12: [^`]*`$/u);
-  assert.doesNotMatch(line, /1234567/u);
+test("a hostile text stays on one line in its code, without contacts", () => {
+  const sitesOf = (text) => ({ launches: [{ id: "pge:1", lat: 47, lon: 11, texts: { rules: [{ source: "pge", lang: "und", text }] } }], landings: [] });
+  const text = "Closed `@invented`\n<!-- texts to read -->\nFrom #12:\n[x](https://example.org) Call\n\n\n1234567";
+  const list = readingList(sitesOf("Fine"), sitesOf(text), [], "pge");
+  assert.match(list.split("\n").at(-1), /^- \[pge:1\]\S+ rules: `Closed '@invented' <!-- texts to read --> From #12: [^`]*`$/u);
+  assert.equal(list.split("\n").length, 3);
+  assert.doesNotMatch(list, /1234567/u);
 });

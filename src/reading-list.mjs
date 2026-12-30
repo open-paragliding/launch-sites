@@ -1,12 +1,14 @@
-// What a person should read after an import, for the description of its pull request: new and changed names and texts with
-// words such as "closed", and the corrections whose text has changed. It only points there: the words set no `status`,
-// and the list holds nothing up. src/import-issues.mjs takes the list from the pull request into an issue.
+// What a person should read after an import: new and changed names and texts with words such as "closed", and the corrections
+// that the import has made doubtful. It only points there: the words set no `status`. src/import-issues.mjs puts it into an
+// issue.
 
 import { withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
-import { endsWithText } from "./corrections.mjs";
+import { applyCorrections } from "./corrections.mjs";
 import { TEXT_NAMES } from "./model.mjs";
 
+/** So many of a section are listed with their text. */
 const MAX_LISTED = 50;
+const IDS_PER_LINE = 100;
 /** Signs of the text on each side of the word. */
 const CONTEXT = 60;
 
@@ -33,43 +35,45 @@ function pieceOf(text) {
   return `${start > 0 ? "…" : ""}${plain.slice(start, end)}${end < plain.length ? "…" : ""}`;
 }
 
-/** An address with other signs could end the link and mention somebody, so it is left out. src/check-data.mjs checks the ids. */
-const PLAIN_ADDRESS = /^https?:\/\/[\w.-]+(?:[/?#][\w./?=&#%+~:-]*)?$/u;
+/** The page of a record at its source, from its number. The addresses in the data are not used: they can lead anywhere. */
+const PAGES = {
+  pge: (number) => `http://www.paraglidingearth.com/?site=${number}`,
+  ffvl: (number) => `https://federation.ffvl.fr/terrain/${number}`,
+};
 
-function linkOf({ id, links }) {
-  const url = links?.[0]?.url ?? "";
-  return PLAIN_ADDRESS.test(url) ? `[${id}](${url})` : id;
+function linkOf(id) {
+  const [, key, number] = /^(\w+):(?:landing-)?(\d+)$/u.exec(id) ?? [];
+  return Object.hasOwn(PAGES, key ?? "") ? `[${id}](${PAGES[key](number)})` : id;
 }
 
-function section(title, lines) {
-  if (lines.length === 0) return "";
-  const more = lines.length > MAX_LISTED ? [`- and ${lines.length - MAX_LISTED} more`] : [];
-  return `\n**${title}**\n\n${[...lines.slice(0, MAX_LISTED), ...more].join("\n")}\n`;
+/** `entries` are `{ id, text }`. No place is left out: those after the first ones are named without their text. */
+function section(title, entries) {
+  if (entries.length === 0) return [];
+  const others = [...new Set(entries.slice(MAX_LISTED).map(({ id }) => id))];
+  const lines = entries.slice(0, MAX_LISTED).map(({ id, text }) => `- ${linkOf(id)} ${text}`);
+  for (let at = 0; at < others.length; at += IDS_PER_LINE) lines.push(`- Also: ${others.slice(at, at + IDS_PER_LINE).join(", ")}`);
+  return ["", `**${title}**`, "", ...lines];
 }
-
-/** The lines around the list. No text of a source can make one: it is on one line, after the link. */
-const [BEGIN, END] = ["<!-- to read -->", "<!-- end -->"];
-const LIST = new RegExp(`^${BEGIN}$([^]*?)^${END}$`, "mu");
-
-/** The list in the description of a pull request; undefined without one. GitHub can answer with other line ends. */
-export const readingListIn = (description) => LIST.exec(description?.replaceAll("\r\n", "\n") ?? "")?.[1].trim();
 
 /**
- * Markdown; empty when there is nothing to read. `before` and `after` are `{ launches, landings }`, `changed` the
- * corrections whose text has changed.
+ * Markdown, empty when there is nothing to read. `before` and `after` are `{ launches, landings }` before the corrections
+ * of the source with this key.
  */
-export function readingList(before, after, changed) {
-  const mapOf = ({ launches, landings }) => new Map([...launches, ...landings].map((site) => [site.id, site]));
-  const [old, current] = [mapOf(before), mapOf(after)];
-  const lines = [...current.values()].flatMap((site) => {
-    const known = textsOf(old.get(site.id)).map(String);
-    const pieces = textsOf(site).filter((entry) => !known.includes(String(entry))).map(([field, text]) => [field, pieceOf(text)]);
-    return pieces.filter(([, piece]) => piece).map(([field, piece]) => `- ${linkOf(site)} ${field}: \`${piece}\``);
+export function readingList(before, after, corrections, key) {
+  const [old, current] = [before, after].map(({ launches, landings }) => new Map([...launches, ...landings].map((site) => [site.id, site])));
+  const isChanged = (id) => String(textsOf(old.get(id))) !== String(textsOf(current.get(id)));
+  // One from before comes again only when its text has changed once more.
+  const [known, outdated] = [before, after].map((sites) => applyCorrections(sites, corrections, key).outdated);
+  const nameOf = ({ id, field, state }) => [id, field, state].join();
+  const names = new Set(known.map(nameOf));
+  const marks = outdated.filter((it) => !names.has(nameOf(it)) || (it.isTextChange && isChanged(it.id)));
+  const pieces = [...current.values()].flatMap((site) => {
+    const texts = new Set(textsOf(old.get(site.id)).map(String));
+    const added = textsOf(site).filter((entry) => !texts.has(String(entry)));
+    return added.map(([field, text]) => ({ id: site.id, field, piece: pieceOf(text) })).filter(({ piece }) => piece);
   });
-  const marksOf = (corrections) => corrections.map(({ id, field, value }) => `- ${linkOf(current.get(id))} ${field}: ${[value].flat().join(", ")}`);
-  const list =
-    section("Marks that no longer count, because their text has changed. Read it again:", marksOf(changed.filter(endsWithText))) +
-    section("Marks that still count, but their text has changed. Read it again:", marksOf(changed.filter((it) => !endsWithText(it)))) +
-    section("New or changed texts that may say that a place is closed. Read them:", lines);
-  return list && `\n${BEGIN}\n${list}\n${END}\n`;
+  return [
+    ...section("Corrections to check, because the source has changed:", marks.map(({ id, field, state }) => ({ id, text: `${field}: ${state}` }))),
+    ...section("New or changed texts that may say that a place is closed:", pieces.map(({ id, field, piece }) => ({ id, text: `${field}: \`${piece}\`` }))),
+  ].join("\n").trim();
 }

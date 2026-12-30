@@ -32,7 +32,8 @@ that replaces a value of the source (`was` has one) still counts: without it a c
 that fills an empty field (`was` is `null`) no longer counts.
 
 The weekly import puts these corrections, and new texts with words such as “closed”, into the issue “Changed texts to
-check”, or into a comment on it while it is open. Read the texts, correct the marks or write new hashes with
+check”, or into a comment on it while it is open, before the import is merged. When that fails, the pull request of the
+import is closed, and the next import brings the list again. Read the texts, correct the marks or write new hashes with
 `node src/renew-text-hashes.mjs pge:1`, and close the issue with the pull request (`Closes #…`); it does not close by
 itself. The command takes the present texts, also for a new correction. When our own rules change the texts, `npm run check`
 fails, and the same command without an id renews the hashes.

@@ -46,14 +46,6 @@ const ENTRY = {
 };
 const REMOVAL = { id: text, gone: (value) => value === true, ...ORIGIN, issue: isIssue };
 
-/** Whether a correction ends when its `textHash` does not fit any more. */
-export const endsWithText = ({ was }) => was === null;
-const TEXT_STATES = {
-  ended: "no longer counts: the text has changed, read it again",
-  stays: "still counts, but the text has changed: read it again",
-};
-export const isTextState = (state) => Object.values(TEXT_STATES).includes(state);
-
 export const correctionsFile = (key) => `${CORRECTIONS_FOLDER}/${key}.json`;
 
 /** The value of a field of a launch or landing place, texts without machine translations; undefined without one. */
@@ -172,14 +164,14 @@ export async function readCorrections(root, key) {
 /**
  * Applies the corrections of a source to its launches and landing places. Returns
  * `{ launches, landings, applied, outdated }`: the number of corrections that count, and those that do not or whose text
- * has changed, as `{ id, field, state, issue, reason }`.
+ * has changed, as `{ id, field, state, issue, reason }`, the latter with `isTextChange`.
  */
 export function applyCorrections({ launches, landings }, corrections, key) {
   const originals = new Map([...launches, ...landings].map((site) => [site.id, site]));
   const current = new Map(originals);
   const outdated = [];
   let applied = 0;
-  const report = ({ id, field, issue, reason }, state) => outdated.push({ id, field: field ?? "gone", state, issue, reason });
+  const report = ({ id, field, issue, reason }, state, more) => outdated.push({ id, field: field ?? "gone", state, issue, reason, ...more });
   for (const correction of corrections) {
     if (correctionErrors(correction, key).length > 0) {
       report(isObject(correction) ? correction : {}, "the correction is not valid");
@@ -201,8 +193,10 @@ export function applyCorrections({ launches, landings }, corrections, key) {
       continue;
     }
     if (textHash && textHashOf(originals.get(id)) !== textHash) {
-      report(correction, endsWithText(correction) ? TEXT_STATES.ended : TEXT_STATES.stays);
-      if (endsWithText(correction)) continue;
+      const ends = was === null;
+      const state = ends ? "no longer counts: the text has changed, read it again" : "still counts, but the text has changed: read it again";
+      report(correction, state, { isTextChange: true });
+      if (ends) continue;
     }
     if (current.has(id)) current.set(id, corrected(current.get(id), field, value));
     applied += 1;

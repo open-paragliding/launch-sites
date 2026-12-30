@@ -249,15 +249,15 @@ test("the check tells a text that an import has changed from one that our own ru
   assert.equal(await renewTextHashes(root), 1);
   assert.deepEqual(await errors(), []);
 
-  const { summary } = await importRules("Open again", 7);
-  assert.match(summary, /Marks that no longer count[^]*\[pge:1\]\(http:\/\/example\.org\/\?site=1\) status: closed/u);
+  const { reading } = await importRules("Open again", 7);
+  assert.match(reading, /\[pge:1\]\S+ status: no longer counts: the text has changed/u);
   assert.deepEqual(await errors(), []);
   const { sitesOf, text } = await build(t, root);
   assert.equal(sitesOf("pge")[0].properties.status, undefined);
   assert.match(text("reports/corrections", "outdated.tsv"), /pge:1\tstatus\tno longer counts: the text has changed, read it again/u);
   // The next import lists it only when the text has changed once more; without an id nothing is renewed that nobody has read.
-  assert.match((await importRules("Open again, really", 14)).summary, /Marks that/u);
-  assert.doesNotMatch((await importRules("Open again, really", 28)).summary, /Marks that/u);
+  assert.match((await importRules("Open again, really", 14)).reading, /no longer counts/u);
+  assert.equal((await importRules("Open again, really", 28)).reading, "");
   assert.equal(await renewTextHashes(root), 0);
 
   assert.equal(await renewTextHashes(root, ["pge:1"]), 1);
