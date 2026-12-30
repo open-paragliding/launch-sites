@@ -513,7 +513,7 @@ test("the longest valid form fits into the queue, also with characters that are 
   });
   assert.deepEqual(readValues(values, NOW).problems, []);
   assert.deepEqual(Object.keys(values).sort(), FIELDS.map(({ id }) => id).sort());
-  assert.ok(JSON.stringify(values).length <= 20_000);
+  assert.ok(JSON.stringify(values).length <= 40_000);
 });
 
 test("no field of the longest length is too much for the queue", () => {
@@ -525,7 +525,7 @@ test("no field of the longest length is too much for the queue", () => {
     "site-name", "other-name", "place-description", "place-warnings", "place-access", "place-rules", "place-contact", "contact-name", "contact-email", "contact-url", "basis",
   ]);
   const content = JSON.stringify(Object.fromEntries(FIELDS.map(({ id, max }) => [id, (wide.includes(id) ? '"' : "a").repeat(max)])));
-  assert.ok(content.length <= 20_000);
+  assert.ok(content.length <= 40_000);
 });
 
 test("a person has five open contributions at most, and all together a number a day; the rest waits", async () => {

@@ -41,6 +41,8 @@ A translation follows the same rules as its original.
   stands in their place: `[private phone removed, see the source record]`. `links` leads to that record. It may say
   more about whom to ask, but not every source shows the contact. A name right before such a note has no note of its
   own, elsewhere it is `[name removed]`. Where a text hides only names, the first note is the long one.
+- **In what people send:** contacts and names are hidden in the same way, except in “Whom to ask”. A contact that stands
+  in a published text stays when that text is corrected.
 - **A permission is needed:** the texts still say so, and `status` is `restricted` where the source says it in a field
   of its own or a maintainer has [corrected](contributing-data.md#corrections) it from the text. Where `status` is
   missing, read the texts.

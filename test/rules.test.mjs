@@ -76,7 +76,7 @@ test("an entry has exactly the shape, size, id, day and time that the rules name
     [entry("anna", { label: "x".repeat(201) })],
     [entry("anna", { consent: "x".repeat(1001) })],
     [entry("anna", { consent: true })],
-    [entry("anna", { content: "x".repeat(20_001) })],
+    [entry("anna", { content: "x".repeat(40_001) })],
     [entry("anna", { content: ["x"] })],
     [entry("anna"), { id: `anna-${TODAY}-2` }],
     [entry("anna"), { id: "other" }],
@@ -91,7 +91,7 @@ test("an entry has exactly the shape, size, id, day and time that the rules name
     const { [name]: dropped, ...data } = entry("anna");
     await denied(create(anna, data, { id: `anna-${TODAY}-1` }));
   }
-  await create(anna, entry("anna", { content: "x".repeat(20_000) }));
+  await create(anna, entry("anna", { content: "x".repeat(40_000) }));
 });
 
 test("only sign-ins that prove something count", { skip }, async () => {

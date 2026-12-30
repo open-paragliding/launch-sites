@@ -23,9 +23,10 @@ import { FIREBASE } from "../site/contribute/firebase-config.js";
 import { cleanValues, CONSENT, CONSENT_LABEL, FIELDS, readValues } from "../site/contribute/form.js";
 import { openQueue } from "../site/contribute/queue.js";
 import { contributorOf, contributorTitle, MAX_OPEN_PULLS, openPullsByPerson, personOf, pullsOf, readIssue } from "./contribution-pull-request.mjs";
-import { planContribution } from "./contribution.mjs";
+import { planContribution, publishedTexts } from "./contribution.mjs";
 import { AUTHOR, listAll, repositoryApi } from "./github.mjs";
 import { removedNote, withoutContacts } from "../site/contribute/personal-data.js";
+import { makeSets } from "./pipeline.mjs";
 import { BASE_BRANCH } from "./pull-request.mjs";
 import { readKey, tokenOf } from "./service-account.mjs";
 
@@ -90,10 +91,11 @@ export function planEntry({ content, consent }, { input, now }) {
   // First the lengths and the form, then what takes more time.
   const { contribution, problems: wrong } = readValues(sent, now);
   if (wrong.length > 0) return { problems: wrong.map(({ text }) => text) };
-  const { values, changed } = withoutContacts(cleanValues(sent));
+  const sets = makeSets(input);
+  const { values, changed } = withoutContacts(cleanValues(sent), publishedTexts(sets, contribution));
   const body = issueBody(values, consent);
   // The number of the issue is not known yet; it changes nothing in the checks.
-  const { problems } = planContribution({ body, issue: 1, input, now });
+  const { problems } = planContribution({ body, issue: 1, input, sets, now });
   const { action, kind } = contribution;
   return problems.length > 0 ? { problems } : { problems, action, kind, body, notes: changed.map(removedNote) };
 }

@@ -12,7 +12,7 @@ import { isDeepStrictEqual } from "node:util";
 import { isLandingId } from "../site/contribute/form.js";
 import { count, day, fieldErrors, filledText, isObject, optional, text } from "./fields.mjs";
 import { freeTexts, isTranslated, LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, withoutEmpty } from "./model.mjs";
-import { fieldsWithContact } from "../site/contribute/personal-data.js";
+import { contactsOf, fieldsWithContact } from "../site/contribute/personal-data.js";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
 
 export const CORRECTIONS_FOLDER = "corrections";
@@ -72,7 +72,7 @@ export function correctionErrors(entry, key) {
   if (errors.length > 0) return errors;
   if (!entry.id.startsWith(`${key}:`)) errors.push(`is not of the source ${key}`);
   const reason = { field: "reason", text: entry.reason };
-  const contactErrors = (texts) => fieldsWithContact(texts).map((name) => `has contact data in ${name}`);
+  const contactErrors = (texts, isPublic) => fieldsWithContact(texts, isPublic).map((name) => `has contact data in ${name}`);
   if (entry.gone) return [...errors, ...contactErrors([reason])];
   const { field, value } = entry;
   if (field === "position" && (!isObject(value) || Object.keys(value).join() !== "lat,lon")) return [...errors, "has an invalid position"];
@@ -89,7 +89,10 @@ export function correctionErrors(entry, key) {
   // A text that the source has can hold the contact of an organisation; src/pipeline.mjs checks it there.
   const isOfSource = ({ text: content }) => Array.isArray(entry.was) && entry.was.some((old) => old?.text === content);
   const isNew = (it) => !(field.startsWith("texts.") && isObject(it) && isOfSource(it));
-  errors.push(...contactErrors([reason, ...freeTexts(Array.isArray(value) ? withValue(place, field, value.filter(isNew)) : site)]));
+  const texts = freeTexts(Array.isArray(value) ? withValue(place, field, value.filter(isNew)) : site);
+  // It stays there when people correct the text.
+  const isKept = field.startsWith("texts.") ? contactsOf(freeTexts(withValue(place, field, entry.was)).map((it) => it.text)) : undefined;
+  errors.push(...contactErrors([reason]), ...contactErrors(texts, isKept));
   return errors;
 }
 
