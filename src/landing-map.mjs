@@ -91,16 +91,14 @@ export function launchMap(sites) {
       .join("");
     return path && `<path class="d${index}" stroke-width="${size}" d="${path}"/>`;
   }).filter(Boolean);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+  return `<svg id="dark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}">
 <style>
 .land{fill:#e4dac4}
 path[class^="d"]{fill:none;stroke:#cf431f;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .d0{stroke-opacity:.6}
 .d1{stroke-opacity:.82}
-@media (prefers-color-scheme:dark){
-.land{fill:#1a3640}
-path[class^="d"]{stroke:#ff7d52}
-}
+#dark:target .land{fill:#1a3640}
+#dark:target path[class^="d"]{stroke:#ff7d52}
 </style>
 <path class="land" fill-rule="evenodd" d="${landPath()}"/>
 ${layers.join("\n")}

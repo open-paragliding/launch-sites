@@ -325,3 +325,19 @@ button:disabled { opacity: 0.55; cursor: default; }
   html:not([lang="en"]) .sites button > :is(.name, span:first-child:not(.number)) { flex: 1 1 7rem; }
   html:not([lang="en"]) .mark { gap: 0.2rem; padding-inline: 0; font-size: 0.85rem; }
 }
+
+/* The button for the theme: a sun in the light theme, a moon in the dark one. */
+.theme { position: absolute; display: grid; flex: none; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.theme:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.theme:focus-visible { outline: 2px solid currentColor; }
+.theme svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.theme .moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  .theme .moon { display: block; }
+  .theme .sun { display: none; }
+}
+header { position: relative; }
+header .theme { top: 0.4rem; right: 0.6rem; }
+header { padding-right: 3.6rem; }

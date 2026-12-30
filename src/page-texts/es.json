@@ -583,6 +583,8 @@
     "report a map issue": "avisar de un problema en el mapa",
     "This page is at two addresses:": "Esta página está disponible en dos direcciones:",
     "and": "y",
-    "All sources that may be shared under CC BY-SA": "Todas las fuentes que se pueden compartir bajo CC BY-SA"
+    "All sources that may be shared under CC BY-SA": "Todas las fuentes que se pueden compartir bajo CC BY-SA",
+    "Switch to the dark theme": "Cambiar al tema oscuro",
+    "Switch to the light theme": "Cambiar al tema claro"
   }
 }
