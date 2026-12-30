@@ -6,8 +6,9 @@ Landing places are there too.
 
 - **[See the launches on the map](https://openlaunches.org/contribute/)**: find one by its name, with its wind, rules and
   landing places.
-- **[Take the data](https://openlaunches.org/)**: ready files in GeoJSON and
-  CSV, and small tiles for apps.
+- **[Use it in your app](https://openlaunches.org/#apps)**: the app reads small files by area straight from the site,
+  without a key.
+- **[Download the files](https://openlaunches.org/#files)**: everything in GeoJSON and CSV.
 - **[Add your launch](https://openlaunches.org/contribute/)**: is a launch missing or wrong?
   Put it on the map, so that all pilots and all apps can use it.
 
@@ -23,7 +24,7 @@ before it is published. [CONTRIBUTING.md](CONTRIBUTING.md) says how it goes on.
 **Is your phone number, address or name in the data, and you do not want that?**
 [Have it removed](docs/contacts.md#have-your-contact-or-name-removed).
 
-**Questions and discussion:** [Telegram group](https://t.me/launch_sites_pg). Do you use the data in your project? Let us know there, so that we
+**Questions and discussion:** [Telegram group](https://t.me/launch_sites_pg). Do you use the data in your project? Let me know there, so that I
 do not break it.
 
 ## Sources

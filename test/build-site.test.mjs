@@ -157,7 +157,7 @@ test("the short note on the licences is exact for no, one and two sources outsid
     "The combined database is available under CC BY 4.0, Source osm launches under ODbL 1.0. Each source keeps its own licence: " +
       "compatible ones are combined, the others are published separately. Every set comes with its licence and credits.",
   );
-  assert.match(note(OPEN, OSM, COMBINED), /<a href="https:\/\/example\.org\/by">CC BY 4\.0<\/a>[^]*<a href="https:\/\/example\.org\/odbl">ODbL 1\.0<\/a>[^]*<a href="#data">its own licence<\/a>/u);
+  assert.match(note(OPEN, OSM, COMBINED), /<a href="https:\/\/example\.org\/by">CC BY 4\.0<\/a>[^]*<a href="https:\/\/example\.org\/odbl">ODbL 1\.0<\/a>[^]*<a href="#sources">its own licence<\/a>/u);
   assert.equal(
     text(note(OPEN, COMBINED)),
     "The combined database is available under CC BY 4.0. Each source keeps its own licence: compatible ones are combined. " +
@@ -172,6 +172,24 @@ test("the short note on the licences is exact for no, one and two sources outsid
   assert.match(text(note(OPEN, choice, COMBINED)), /Source choice launches under CC BY 4\.0 or ODbL 1\.0\./u);
   // The licence of a source outside the combined database is never given for the combined one.
   assert.doesNotMatch(text(note(OPEN, OSM, COMBINED)).split(",")[0], /ODbL/u);
+});
+
+test("the example for apps loads the places in view from the built files", async () => {
+  const { pages, folders } = buildSite({ sets: [OPEN, COMBINED] });
+  const page = pages.get("index.html");
+  assert.ok(page.indexOf('id="apps"') < page.indexOf('<ul class="sources">'));
+  const code = page.match(/<pre[^>]*><code>([^]*?)<\/code>/u)[1].replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&quot;/gu, '"').replace(/&amp;/gu, "&");
+  const asked = [];
+  const fetch = async (address) => {
+    const [, folder, file] = /^https:\/\/openlaunches\.org\/(v\d+\/[^/]+)\/(.+)$/u.exec(address);
+    asked.push(file);
+    return { json: async () => JSON.parse(folders.get(folder).get(file)) };
+  };
+  const run = (view) => new Function("fetch", `return (async () => {${code.replace(/const view = .*;/u, `const view = ${JSON.stringify(view)};`)} return launches; })()`)(fetch);
+  const { lat, lon } = COMBINED.launches[0];
+  assert.equal((await run({ south: lat, west: lon, north: lat, east: lon })).length, COMBINED.launches.length);
+  assert.equal(asked.length, 2);
+  assert.deepEqual(await run({ south: -80, west: 0, north: -79, east: 1 }), []);
 });
 
 test("the static files are copied with their subfolders, the page finds all of them, and built files win", async (t) => {

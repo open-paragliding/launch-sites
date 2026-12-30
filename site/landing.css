@@ -464,10 +464,56 @@ p {
   opacity: 0.8;
 }
 
-.for-builders {
-  margin-top: 2.2rem;
-  max-width: 46rem;
+/* The part for apps */
+
+.combined-text {
+  min-width: 0;
+}
+
+.apps,
+.files {
+  margin-top: 1.6rem;
+  padding-top: 1.2rem;
+  border-top: 1.5px solid var(--rule);
+}
+
+.combined h4 {
+  margin: 0;
+  font: 600 1.45rem/1.2 var(--serif);
+}
+
+.apps > p {
+  margin: 0.7rem 0 0.5rem;
   color: var(--ink-soft);
+}
+
+.apps summary {
+  width: fit-content;
+  padding: 0.6rem 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.apps details :is(p, ul) {
+  margin: 0 0 0.9rem;
+}
+
+.apps ul {
+  padding-left: 1.2rem;
+}
+
+.apps li + li {
+  margin-top: 0.4rem;
+}
+
+.apps pre {
+  margin: 0 0 0.9rem;
+  padding: 1.1rem 1.3rem;
+  overflow-x: auto;
+  background: var(--paper);
+  border-radius: 0.8rem;
+  line-height: 1.5;
 }
 
 .meta {
@@ -606,6 +652,10 @@ p {
 
 .alone .membership::before {
   background: transparent;
+}
+
+#sources {
+  padding-top: 0;
 }
 
 /* Share */
