@@ -1,6 +1,7 @@
 name: Publish
 
-# Builds the site from master and publishes it on GitHub Pages. If a step fails, the published site stays as it is.
+# Builds the site from master and publishes the same files on GitHub Pages and on Cloudflare. The two do not depend on
+# each other. If a step fails, the published site stays as it is.
 on:
   push:
     branches:
@@ -20,6 +21,9 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Both publishing jobs use the name from here, so that one of them can be run again alone.
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -63,7 +67,45 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v5
         with:
-          artifact_name: github-pages-${{ github.run_attempt }}
+          artifact_name: ${{ needs.build.outputs.artifact }}
+
+  cloudflare:
+    name: Publish on Cloudflare
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # It has the token and allows only master, so no workflow on another branch can read it.
+    environment:
+      name: cloudflare
+      url: https://openlaunches.org/
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Download the site
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: hosting
+      - name: Unpack the site
+        working-directory: hosting
+        run: |
+          mkdir site
+          tar -xf artifact.tar -C site
+          cp _headers site/_headers
+      - name: Publish
+        working-directory: hosting
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes wrangler@4.177.0 deploy
 
   # GitHub disables the schedule of a public repository after 60 days without activity.
   enable-schedules:

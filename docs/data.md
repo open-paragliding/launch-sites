@@ -94,6 +94,7 @@ are too far from their launch, `dropped.tsv` has the records that are neither.
 | `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contributed data](contributing-data.md) |
 | `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: the page of the contributions, styles, scripts and pictures |
+| `hosting/` | settings of the copy of the site on Cloudflare |
 | `src/map/` | outlines of the land for the map of the page, from Natural Earth |
 
 A new source needs a folder, an adapter and an entry in `sets.json`.
@@ -118,6 +119,16 @@ it needs a format 3.
 
 `node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
 Sources with `"schedule": "weekly"` in `source.json` are imported every week.
+
+### Where it is published
+
+The workflow [Publish](../.github/workflows/publish.yml) puts the same files on two hosts that do not depend on each
+other: GitHub Pages and Cloudflare, where <https://openlaunches.org/> leads. Do not enter the domain in the settings of
+GitHub Pages: the address of GitHub would then only redirect to it and stop working together with it.
+
+The [environment](https://github.com/CloudbasePredictor/launch-sites/settings/environments) `cloudflare` allows only
+master and has two secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token of the account with the
+permission Workers Scripts Edit and no other.
 
 ### The snapshot for Cloudbase Predictor
 

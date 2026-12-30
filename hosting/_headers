@@ -1,0 +1,4 @@
+# What GitHub Pages sends too: any website may read the files, and a copy is used for ten minutes without asking again.
+/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=600

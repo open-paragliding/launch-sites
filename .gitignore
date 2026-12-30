@@ -1,5 +1,6 @@
 # Built files: never in git
 /build/
+/hosting/site/
 
 # Private, non-published content lives in its own separate (private) repository.
 /private/
