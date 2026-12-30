@@ -24,7 +24,7 @@ before it is published. [CONTRIBUTING.md](CONTRIBUTING.md) says how it goes on.
 **Is your phone number, address or name in the data, and you do not want that?**
 [Have it removed](docs/contacts.md#have-your-contact-or-name-removed).
 
-**Questions and discussion:** [Telegram group](https://t.me/launch_sites_pg). Do you use the data in your project? Let us know there, so that we
+**Questions and discussion:** [Telegram group](https://t.me/launch_sites_pg). Do you use the data in your project? Let me know there, so that I
 do not break it.
 
 ## Sources

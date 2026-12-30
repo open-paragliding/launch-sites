@@ -268,7 +268,7 @@ const launches = parts.flatMap((part) => part.launches);`;
         <a href="${APP_URL}">Cloudbase Predictor</a> works this way.</p>
       <p>The same files are on two servers, <a href="${SITE_URL}">openlaunches.org</a> and
         <a href="${SECOND_URL}">GitHub Pages</a>. Both addresses can change one day. Does your app rely on them, and you do
-        not follow this project? Write to us in the <a href="${GROUP_URL}">Telegram group</a>, so that we can tell you.</p>
+        not follow this project? Write to me in the <a href="${GROUP_URL}">Telegram group</a>, so that I can tell you.</p>
       <ul>
         <li><a href="index.json"><code>index.json</code></a>: all sets with their licences, credits and the time of the last change.</li>
         <li><a href="${folder}/manifest.json"><code>${folder}/manifest.json</code></a>: the small files of
@@ -338,7 +338,7 @@ ${licenceNote(combined, alone)}
 
 <section id="sources" class="band" aria-labelledby="sources-title">
   <h2 id="sources-title">The sources</h2>
-  <p class="intro">Every database that we use is also here on its own, under its own licence.
+  <p class="intro">Every database used here is also available on its own, under its own licence.
     <a href="${REPOSITORY_URL}/tree/master/sources">See the source data on GitHub</a>.</p>
   <ul class="sources">
     ${sources.map((entry) => sourceCard(entry, combined))}
@@ -353,7 +353,7 @@ ${licenceNote(combined, alone)}
       <p class="intro">Pilots know their hills best. Add a launch, correct one, or report one that is gone.</p>
       <p class="actions"><a class="button primary" href="contribute/">Share a launch</a></p>
       <p class="talk">Questions and discussion: <a href="${GROUP_URL}">Telegram group</a>. Do you use the data in your
-        project? Let us know there, so that we do not break it.</p>
+        project? Let me know there, so that I do not break it.</p>
     </div>
   </div>
 </section>
