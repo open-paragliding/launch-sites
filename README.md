@@ -4,9 +4,9 @@ Paragliding launches of the world from open databases, joined into one that ever
 app, on any website, for any project. Launches that several sources know are merged, and every launch names its sources.
 Landing places are there too.
 
-- **[See the map and take the data](https://cloudbasepredictor.github.io/launch-sites/)**: ready files in GeoJSON and
+- **[See the map and take the data](https://openlaunches.org/)**: ready files in GeoJSON and
   CSV, and small tiles for apps.
-- **[Add your launch](https://cloudbasepredictor.github.io/launch-sites/contribute/)**: is a launch missing or wrong?
+- **[Add your launch](https://openlaunches.org/contribute/)**: is a launch missing or wrong?
   Put it on the map, so that all pilots and all apps can use it.
 
 [Cloudbase Predictor](https://github.com/CloudbasePredictor/CloudbasePredictor) uses this data, and your app is welcome
@@ -14,7 +14,7 @@ to do the same.
 
 ## Add a launch
 
-Choose the place on the [page with the map](https://cloudbasepredictor.github.io/launch-sites/contribute/), fill in what
+Choose the place on the [page with the map](https://openlaunches.org/contribute/), fill in what
 you know and send it. You can also correct a place or report that it is gone. A person looks at every contribution
 before it is published. [CONTRIBUTING.md](CONTRIBUTING.md) says how it goes on.
 
@@ -52,7 +52,7 @@ The numbers are those of December 2026. A set never changes its licence.
 
 - [The format](docs/v2/format.md): all files and fields. It is final: new optional fields can come, the rest stays.
 - [Loading the data in an app](docs/v2/caching.md): only the tiles in view, kept for use without network.
-- [`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json): the list of the sets with their files.
+- [`index.json`](https://openlaunches.org/index.json): the list of the sets with their files.
 
 To work on the data or the scripts:
 

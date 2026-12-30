@@ -3,7 +3,7 @@
 ## Launches and landing places
 
 Add a launch or a landing place that is missing, correct one, or report that one is gone on the
-[page with the map](https://cloudbasepredictor.github.io/launch-sites/contribute/). There are two ways to send it:
+[page with the map](https://openlaunches.org/contribute/). There are two ways to send it:
 
 - On the page, signed in with Google, GitHub or a link by e-mail. It waits in a queue and then becomes an issue on GitHub
   that shows your contributor number. The page shows what became of it. You can send five a day.
