@@ -2,3 +2,7 @@
 /*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=600
+# Cloudflare compresses only the types on its list, and the type of .tsv is not on it. The headers of both rules are sent;
+# one that stood in both would get both values.
+/*.tsv
+  Content-Type: text/plain; charset=utf-8

@@ -15,11 +15,14 @@ const GROUP_URL = "https://t.me/launch_sites_pg";
 const TITLE = "Open Launches Database";
 /** The picture of the map, written by the build beside the page. */
 export const MAP_FILE = "launches.svg";
-/** How close the contribution page opens at the place of a click on the map. */
+/** How close the page with the map opens at the place of a click on the map. */
 const MAP_ZOOM = 9;
 /** What a narrow screen shows of the map. */
 const MAP_FOCUS = { west: -11, east: 31, south: 35, north: 60 };
 const DESCRIPTION = "Paragliding launches from the available open sources, combined in one place. Free for everyone to use.";
+
+/** What the first picture shows, also the one for previews of links. */
+const HERO_TEXT = "A pilot runs down a mountain meadow towards the valley, the wing overhead.";
 
 export function escapeHtml(text) {
   return String(text).replace(/[&<>"]/gu, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
@@ -123,20 +126,21 @@ function hero() {
   <picture class="hero-art">
     <source media="(prefers-color-scheme: dark)" srcset="images/hero-dusk.avif" type="image/avif">
     <img src="images/hero-day.avif" width="1296" height="864" fetchpriority="high"
-      alt="A pilot runs down a mountain meadow towards the valley, the wing overhead.">
+      alt="${HERO_TEXT}">
   </picture>
   <div class="hero-text">
     <h1>${TITLE}</h1>
     <p class="lead">${DESCRIPTION}</p>
     <p class="actions">
-      <a class="button primary" href="#data">Take the data</a>
+      <a class="button primary" href="contribute/">See the map</a>
+      <a class="button" href="#data">Take the data</a>
       <a class="button" href="contribute/">Add a launch</a>
     </p>
   </div>
 </header>`;
 }
 
-/** The map of all launches. It is one link to the contribution page; the script opens that page at the place of a click. */
+/** The map of all launches. It is one link to the page with the map to look at and to contribute; the script opens that page at the place of a click. */
 function mapSection() {
   const focus = mapPart(MAP_FOCUS);
   const share = (value) => `${(value * 100).toFixed(2)}%`;
@@ -148,7 +152,7 @@ function mapSection() {
     data-top="${MAP_VIEW.top}" data-bottom="${MAP_VIEW.bottom}" data-zoom="${MAP_ZOOM}">
     <span class="map-frame"><img src="${MAP_FILE}" width="${MAP_VIEW.width}" height="${MAP_VIEW.height}" loading="lazy"
       alt="World map with a dot at every launch of the combined database."></span>
-    <span class="map-text">Is your launch missing? <strong>Add it.</strong></span>
+    <span class="map-text"><strong>Find a launch</strong> on the map, or add one that is missing.</span>
   </a>
 </section>`;
 }
@@ -253,10 +257,17 @@ export function landingPage({ entries, sets, folders, hasMap = false }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${TITLE}</title>
 <meta name="description" content="${DESCRIPTION}">
+<link rel="canonical" href="${SITE_URL}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="${TITLE}">
 <meta property="og:title" content="${TITLE}">
 <meta property="og:description" content="${DESCRIPTION}">
 <meta property="og:url" content="${SITE_URL}">
+<meta property="og:image" content="${SITE_URL}images/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${HERO_TEXT}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="alternate" type="application/json" href="index.json" title="The sets with their licences, attributions and files">
 <link rel="stylesheet" href="landing.css">
@@ -316,7 +327,7 @@ ${licenceNote(combined, alone)}
 <footer class="foot">
   <img class="foot-art" src="images/thermal.avif" width="1536" height="640" loading="lazy" alt="">
   <p><a href="${REPOSITORY_URL}">launch-sites</a> · <a href="index.json">index.json</a> ·
-    <a href="contribute/">Add a launch</a> · <a href="${GROUP_URL}">Telegram group</a> · made for
+    <a href="contribute/">Map of the launches</a> · <a href="${GROUP_URL}">Telegram group</a> · made for
     <a href="https://github.com/CloudbasePredictor/CloudbasePredictor">Cloudbase Predictor</a> and for the app you build</p>
 </footer>
 </body>

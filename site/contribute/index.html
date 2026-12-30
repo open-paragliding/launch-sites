@@ -4,8 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com/js/ https://apis.google.com/_/scs/; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.opentopomap.org; connect-src 'self' https://identitytoolkit.googleapis.com/v1/ https://securetoken.googleapis.com/v1/token https://firestore.googleapis.com/v1/projects/open-launches/; frame-src https://open-launches.firebaseapp.com/__/auth/; base-uri 'none'; form-action 'none'">
-<title>Add or correct a launch or landing place</title>
-<link rel="icon" href="data:,">
+<title>Map of launches and landing places – Open Launches Database</title>
+<meta name="description" content="Find a paragliding launch on the map: wind, rules, landing places and how to get there. Add one that is missing, or correct one.">
+<link rel="canonical" href="https://openlaunches.org/contribute/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Open Launches Database">
+<meta property="og:title" content="Map of launches and landing places">
+<meta property="og:description" content="Find a paragliding launch on the map: wind, rules, landing places and how to get there. Add one that is missing, or correct one.">
+<meta property="og:url" content="https://openlaunches.org/contribute/">
+<meta property="og:image" content="https://openlaunches.org/images/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A pilot runs down a mountain meadow towards the valley, the wing overhead.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../images/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="leaflet-1.9.4/leaflet.css">
 <link rel="stylesheet" href="contribute.css">
 <script src="leaflet-1.9.4/leaflet.js" defer></script>
@@ -14,10 +26,22 @@
 </head>
 <body>
 <header>
-<a href="../">Paragliding launch sites</a>
-<h1>Add or correct a launch or landing place</h1>
+<a href="../">Open Launches Database</a>
+<h1>Find, add or correct a launch or landing place</h1>
 </header>
 <main>
+<div id="find">
+<form id="go" role="search" novalidate>
+<label for="go-position">Name of a launch, or a position</label>
+<div class="row">
+<input id="go-position" type="search" role="combobox" aria-expanded="false" aria-controls="go-list" aria-autocomplete="list" aria-describedby="go-problem" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Brauneck or 47.66, 11.52">
+<button>Show</button>
+</div>
+<ul id="go-list" role="listbox" aria-label="Results" hidden></ul>
+<p id="go-said" role="status"></p>
+<p id="go-problem" class="problem" role="alert"></p>
+</form>
+</div>
 <div id="map-box">
 <div id="map" role="application" aria-label="Map of the launches and landing places. Move it with the arrow keys, zoom with plus and minus."></div>
 <p id="map-hint" role="status"></p>
@@ -33,16 +57,8 @@
 <p class="hint">Kept only in this browser, without the contact.</p>
 </div>
 <h2 id="start-title" tabindex="-1">Choose a launch, a landing place or a new place</h2>
-<p id="start-intro">Tap a launch (circle) or a landing place (square) to correct it or to report that it is gone. Tap the map where one is missing.</p>
-<p>You send the data here after signing in, or with a GitHub account. A person looks at it before it is published.</p>
-<form id="go" novalidate>
-<label for="go-position">Or type a position</label>
-<div class="row">
-<input id="go-position" autocomplete="off" placeholder="47.12345, 11.12345" aria-describedby="go-problem">
-<button>Show</button>
-</div>
-<p id="go-problem" class="problem" role="alert"></p>
-</form>
+<p id="start-intro">Tap a launch (circle) or a landing place (square) to see what is known about it, to correct it or to report that it is gone. Tap the map where one is missing to add it.</p>
+<p>Looking needs no account. You send data here after signing in, or with a GitHub account. A person looks at it before it is published.</p>
 <div id="centre" hidden>
 <h2>Nearest to the middle of the map</h2>
 <h3>Launches</h3>
@@ -53,6 +69,11 @@
 </section>
 
 <section id="place" hidden>
+<div id="place-nav" class="row">
+<button type="button" id="place-back">Back</button>
+<button type="button" id="place-share">Copy link</button>
+<span id="place-shared" role="status"></span>
+</div>
 <h2 id="place-title" tabindex="-1"></h2>
 <div id="place-details"></div>
 <div id="place-actions" class="row"></div>
@@ -71,7 +92,7 @@
 </div>
 <div class="field">
 <label for="position">Position</label>
-<input id="position" name="position" autocomplete="off" maxlength="40" aria-describedby="position-hint">
+<input id="position" name="position" autocomplete="off" maxlength="500" aria-describedby="position-hint">
 <p id="position-hint" class="hint">Best is a position you measured there, with your GPS or in the track of a flight. You can also drag the marker on the map.</p>
 </div>
 <fieldset class="field" id="sports">
@@ -128,7 +149,7 @@
 <div class="field">
 <label for="place-description">Description <span class="optional">optional</span></label>
 <textarea dir="auto" id="place-description" name="place-description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea>
-<p id="description-hint" class="hint">In your own words. <span class="for-launch">How large and steep is the launch, how many wings fit? </span>Leave out phone numbers, e-mail addresses and names of persons; they are removed. A contact has a field of its own.</p>
+<p id="description-hint" class="hint">In your own words. <span class="for-launch">How large and steep is the launch, how many wings fit? </span>Leave out names of persons, phone numbers and e-mail addresses. Numbers and addresses are removed; a name is not always recognised. A contact has a field of its own.</p>
 </div>
 <div class="field">
 <label for="place-warnings">Warnings <span class="optional">optional</span></label>
@@ -356,5 +377,6 @@
 <p id="credits"></p>
 <p>Map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, relief by <a href="https://opentopomap.org">OpenTopoMap</a>, <a href="https://www.openstreetmap.org/fixthemap">report a map issue</a>.</p>
 </footer>
+<p id="notice" role="status"></p>
 </body>
 </html>

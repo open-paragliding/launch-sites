@@ -4,7 +4,9 @@ Paragliding launches of the world from open databases, joined into one that ever
 app, on any website, for any project. Launches that several sources know are merged, and every launch names its sources.
 Landing places are there too.
 
-- **[See the map and take the data](https://openlaunches.org/)**: ready files in GeoJSON and
+- **[See the launches on the map](https://openlaunches.org/contribute/)**: find one by its name, with its wind, rules and
+  landing places.
+- **[Take the data](https://openlaunches.org/)**: ready files in GeoJSON and
   CSV, and small tiles for apps.
 - **[Add your launch](https://openlaunches.org/contribute/)**: is a launch missing or wrong?
   Put it on the map, so that all pilots and all apps can use it.
