@@ -85,12 +85,31 @@ test("a new contact, one of another text, source or place, and one beside a text
   assert.doesNotMatch(`${values["place-access"]}${values.basis}`, /1234567|example\.org/u);
 });
 
-test("telling only the language keeps the published text, with its contact or with the note that the page has put there", () => {
+/** The corrections that come out of the queue, by field. */
+function queuedCorrections(values, input = inputOf()) {
+  const { body, problems } = planEntry({ content: JSON.stringify(values), consent: CONSENT }, { input, now: NOW });
+  assert.deepEqual(problems, []);
+  const plan = planContribution({ body, issue: 12, input, now: NOW });
+  assert.deepEqual(plan.problems, []);
+  return Object.fromEntries([...plan.files.values()].flatMap((content) => JSON.parse(content)).map(({ field, value }) => [field, value]));
+}
+
+test("telling only the language keeps the published text with its contact", () => {
   const [published] = PGE.texts.rules;
-  for (const rules of [published.text, withoutHiddenPersonalData(published.text)]) {
-    const values = { ...edit(rules), "text-language": "en" };
-    const { files } = planContribution({ body: issueBody(values), issue: 12, input: inputOf(), now: NOW });
-    assert.deepEqual(JSON.parse([...files.values()][0])[0].value, [{ ...published, lang: "en" }]);
+  assert.deepEqual(queuedCorrections({ ...edit(published.text), "text-language": "en" }), { "texts.rules": [{ ...published, lang: "en" }] });
+});
+
+test("a published contact that the person has left out is gone, alone, with another change and with a language", () => {
+  for (const [lang, contact] of [["en", "Telegram: @club_pilot"], ["und", "Telegram: @club_pilot"], ["en", "Call +43 660 1234567"], ["und", "Call +43 660 1234567"]]) {
+    const entry = text("pge", contact, lang);
+    const input = inputOf({ ...PGE, texts: { rules: [entry] } });
+    const left = withoutHiddenPersonalData(contact);
+    const values = edit(left, entry);
+    assert.deepEqual(queuedCorrections(values, input), { "texts.rules": [text("own", left, "und")] });
+    assert.deepEqual(queuedCorrections({ ...values, "text-language": "en" }, input), { "texts.rules": [text("own", left, "en")] });
+    assert.deepEqual(queuedCorrections({ ...values, "place-description": "Wide meadow", "text-language": "en" }, input), {
+      "texts.description": [text("own", "Wide meadow", "en")], "texts.rules": [text("own", left, "en")],
+    });
   }
 });
 
@@ -232,6 +251,11 @@ test("a published contact with other digits behind it can be another one", () =>
   const range = "Call +49 30 123456. 2 km from the hut.";
   assert.equal(cleanedFor(range, `Closed! ${range} Come early.`), `Closed! ${range} Come early.`);
   assert.match(cleanedFor(range, "Call +49 30 123456. 2 kg of food."), /^Call \[phone removed\]/u);
+  // It can go on in the next line.
+  for (const [published, rules] of [["Tel. 030 123 4567-\n10", "Tel. 030 123 4567-\n89"], ["Tel. 0123456789", "Tel. 0123456789\n78"]]) {
+    assert.equal(cleanedFor(published, rules), withoutHiddenPersonalData(rules));
+    assert.equal(cleanedFor(published, `${published}\nLand in the south.`), `${published}\nLand in the south.`);
+  }
   // One that is only broken in two is one.
   assert.equal(withoutHiddenPersonalData("Call +43 660\n1234567 or come"), "Call [phone removed] or come");
   assert.equal(cleanedFor("Call +43 660\n1234567", "Call +43 660\n7654321"), "Call [phone removed]");

@@ -12,7 +12,7 @@ import { distanceOf, nameKey } from "./match.mjs";
 import { sourceOf, withoutEmpty } from "./model.mjs";
 import { changedLists, entryLists, isSamePosition, LIST_KEYS } from "../site/contribute/lists.js";
 import { isWithoutCountry } from "../site/contribute/no-country.js";
-import { contactProblems, contactsOf, publicContactsFor, removedNote, withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
+import { contactProblems, publicContactsFor, removedNote, withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
 import { makeSets } from "./pipeline.mjs";
 import { formatJson } from "./source.mjs";
 import * as own from "./sources/own.mjs";
@@ -211,10 +211,8 @@ function textLists(topic, text, { language, replaced }, members) {
   const old = replacedTexts([...lists.values()].flat(), { lang: language, key: replaced[topic] });
   // The published tag of the same language can say more, such as pt-BR.
   const lang = old.find((entry) => language && isSameLanguage(entry.lang, language))?.lang ?? language;
-  // Only the language of a published text is told: it stays the text of its source, with the contacts of organisations in it.
-  // The page can have taken these out.
-  const isUnchanged = (entry) =>
-    [contactsOf([entry.text]), undefined].some((isPublic) => withoutHiddenPersonalData(visibleText(entry.text), isPublic).trim() === text);
+  // Only the language of a published text is told: it stays the text of its source.
+  const isUnchanged = (entry) => visibleText(entry.text).trim() === text;
   const newEntry = (entry) => (isUnchanged(entry) ? { ...entry, lang: lang ?? entry.lang } : textEntry(text, lang));
   if (old.length === 0) {
     if ([...lists.values()].flat().some(isUnchanged)) return lists;

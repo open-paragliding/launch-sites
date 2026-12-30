@@ -127,11 +127,13 @@ const sentencesOf = (text) =>
 
 /**
  * What must be the same in a published text for a contact to stay: its kind, and letter for letter the sentences from the last
- * letter before it to its end. In "Telegram:\n@name" the first line says what the second is.
+ * letter before it up to the first one after it. In "Telegram:\n@name" the first line says what the second is, and a number can
+ * go on in the next line.
  */
 function keyOf({ kind, start, end }, sentences, text) {
   const from = start - /$(?<=(\p{L}?[^\p{L}]*))/u.exec(text.slice(0, start))[1].length;
-  return JSON.stringify([kind, text.slice(start, end), ...sentences.filter((it) => it.end > from && it.start < end).map((it) => it.text)]);
+  const to = end + /^\P{L}*/u.exec(text.slice(end))[0].length;
+  return JSON.stringify([kind, text.slice(start, end), ...sentences.filter((it) => it.end > from && it.start < to).map((it) => it.text)]);
 }
 
 /**
