@@ -1,6 +1,6 @@
 # The labels and ids are those of site/contribute/form.js, in the same order.
 name: Add, correct or report a launch or landing place
-description: Easier with a map at https://cloudbasepredictor.github.io/launch-sites/contribute/
+description: Easier with a map at https://openlaunches.org/contribute/
 title: "Launch site: "
 labels: ["contribution"]
 body:
@@ -8,7 +8,7 @@ body:
     attributes:
       value: |
         Check the fields, tick the box at the end and press the button. Only then is it sent. The page with the map has filled them in:
-        <https://cloudbasepredictor.github.io/launch-sites/contribute/>. A pull request is made from this issue, and a
+        <https://openlaunches.org/contribute/>. A pull request is made from this issue, and a
         person looks at it. Everybody can read this issue: write no phone numbers, e-mail addresses or names of persons, but in
         “Whom to ask before flying”.
   - type: input

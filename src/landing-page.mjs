@@ -7,7 +7,7 @@ import { mapPart, MAP_VIEW } from "./landing-map.mjs";
 const REPOSITORY_URL = "https://github.com/CloudbasePredictor/launch-sites";
 const DOCS_URL = `${REPOSITORY_URL}/blob/master/docs/${FORMAT}`;
 /** Where the site is published: the address people give to an agent. */
-const SITE_URL = "https://cloudbasepredictor.github.io/launch-sites/";
+const SITE_URL = "https://openlaunches.org/";
 
 const TITLE = "Open Launches Database";
 /** The picture of the map, written by the build beside the page. */

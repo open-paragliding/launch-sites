@@ -24,7 +24,7 @@ of both.
 This is for the tiles. For the whole files compare the `sha256` under `launches.geojson` and `landings.geojson`
 instead in step 4.
 
-1. Load `index.json` from <https://cloudbasepredictor.github.io/launch-sites/index.json>. Take the entry of your set,
+1. Load `index.json` from <https://openlaunches.org/index.json>. Take the entry of your set,
    such as `combined-by-sa`, by its `id`. Its `formats.v2` is the address of the manifest, relative to `index.json`.
 2. Is `generatedAt` the same as in your stored manifest? Then nothing has changed. Otherwise load the manifest.
 3. In the manifest, `launches.tiles` and `landings.tiles` list the tiles that exist, each with its borders `south`,
@@ -55,6 +55,12 @@ for tile in stored.manifest.launches.tiles that touch the view, all at once:
 
 Use the stored manifest and tiles, whatever their age. A failed request never deletes anything. Show the user the date
 of the data if it matters: `dataDate` of each source in the manifest.
+
+## When the site does not answer
+
+The same files are at <https://cloudbasepredictor.github.io/launch-sites/>, on another host. Try them there before you
+give up. The paths and hashes are the same, so what you have stored stays valid. After a new publication one of the two
+can be some minutes behind.
 
 ## When a file does not match its hash
 

@@ -108,9 +108,6 @@ jobs:
           WRANGLER_SEND_METRICS: "false"
         run: |
           npm install --global --silent wrangler@4.177.0
-          if ! wrangler pages project list | grep -qw openlaunches; then
-            wrangler pages project create openlaunches --production-branch master
-          fi
           wrangler pages deploy site --project-name openlaunches --branch master --commit-dirty=true
 
   # GitHub disables the schedule of a public repository after 60 days without activity.

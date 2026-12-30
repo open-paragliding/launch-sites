@@ -17,8 +17,9 @@ The launches and landing places of every set, in the same form for all sources. 
 
 ## Files
 
-The base address is <https://cloudbasepredictor.github.io/launch-sites/>.
-[`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json) there lists the sets with their licences,
+The base address is <https://openlaunches.org/>. The same files are at
+<https://cloudbasepredictor.github.io/launch-sites/>, on another host: use that address when the first one does not answer.
+[`index.json`](https://openlaunches.org/index.json) there lists the sets with their licences,
 attributions and files; the [README](../../README.md#the-sets) says what is in them. The files of a set are in
 `/v2/<set>/`:
 
