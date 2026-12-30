@@ -44,7 +44,7 @@ const LINE_BREAK = new RegExp(String.raw`(?<![^\S\n])[^\S\n]*${tag("br")}[^\S\n]
 const BLOCK_TAGS = new RegExp(String.raw`(?<!\s)\s*(?:${tag("ul|ol|li|p|div")}\s*)+`, "giu");
 /** A complete link to a page; its label ends before the next link. */
 const LINK = new RegExp(
-  String.raw`<a(?:${ATTRIBUTE})*\s+href\s*=\s*(["']?)(https?:[^\s"'<>]+)\1(?:${ATTRIBUTE})*\s*>((?:[^<]|<(?!\/?a[\s>]))*)<\/a\s*>`,
+  String.raw`<a(?:${ATTRIBUTE})*\s+href\s*=\s*(?:"\s*(https?:[^\s"<>]+)\s*"|'\s*(https?:[^\s'<>]+)\s*'|(https?:[^\s"'<>]+))(?:${ATTRIBUTE})*\s*>((?:[^<]|<(?!\/?a[\s>]))*)<\/a\s*>`,
   "giu",
 );
 const ENTITY = /&(?:#(\d{1,7})|#x([\da-f]{1,6})|(lt|gt|amp|quot|apos|nbsp));/giu;
@@ -68,7 +68,8 @@ const withoutInlineTags = (text) =>
   });
 
 /** The label with the address in brackets, still between tags. */
-function withAddress(link, quote, url, label) {
+function withAddress(link, inDouble, inSingle, bare, label) {
+  const url = inDouble ?? inSingle ?? bare;
   const words = withoutInlineTags(label).trim();
   return `<a>${words === "" || withSigns(words) === withSigns(url) ? url : `${label} (${url})`}</a>`;
 }
@@ -77,16 +78,12 @@ function withAddress(link, quote, url, label) {
 const withoutMarkup = (text) =>
   withSigns(withoutInlineTags(text.replace(LINK, withAddress)).replace(LINE_BREAK, "\n").replace(BLOCK_TAGS, "\n"));
 
-/** Names are not checked for contacts, so only the letters are read there, and a name with tags stays. */
-const withLetters = (name) => name.replace(ENTITY, (...entity) => (/\p{L}/u.test(signOf(...entity)) ? signOf(...entity) : entity[0]));
-
-function htmlMarkup(site) {
-  const isPlain = site.name !== undefined && withoutInlineTags(site.name) === site.name;
-  return withTexts(isPlain ? { ...site, name: withLetters(site.name) } : site, (text) => {
+/** Names stay as they are: they are not checked for contacts. */
+const htmlMarkup = (site) =>
+  withTexts(site, (text) => {
     const plain = withoutMarkup(text);
     return plain === text ? text : plain.trim();
   });
-}
 
 /** Answers that say nothing, without their punctuation and in small letters. */
 const NO_ANSWER = new Set(["n a", "na", "not applicable", "unknown", "unknown yet", "don t know", "tbc", "tba", "xx", "xxx", "empty", "no comments"]);

@@ -154,9 +154,9 @@
   },
   {
     "rule": "htmlMarkup",
-    "note": "entities become their signs, in names only letters",
+    "note": "entities become their signs, but a name stays",
     "site": { "name": "Gr&#299;va", "texts": { "comments": ["SW &lt; 15km/h &#x2013; &quot;easy&quot;"] } },
-    "expected": { "name": "Grīva", "texts": { "comments": ["SW < 15km/h – \"easy\""] } }
+    "expected": { "name": "Gr&#299;va", "texts": { "comments": ["SW < 15km/h – \"easy\""] } }
   },
   {
     "rule": "htmlMarkup",
@@ -237,8 +237,9 @@
   },
   {
     "rule": "htmlMarkup",
-    "note": "an entity in a name that is no letter stays",
-    "site": {"name": "pilot&#64;example.org"}
+    "note": "the address of a link ends at its own quote, without the white space around it",
+    "site": {"texts": {"access": ["<a href=\"https://example.org/l'alpe\">map</a> <a href=' https://example.org/b '>access</a>"]}},
+    "expected": {"texts": {"access": ["map (https://example.org/l'alpe) access (https://example.org/b)"]}}
   },
   {
     "rule": "emptyAnswers",

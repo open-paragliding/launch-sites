@@ -3540,6 +3540,14 @@
     "date": "2026-12-30"
   },
   {
+    "id": "pge:11554",
+    "field": "name",
+    "was": "Gr&#299;va",
+    "value": "Grīva",
+    "reason": "the letter in the name is written as an HTML code",
+    "date": "2026-12-30"
+  },
+  {
     "id": "pge:11555",
     "field": "status",
     "was": null,
