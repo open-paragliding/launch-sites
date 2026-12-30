@@ -23,7 +23,10 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 
 import { recordErrors, sourceErrors } from "./check-data.mjs";
+import { cleanSites } from "./clean.mjs";
+import { idsWithChangedTexts, readCorrections } from "./corrections.mjs";
 import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges, otherReasons } from "./limits.mjs";
+import { readingList } from "./reading-list.mjs";
 import {
   compareIds,
   DATASET_FILE,
@@ -92,7 +95,7 @@ function siteFiles(records, adapter) {
   return new Map(sorted);
 }
 
-function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons }) {
+function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons, reading }) {
   const row = (label, ids) => {
     // Without the key of the source: all ids are of this one.
     const listed = ids.slice(0, MAX_LISTED_IDS).map((id) => id.slice(id.indexOf(":") + 1));
@@ -120,7 +123,7 @@ ${verdict}
 
 ${tables.join("\n")}
 Records with other changes, which touch none of them: ${others.length}
-`;
+${reading}`;
 }
 
 async function writeImport(dir, { files, stored, lastImport, dataset }) {
@@ -135,10 +138,11 @@ async function writeImport(dir, { files, stored, lastImport, dataset }) {
 
 /**
  * Imports the source in the folder `dir`. `answer` is a raw answer that was saved before, as `{ raw, date }`; without
- * it the source is asked, unless it is paused. Returns `{ outcome, reasons, summary }`, for an unreachable source
+ * it the source is asked, unless it is paused. `corrections` are those of the source: import.json names the places whose
+ * texts are no longer those that a correction was read in, for src/check-data.mjs. Returns `{ outcome, reasons, summary }`, for an unreachable source
  * `{ outcome, error }`.
  */
-export async function importSource({ dir, adapter, answer, fetch = globalThis.fetch, now = new Date() }) {
+export async function importSource({ dir, adapter, answer, corrections = [], fetch = globalThis.fetch, now = new Date() }) {
   if (!isImported(adapter)) throw new Error(`${adapter.key} is written by people: it cannot be imported`);
   const source = await readJson(path.join(dir, SOURCE_FILE));
   const errors = sourceErrors(source, adapter);
@@ -178,10 +182,15 @@ export async function importSource({ dir, adapter, answer, fetch = globalThis.fe
     changed: changed.length,
     removed: removed.length,
   });
+  const [cleanBefore, cleanAfter] = [before, after].map(cleanSites);
+  const changedTexts = idsWithChangedTexts(cleanAfter, corrections);
+  const changedBefore = idsWithChangedTexts(cleanBefore, corrections);
+  const fallen = corrections.filter(({ id, textHash }) => textHash && changedTexts.includes(id) && !changedBefore.includes(id));
   const lastImport = {
     dataDate,
     recordCount: records.length,
     ...Object.fromEntries(Object.entries(comparisons).map(([kind, comparison]) => [kind, numbersOf(comparison)])),
+    ...(changedTexts.length > 0 && { changedTexts }),
   };
   await writeImport(dir, { files, stored, lastImport, dataset: await readJsonIfExists(path.join(dir, DATASET_FILE)) });
   return {
@@ -194,6 +203,7 @@ export async function importSource({ dir, adapter, answer, fetch = globalThis.fe
       comparisons,
       others,
       reasons,
+      reading: readingList(cleanBefore, cleanAfter, fallen),
     }),
   };
 }
@@ -208,7 +218,8 @@ async function main() {
   // The answer is as old as its file.
   const answer = values.from && { raw: await readFile(values.from, "utf8"), date: (await stat(values.from)).mtime };
 
-  const { outcome, summary, error } = await importSource({ dir: path.join(SOURCES_DIR, adapter.folder), adapter, answer });
+  const corrections = await readCorrections(path.join(SOURCES_DIR, ".."), adapter.key);
+  const { outcome, summary, error } = await importSource({ dir: path.join(SOURCES_DIR, adapter.folder), adapter, answer, corrections });
   console.log(`${adapter.key}: ${outcome}`);
   if (error) {
     console.error(`The source gave no answer: ${[error.message, error.cause?.message].filter(Boolean).join(", ")}`);

@@ -7,13 +7,16 @@ import path from "node:path";
 import { FORMAT } from "../site/contribute/form.js";
 import { buildSite, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
-import { checkCorrections, checkData, decisionErrors } from "../src/check-data.mjs";
-import { applyCorrections } from "../src/corrections.mjs";
+import { checkCorrections, checkData, decisionErrors, textHashErrors } from "../src/check-data.mjs";
+import { applyCorrections, readCorrections, textHashOf } from "../src/corrections.mjs";
 import { importSource } from "../src/import.mjs";
 import { launchErrors } from "../src/model.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
+import { renewTextHashes } from "../src/renew-text-hashes.mjs";
+import { readJson } from "../src/source.mjs";
 import * as own from "../src/sources/own.mjs";
-import { LANDING, repository, site } from "./sites.mjs";
+import * as pge from "../src/sources/pge.mjs";
+import { geoJson, LANDING, repository, site } from "./sites.mjs";
 
 const ORIGIN = { reason: "seen there", date: "2026-08-15", issue: 7 };
 const RECORD = { id: "12", place: "launch", name: "New hill", lat: 48, lon: 12, wind: { good: ["S"] }, observed: "2026-08-15", issue: 12 };
@@ -198,4 +201,54 @@ test("the check finds wrong corrections", async (t) => {
   const { issue, ...withoutIssue } = entry;
   assert.equal(await errorsOf([withoutIssue]), "");
   assert.match(await errorsOf([{ id: "pge:2", gone: true, reason: "seen", date: "2026-08-15" }]), /misses issue/u);
+});
+
+test("a mark holds while the name and the texts are those it was read in, whatever their language and translation", () => {
+  const rules = (text, more = {}) => ({ texts: { rules: [{ source: "pge", lang: "und", text, ...more }] } });
+  const { issue, ...origin } = ORIGIN;
+  const mark = { id: "pge:1", field: "status", was: null, value: "closed", ...origin, textHash: textHashOf(launch(rules("Closed"))) };
+  const person = { id: "pge:1", field: "elevation", was: 900, value: 950, ...ORIGIN };
+  const apply = (site) => applyCorrections({ launches: [site], landings: [] }, [person, mark], "pge");
+  for (const site of [launch(rules("Closed")), launch(rules("Closed", { lang: "en", machineTranslations: { fr: "Fermé" } }))]) {
+    const { launches, outdated } = apply(site);
+    assert.deepEqual([launches[0].status, launches[0].elevation, outdated], ["closed", 950, []]);
+  }
+  for (const site of [launch(rules("Open again")), launch({ ...rules("Closed"), name: "Other hill" }), launch()]) {
+    const { launches, outdated } = apply(site);
+    assert.deepEqual([launches[0].status, launches[0].elevation], [undefined, 950]);
+    assert.deepEqual(outdated.map(({ field, state }) => [field, state]), [["status", "the text has changed, read it again"]]);
+  }
+});
+
+test("the check tells a text that an import has changed from one that our own rules have changed; both can be renewed", async (t) => {
+  const mark = (textHash) => ({ id: "pge:1", field: "status", was: null, value: "closed", reason: "its rules say so", date: "2026-08-15", textHash });
+  const closed = site("1", 47, 11, { flight_rules: "Closed" });
+  const root = await repository(t, { [`sources/paraglidingearth/sites/at.json`]: [closed], "corrections/pge.json": [mark("0".repeat(12))] });
+  const errors = async () => textHashErrors((await readSources(root)).sources);
+  const importRules = async (text, days) =>
+    importSource({
+      dir: path.join(root, "sources/paraglidingearth"),
+      adapter: pge,
+      answer: { raw: geoJson([{ ...closed, flight_rules: text }]), date: new Date(Date.parse("2026-01-02T03:04:05.678Z") + days * 86_400_000) },
+      corrections: await readCorrections(root, "pge"),
+    });
+  // As after a change of the rules.
+  assert.match((await errors()).join(), /^pge:1 has other texts/u);
+  assert.equal(await renewTextHashes(root), 1);
+  assert.deepEqual(await errors(), []);
+
+  const { summary } = await importRules("Open again", 7);
+  assert.match(summary, /Marks that no longer count[^]*\[pge:1\]\(http:\/\/example\.org\/\?site=1\) status: closed/u);
+  assert.deepEqual(await errors(), []);
+  const { sitesOf, text } = await build(t, root);
+  assert.equal(sitesOf("pge")[0].properties.status, undefined);
+  assert.match(text("reports/corrections", "outdated.tsv"), /pge:1\tstatus\tthe text has changed, read it again/u);
+  // The next import does not list it again, and without an id nothing is renewed that nobody has read.
+  assert.doesNotMatch((await importRules("Open again, really", 14)).summary, /Marks that/u);
+  assert.equal(await renewTextHashes(root), 0);
+
+  assert.equal(await renewTextHashes(root, ["pge:1"]), 1);
+  const file = path.join(root, "sources/paraglidingearth/import.json");
+  assert.ok(!Object.hasOwn(await readJson(file), "changedTexts"));
+  assert.equal((await build(t, root)).sitesOf("pge")[0].properties.status, "closed");
 });

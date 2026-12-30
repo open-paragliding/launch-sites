@@ -122,10 +122,10 @@ async function readStored(root, adapter) {
   const dir = path.join(root, folder);
   const source = await readJson(path.join(dir, SOURCE_FILE));
   const records = [...(await readSiteFiles(dir)).values()].flatMap((text) => JSON.parse(text));
-  const dataDate = isImported(adapter)
-    ? (await readJson(path.join(dir, IMPORT_FILE))).dataDate
-    : adapter.dataDateOf(records, source);
-  return { ...source, folder, dataDate, records };
+  const { dataDate, changedTexts = [] } = isImported(adapter)
+    ? await readJson(path.join(dir, IMPORT_FILE))
+    : { dataDate: adapter.dataDateOf(records, source) };
+  return { ...source, folder, dataDate, changedTexts, records };
 }
 
 /** Step 2: the adapter turns a record into a launch, landing places, or both; `dropped` are the records that are neither. */

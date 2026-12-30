@@ -9,6 +9,7 @@ import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
+import { TEXT_CHANGED } from "./corrections.mjs";
 import { importBranch, repositoryApi } from "./github.mjs";
 import { readSources } from "./pipeline.mjs";
 import { BASE_BRANCH, check, POLL_MS, pushBranch, runGit, runWorkflow } from "./pull-request.mjs";
@@ -61,9 +62,12 @@ export async function proposeImport({ api, git = runGit, wait = sleep, key, fold
   return `${pull.html_url} is merged and published`;
 }
 
-/** The corrections that do not hold with the new data, for the description of the pull request; empty without one. */
+/**
+ * The corrections that do not hold with the new data, for the description of the pull request; empty without one. Those
+ * whose text has changed are in the summary of the import that changed it.
+ */
 export function outdatedText(sources) {
-  const outdated = sources.flatMap(({ report }) => report.outdated);
+  const outdated = sources.flatMap(({ report }) => report.outdated).filter(({ state }) => state !== TEXT_CHANGED);
   if (outdated.length === 0) return "";
   const lines = outdated.map(({ id, field, state, issue }) => `- ${id} ${field}: ${state}${issue ? `, issue ${issue}` : ""}`);
   return `\n**Contributions that do not hold any more.** They need a person.\n\n${lines.join("\n")}\n`;
