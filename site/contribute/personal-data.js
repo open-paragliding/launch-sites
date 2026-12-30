@@ -25,50 +25,65 @@ const DECIMAL = "(?!0\\d)(?:\\d{1,2}\\.\\d{1,6}|\\d{3}\\.\\d{1,5})";
 const YEAR = "(?:19|20)\\d{2}";
 /** A day: with dots also without its year, with "/" or "-" only with it, as "06/12/34/56" is a number. Or a year. */
 const DAY = `\\d{1,2}\\.\\d{1,2}\\.(?:${YEAR})?|\\d{1,2}[/-]\\d{1,2}[/-]${YEAR}|${YEAR}(?:[/-]\\d{2}[/-]\\d{2})?`;
+/** A decimal number or a day alone, with dots also without its year. */
+const ONE_FACT = new RegExp(`^(?:${DECIMAL}|\\d{1,2}\\.\\d{1,2}|${DAY})$`, "u");
 /** In a row of them a number can have seven places: "47.1234567 11.1234567", "143.9875 / 145.500", "01.05.-30.09.2026", "2024-2025". */
 const WIDE = "\\d{1,3}\\.\\d{1,7}";
-// Each part of a row can be read in one way only: with two, the time would double with every part.
-const FACTS = new RegExp(`^(?:${DECIMAL}|\\d{1,2}\\.\\d{1,2}|${DAY}|(?:(?!0\\d)${WIDE}|\\d{1,2}\\.\\d{1,2}|${DAY})(?:(?:\\s{1,3}|\\s?[/-]\\s?)(?:${WIDE}|${DAY}))+)$`, "u");
-/** A number with its unit: thousands in groups or one number, or several with "-" or "/", as "1 200 000 m²" and "1400-1800 m". */
-const MEASURE = "\\d{1,3}(?:[\\s.]\\d{3})+|(?!\\d{1,3}\\.\\d{3}(?!\\d))\\d+(?:\\.\\d+)?";
-const MEASURES = new RegExp(`^(?:${MEASURE})(?:\\s?[/-]\\s?(?:${MEASURE}))*$`, "u");
+/** The next part of a row with what stands before it. A year takes the month and day behind it, also where these could begin another day. */
+const NEXT_FACT = new RegExp(`(?:^|\\s{1,3}|\\s?[/-]\\s?)(?:${WIDE}(?![.\\d])|(?:${DAY})(?!\\d))`, "yu");
+/** The start of a telephone number, not of a row: "0171.12", "06.1234". */
+const AREA_CODE = /^0\d(?:\d|\.\d{3})/u;
+/** Reads a row part by part and never goes back, so the time grows only with its length. */
+function isRowOfFacts(number) {
+  let count = 0;
+  for (let at = 0; at < number.length; at = NEXT_FACT.lastIndex) {
+    NEXT_FACT.lastIndex = at;
+    if (!NEXT_FACT.test(number)) return false;
+    count += 1;
+  }
+  return count > 1 && !AREA_CODE.test(number);
+}
+/** Numbers that can have a unit: thousands in groups or one number, or several with "-" or "/", as "1 200 000 m²" and "1400-1800 m". */
+const isMeasure = (number) => number.split(/\s?[/-]\s?/u).every((part) => /^(?:\d{1,3}(?:[\s.]\d{3})+|\d+(?:\.\d+)?)$/u.test(part));
 /** Behind a number the units only as pilots write them: "M." can be a person. */
 const UNIT_BEHIND = /^\s?(?:[MmKk]?[Hh][Zz]|[МмКк]?[Гг][Цц]|k?m|к?м)(?!\p{L})/u;
 /** Degrees: decimal, or with minutes and seconds. They are a position with the letter of a direction or with a second number. */
 const DEGREES = new RegExp(`^(?:${WIDE}|\\d{1,3}[\\s.]\\d{1,2}(?:[\\s.]\\d{1,2})?(?:[.,]\\d{1,4})?)$`, "u");
-const POSITION_BEHIND = /^\s?[NSEWO](?![\p{L}-])|^[,;]\s?-?\d{1,3}\.\d{4}/u;
+const DIRECTION_BEHIND = /^\s?[NSEWO](?![\p{L}-])/u;
 const DIRECTION_BEFORE = /(?<!\p{L})[NSEWO]\s?$/u;
+const SECOND_BEHIND = /^[,;]\s?-?\d{1,3}\.\d{4}/u;
 
 /**
  * The number at this place of a text and what it is, by its form alone: "fact" for a frequency, a position, an altitude or
- * a day, "phone" from seven digits on, else "short". Undefined where no number starts.
+ * a day, "phone" from seven digits on, else "short". `marked` is the number with the unit or direction behind it. Undefined
+ * where no number starts.
  */
 function numberAt(text, at) {
   NUMBER_AT.lastIndex = at;
   const number = NUMBER_AT.exec(text)?.[0];
   if (number === undefined) return undefined;
   const behind = text.slice(at + number.length, at + number.length + 12);
-  const isPosition = DEGREES.test(number) && (POSITION_BEHIND.test(behind) || DIRECTION_BEFORE.test(text.slice(0, at)));
-  if (FACTS.test(number) || (MEASURES.test(number) && UNIT_BEHIND.test(behind)) || isPosition) return { number, kind: "fact" };
-  return { number, kind: number.replace(/\D/gu, "").length >= 7 ? "phone" : "short" };
+  const [unit, direction] = [UNIT_BEHIND, DIRECTION_BEHIND].map((mark) => mark.exec(behind)?.[0] ?? "");
+  const isPosition = DEGREES.test(number) && (direction !== "" || SECOND_BEHIND.test(behind) || DIRECTION_BEFORE.test(text.slice(Math.max(0, at - 3), at)));
+  const isFact = ONE_FACT.test(number) || isRowOfFacts(number) || (unit !== "" && isMeasure(number)) || isPosition;
+  return { number, marked: number + unit + direction, kind: isFact ? "fact" : number.replace(/\D/gu, "").length >= 7 ? "phone" : "short" };
 }
 const isPhoneNumber = (number, at, text) => numberAt(text, at).kind === "phone";
 
 /** QQ and WeChat number their users: a long number in one piece behind them is a name there. Any other is a phone number. */
 const NUMBERED = /(?:QQ|we-?chat)[\s:]*$/iu;
-/** What can stand at a decimal number without making a name of it: a direction or a minus before it, a unit behind it. */
-const SIGN_BEFORE = /^[NSEWO-](?=\d)/u;
-const UNIT_AT_END = /(?<=\d)(?:[mk]?hz|[мк]?гц|k?m|к?м)$/iu;
-const ONE_DECIMAL = new RegExp(`^${DECIMAL}$`, "u");
 /**
- * A value with a letter or "_" is a name in the service, whatever it starts with: "47.12345_pilot". The one exception is a
- * decimal number with a direction, a minus or a unit: "N47.12345", "-22.30771", "143.9875MHz". A number is a name when it is
- * short, or when the service numbers its users. A longer one is left to the pattern for numbers, a fact to nobody.
+ * A value with a letter, "_" or a minus before it is a name in the service, whatever it starts with: "47.12345_pilot". The one
+ * exception is a fact with a point and nothing more than its direction, minus or unit: "N47.12345", "47.12345N", "-22.30771",
+ * "143.9875MHz". A number is a name when it is short, or when the service numbers its users. A longer one is left to the
+ * pattern for numbers, a fact to nobody.
  */
 function isNameInService(value, at, text) {
-  const bare = value.replace(SIGN_BEFORE, "").replace(UNIT_AT_END, "");
-  if (bare !== value) return !ONE_DECIMAL.test(bare);
-  if (/[\p{L}_]/u.test(value)) return true;
+  const sign = /^[NSEWO-]?/u.exec(value)[0];
+  if (sign || /[\p{L}_]/u.test(value)) {
+    const inValue = numberAt(value, sign.length);
+    return !(inValue?.kind === "fact" && inValue.number.includes(".") && sign + inValue.marked === value);
+  }
   const { number, kind } = numberAt(text, at) ?? {};
   return kind === "phone" ? number === value && NUMBERED.test(text.slice(0, at)) : kind !== "fact";
 }

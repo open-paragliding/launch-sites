@@ -392,6 +392,9 @@ const CASES = {
     ["Телефон 143.9875 МГц"],
     ["Signal: N47.12345 E11.12345"],
     ["Signal: -22.30771, 166.45812"],
+    ["Signal: 47.12345N 11.12345E"],
+    ["Signal: 47.12345N, 11.12345E"],
+    ["Signal: 47.1234567N"],
     ["Telefonnetz nur oben, 47.2692124, 11.4041024"],
     ["Handy (47.2692124 11.4041024)"],
     ["Handy: N 47 07.123 E 011 22.456"],
@@ -434,6 +437,8 @@ const CASES = {
   "a value with a letter or @ is a name in the service, whatever it starts with": [
     ["Instagram: 47.12345_pilot", "Instagram: [contact removed]", { "contact-name": "Instagram: 47.12345_pilot" }],
     ["Instagram: 2024_2025_pilots", "Instagram: [contact removed]", { "contact-name": "Instagram: 2024_2025_pilots" }],
+    ["Signal: 47.12345N_fly", "Signal: [contact removed]", { "contact-name": "Signal: 47.12345N_fly" }],
+    ["Signal: 47.12345Nord", "Signal: [contact removed]", { "contact-name": "Signal: 47.12345Nord" }],
     ["Signal: N47.12345_fly", "Signal: [contact removed]", { "contact-name": "Signal: N47.12345_fly" }],
     ["Instagram: 8000m", "Instagram: [contact removed]", { "contact-name": "Instagram: 8000m" }],
     ["-Телеграм @ivanov", "-Телеграм [contact removed]", { "contact-name": "Телеграм: @ivanov" }],
@@ -509,10 +514,17 @@ test("a frequency, a position, an altitude or a day stays behind every name of a
   }
 });
 
-test("a long row of days or measures that ends as something else does not hold up the search", () => {
-  for (const [part, end] of [["12.12 ", "1"], ["143.98  ", "1"], ["2024-12-12-", "1"], ["100.100-", "1-1.1.1 m"]]) {
-    const start = performance.now();
-    findContacts(`Handy ${part.repeat(1000)}${end}`);
-    assert.ok(performance.now() - start < 2000, part);
+test("the time for a row of days, decimals or measures grows only with its length, whatever stands in it and at its end", () => {
+  const parts = ["12.12", "01.05.", "24.12.2026", "1/5/2026", "24-12-2026", "2024", "2024-12-24", "2024/12/24", "143.9875", "47.1234567", "100.100", "1 200 000", "1250"];
+  const separators = [" ", "  ", "   ", "-", " - ", "/", " / "];
+  // Two parts in turn, so that also a year and a day stand side by side in both orders: "2024-12-24-2024".
+  for (const one of parts) for (const other of parts) for (const separator of separators) {
+    const row = `${one}${separator}${other}${separator}`;
+    for (const length of [500, 1000, 2000, 4000]) for (const end of ["2024", "1", "1.1.1 m"]) {
+      const given = `Handy ${row.repeat(Math.ceil(length / row.length))}`.slice(0, length - end.length) + end;
+      const start = performance.now();
+      findContacts(given);
+      assert.ok(performance.now() - start < 1000, `${length} characters of "${row}" and "${end}"`);
+    }
   }
 });
