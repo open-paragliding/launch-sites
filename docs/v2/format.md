@@ -164,3 +164,5 @@ A reader:
 
 **The end of a format** is announced here and in new fields of its manifest. It is still updated for
 12 months after the new format is published, and its addresses stay.
+
+Do you use the data? Tell us in the [Telegram group](https://t.me/launch_sites_pg), so that we do not break your project.

@@ -9,6 +9,9 @@ const DOCS_URL = `${REPOSITORY_URL}/blob/master/docs/${FORMAT}`;
 /** Where the site is published: the address people give to an agent. */
 const SITE_URL = "https://openlaunches.org/";
 
+/** The group on Telegram, for questions and for the authors of apps. */
+const GROUP_URL = "https://t.me/launch_sites_pg";
+
 const TITLE = "Open Launches Database";
 /** The picture of the map, written by the build beside the page. */
 export const MAP_FILE = "launches.svg";
@@ -290,6 +293,8 @@ ${licenceNote(combined, alone)}
       <h2 id="share-title">You know a launch that is missing?</h2>
       <p class="intro">Pilots know their hills best. Add a launch, correct one, or report one that is gone.</p>
       <p class="actions"><a class="button primary" href="contribute/">Share a launch</a></p>
+      <p class="talk">Questions and discussion: <a href="${GROUP_URL}">Telegram group</a>. Do you use the data in your
+        project? Let us know there, so that we do not break it.</p>
     </div>
   </div>
 </section>
@@ -311,7 +316,7 @@ ${licenceNote(combined, alone)}
 <footer class="foot">
   <img class="foot-art" src="images/thermal.avif" width="1536" height="640" loading="lazy" alt="">
   <p><a href="${REPOSITORY_URL}">launch-sites</a> · <a href="index.json">index.json</a> ·
-    <a href="contribute/">Add a launch</a> · made for
+    <a href="contribute/">Add a launch</a> · <a href="${GROUP_URL}">Telegram group</a> · made for
     <a href="https://github.com/CloudbasePredictor/CloudbasePredictor">Cloudbase Predictor</a> and for the app you build</p>
 </footer>
 </body>

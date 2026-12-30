@@ -583,6 +583,12 @@ p {
   border-radius: 1.4rem;
 }
 
+.talk {
+  margin-top: 1.8rem;
+  max-width: 34rem;
+  color: var(--ink-soft);
+}
+
 @media (min-width: 52rem) {
   .share-grid {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
