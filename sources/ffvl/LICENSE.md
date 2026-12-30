@@ -15,4 +15,5 @@ Changes made here:
 - Sites that the federation took from other databases are left out. It marks them with `{CREDITS}` in a text.
 - The contact person is dropped. Phone numbers, e-mail addresses and names of persons to contact are removed from the
   texts, some texts that name a person are left out, and names of sites that hold one are shortened to the place.
+- English machine translations of the texts are added in `translations-en.json`.
 - Lines about nature that only name a charter or an organisation are left out.

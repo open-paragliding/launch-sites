@@ -1,5 +1,5 @@
-// Checks the folders of the sources: source.json, import.json, the fields of every site by the adapter of the source,
-// unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/,
+// Checks the folders of the sources: source.json, import.json, the machine translations, the fields of every site by the
+// adapter of the source, unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/,
 // the decisions about duplicates and the minimum numbers in sets.json; readSources stops at contact data in a text.
 //
 // Usage: node src/check-data.mjs [<source folder> ...]     without a folder all in sources/
@@ -28,6 +28,7 @@ import {
   SOURCE_FILE,
   SOURCES_DIR,
 } from "./source.mjs";
+import { TRANSLATIONS_FILE, translationErrors } from "./translations.mjs";
 
 const MAX_PRINTED_ERRORS = 50;
 
@@ -148,6 +149,7 @@ export async function checkData(dir, adapter) {
     ? await readMetadata(IMPORT_FILE, (value) => fieldErrors(value, IMPORT_FIELDS))
     : undefined;
   const dataset = await readMetadata(DATASET_FILE, (value) => fieldErrors(value, DATASET_FIELDS), { isOptional: true });
+  await readMetadata(TRANSLATIONS_FILE, translationErrors, { isOptional: true });
   if (path.basename(dir) !== adapter.folder) errors.push(`the folder of ${adapter.key} is ${adapter.folder}`);
 
   const fileById = new Map();

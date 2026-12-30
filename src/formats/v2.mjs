@@ -105,6 +105,11 @@ function noticeText(set) {
   if (set.kind === "combined") {
     common.push("Launches and landing places that are in several sources are one here; `members` and `from` name their sources.");
   }
+  if (set.translated > 0) {
+    common.push(
+      "English machine translations are added to texts that exist only in French, in `machineTranslations`. No person has checked them.",
+    );
+  }
   if (set.corrected > 0) {
     common.push(
       "Some values are corrected, and some launches and landing places that are gone are left out, by CloudbasePredictor",

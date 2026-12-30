@@ -116,17 +116,17 @@ single pilot.
 several languages. Each is a text of its own: two can say the same in two languages, or different things. So an app
 that shows only some of them keeps the others at hand, above all of `warnings` and `rules`. [Contacts](../contacts.md) says which contact data the texts have.
 
-An entry can have `machineTranslations`, texts by the tags of their languages. **None are published yet.** English is
-planned first; other languages can follow without notice.
+An entry can have `machineTranslations`, texts by the tags of their languages. Today these are English ones of French
+texts, where a topic has no text in English; other languages can follow without notice. OpenStreetMap has none.
 
 ```json
 { "source": "ffvl", "lang": "fr", "text": "Interdit par vent d'ouest.", "machineTranslations": { "en": "Forbidden in west wind." } }
 ```
 
-**A machine translation is unreliable.** A machine has made it and nobody has checked it. It can be wrong, also about
-wind, bans and dangers. Use it at your own risk, and only as a fallback for people who do not read the original. An
-app that shows it marks it as a machine translation and keeps the original at hand. It can be missing for any text,
-and vanish when the original changes.
+**A machine translation is unreliable.** One language model has made it and another one has checked it; no person has.
+It can be wrong, also about wind, bans and dangers. Use it at your own risk, and only as a fallback for people who do
+not read the original. An app that shows it marks it as a machine translation and keeps the original at hand. It can be
+missing for any text, and vanish when the original changes.
 
 ## How to read the files
 
