@@ -22,12 +22,12 @@ const [ACCESS_NAMES, AMENITY_NAMES, METHOD_NAMES, ROLE_NAMES, STATUS_NAMES, SURF
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
-/** The parts of the sets on the map: `kind` is the list in the manifest and in a tile. Those with one title share a switch. */
+/** The parts of the sets on the map: `kind` is the list in the manifest and in a tile. Those with one `entry` share a switch. */
 const LAYERS = [
-  { id: "combined-by-sa", kind: "launches", title: t("Launches"), color: "--launch" },
-  { id: "osm", kind: "launches", title: t("Launches of OpenStreetMap"), color: "--launch-osm" },
-  { id: "combined-by-sa", kind: "landings", title: t("Landing places"), color: "--landing" },
-  { id: "osm", kind: "landings", title: t("Landing places"), color: "--landing" },
+  { id: "combined-by-sa", kind: "launches", entry: "launches", title: t("Launches"), color: "--launch" },
+  { id: "osm", kind: "launches", entry: "launches-osm", title: t("Launches of OpenStreetMap"), color: "--launch-osm" },
+  { id: "combined-by-sa", kind: "landings", entry: "landings", title: t("Landing places"), color: "--landing" },
+  { id: "osm", kind: "landings", entry: "landings", title: t("Landing places"), color: "--landing" },
 ];
 /** The set whose names are searched. */
 const SEARCHED_SET = "combined-by-sa";
@@ -83,21 +83,24 @@ const isLanguageKnown = (lang) => Boolean(lang) && lang !== UNKNOWN_LANGUAGE;
 const { zoom, centre } = readAddress(location.hash).view ?? START;
 const map = L.map("map", { worldCopyJump: true, minZoom: MIN_ZOOM, renderer: L.canvas({ tolerance: 8 }) }).setView(centre, zoom);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-const OSM_CREDIT = `© <a href="https://www.openstreetmap.org/copyright">${t("OpenStreetMap contributors")}</a>`;
+/** Leaflet reads the credits and the names of the layers as HTML: a text of the page goes there only through this. */
+const escapeHtml = (text) => text.replace(/[&<>"]/gu, (char) => `&#${char.codePointAt(0)};`);
+const OSM_CREDIT = `© <a href="https://www.openstreetmap.org/copyright">${escapeHtml(t("OpenStreetMap contributors"))}</a>`;
 const relief = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
   maxZoom: MAX_ZOOM,
   maxNativeZoom: 17,
-  attribution: t("Map data: {data} | Map style: {style}", {
-    data: `${OSM_CREDIT}, SRTM`,
-    style: '© <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
-  }),
+  attribution: parts("Map data: {data} | Map style: {style}", {
+    data: { html: `${OSM_CREDIT}, SRTM` },
+    style: { html: '© <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)' },
+  }).map((part) => part.html ?? escapeHtml(part)).join(""),
 }).addTo(map);
 const streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: MAX_ZOOM, attribution: OSM_CREDIT });
 L.control.scale({ imperial: false }).addTo(map);
 
 /** On a small screen the list of the layers would cover the map. */
 const isSmall = matchMedia("(max-width: 59.99rem)").matches;
-const layerControl = L.control.layers({ [t("Relief")]: relief, [t("Streets")]: streets }, null, { collapsed: isSmall, position: "bottomleft" }).addTo(map);
+const layerControl = L.control.layers(null, null, { collapsed: isSmall, position: "bottomleft" })
+  .addBaseLayer(relief, escapeHtml(t("Relief"))).addBaseLayer(streets, escapeHtml(t("Streets"))).addTo(map);
 // Leaflet has its own titles in English only.
 for (const [part, title] of [["zoom-in", t("Zoom in")], ["zoom-out", t("Zoom out")], ["layers-toggle", t("Layers")]]) {
   const button = map.getContainer().querySelector(`.leaflet-control-${part}`);
@@ -143,15 +146,15 @@ async function loadCatalog() {
       ]));
     }
     for (const layer of LAYERS.filter((it) => it.id === id)) {
-      if (!groups.has(layer.title)) groups.set(layer.title, L.layerGroup().addTo(map));
+      if (!groups.has(layer.entry)) groups.set(layer.entry, L.layerGroup().addTo(map));
       const { tiles } = manifest[layer.kind];
-      layers.push({ ...layer, manifestUrl, tiles, loads: new Map(), group: groups.get(layer.title), sites: new Map(), markers: [] });
+      layers.push({ ...layer, manifestUrl, tiles, loads: new Map(), group: groups.get(layer.entry), sites: new Map(), markers: [] });
     }
   }
   byId("credits").textContent = t("Launches and landing places: {credits}", { credits: credits.join("; ") });
-  // The launches first. The titles are our own; Leaflet takes them as markup.
-  for (const { title, kind, color } of new Map(LAYERS.map((layer) => [layer.title, layer])).values()) {
-    if (groups.has(title)) layerControl.addOverlay(groups.get(title), `<span class="key ${kind} ${color.slice(2)}"></span> ${title}`);
+  // The launches first.
+  for (const { entry, title, kind, color } of new Map(LAYERS.map((layer) => [layer.entry, layer])).values()) {
+    if (groups.has(entry)) layerControl.addOverlay(groups.get(entry), `<span class="key ${kind} ${color.slice(2)}"></span> ${escapeHtml(title)}`);
   }
   return isComplete;
 }

@@ -200,6 +200,12 @@ test("a contact is moved from a text to its fields as far as it fits, and never 
     ["Instagram @hill.pilots", "Instagram [see contacts]", { "contact-name": "Instagram: @hill.pilots" }],
     ["ｹﾞｰﾄ 閉鎖時:+436607654321。翌朝まで入場禁止", "ｹﾞｰﾄ 閉鎖時:[see contacts]。翌朝まで入場禁止", { "contact-phone": "+436607654321" }],
     ["WhatsApp: hill_pilots", "WhatsApp: [see contacts]", { "contact-name": "WhatsApp: hill_pilots" }],
+    ["Телеграм @hill_pilots", "Телеграм [see contacts]", { "contact-name": "Телеграм: @hill_pilots" }],
+    ["Signal: @hill.79", "Signal: [see contacts]", { "contact-name": "Signal: @hill.79" }],
+    ["телеграм: hill_79", "телеграм: [see contacts]", { "contact-name": "телеграм: hill_79" }],
+    ["Ask at t.me/hill79 first", "Ask at [see contacts] first", { "contact-url": "https://t.me/hill79" }],
+    ["vk.com/id12345", "[see contacts]", { "contact-url": "https://vk.com/id12345" }],
+    ["Вайбер 916-123-45-67", "Вайбер [see contacts]", { "contact-phone": "916-123-45-67" }],
   ]) assert.deepEqual(move(given), [expected, values]);
   assert.deepEqual(move(`Call ${phone}`, { "contact-phone": phone, "contact-name": "Club" }), ["Call [see contacts]", { "contact-phone": phone }]);
   assert.equal(move(`Call ${phone}`, { "contact-name": "Club" }), undefined);
@@ -402,4 +408,23 @@ test("altitudes, days, frequencies, positions and places are no contacts in any 
     "Ligar antes para o clube, 145.500 MHz.", "Звонить в клуб. Высота 1 850 м, перепад 900 м.", "Старт 8 900 м от посёлка, 43.12345, 42.12345.", "номер стоянки 12, с 01.05.2026", "Signal ist gut, 3 Balken.",
   ];
   for (const it of texts) assert.deepEqual(findContacts(it).contacts, [], it);
+});
+
+test("a frequency, a position, an altitude or a day stays behind every name of a messenger and every word for calling", () => {
+  const words = [
+    "Signal", "Zap", "Telegram", "WhatsApp", "Viber", "Skype", "Instagram", "Телеграм", "Вайбер", "Ватсап", "Скайп", "Handy", "Mobil", "Nummer", "Anrufen", "Portable", "Appeler", "Cellulare", "Chiamare",
+    "Móvil", "Celular", "Llamar", "Telemóvel", "Ligar", "Тел", "Телефон", "Номер", "Звонить",
+  ];
+  const facts = [
+    "143.9875 MHz", "143,9875 MHz", "145.500 MHz", "446.00625 MHz", "143.9875", "143.9875 МГц", "143.9875 / 145.500 MHz", "143.9875 145.5000 MHz", "47.12345 N, 11.12345 E", "47.12345, 11.12345", "47.12345 11.12345",
+    "47,12345 11,12345", "N47.12345 E11.12345", "-22.30771, 166.45812", "47.6634", "47 07 24 N 11 07 24 E", "47°07'24\"N 11°07'24\"E", "1250 m", "1.250 m", "1 250 м", "24.12.2026", "2026-12-24", "2024-2025",
+  ];
+  for (const word of words) {
+    // After "Tel" and "Cel" a day or two years with "-" are read as a number, in every text.
+    for (const fact of facts.filter((it) => !/^(?:tel|cel)/iu.test(word) || !/^\d{4}-/u.test(it))) {
+      for (const text of [`${word} ${fact}`, `${word}: ${fact}`]) assert.deepEqual(findContacts(text).contacts, [], text);
+    }
+  }
+  // Numbers that look a little like that are found as before.
+  for (const text of ["Signal 0171 1234567", "Signal: 143 987 5123", "Handy 0664.1234567", "Handy 664.1234567", "Mobil 171.1234567", "Cellulare 347.1234567 e Mario", "Ligar 21.12345678 e", "Signal@hill_79", "Telefon 143.987.512", "Telegram: 12345678", "Zap 11 91234-5678", "Signal 06.12.34.56.78"]) assert.equal(findContacts(text).contacts.length, 1, text);
 });

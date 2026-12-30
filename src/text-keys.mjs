@@ -40,7 +40,7 @@ export function literalsOf(source) {
   /** Reads up to one of the ends; returns the raw text. */
   const readTo = (...ends) => {
     const start = at;
-    while (!ends.some((end) => source.startsWith(end, at))) at += source[at] === "\\" ? 2 : 1;
+    while (at < source.length && !ends.some((end) => source.startsWith(end, at))) at += source[at] === "\\" ? 2 : 1;
     return source.slice(start, at);
   };
   const readTemplate = (template) => {
@@ -74,7 +74,7 @@ export function literalsOf(source) {
     } else if (char === "/" && /^$|[(,=:[!&|?{};>]/u.test(last)) {
       // A regular expression: here no value has ended that could be divided.
       at += 1;
-      for (let isInClass = false; source[at] !== "/" || isInClass; at += 1) {
+      for (let isInClass = false; at < source.length && (source[at] !== "/" || isInClass); at += 1) {
         if (source[at] === "\\") at += 1;
         else if (source[at] === "[") isInClass = true;
         else if (source[at] === "]") isInClass = false;

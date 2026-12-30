@@ -54,6 +54,10 @@ test("the search for texts reads scripts as they are written", () => {
   assert.deepEqual(unmarkedTexts(source).map(({ text }) => text), ['Unmarked "text"', "Hello {} and {}", "one more"]);
 });
 
+test("the search for texts ends with the file, also inside a comment, a text or an expression", () => {
+  for (const source of ["// A comment", "/* A comment", 'const a = "Open', "const a = `Open ${b", "const a = /[open"]) assert.ok(Array.isArray(literalsOf(source)), source);
+});
+
 test("every text that the page shows is marked for translation", async () => {
   for (const name of PAGE_FILES) assert.deepEqual(unmarkedTexts(await readPageFile(name)).map(({ text }) => text), [], name);
 });
@@ -191,4 +195,14 @@ test("an English address leads on to the language of the person", async () => {
   assert.equal(leadsTo("contribute/?language=en", { browser: ["de"] }), undefined);
   assert.equal(leadsTo("contribute/?mode=signIn&oobCode=1&lang=en", { browser: ["de"] }), undefined);
   assert.equal(leadsTo("de/contribute/", { browser: ["fr"], lang: "de" }), undefined);
+});
+
+test("a text of the page goes into the HTML that Leaflet reads only with its characters escaped", async () => {
+  const source = await readPageFile("contribute.js");
+  // Markup in a template, and what names a layer or gives its credit.
+  for (const [literal] of source.matchAll(/`[^`\n]*<\/?\w[^`\n]*`/gu)) assert.doesNotMatch(literal, /\$\{(?:t\(|plural\(|title\b)/u, literal);
+  const names = [...source.matchAll(/\.add(?:BaseLayer|Overlay)\([^\n]*?, (escapeHtml\(t\("[^"]+"\)\)|`[^`]*`)\)/gu)];
+  assert.equal(names.length, 3);
+  assert.equal(source.match(/\.add(?:BaseLayer|Overlay)\(/gu).length, 3);
+  assert.doesNotMatch(source, /attribution: (?:t|plural)\(|control\.layers\(\{|html: (?:t|plural)\(|setContent\((?:t|plural)?\(?[`"]/u);
 });

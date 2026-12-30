@@ -5,20 +5,36 @@
 import { fillText, labelOf, plainText, problemOf, readValues, replacedTexts, TEXT_FIELDS, TEXT_TOPICS } from "./form.js";
 
 const NAME_NOTE = "[name removed]";
-const SERVICES = "QQ|we-?chat|whats\\s?app|telegram|viber|skype|instagram";
+/** The names of the messengers: what stands behind one is a contact, and goes with its name into the fields of the contact. */
+const SERVICES = "QQ|we-?chat|whats\\s?app|telegram|viber|skype|instagram|signal|zap|ват?сап|вотсап|вацап|телеграм\\p{L}*|вайбер|скайп|инстаграм";
+/** Addresses in messengers and networks that people write without https. */
+const BARE_LINK = "(?:www\\.)?(?:t\\.me|wa\\.me|vk\\.com|m\\.me)\\/";
 
-// The words for a telephone and for calling in the other languages of the page, and more names of services.
+// The words for a telephone and for calling in the other languages of the page.
 const CALLS =
   "telefon\\p{L}*|tel[eé]fono|handy|mobil|(?:ruf|handy|mobil|telefon)?nummer|anruf\\p{L}*|portable|appel\\p{L}+|cellulare|chiam\\p{L}+|m[oó]vil|celular|" +
   "llam\\p{L}+|telem[oó]vel|fone|ligar|тел|телефон\\p{L}*|моб\\p{L}*|номер\\p{L}*|звон\\p{L}+|позвон\\p{L}+";
-const MORE_SERVICES = `${SERVICES}|signal|zap|ват?сап|вотсап|вацап|телеграм\\p{L}*|вайбер|скайп|инстаграм`;
-/** Neither a day, two years nor an altitude. */
-const NO_DATE = "(?!\\d{1,2}\\.\\d{1,2}\\.(?:19|20)\\d{2}|(?:19|20)\\d{2}\\D{1,3}(?:19|20)\\d{2})";
+/** Degrees of a position, not the start of a number such as "347.1234567" or "06.1234". */
+const DEGREES = "(?!0\\d)(?:1[0-7]\\d|\\d{1,2})";
+/** What is no contact behind such a word or the name of a messenger, which can be an ordinary word: "Signal 143.9875 MHz". */
+const NO_CONTACT = `(?!${[
+  // A day, or two years.
+  "\\d{1,2}\\.\\d{1,2}\\.(?:19|20)\\d{2}(?!\\d)|(?:19|20)\\d{2}(?:-\\d{2}-\\d{2}|\\D{1,3}(?:19|20)\\d{2})(?!\\d)",
+  // An altitude.
+  "\\d{1,2}[\\s.]?\\d{3}\\s?[mм](?!\\p{L})|\\d{1,3}\\s?[mм](?!\\p{L})",
+  // A frequency: with its unit, or of the bands that pilots use.
+  "\\d{2,3}[.,]\\d{1,6}\\s?(?:[mk]hz|[мк]гц)(?!\\p{L})|(?:1[1-7]\\d|4[0-7]\\d)[.,]\\d{2,5}(?![\\d-]|\\.\\d|\\s\\d(?!\\d{1,2}[.,]\\d))",
+  // A position: a latitude in decimal degrees, a pair of them, or degrees with minutes and seconds before the letter of a direction.
+  "[NSEW]?\\s?-?(?!0\\d)\\d{1,2}[.,]\\d{4,6}(?![\\d-]|\\.\\d|\\s\\d(?!\\d{0,2}[.,]\\d))",
+  `-?${DEGREES}[.,]\\d{2,7}°?\\s?(?:[NSEW](?!\\p{L})|[,;/\\s]\\s?-?${DEGREES}[.,]\\d{2,7}(?![\\d-]|\\.\\d|\\s\\d))`,
+  "\\d{1,3}(?:[\\s.]\\d{1,2}){1,2}(?:[.,]\\d{1,4})?\\s?[NSEW](?!\\p{L})",
+].join("|")})`;
 const NUMBER_END = "(?!\\s?\\d|[.,]\\d|\\s?[mм](?!\\p{L}))";
 
 const PATTERNS = [
   // Messengers first, for they can hold a number or look like an address: invitations, and a name with @ after the service.
   [/https?:\/\/(?:t\.me|wa\.me|chat\.whatsapp\.com)\/(?:(?!\[[a-z-]+ removed)[^\s"<>)])+/giu, "[contact removed]"],
+  [new RegExp(`(?<![\\p{L}\\p{N}/.@-])${BARE_LINK}[\\w.+-]*\\w`, "giu"), "[contact removed]"],
   [
     new RegExp(`(?<=(?<![\\p{L}\\p{N}_.+-])(?:${SERVICES})(?:\\s{1,3}|\\s{0,3}[:(]\\s{0,3}))@[\\p{L}\\p{N}_.-]{2,}[\\p{L}\\p{N}_]`, "giu"),
     "[contact removed]",
@@ -27,6 +43,8 @@ const PATTERNS = [
   [/(?<![\p{L}\p{N}_.+-])[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/giu, "[e-mail removed]"],
   // An address without its ending, not in an address of a page.
   [/(?<![\w./+-])\p{L}[\w.+-]*@\p{L}[\p{L}-]{2,}(?![\w./])/gu, "[e-mail removed]"],
+  // A name in a messenger with @ right after the service.
+  [new RegExp(`(?<=(?<![\\p{L}\\p{N}_.+-])(?:${SERVICES}))@[\\p{L}\\p{N}_.-]{2,}[\\p{L}\\p{N}_]`, "giu"), "[contact removed]"],
   // An international number, a national one of ten digits, and a short one after the word for telephone.
   // The international one can have the zero of the national one in brackets, and stand right after "Tel.".
   [/(?<![\p{L}\p{N},]|(?<!\p{L})\.)(?:\+|00)\s?[1-9]\d{0,2}[\s.\-/)]{0,3}\(\s?0\s?\)(?:[\s.,\-/()]{0,3}\d){6,11}(?!\d)/gu, "[phone removed]"],
@@ -55,7 +73,7 @@ const PATTERNS = [
   [/(?<=[\s:(]|^)\d{10,11}(?![\w/])/gu, "[phone removed]"],
   [/(?<=[:(]\s?|\p{L} - )(?:\d{2,3}(?:\s\d{2,3}){3,4}|\d{3}\s\d{3}\s\d{3})(?!\s?[\d°'NSEWm]|[.,]\d)/gu, "[phone removed]"],
   // In a messenger without @: a name with a digit or underscore, or a number, after the name of the service.
-  [new RegExp(`(?<=(?<!\\p{L})(?:${SERVICES})\\s{0,3}:\\s{0,3})(?!https?:|www\\.)(?=[\\w.+-]*[\\d_])[\\w.+-]*\\w{4,}`, "giu"), "[contact removed]"],
+  [new RegExp(`(?<=(?<!\\p{L})(?:${SERVICES})\\s{0,3}:\\s{0,3})(?!https?:|www\\.)${NO_CONTACT}(?=[\\w.+-]*[\\d_])[\\w.+-]*\\w{4,}`, "giu"), "[contact removed]"],
   [/(?<=(?:call|contact|message)\s(?:us|me)\s(?:on|at|via)\s)@[\w.]*\w/giu, "[contact removed]"],
   [
     /(?<![\p{L}\p{N}.])(?:M\.|(?<=\p{Ll}\s)M|(?:[Mm]r|MR|[Mm]rs|[Mm]me|MME|[Mm]lle|MLLE|[Mm]onsieur|MONSIEUR|[Mm]adame|MADAME))\.?[^\S\r\n]+\p{Lu}[\p{L}'’-]+(?:[^\S\r\n]+\p{Lu}[\p{L}'’-]+)?/gu,
@@ -68,16 +86,12 @@ const PATTERNS = [
     NAME_NOTE,
   ],
   // The same in the other languages of the page. Right after the word any grouping counts, else only spaces, "-" and "/".
-  [new RegExp(`(?<=(?<!\\p{L})(?:${CALLS}|${MORE_SERVICES})[\\s.:]{0,3})${NO_DATE}\\(?\\d(?:[\\s()./-]{0,3}\\d){6,11}${NUMBER_END}`, "giu"), "[phone removed]"],
-  [new RegExp(`(?<=(?<!\\p{L})(?:${CALLS})[^\\d\\n]{1,25}[\\s(])${NO_DATE}\\d(?:[\\s/-]?\\d){6,11}${NUMBER_END}`, "giu"), "[phone removed]"],
+  [new RegExp(`(?<=(?<!\\p{L})(?:${CALLS}|${SERVICES})[\\s.:]{0,3})${NO_CONTACT}\\(?\\d(?:[\\s()./-]{0,3}\\d){6,11}${NUMBER_END}`, "giu"), "[phone removed]"],
+  [new RegExp(`(?<=(?<!\\p{L})(?:${CALLS})[^\\d\\n]{1,25}[\\s(])${NO_CONTACT}\\d(?:[\\s/-]?\\d){6,11}${NUMBER_END}`, "giu"), "[phone removed]"],
   // Mobile numbers without a word: Russia, Brazil, then Germany and Austria.
-  [/(?<![\d.,+-])8[\s-]?\(?9\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?![\d-])/gu, "[phone removed]"],
+  [/(?<![\p{L}\p{N}.,=/_+-])8[\s-]?\(?9\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?![\w-])/gu, "[phone removed]"],
   [/(?<![\d.,])\(?[1-9]\d\)?\s9\d{4}[-\s]\d{4}(?!\d)/gu, "[phone removed]"],
   [/(?<![\p{N}.,])0(?:1[5-7]\d|6[5-9]\d)[\s/-]{1,3}\d{3,4}(?:[\s-]?\d){3,4}(?!\d|[.,]\d)/gu, "[phone removed]"],
-  // A name after the service, with @ or with a digit or underscore; addresses without https.
-  [new RegExp(`(?<=(?<!\\p{L})(?:${MORE_SERVICES})\\s{0,3}:?\\s{0,3})@[\\p{L}\\p{N}_.-]{2,}[\\p{L}\\p{N}_]`, "giu"), "[contact removed]"],
-  [new RegExp(`(?<=(?<!\\p{L})(?:${MORE_SERVICES})\\s{0,3}:\\s{0,3})(?!https?:|www\\.)(?=[\\w.+-]*[\\d_])[\\w.+-]*\\w{4,}`, "giu"), "[contact removed]"],
-  [/(?<![\p{L}\p{N}/.@-])(?:www\.)?(?:t\.me|wa\.me|vk\.com|m\.me)\/[\w.+-]*\w/giu, "[contact removed]"],
   // Our Lady is no person to ask.
   [
     /(?<!\p{L}|(?:Nossa|Nuestra|N\.)\s)(?:Herrn?|Frau|Sig\.(?:\s?ra)?|Signor[ae]?|Sra?\.|Señora?|Senhora?|г-(?:на?|ну|жа|жу|жой)|господин\p{Ll}?|госпож\p{Ll})[^\S\r\n]+\p{Lu}\p{Ll}[\p{L}'’-]*(?:[^\S\r\n]+\p{Lu}\p{Ll}[\p{L}'’-]*)?/gu,
@@ -243,8 +257,9 @@ function contactValue({ kind, start, text }, all) {
   }
   if (kind === "email") return ["contact-email", plain.replace(/\s?(?:@|\(at\)|\[at\])\s?/iu, "@")];
   if (kind === "messenger" && /^https?:/iu.test(plain)) return ["contact-url", plain];
+  if (kind === "messenger" && new RegExp(`^${BARE_LINK}`, "iu").test(plain)) return ["contact-url", `https://${plain}`];
   // A name in a messenger says nothing without the service.
-  const service = kind === "messenger" && new RegExp(`(${SERVICES})[\\s:(]*$`, "iu").exec(all.slice(0, start))?.[1];
+  const service = kind === "messenger" && new RegExp(`(?<!\\p{L})(${SERVICES})[\\s:(]*$`, "iu").exec(all.slice(0, start))?.[1];
   return ["contact-name", service ? `${service}: ${plain}` : plain];
 }
 
