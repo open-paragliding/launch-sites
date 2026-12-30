@@ -54,6 +54,9 @@ The numbers are those of December 2026. A set never changes its licence.
 - [Loading the data in an app](docs/v2/caching.md): only the tiles in view, kept for use without network.
 - [`index.json`](https://openlaunches.org/index.json): the list of the sets with their files.
 
+The site has two addresses with the same files, on two hosts that do not depend on each other: <https://openlaunches.org/>
+and, as the spare, <https://cloudbasepredictor.github.io/launch-sites/>.
+
 To work on the data or the scripts:
 
 - [How the data is made](docs/data.md): sources, matching, layout, build and check.
