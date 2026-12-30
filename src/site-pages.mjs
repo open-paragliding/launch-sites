@@ -1,20 +1,31 @@
-// Makes the pages of site/ in the other languages: /de/contribute/ beside /contribute/. The page in English is the pattern, and
-// its texts are the keys of the translations. Without another language it stays as it is.
+// Makes the pages of the site in the other languages: /de/ beside / and /de/contribute/ beside /contribute/. The English page is
+// the pattern. Without another language it stays as it is.
+//
+// `languages` are everywhere the ones beside English by their code, as `{ name, texts }`, see page-texts.mjs.
 
 import path from "node:path";
 
+import { translator } from "../site/contribute/i18n.js";
+
 export const SITE_URL = "https://openlaunches.org/";
-const PAGE = "contribute/";
-const ENGLISH = { en: "English" };
+/** The same files on another host. */
+export const SECOND_URL = "https://cloudbasepredictor.github.io/launch-sites/";
+/** The pages by their address in English. */
+export const LANDING = "";
+export const CONTRIBUTE = "contribute/";
+const PAGES = [LANDING, CONTRIBUTE];
+/** What the choice of a language puts into the pages. */
+const CHOICE = "Language:";
+const STORED = "If you choose a language, this browser keeps your choice.";
 
 const TRANSLATED_META = /\b(?:name="description"|property="og:(?:title|description|image:alt)")/u;
 const VOID_TAGS = new Set(["area", "base", "br", "col", "hr", "img", "input", "link", "meta", "source", "wbr"]);
 const escapeText = (text) => text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/"/gu, "&quot;");
-const readText = (text) => text.replace(/&quot;/gu, '"').replace(/&lt;/gu, "<").replace(/&amp;/gu, "&");
+const readText = (text) => text.replace(/&quot;/gu, '"').replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&amp;/gu, "&");
 const attributeOf = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`, "u").exec(tag)?.[1];
 
 /**
- * The page with each text replaced by what `translate` gives for it: the texts between the tags, and those of aria-label,
+ * The page with each text replaced by what `translate` gives for it: the texts between the tags, and those of aria-label, alt,
  * placeholder and the descriptions in the head. An element with translate="no" keeps its own.
  */
 export function translatePage(html, translate) {
@@ -34,7 +45,7 @@ export function translatePage(html, translate) {
     const isKept = kept.length > 0 || attributeOf(part, "translate") === "no";
     if (isKept && !VOID_TAGS.has(name) && !part.endsWith("/>")) kept.push(name);
     if (isKept) return part;
-    const names = name === "meta" ? (TRANSLATED_META.test(part) ? "content" : undefined) : "aria-label|placeholder";
+    const names = name === "meta" ? (TRANSLATED_META.test(part) ? "content" : undefined) : "aria-label|alt|placeholder";
     return names ? part.replace(new RegExp(`(\\s(?:${names})=")([^"]*)"`, "gu"), (_, start, text) => `${start}${translated(text)}"`) : part;
   });
 }
@@ -46,78 +57,98 @@ export function textsOfPage(html) {
   return [...texts];
 }
 
-const addressOf = (language) => `${SITE_URL}${language === "en" ? "" : `${language}/`}${PAGE}`;
+/** The texts to translate of the contribution page and of the choice of a language. */
+export const keysOfPage = (html) => [...new Set([...textsOfPage(html), CHOICE, STORED])];
 
-/** Puts what belongs to the choice of a language into the English page: see site/language.js. */
-function withLanguages(html, languages) {
-  const all = Object.entries({ ...ENGLISH, ...languages });
+const folderOf = (language) => (language === "en" ? "" : `${language}/`);
+const addressOf = (page, language) => `${SITE_URL}${folderOf(language)}${page}`;
+const alternatesOf = (page, languages) => ["en", ...Object.keys(languages)].map((code) => [code, addressOf(page, code)]);
+
+/**
+ * Puts a page, whose texts are in `language` already, at its address: its links lead to the pages in the same language and to
+ * the files that all share, and it has the choice of a language, see site/language.js.
+ */
+export function placePage(html, { page, language, languages }) {
+  if (Object.keys(languages).length === 0) return html;
+  const { t } = translator(language, languages[language]?.texts);
+  const root = "../".repeat(`${folderOf(language)}${page}`.split("/").length - 1);
   const put = (text, mark, added) => {
-    if (text.split(mark).length !== 2) throw new Error(`The page must have ${mark} once`);
+    if (text.split(mark).length !== 2) throw new Error(`The page /${page} must have ${mark} once`);
     return text.replace(mark, () => added + mark);
   };
-  const alternates = [...all.map(([code]) => [code, code]), ["x-default", "en"]]
-    .map(([name, code]) => `<link rel="alternate" hreflang="${name}" href="${addressOf(code)}">\n`).join("");
-  const script = `<script src="../language.js" data-languages="${Object.keys(languages).join(" ")}"></script>\n`;
-  const links = all.map(([code, name]) =>
-    `<li><a href="../${code === "en" ? `${PAGE}?language=en` : `${code}/${PAGE}`}" hreflang="${code}" lang="${code}" translate="no">${name}</a></li>\n`).join("");
-  const choice = `<details id="language">\n<summary><span class="hidden-text">Language:</span> <span id="language-name" translate="no">English</span></summary>\n<ul>\n${links}</ul>\n</details>\n`;
-  const stored = "<p>If you choose a language, this browser keeps your choice.</p>\n";
+  const instead = (text, old, added) => put(text, old, added).replace(added + old, () => added);
+  const placed = (address) => {
+    const target = path.posix.join(page, address).replace(/^\.\/?/u, "");
+    return `${root}${PAGES.includes(target) ? folderOf(language) : ""}${target}` || "./";
+  };
+  let text = html;
+  if (language !== "en") {
+    text = text.replace(/(\s(?:href|src|srcset)=")(?![a-z]+:|#)([^"]*)"/gu, (_, start, address) => `${start}${placed(address)}"`);
+    text = instead(text, '<html lang="en">', `<html lang="${language}">`);
+    text = instead(text, `<link rel="canonical" href="${addressOf(page, "en")}">`, `<link rel="canonical" href="${addressOf(page, language)}">`);
+    text = instead(text, `<meta property="og:url" content="${addressOf(page, "en")}">`, `<meta property="og:url" content="${addressOf(page, language)}">`);
+  }
+  const alternates = [...alternatesOf(page, languages), ["x-default", addressOf(page, "en")]]
+    .map(([code, address]) => `<link rel="alternate" hreflang="${code}" href="${address}">\n`).join("");
+  const preload = page === CONTRIBUTE && language !== "en" ? `<link rel="modulepreload" href="${root}${CONTRIBUTE}texts/${language}.js">\n` : "";
+  const names = Object.entries({ en: { name: "English" }, ...languages }).map(([code, { name }]) => [code, escapeText(name)]);
+  const links = names.map(([code, name]) =>
+    `<li><a href="${`${root}${folderOf(code)}${page}` || "./"}${code === "en" ? "?language=en" : ""}" hreflang="${code}" lang="${code}" translate="no">${name}</a></li>\n`).join("");
+  const choice = `<details id="language">
+<summary><span class="hidden-text">${escapeText(t(CHOICE))}</span> <span translate="no">${Object.fromEntries(names)[language]}</span></summary>
+<ul>
+${links}</ul>
+</details>
+`;
+  // The line at the bottom with the two addresses of the site leads to the same page in the same language.
+  text = text.replace(/<footer[^]*<\/footer>/u, (footer) => [SITE_URL, SECOND_URL].reduce((it, site) =>
+    it.replaceAll(`href="${site}${page}"`, `href="${site}${folderOf(language)}${page}${language === "en" ? "?language=en" : ""}"`), footer));
   // The script comes first: it leads on before anything is loaded and drawn.
-  return put(put(put(put(html, "<title>", script), "</head>", alternates), "</header>", choice), "<p>“Delete my account”", stored);
-}
-
-/** The English page for the folder of another language, with its texts, its addresses and its name. */
-function pageIn(html, { language, name, texts }) {
-  const missing = [];
-  const page = translatePage(html, (text) => {
-    if (Object.hasOwn(texts, text)) return texts[text];
-    missing.push(text);
-    return text;
-  });
-  if (missing.length > 0) throw new Error(`The page has no text in ${language} for: ${missing.join(" | ")}`);
-  return page
-    .replace('<html lang="en">', `<html lang="${language}">`)
-    .replace(/(\s(?:href|src)=")(?![a-z]+:|#)([^"]*)"/gu, (_, start, address) => `${start}../../${path.posix.join(PAGE, address).replace(/^\.\//u, "")}"`)
-    .replace(`<link rel="canonical" href="${addressOf("en")}">`, `<link rel="canonical" href="${addressOf(language)}">\n<link rel="modulepreload" href="../../${PAGE}texts/${language}.js">`)
-    .replace(`<meta property="og:url" content="${addressOf("en")}">`, `<meta property="og:url" content="${addressOf(language)}">`)
-    .replace('<span id="language-name" translate="no">English</span>', `<span id="language-name" translate="no">${name}</span>`);
+  text = put(text, "<title>", `<script src="${root}language.js" data-languages="${Object.keys(languages).join(" ")}"></script>\n`);
+  text = put(put(text, "</head>", alternates + preload), "</header>", choice);
+  return page === CONTRIBUTE ? put(text, "</details>\n\n<div id=\"account-start\">", `<p>${escapeText(t(STORED))}</p>\n`) : text;
 }
 
 function sitemap(languages) {
-  const codes = ["en", ...Object.keys(languages)];
-  const alternates = codes.length === 1 ? "" : codes.map((code) => `\n    <xhtml:link rel="alternate" hreflang="${code}" href="${addressOf(code)}"/>`).join("");
-  const urls = [`<loc>${SITE_URL}</loc>`, ...codes.map((code) => `<loc>${addressOf(code)}</loc>${alternates}`)];
+  const hasOthers = Object.keys(languages).length > 0;
+  const urls = PAGES.flatMap((page) => {
+    const pages = alternatesOf(page, languages);
+    const alternates = pages.map(([code, address]) => `\n    <xhtml:link rel="alternate" hreflang="${code}" href="${address}"/>`).join("");
+    return pages.map(([, address]) => `  <url><loc>${address}</loc>${hasOthers ? `${alternates}\n  ` : ""}</url>\n`);
+  });
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${alternates && ' xmlns:xhtml="http://www.w3.org/1999/xhtml"'}>
-${urls.map((url) => `  <url>${url}${url.includes("\n") ? "\n  " : ""}</url>\n`).join("")}</urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${hasOthers ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : ""}>
+${urls.join("")}</urlset>
 `;
 }
 
 /**
- * The files of the page in all languages, by their path in the site, and the list of the pages for search engines.
+ * The contribution page in all languages with the texts of its scripts, by their path in the site, and the list of all pages for
+ * search engines.
  *
  * @param html the page site/contribute/index.html
- * @param languages the names by code, as PAGE_LANGUAGES
- * @param texts the translations of the page by code
+ * @param scriptKeys the texts that its scripts show
  */
-export function sitePages(html, { languages, texts }) {
-  const pages = new Map([["sitemap.xml", sitemap(languages)]]);
-  if (Object.keys(languages).length === 0) return pages;
-  const page = withLanguages(html, languages);
-  pages.set(`${PAGE}index.html`, page);
-  for (const [language, name] of Object.entries(languages)) pages.set(`${language}/${PAGE}index.html`, pageIn(page, { language, name, texts: texts[language] }));
-  return pages;
+export function contributePages(html, { languages, scriptKeys }) {
+  const files = new Map([["sitemap.xml", sitemap(languages)]]);
+  for (const language of ["en", ...Object.keys(languages)]) {
+    const { texts } = languages[language] ?? {};
+    const page = texts ? translatePage(html, translator(language, texts).t) : html;
+    files.set(`${folderOf(language)}${CONTRIBUTE}index.html`, placePage(page, { page: CONTRIBUTE, language, languages }));
+    if (texts) {
+      const own = Object.fromEntries(scriptKeys.filter((key) => Object.hasOwn(texts, key)).map((key) => [key, texts[key]]));
+      files.set(`${CONTRIBUTE}texts/${language}.js`, `export default ${JSON.stringify(own, null, 1)};\n`);
+    }
+  }
+  return files;
 }
 
-/** The texts of the page with the choice of a language: the keys that a translation of the page has. */
-export const keysOfPage = (html) => textsOfPage(withLanguages(html, { xx: "xx" }));
-
 /** Checks the pages of a built site. `read` gives the text of a file by its path, undefined when it is missing. */
-export async function pageErrors(read, languages) {
+export async function pageErrors(read, codes) {
   const errors = [];
-  const codes = Object.keys(languages);
-  for (const code of ["en", ...codes]) {
-    const folder = `${code === "en" ? "" : `${code}/`}${PAGE}`;
+  const all = ["en", ...codes];
+  for (const [page, code] of PAGES.flatMap((it) => all.map((language) => [it, language]))) {
+    const folder = `${folderOf(code)}${page}`;
     const html = await read(`${folder}index.html`);
     if (html === undefined) {
       errors.push(`${folder}index.html is missing`);
@@ -125,12 +156,11 @@ export async function pageErrors(read, languages) {
     }
     const wrong = (text) => errors.push(`${folder}index.html ${text}`);
     if (!html.includes(`<html lang="${code}">`)) wrong(`is not marked as ${code}`);
-    if (!html.includes(`<link rel="canonical" href="${addressOf(code)}">`)) wrong("does not name its own address");
-    if (code !== "en" && (await read(`${PAGE}texts/${code}.js`)) === undefined) wrong("has no texts for its scripts");
+    if (!html.includes(`<link rel="canonical" href="${addressOf(page, code)}">`)) wrong("does not name its own address");
     if (codes.length > 0) {
-      for (const other of ["en", ...codes]) if (!html.includes(`hreflang="${other}" href="${addressOf(other)}"`)) wrong(`does not name the page in ${other}`);
+      for (const other of all) if (!html.includes(`hreflang="${other}" href="${addressOf(page, other)}"`)) wrong(`does not name the page in ${other}`);
     }
-    for (const [, address] of html.matchAll(/\s(?:href|src)="(?![a-z]+:|#)([^"?#]*)[^"]*"/gu)) {
+    for (const [, address] of html.matchAll(/\s(?:href|src|srcset)="(?![a-z]+:|#)([^"?#]*)[^"]*"/gu)) {
       const file = path.posix.join(folder, address);
       if ((await read(/(?:^\.|\/)$/u.test(file) ? path.posix.join(file, "index.html") : file)) === undefined) wrong(`leads to ${address}, which is missing`);
     }

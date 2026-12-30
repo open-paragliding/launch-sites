@@ -17,10 +17,11 @@ import { buildFiles, KINDS, namesOf } from "./formats/v2.mjs";
 import { launchMap } from "./landing-map.mjs";
 import { landingPage, MAP_FILE } from "./landing-page.mjs";
 import { positionNotices } from "./merge.mjs";
-import { PAGE_LANGUAGES } from "./page-languages.mjs";
+import { offeredLanguages } from "./page-texts.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
-import { sitePages } from "./site-pages.mjs";
+import { contributePages, LANDING, placePage } from "./site-pages.mjs";
 import { formatJson } from "./source.mjs";
+import { scriptTexts } from "./text-keys.mjs";
 import { readTranslations, translateSets } from "./translations.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -53,8 +54,9 @@ function catalogEntry(set) {
  *
  * @param sets the sets of makeSets
  * @param sources the sources of readSources, for the reports about their cleaning and corrections
+ * @param languages the languages of the page beside English, as offeredLanguages gives them
  */
-export function buildSite({ sets, sources = [], sourceCommit }) {
+export function buildSite({ sets, sources = [], sourceCommit, languages = {} }) {
   const entries = sets.map(catalogEntry);
   const folders = new Map();
   for (const set of sets) {
@@ -69,7 +71,10 @@ export function buildSite({ sets, sources = [], sourceCommit }) {
   // The map shows the combined database only: no launch of a source outside it gets into the picture.
   const mapped = sets.find((set) => set.kind === "combined");
   if (mapped) pages.set(MAP_FILE, launchMap(mapped.launches));
-  pages.set("index.html", landingPage({ entries, sets, folders, hasMap: Boolean(mapped) }));
+  for (const [language, { texts } = {}] of [["en"], ...Object.entries(languages)]) {
+    const page = landingPage({ entries, sets, folders, hasMap: Boolean(mapped), language, texts });
+    pages.set(`${language === "en" ? "" : `${language}/`}index.html`, placePage(page, { page: LANDING, language, languages }));
+  }
   return { folders, pages };
 }
 
@@ -82,11 +87,14 @@ export async function copyStatic(staticDir, outputDir) {
 }
 
 /** Writes the contribution page in all languages over its copy, and the list of the pages. */
-export async function writePages(staticDir, outputDir, languages = PAGE_LANGUAGES) {
-  const loaded = Object.keys(languages).map(async (code) => [code, (await import(`./page-texts/${code}.mjs`)).default]);
-  const texts = Object.fromEntries(await Promise.all(loaded));
+export async function writePages(staticDir, outputDir, languages) {
   const html = await readFile(path.join(staticDir, "contribute/index.html"), "utf8");
-  for (const [file, text] of sitePages(html, { languages, texts })) {
+  const scriptKeys = (await scriptTexts()).map(({ text }) => text);
+  await writeAll(outputDir, contributePages(html, { languages, scriptKeys }));
+}
+
+async function writeAll(outputDir, pages) {
+  for (const [file, text] of pages) {
     await mkdir(path.dirname(path.join(outputDir, file)), { recursive: true });
     await writeFile(path.join(outputDir, file), text, "utf8");
   }
@@ -98,8 +106,7 @@ export async function writeSite(outputDir, { folders, pages }) {
     await rm(path.join(outputDir, folder), { recursive: true, force: true });
     await writeFiles(path.join(outputDir, folder), files);
   }
-  await mkdir(outputDir, { recursive: true });
-  for (const [file, text] of pages) await writeFile(path.join(outputDir, file), text, "utf8");
+  await writeAll(outputDir, pages);
 }
 
 /** The answer of Git; undefined outside a repository. */
@@ -131,8 +138,9 @@ async function main() {
     await readTranslations(ROOT, input.sources),
   );
   await copyStatic(path.join(ROOT, "site"), outputDir);
-  await writePages(path.join(ROOT, "site"), outputDir);
-  await writeSite(outputDir, buildSite({ sets, sources: input.sources, sourceCommit: git(ROOT, "rev-parse", "HEAD") }));
+  const languages = await offeredLanguages();
+  await writePages(path.join(ROOT, "site"), outputDir, languages);
+  await writeSite(outputDir, buildSite({ sets, sources: input.sources, sourceCommit: git(ROOT, "rev-parse", "HEAD"), languages }));
   for (const { id, report, translated = 0, ...set } of sets) {
     for (const kind of KINDS) {
       const { candidates, conflicts, vetoed } = report?.[kind] ?? {};

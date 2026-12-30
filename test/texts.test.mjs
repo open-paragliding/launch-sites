@@ -7,10 +7,21 @@ import vm from "node:vm";
 
 import { problemOf } from "../site/contribute/form.js";
 import { translator } from "../site/contribute/i18n.js";
-import { PAGE_LANGUAGES } from "../src/page-languages.mjs";
-import { keysOfPage, pageErrors, sitePages, translatePage } from "../src/site-pages.mjs";
-import GERMAN from "./fixtures/texts/de.js";
-import { ENGLISH_ONLY, literalsOf, markedTexts, PAGE_FILES, readPageFile, scriptTexts, SHARED_FILES, translationErrors, unmarkedTexts } from "./page-texts.mjs";
+import { buildSite } from "../src/build-site.mjs";
+import { languageErrors, readLanguages } from "../src/page-texts.mjs";
+import { CONTRIBUTE, contributePages, keysOfPage, LANDING, pageErrors, textsOfPage, translatePage } from "../src/site-pages.mjs";
+import { ENGLISH_ONLY, literalsOf, markedTexts, PAGE_FILES, readPageFile, scriptTexts, SHARED_FILES, siteTexts, translationErrors, unmarkedTexts } from "../src/text-keys.mjs";
+import { DATASET } from "./sites.mjs";
+
+/** A few texts in German. */
+const GERMAN = {
+  "Show all": "Alles zeigen",
+  "{count} results": { one: "{count} Treffer", other: "{count} Treffer" },
+  "“{label}” cannot be read.": "„{label}“ ist nicht lesbar.",
+  Cancel: "Abbrechen",
+  "Your form is still open. “Cancel” closes it.": "Dein Formular ist noch offen. „Abbrechen“ schließt es.",
+  "Tell me in the {group:Telegram group}.": "Sag es mir in der {group:Telegram-Gruppe}.",
+};
 
 test("a text without a translation is shown in English, with its values", () => {
   for (const { t, plural } of [translator("en"), translator("de", {})]) {
@@ -26,6 +37,7 @@ test("a translation takes the values in its own order, the forms of its language
   assert.equal(t("{a} of {b}", { a: 1, b: "{a}" }), "{a}: 1");
   assert.deepEqual([1, 3, 5, 11, 21].map((count) => plural(count, "{count} result", "{count} results")), ["1 результат", "3 результата", "5 результатов", "11 результатов", "21 результат"]);
   const link = { href: "x" };
+  assert.deepEqual(translator("de", GERMAN).parts("Tell me in the {group:Telegram group}.", { group: (words) => [words] }), ["Sag es mir in der ", "Telegram-Gruppe", "."]);
   assert.deepEqual(parts("{a} of {b}", { a: link, b: ["x", link] }), ["x", link, ": ", link]);
   // In French a million has a form of its own, which the translation need not have.
   assert.equal(translator("fr", { "{count} results": { one: "{count} résultat", other: "{count} résultats" } }).plural(1e6, "{count} result", "{count} results"), "1000000 résultats");
@@ -63,28 +75,24 @@ test("a problem has its sentences for the page and the whole text in English", (
 
 const readHtml = () => readFile(new URL("../site/contribute/index.html", import.meta.url), "utf8");
 
-test("every language of the page has all its texts and no other", async () => {
-  const [ofScripts, ofPage] = [await scriptTexts(), keysOfPage(await readHtml()).map((text) => ({ text, isPlural: false }))];
-  for (const language of Object.keys(PAGE_LANGUAGES)) {
-    const { default: scripts } = await import(`../site/contribute/texts/${language}.js`);
-    const { default: page } = await import(`../src/page-texts/${language}.mjs`);
-    // A text in both files has one translation, and a text of one file can name a button of the other.
-    assert.deepEqual(Object.keys(scripts).filter((text) => Object.hasOwn(page, text) && page[text] !== scripts[text]), [], language);
-    assert.deepEqual(translationErrors(language, scripts, ofScripts), [], language);
-    assert.deepEqual(translationErrors(language, page, ofPage), [], language);
-    assert.deepEqual(translationErrors(language, { ...scripts, ...page }, [...ofScripts, ...ofPage]), [], language);
-  }
+test("every language that the site offers has all its texts and no other", async () => {
+  for (const { code, errors } of await readLanguages()) assert.deepEqual(errors, [], code);
 });
 
 test("the check of a language finds missing, unknown and wrong texts", () => {
   const keys = [
     { text: "Show all" }, { text: "{count} result", isPlural: true }, { text: "“{label}” cannot be read." }, { text: "Your form is still open. “Cancel” closes it." }, { text: "Cancel" },
+    { text: "Tell me in the {group:Telegram group}." },
   ].map((key) => ({ isPlural: false, ...key, text: key.isPlural ? `${key.text}s` : key.text }));
   assert.deepEqual(translationErrors("de", GERMAN, keys), []);
   assert.deepEqual(translationErrors("de", { ...GERMAN, Cancel: "Schließen", "Show all": "", Old: "Alt" }, keys), [
-    "not on the page: Old", "missing: Show all", "does not name “Schließen”: Your form is still open. “Cancel” closes it.",
+    "not used: Old", "missing: Show all", "does not name “Schließen”: Your form is still open. “Cancel” closes it.",
   ]);
   assert.deepEqual(translationErrors("de", { ...GERMAN, "“{label}” cannot be read.": "„{name}“ ist nicht lesbar." }, keys), ["other names in braces: “{label}” cannot be read."]);
+  assert.deepEqual(translationErrors("de", { ...GERMAN, "Tell me in the {group:Telegram group}.": "Sag es mir in der {group}." }, keys), ["other names in braces: Tell me in the {group:Telegram group}."]);
+  assert.deepEqual(translationErrors("de", { ...GERMAN, Cancel: 5, "Show all": " Alles" }, keys), ["is empty or has spaces around it: Show all", "is no text: Cancel"]);
+  assert.match(languageErrors("german", { name: "Deutsch", texts: GERMAN }, keys)[0], /code of a language/u);
+  assert.match(languageErrors("de", { texts: GERMAN }, keys)[0], /must have "name"/u);
   assert.deepEqual(translationErrors("ru", GERMAN, keys), ["needs the forms few, many, one: {count} results"]);
   assert.deepEqual(translationErrors("de", { ...GERMAN, "{count} results": "{count} Treffer" }, keys), ["needs its plural forms: {count} results"]);
 });
@@ -97,24 +105,52 @@ test("a page is translated between its tags and in the texts of its tags", () =>
   );
 });
 
-test("each language has a page of its own that names the others and leads to files that are there", async () => {
+/** A language in which every letter is another one: what stays Latin on a page is not translated. */
+async function strangeLanguage(forms) {
+  const strange = (text) => text.replace(/\{\w+:?|\p{L}/gu, (part) => (part.startsWith("{") ? part : "ж"));
+  const texts = (await siteTexts()).map(({ text, isPlural }) => [text, isPlural ? Object.fromEntries(forms.map((form) => [form, strange(text)])) : strange(text)]);
+  return { name: "Deutsch", texts: Object.fromEntries(texts) };
+}
+
+test("each language has pages of its own that name the others and lead to files that are there", async () => {
   const html = await readHtml();
-  const languages = { de: "Deutsch", fr: "Français" };
-  const marked = Object.fromEntries(keysOfPage(html).map((text) => [text, `⟦${text}⟧`]));
-  const pages = sitePages(html, { languages, texts: { de: marked, fr: marked } });
-  const folder = new URL("../site/", import.meta.url);
-  const read = async (file) => pages.get(file) ?? (/^(?:index\.html|contribute\/texts\/\w+\.js)$/u.test(file) ? "" : readFile(new URL(file, folder), "utf8").catch(() => undefined));
-  assert.deepEqual(await pageErrors(read, languages), []);
-  const page = pages.get("de/contribute/index.html");
-  assert.match(page, /<html lang="de">[^]*<title>⟦Map of launches[^]*<span id="language-name" translate="no">Deutsch<\/span>/u);
-  assert.match(page, /<a href="\.\.\/\.\.\/" translate="no">Open Launches Database<\/a>/u);
+  const languages = { de: await strangeLanguage(["one", "other"]), ru: await strangeLanguage(["one", "few", "many"]) };
+  for (const [code, { name, texts }] of Object.entries(languages)) assert.deepEqual(languageErrors(code, { name, texts }, await siteTexts()), []);
+  const licences = [{ id: "ODbL-1.0", name: "ODbL 1.0", url: "https://example.org/odbl" }];
+  const from = (key) => ({ key, name: "Hill club", url: DATASET.url, licences, attribution: "Credit.", attributionShort: "©", changes: "None.", dataDate: DATASET.generatedAt });
+  const launches = [{ id: "a:1", lat: 46.7, lon: 7.75, country: "CH", members: ["a:1", "a:2"] }, { id: "a:3", lat: 47, lon: 8, country: "AT", members: ["a:3"] }];
+  const set = (id, more) => ({ id, kind: "source", title: "Hill club", licences, sources: [from(id)], generatedAt: DATASET.generatedAt, launches, landings: [], ...more });
+  const [{ title }] = JSON.parse(await readFile(new URL("../sets.json", import.meta.url), "utf8")).sets;
+  const site = buildSite({ sets: [set("a"), set("b"), set("all", { kind: "combined", title, sources: [from("a")], landings: [{ id: "a:landing-1", lat: 46.7, lon: 7.7, members: ["a:landing-1"] }] })], languages });
+  const pages = new Map([...site.pages, ...contributePages(html, { languages, scriptKeys: (await scriptTexts()).map(({ text }) => text) })]);
+  for (const [folder, files] of site.folders) for (const [file, text] of files) pages.set(`${folder}/${file}`, text);
+  const read = async (file) => pages.get(file) ?? readFile(new URL(`../site/${file}`, import.meta.url), "utf8").catch(() => undefined);
+  assert.deepEqual(await pageErrors(read, ["de", "ru"]), []);
+
+  const page = pages.get(`de/${CONTRIBUTE}index.html`);
+  assert.match(page, /<html lang="de">[^]*<title>ж[^]*<span translate="no">Deutsch<\/span>/u);
+  assert.match(page, /<a href="\.\.\/\.\.\/de\/" translate="no">Open Launches Database<\/a>/u);
   assert.match(page, /href="\.\.\/\.\.\/contribute\/\?language=en" hreflang="en"/u);
-  assert.match(pages.get("sitemap.xml"), /<loc>https:\/\/openlaunches\.org\/fr\/contribute\/<\/loc>/u);
-  assert.throws(() => sitePages(html, { languages, texts: { de: marked, fr: {} } }), /no text in fr for: Map of launches/u);
-  pages.delete("fr/contribute/index.html");
-  assert.ok((await pageErrors(read, languages)).includes("fr/contribute/index.html is missing"));
+  assert.match(pages.get("sitemap.xml"), /<loc>https:\/\/openlaunches\.org\/ru\/contribute\/<\/loc>/u);
+  const landing = pages.get(`de/${LANDING}index.html`);
+  assert.match(landing, /href="\.\.\/de\/contribute\/"[^]*href="\.\.\/index\.json"/u);
+
+  // The line with both addresses leads to the same page in the same language.
+  for (const [file, end] of [["index.html", "?language=en"], ["de/index.html", "de/"], ["contribute/index.html", "contribute/?language=en"], ["ru/contribute/index.html", "ru/contribute/"]]) {
+    for (const address of ["https://openlaunches.org/", "https://cloudbasepredictor.github.io/launch-sites/"]) assert.ok(pages.get(file).split("<footer")[1].includes(`href="${address}${end}"`), `${file} ${address}`);
+  }
+
+  // Only names, numbers, addresses and the code example have Latin letters.
+  const names = /Open Launches Database|Cloudbase Predictor|Hill club|ODbL|GeoJSON|CSV|LICENSE\.txt|NOTICE\.txt|index\.json|v2\/all\/manifest\.json|openlaunches\.org|cloudbasepredictor\.github\.io\/launch-sites|https:\/\/|GitHub Pages|launch-sites|Credit\.|Österreich|Schweiz|\b(?:all|a|b)\b/gu;
+  const isPlain = (text) => !/\p{Script=Latin}/u.test(text.replace(names, ""));
+  const code = /<pre[^]*?<\/pre>/gu;
+  assert.deepEqual(textsOfPage(landing.replace(code, "")).filter((text) => !isPlain(text)), []);
+  assert.deepEqual(textsOfPage(page).filter((text) => !isPlain(text)), []);
+
   // Without another language nobody sees anything of it.
-  assert.deepEqual([...sitePages(html, { languages: {}, texts: {} }).keys()], ["sitemap.xml"]);
+  assert.equal(contributePages(html, { languages: {}, scriptKeys: [] }).get("contribute/index.html"), html);
+  pages.delete("ru/contribute/index.html");
+  assert.ok((await pageErrors(read, ["de", "ru"])).includes("ru/contribute/index.html is missing"));
 });
 
 test("an English address leads on to the language of the person", async () => {

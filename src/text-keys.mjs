@@ -1,6 +1,8 @@
-// Finds the texts of the page in its files, for the test of the translations.
+// Finds the texts of the site in its files, and checks a translation against them.
 
 import { readFile } from "node:fs/promises";
+
+import { keysOfPage } from "./site-pages.mjs";
 
 const FOLDER = new URL("../site/contribute/", import.meta.url);
 /** The files that show texts, each marked by t, parts or plural of i18n.js. */
@@ -96,7 +98,7 @@ export function markedTexts(source) {
     if (isTemplate) return [];
     if (/(?<!\w|\w\.)(?:t|parts)\($|problemOf\("[\w-]+",$/u.test(before.trimEnd())) return [{ text, start, isPlural: false }];
     const next = literals[index + 1];
-    const isPlural = /(?<!\w|\w\.)plural\([^"]*$/u.test(before) && next && /^,\s*$/u.test(source.slice(end, next.start));
+    const isPlural = /(?<!\w|\w\.)plural(?:Parts)?\([^"]*$/u.test(before) && next && /^,\s*$/u.test(source.slice(end, next.start));
     return isPlural ? [{ text: next.text, start: next.start, one: text, isPlural }] : [];
   });
 }
@@ -131,20 +133,41 @@ export async function scriptTexts() {
   return [...texts.values()];
 }
 
-const namesIn = (text) => [...text.matchAll(/\{\w+\}/gu)].map(([name]) => name).sort().join();
+/**
+ * All texts of the site, as `{ text, isPlural, files }`: those of the scripts, of the contribution page and of the landing page,
+ * with the titles of the combined sets.
+ */
+export async function siteTexts() {
+  const texts = new Map();
+  const add = (file, text, isPlural = false) => {
+    const known = texts.get(text) ?? { text, isPlural, files: [] };
+    if (known.isPlural !== isPlural) throw new Error(`With and without a plural: ${text}`);
+    if (!known.files.includes(file)) known.files.push(file);
+    texts.set(text, known);
+  };
+  for (const { file, text, isPlural } of await scriptTexts()) add(`site/contribute/${file}`, text, isPlural);
+  for (const text of keysOfPage(await readPageFile("index.html"))) add("site/contribute/index.html", text);
+  for (const { text, isPlural } of markedTexts(await readFile(new URL("landing-page.mjs", import.meta.url), "utf8"))) add("src/landing-page.mjs", text, isPlural);
+  for (const { title } of JSON.parse(await readFile(new URL("../sets.json", import.meta.url), "utf8")).sets) add("sets.json", title);
+  return [...texts.values()];
+}
+
+/** The forms of a number that a language needs, for whole numbers below a million. */
+export const formsOf = (language) => [...new Set(Array.from({ length: 200 }, (_, count) => new Intl.PluralRules(language).select(count)))].sort();
+
+const namesIn = (text) => [...text.matchAll(/\{(\w+)(:?)[^{}]*\}/gu)].map(([, name, colon]) => name + colon).sort().join();
 
 /**
- * What is wrong with the translations of a language: `texts` by their English text, as in its files. `keys` are the texts of the
- * page, as scriptTexts gives them. A plural needs the forms that `language` has for whole numbers below a million.
+ * What is wrong with the translations of a language: `texts` by their English text, as in its file. `keys` are the texts of the
+ * site, as siteTexts gives them.
  */
 export function translationErrors(language, texts, keys) {
   const known = new Map(keys.map((key) => [key.text, key]));
-  const errors = Object.keys(texts).filter((text) => !known.has(text)).map((text) => `not on the page: ${text}`);
-  const rules = new Intl.PluralRules(language);
-  const forms = [...new Set(Array.from({ length: 200 }, (_, count) => rules.select(count)))].sort();
+  const errors = Object.keys(texts).filter((text) => !known.has(text)).map((text) => `not used: ${text}`);
+  const forms = formsOf(language);
   for (const { text, isPlural } of keys) {
     const value = Object.hasOwn(texts, text) ? texts[text] : undefined;
-    if (value === undefined || value === "") {
+    if (value === undefined || value === null || value === "") {
       errors.push(`missing: ${text}`);
       continue;
     }
@@ -153,7 +176,14 @@ export function translationErrors(language, texts, keys) {
       continue;
     }
     if (isPlural && Object.keys(value).sort().join() !== forms.join()) errors.push(`needs the forms ${forms.join(", ")}: ${text}`);
-    for (const it of isPlural ? Object.values(value) : [value]) if (namesIn(it) !== namesIn(text)) errors.push(`other names in braces: ${text}`);
+    if ((isPlural ? Object.values(value) : [value]).some((it) => typeof it !== "string")) {
+      errors.push(`is no text: ${text}`);
+      continue;
+    }
+    for (const it of isPlural ? Object.values(value) : [value]) {
+      if (namesIn(it) !== namesIn(text) || /[{}]/u.test(it.replace(/\{\w+(?::[^{}]+)?\}/gu, ""))) errors.push(`other names in braces: ${text}`);
+      if (it.trim() !== it || it === "") errors.push(`is empty or has spaces around it: ${text}`);
+    }
     // A button that a text names has the words of the button.
     for (const [, name] of text.matchAll(/“([^”{}]+)”/gu)) {
       if (typeof texts[name] === "string" && !isPlural && !value.includes(texts[name])) errors.push(`does not name “${texts[name]}”: ${text}`);

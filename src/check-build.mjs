@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 import { readContract, siteErrors } from "./contract.mjs";
 import { buildNames, buildOtherNames, KINDS, SCHEMA_VERSION } from "./formats/v2.mjs";
 import { landingErrors, launchErrors, sourceOf } from "./model.mjs";
-import { PAGE_LANGUAGES } from "./page-languages.mjs";
+import { offeredLanguages } from "./page-texts.mjs";
 import { pageErrors } from "./site-pages.mjs";
 import { isMissing } from "./source.mjs";
 
@@ -194,7 +194,7 @@ async function main() {
   const [dir] = process.argv.slice(2);
   if (!dir) throw new Error("Usage: node src/check-build.mjs <folder of the site>");
   const { errors, lines } = await checkSite(dir, JSON.parse(await readFile(SETS_FILE, "utf8")));
-  errors.push(...(await pageErrors((file) => readFile(path.join(dir, file), "utf8").catch(() => undefined), PAGE_LANGUAGES)));
+  errors.push(...(await pageErrors((file) => readFile(path.join(dir, file), "utf8").catch(() => undefined), Object.keys(await offeredLanguages()))));
   for (const line of lines) console.log(line);
   if (errors.length > 0) {
     console.error(`${dir} has ${errors.length} errors:`);

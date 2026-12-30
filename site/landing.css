@@ -132,13 +132,47 @@ p {
 }
 
 /* Only for screen readers. */
-.unseen {
+.unseen,
+.hidden-text {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The choice of a language, on the picture */
+
+#language {
+  position: absolute;
+  z-index: 2;
+  top: 0.75rem;
+  right: 0.75rem;
+}
+
+#language summary,
+#language ul {
+  background: var(--paper);
+  border-radius: 0.8rem;
+}
+
+#language summary {
+  width: fit-content;
+  margin-left: auto;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+}
+
+#language ul {
+  margin: 0.4rem 0 0;
+  padding: 0.35rem 0;
+  list-style: none;
+}
+
+#language li a {
+  display: block;
+  padding: 0.5rem 1.1rem;
 }
 
 /* The first screen */
