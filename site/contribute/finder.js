@@ -1,10 +1,11 @@
 // The field above the map that takes the name of a launch, its id or a position, with the results below it while one types.
 
 import { readId } from "./form.js";
+import { plural, t } from "./i18n.js";
 import { isLikePosition, isNumberPair, positionProblem, readTypedPosition } from "./positions.js";
 import { fold, MIN_LETTERS } from "./search.js";
 
-const NOTHING_FOUND = "No launch has this name. Is it missing? Find its place on the map and tap it there to add it.";
+const NOTHING_FOUND = t("No launch has this name. Is it missing? Find its place on the map and tap it there to add it.");
 
 /**
  * @param elements `form`, its `input` and `list`, `said` for what a list cannot show, `problem` for a wrong position
@@ -95,7 +96,7 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
       say("");
       return;
     }
-    say("Searching …", true);
+    say(t("Searching …"), true);
     const own = {};
     newest = own;
     const result = await search(text).catch(() => null);
@@ -103,13 +104,13 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
     if (newest !== own) return;
     newest = null;
     if (result?.length > 0) {
-      say(`${result.length} ${result.length === 1 ? "result" : "results"}`);
+      say(plural(result.length, "{count} result", "{count} results"));
       show(result);
       return;
     }
     // Half a position is no name that is missing.
-    if (!result) say("The names of the launches could not be loaded. Try again.", true);
-    else if (readId(text.trim())) say("No launch has this id.", true);
+    if (!result) say(t("The names of the launches could not be loaded. Try again."), true);
+    else if (readId(text.trim())) say(t("No launch has this id."), true);
     else say(isLikePosition(text) ? "" : NOTHING_FOUND, true);
   }
   const start = () => {

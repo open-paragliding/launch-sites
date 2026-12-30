@@ -1,9 +1,10 @@
 // The published texts of a place. Strangers have written them: everything becomes text or a link made here, never markup.
 
 import { isSameLanguage, UNKNOWN_LANGUAGE } from "./form.js";
+import { t } from "./i18n.js";
 
 const TOPIC_NAMES = {
-  warnings: "Warnings", rules: "Rules and permission", description: "Description", access: "How to get there", weather: "Weather", comments: "Comments",
+  warnings: t("Warnings"), rules: t("Rules and permission"), description: t("Description"), access: t("How to get there"), weather: t("Weather"), comments: t("Comments"),
 };
 /** The name of a topic; one that this page does not know yet is named by its key, such as "Night flying" for nightFlying. */
 export function topicName(topic) {

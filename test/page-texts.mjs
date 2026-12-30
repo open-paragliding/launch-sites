@@ -1,0 +1,102 @@
+// Finds the texts of the page in its files, for the test of the translations.
+
+import { readFile } from "node:fs/promises";
+
+const FOLDER = new URL("../site/contribute/", import.meta.url);
+/** The files that show texts, each marked by t, parts or plural of i18n.js. */
+export const PAGE_FILES = ["contribute.js", "account.js", "finder.js", "texts.js", "wind.js"];
+
+/**
+ * The string and template literals of a script as `{ text, start, end, isTemplate, before }`: `text` has {} for each value of a
+ * template, `before` is the code in front of the literal. Comments and regular expressions are skipped.
+ */
+export function literalsOf(source) {
+  const found = [];
+  const open = [];
+  let at = 0;
+  let last = "";
+  const add = (start, text, isTemplate) => {
+    found.push({ text, start, end: at, isTemplate, before: source.slice(Math.max(0, start - 40), start) });
+    last = '"';
+  };
+  /** Reads up to one of the ends; returns the raw text. */
+  const readTo = (...ends) => {
+    const start = at;
+    while (!ends.some((end) => source.startsWith(end, at))) at += source[at] === "\\" ? 2 : 1;
+    return source.slice(start, at);
+  };
+  const readTemplate = (template) => {
+    template.text += readTo("`", "${");
+    if (source[at] === "`") {
+      at += 1;
+      add(template.start, template.text, true);
+    } else {
+      at += 2;
+      open.push({ ...template, text: `${template.text}{}`, depth: 0 });
+    }
+  };
+  while (at < source.length) {
+    const char = source[at];
+    const start = at;
+    if (source.startsWith("//", at)) readTo("\n");
+    else if (source.startsWith("/*", at)) {
+      readTo("*/");
+      at += 2;
+    } else if (char === '"' || char === "'") {
+      at += 1;
+      const text = readTo(char);
+      at += 1;
+      add(start, text.replace(/\\(.)/gu, "$1"), false);
+    } else if (char === "`") {
+      at += 1;
+      readTemplate({ start, text: "" });
+    } else if (char === "}" && open.at(-1)?.depth === 0) {
+      at += 1;
+      readTemplate(open.pop());
+    } else if (char === "/" && /^$|[(,=:[!&|?{};>]/u.test(last)) {
+      // A regular expression: here no value has ended that could be divided.
+      at += 1;
+      for (let isInClass = false; source[at] !== "/" || isInClass; at += 1) {
+        if (source[at] === "\\") at += 1;
+        else if (source[at] === "[") isInClass = true;
+        else if (source[at] === "]") isInClass = false;
+      }
+      at += 1;
+      last = '"';
+    } else {
+      if (open.length > 0 && char === "{") open.at(-1).depth += 1;
+      if (open.length > 0 && char === "}") open.at(-1).depth -= 1;
+      if (!/\s/u.test(char)) last = char;
+      at += 1;
+    }
+  }
+  return found.sort((a, b) => a.start - b.start);
+}
+
+/** The texts that a script marks, as `{ text, start, isPlural }`; of a plural only the form that is its key. */
+export function markedTexts(source) {
+  const literals = literalsOf(source);
+  return literals.flatMap((literal, index) => {
+    const { text, start, end, isTemplate, before } = literal;
+    if (isTemplate) return [];
+    if (/(?<!\w|\w\.)(?:t|parts)\($/u.test(before.trimEnd())) return [{ text, start, isPlural: false }];
+    const next = literals[index + 1];
+    const isPlural = /(?<!\w|\w\.)plural\([^"]*$/u.test(before) && next && /^,\s*$/u.test(source.slice(end, next.start));
+    return isPlural ? [{ text: next.text, start: next.start, one: text, isPlural }] : [];
+  });
+}
+
+const isTechnical = (text) => /^(?:\.{0,2}\/|https?:|[#.@[]|M\d|input|overlay|translate\(|\(|projects\/)|\.(?:js|json)$|^\{\} \(OpenStreetMap\)$|class="|^(?:© )?<a href="[^"]*">[^<]*<\/a>|^pin |^(?:Enter|Escape|Delete|Backspace|Arrow\w+)$/u.test(text);
+/** Whether a literal has words for people: several, or one with a capital. */
+export function hasWords(text) {
+  const words = text.replace(/\{\}/gu, " ").replace(/<[^>]*>/gu, " ").trim();
+  return !isTechnical(text) && (/\p{L}{2,}[,.…:]?\s+\p{L}/u.test(words) || /^[^\p{L}]*\p{Lu}\p{Ll}/u.test(words));
+}
+
+/** The literals with words that nothing marks. Names of classes and the texts of errors for the console are no such words. */
+export function unmarkedTexts(source) {
+  const marked = new Set(markedTexts(source).flatMap(({ text, one }) => [text, one]));
+  return literalsOf(source).filter(({ text, before }) => hasWords(text) && !marked.has(text) && !/(?:className: [^,{}]*|new Error\(|console\.warn\(|rel: )$/u.test(before));
+}
+
+export const readPageFile = (name) => readFile(new URL(name, FOLDER), "utf8");

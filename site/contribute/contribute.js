@@ -5,6 +5,7 @@ import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
 import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
 import { finder } from "./finder.js";
+import { LANGUAGE, parts, plural, t } from "./i18n.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "./languages.js";
 import { changedLists, entryLists, isSamePosition } from "./lists.js";
 import { isWithoutCountry } from "./no-country.js";
@@ -14,14 +15,19 @@ import { readIds, readNames, searchNames, tellApart } from "./search.js";
 import { publishedText, readableText, topicName, topicsOf } from "./texts.js";
 import { WIND_STATES, windControl, windLines, windRose, windText } from "./wind.js";
 
+/** The words of form.js in the language of the page. */
+const [ACCESS_NAMES, AMENITY_NAMES, METHOD_NAMES, ROLE_NAMES, STATUS_NAMES, SURFACE_NAMES, USE_NAMES] =
+  [ACCESS_WAYS, AMENITIES, LAUNCH_METHODS, CONTACT_ROLES, STATUSES, SURFACES, RADIO_USES].map((names) =>
+    Object.fromEntries(Object.entries(names).map(([value, text]) => [value, t(text)])));
+
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
 /** The parts of the sets on the map: `kind` is the list in the manifest and in a tile. Those with one title share a switch. */
 const LAYERS = [
-  { id: "combined-by-sa", kind: "launches", title: "Launches", color: "--launch" },
-  { id: "osm", kind: "launches", title: "Launches of OpenStreetMap", color: "--launch-osm" },
-  { id: "combined-by-sa", kind: "landings", title: "Landing places", color: "--landing" },
-  { id: "osm", kind: "landings", title: "Landing places", color: "--landing" },
+  { id: "combined-by-sa", kind: "launches", title: t("Launches"), color: "--launch" },
+  { id: "osm", kind: "launches", title: t("Launches of OpenStreetMap"), color: "--launch-osm" },
+  { id: "combined-by-sa", kind: "landings", title: t("Landing places"), color: "--landing" },
+  { id: "osm", kind: "landings", title: t("Landing places"), color: "--landing" },
 ];
 /** The set whose names are searched. */
 const SEARCHED_SET = "combined-by-sa";
@@ -30,7 +36,6 @@ const MIN_ZOOMS = { launches: 7, landings: 10 };
 /** From this zoom on a tap is exact enough for a place. */
 const PLACE_ZOOM = 13;
 const LISTS = { launch: "launches", landing: "landings" };
-const PLURALS = { launch: "launches", landing: "landing places" };
 const NEAR_METRES = 300;
 const COUNTRY_METRES = 25_000;
 const CENTRE_COUNTS = { launch: 6, landing: 4 };
@@ -43,26 +48,33 @@ function make(tag, properties = {}, ...children) {
   element.append(...children.filter((child) => child !== undefined && child !== null));
   return element;
 }
+/** The name of a field as the page shows it; the issue has the English one. */
+const nameOfField = (id) => t(labelOf(id));
 const cssColor = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const positionText = ({ lat, lon }) => `${Number(lat.toFixed(6))}, ${Number(lon.toFixed(6))}`;
-const distanceText = (metres) => (metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(metres < 100_000 ? 1 : 0)} km`);
+const metresText = (metres) => t("{metres} m", { metres });
+/** The same digits after the point for all numbers of a kind. */
+const fixedNumber = (value, digits) => value.toLocaleString(LANGUAGE, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
+const distanceText = (metres) => (metres < 1000 ? metresText(Math.round(metres)) : t("{kilometres} km", { kilometres: fixedNumber(metres / 1000, metres < 100_000 ? 1 : 0) }));
 const kindOf = ({ id }) => (isLandingId(id) ? "landing" : "launch");
 /** The loaded launches that lead to a landing place, by its id and then by theirs. Most landing places have no name. */
 const launchesOf = new Map();
 const launchesTo = ({ id }) => [...(launchesOf.get(id)?.values() ?? [])];
 function nameOf(site) {
   if (site.name) return site.name;
-  if (kindOf(site) === "launch") return "Launch without a name";
+  if (kindOf(site) === "launch") return t("Launch without a name");
   const launch = launchesTo(site).find(({ name }) => name);
-  return launch ? `Landing place of ${launch.name}` : "Landing place without a name";
+  return launch ? t("Landing place of {name}", { name: launch.name }) : t("Landing place without a name");
 }
 const isOfOsm = (site) => site.id.startsWith("osm:");
 /** In a list a place of OpenStreetMap is named as such: it is in a set of its own. */
 const listedName = (site) => (isOfOsm(site) ? `${nameOf(site)} (OpenStreetMap)` : nameOf(site));
-const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
-const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
+const countryNames = new Intl.DisplayNames([LANGUAGE], { type: "region" });
+const languageNames = new Intl.DisplayNames([LANGUAGE], { type: "language" });
+/** Browsers do not have all names; what they lack is taken from LANGUAGE_NAMES. */
+const knownLanguages = new Intl.DisplayNames([LANGUAGE], { type: "language", fallback: "none" });
 const RECOMMENDED_LANGUAGE = "en";
-const PAGE_LANGUAGE = LANGUAGES.find((code) => isSameLanguage(code, document.documentElement.lang)) ?? RECOMMENDED_LANGUAGE;
+const PAGE_LANGUAGE = LANGUAGES.find((code) => isSameLanguage(code, LANGUAGE)) ?? RECOMMENDED_LANGUAGE;
 const isLanguageKnown = (lang) => Boolean(lang) && lang !== UNKNOWN_LANGUAGE;
 
 // --- The map, the launches and the landing places ---
@@ -70,24 +82,21 @@ const isLanguageKnown = (lang) => Boolean(lang) && lang !== UNKNOWN_LANGUAGE;
 const { zoom, centre } = readAddress(location.hash).view ?? START;
 const map = L.map("map", { worldCopyJump: true, minZoom: MIN_ZOOM, renderer: L.canvas({ tolerance: 8 }) }).setView(centre, zoom);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-const OSM_CREDIT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
-/** The maps to choose from; the first one is shown at the start. */
-const baseMaps = {
-  Relief: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
-    maxZoom: MAX_ZOOM,
-    maxNativeZoom: 17,
-    attribution:
-      `Map data: ${OSM_CREDIT}, SRTM | Map style: © <a href="https://opentopomap.org">OpenTopoMap</a> ` +
-      '(<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
+const OSM_CREDIT = `© <a href="https://www.openstreetmap.org/copyright">${t("OpenStreetMap contributors")}</a>`;
+const relief = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+  maxZoom: MAX_ZOOM,
+  maxNativeZoom: 17,
+  attribution: t("Map data: {data} | Map style: {style}", {
+    data: `${OSM_CREDIT}, SRTM`,
+    style: '© <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
   }),
-  Streets: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: MAX_ZOOM, attribution: OSM_CREDIT }),
-};
-baseMaps.Relief.addTo(map);
+}).addTo(map);
+const streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: MAX_ZOOM, attribution: OSM_CREDIT });
 L.control.scale({ imperial: false }).addTo(map);
 
 /** On a small screen the list of the layers would cover the map. */
 const isSmall = matchMedia("(max-width: 59.99rem)").matches;
-const layerControl = L.control.layers(baseMaps, null, { collapsed: isSmall, position: "bottomleft" }).addTo(map);
+const layerControl = L.control.layers({ [t("Relief")]: relief, [t("Streets")]: streets }, null, { collapsed: isSmall, position: "bottomleft" }).addTo(map);
 
 /** The entries of LAYERS that are published, with `manifestUrl, tiles, loads, group, sites, markers`. */
 const layers = [];
@@ -133,7 +142,7 @@ async function loadCatalog() {
       layers.push({ ...layer, manifestUrl, tiles, loads: new Map(), group: groups.get(layer.title), sites: new Map(), markers: [] });
     }
   }
-  byId("credits").textContent = `Launches and landing places: ${credits.join("; ")}`;
+  byId("credits").textContent = t("Launches and landing places: {credits}", { credits: credits.join("; ") });
   // The launches first. The titles are our own; Leaflet takes them as markup.
   for (const { title, kind, color } of new Map(LAYERS.map((layer) => [layer.title, layer])).values()) {
     if (groups.has(title)) layerControl.addOverlay(groups.get(title), `<span class="key ${kind} ${color.slice(2)}"></span> ${title}`);
@@ -232,23 +241,37 @@ function siteList(entries) {
 /** The kinds that the map has at its zoom. */
 const shownKinds = () => Object.keys(MIN_ZOOMS).filter((kind) => map.getZoom() >= MIN_ZOOMS[kind]);
 
+/** What the map says about the kinds that it does not show, by `kindsOf`. */
+const HINTS = {
+  zoom: {
+    launches: t("Zoom in to see the launches"), landings: t("Zoom in to see the landing places"),
+    both: t("Zoom in to see the launches and landing places"),
+  },
+  loading: {
+    launches: t("Loading the launches …"), landings: t("Loading the landing places …"), both: t("Loading the launches and landing places …"),
+  },
+  incomplete: {
+    launches: t("Some launches could not be loaded."), landings: t("Some landing places could not be loaded."),
+    both: t("Some launches and landing places could not be loaded."),
+  },
+};
+const kindsOf = (kinds) => (kinds.length > 1 ? "both" : kinds[0]);
+
 function showHint() {
   const lines = [];
   if (pick) lines.push(pick.hint);
-  else if (picksLanding) lines.push("Tap the landing place");
-  else if (current && current.action !== "gone") lines.push(`Drag the marker to move the ${KINDS[current.kind]}`);
+  else if (picksLanding) lines.push(t("Tap the landing place"));
+  else if (current && current.action !== "gone") lines.push({ launch: t("Drag the marker to move the launch"), landing: t("Drag the marker to move the landing place") }[current.kind]);
   // Whenever launches or landing places of this view are missing on the map, the map says so.
-  const textFor = (kinds) => Object.keys(LISTS).filter((kind) => kinds.includes(LISTS[kind])).map((kind) => PLURALS[kind]).join(" and ");
   const shown = shownKinds();
   const isFar = (kind) => map.getZoom() < MIN_ZOOMS[kind];
   // What the person has switched off is not missing.
   const isOn = (kind) => layers.length === 0 || layers.some((layer) => layer.kind === kind && map.hasLayer(layer.group));
   const missing = Object.keys(MIN_ZOOMS).filter((kind) => isFar(kind) && isOn(kind));
-  if (missing.length > 0) lines.push(`Zoom in to see the ${textFor(missing)}`);
+  if (missing.length > 0) lines.push(HINTS.zoom[kindsOf(missing)]);
   if (shown.length > 0) {
-    const loaded = textFor(shown);
-    if (isLoading) lines.push(`Loading the ${loaded} …`);
-    else if (isIncomplete) lines.push(`Some ${loaded} could not be loaded. Move the map or reload the page to try again.`);
+    if (isLoading) lines.push(HINTS.loading[kindsOf(shown)]);
+    else if (isIncomplete) lines.push(`${HINTS.incomplete[kindsOf(shown)]} ${t("Move the map or reload the page to try again.")}`);
   }
   byId("map-hint").textContent = lines.join("\n");
 }
@@ -304,7 +327,7 @@ function show(id, title) {
 function showStart() {
   reset();
   map.closePopup();
-  byId("start-title").textContent = "Choose a launch, a landing place or a new place";
+  byId("start-title").textContent = t("Choose a launch, a landing place or a new place");
   byId("start-intro").textContent = START_INTRO;
   showDrafts();
   show("start", byId("start-title"));
@@ -317,8 +340,8 @@ function showLandingChoice() {
   leaveSent();
   goToStart();
   picksLanding = true;
-  byId("start-title").textContent = "Where is the landing place?";
-  byId("start-intro").textContent = "Tap it on the map, or tap a square if it is there already.";
+  byId("start-title").textContent = t("Where is the landing place?");
+  byId("start-intro").textContent = t("Tap it on the map, or tap a square if it is there already.");
   showHint();
 }
 
@@ -357,14 +380,14 @@ function dragMarker(latlng, className, title, onMove, sign = "") {
 }
 
 /** What is special about a landing place; the data can have kinds that this page does not know. */
-const LANDING_KINDS = { emergency: "For emergencies", top: "Top landing, at or above a launch" };
+const LANDING_KINDS = { emergency: t("For emergencies"), top: t("Top landing, at or above a launch") };
 /** What is known about a landing place beside its name, in a few words. */
-const LANDING_LIMITS = { top: "top landing", emergency: "for emergencies", closed: "closed", restricted: "restricted" };
+const LANDING_LIMITS = { top: t("top landing"), emergency: t("for emergencies"), closed: t("closed"), restricted: t("restricted") };
 function landingName(site) {
   const limits = [site.kind, site.status].filter((value) => value && value !== "open").map((value) => LANDING_LIMITS[value] ?? value);
   return limits.length > 0 ? `${nameOf(site)} (${limits.join(", ")})` : nameOf(site);
 }
-const SPORT_NAMES = { paragliding: "Paragliding", hanggliding: "Hang gliding", rigid: "Rigid wings" };
+const SPORT_NAMES = { paragliding: t("Paragliding"), hanggliding: t("Hang gliding"), rigid: t("Rigid wings") };
 const namesFrom = (names, values = []) => values.map((value) => names[value] ?? value).join(", ");
 /** A level as its scale writes it, such as "IPPI 4". */
 const levelName = ({ system, value, sport }) => `${system.toUpperCase()} ${value}${sport ? ` (${namesFrom(SPORT_NAMES, [sport])})` : ""}`;
@@ -373,10 +396,11 @@ const otherNameText = ({ name, lang }) => (isLanguageKnown(lang) ? `${name} (${l
 
 /** The word of the form for `official`; undefined when it is unknown. */
 const officialOf = ({ official }) => Object.keys(OFFICIAL).find((word) => OFFICIAL[word] === official);
-const STATUS_QUESTIONS = { launch: "May anyone fly here?", landing: "May anyone land here?" };
-const contactText = ({ role, name, phone, email, url, note }) => [CONTACT_ROLES[role] ?? role, name, phone, email, url, note].filter(Boolean).join(", ");
+const STATUS_QUESTIONS = { launch: t("May anyone fly here?"), landing: t("May anyone land here?") };
+const contactText = ({ role, name, phone, email, url, note }) => [ROLE_NAMES[role] ?? role, name, phone, email, url, note].filter(Boolean).join(", ");
 /** A channel for people: "143.9875 MHz, club". */
-const channelText = ({ channel, use }) => [channel, (RADIO_USES[use] ?? use)?.toLowerCase()].filter(Boolean).join(", ");
+const channelText = ({ channel, use }) => [channel, CHANNEL_USES[use] ?? use?.toLowerCase()].filter(Boolean).join(", ");
+const CHANNEL_USES = { club: t("club"), air: t("pilots in the air"), rescue: t("rescue") };
 
 /** What is known, as pairs of a name and a value; those without a value are left out. */
 const factList = (rows) => {
@@ -387,8 +411,8 @@ const factList = (rows) => {
 const heightText = (from, to) => {
   const metres = Math.round(to.elevation - from.elevation);
   if (Number.isNaN(metres)) return undefined;
-  if (metres === 0) return "same altitude";
-  return `${Math.abs(metres)} m ${metres < 0 ? "lower" : "higher"}`;
+  if (metres === 0) return t("same altitude");
+  return metres < 0 ? t("{metres} m lower", { metres: -metres }) : t("{metres} m higher", { metres });
 };
 
 /** The landing places of a launch, or the launches of a landing place: `{ id, site, isMain }`; `site` is missing until it is loaded. */
@@ -402,10 +426,10 @@ function linkedList(site, isLoaded) {
   const entries = linkedSites(site);
   if (entries.length === 0) return undefined;
   return make("ul", { className: "sites" }, ...entries.map(({ id, site: linked, isMain }) => {
-    if (!linked) return make("li", {}, isLoaded ? `${id} could not be loaded` : "Loading …");
+    if (!linked) return make("li", {}, isLoaded ? t("{id} could not be loaded", { id }) : t("Loading …"));
     const facts = [distanceText(map.distance(site, linked)), heightText(site, linked)].filter(Boolean).join(", ");
     const button = actionButton("", () => openSite(linked, { isCentred: true }));
-    button.append(make("span", {}, landingName(linked), isMain ? make("strong", {}, " (main)") : ""), make("span", { className: "distance" }, facts));
+    button.append(make("span", {}, landingName(linked), isMain ? make("strong", {}, ` ${t("(main)")}`) : ""), make("span", { className: "distance" }, facts));
     return make("li", {}, button);
   }));
 }
@@ -423,10 +447,10 @@ function foldTexts(box) {
       text.classList.remove("folded");
       continue;
     }
-    const button = actionButton("Show all", () => setFolded(!text.classList.contains("folded")), "unfold");
+    const button = actionButton(t("Show all"), () => setFolded(!text.classList.contains("folded")), "unfold");
     const setFolded = (isFolded) => {
       text.classList.toggle("folded", isFolded);
-      button.textContent = isFolded ? "Show all" : "Show less";
+      button.textContent = isFolded ? t("Show all") : t("Show less");
       button.setAttribute("aria-expanded", String(!isFolded));
       if (isFolded) text.scrollIntoView({ block: "nearest" });
     };
@@ -449,49 +473,49 @@ function showSite(site) {
   const showLinked = (isLoaded) => {
     byId("place-title").textContent = nameOf(site);
     const list = linkedList(site, isLoaded);
-    linked.replaceChildren(...(list ? [make("h3", {}, kind === "launch" ? "Landing places" : "Launches"), list] : []));
+    linked.replaceChildren(...(list ? [make("h3", {}, kind === "launch" ? t("Landing places") : t("Launches")), list] : []));
   };
   showLinked(false);
   byId("place-details").replaceChildren(
     ...unfinishedHere({ site }),
-    make("p", { className: "kind" }, [{ launch: "Launch", landing: "Landing place" }[kind], country].filter(Boolean).join(", ")),
-    isLimited ? make("p", { className: `status ${site.status}` }, STATUSES[site.status] ?? site.status) : "",
+    make("p", { className: "kind" }, [{ launch: t("Launch"), landing: t("Landing place") }[kind], country].filter(Boolean).join(", ")),
+    isLimited ? make("p", { className: `status ${site.status}` }, STATUS_NAMES[site.status] ?? site.status) : "",
     ...topicTexts(warnings),
     factList([
-      ["Special", namesFrom(LANDING_KINDS, site.kind && [site.kind])],
-      ["Wind", kind === "launch" ? windRose(site.wind) : windLines(site.wind)],
-      ["Altitude", site.elevation === undefined ? undefined : `${site.elevation} m`],
-      ["Height difference", site.heightDifference && `${site.heightDifference} m`],
-      ["Sports", namesFrom(SPORT_NAMES, site.sports)],
-      ["Not for", namesFrom(SPORT_NAMES, site.notFor)],
-      ["Level", site.level?.map(levelName).join("; ")],
-      ["How to launch", namesFrom(LAUNCH_METHODS, site.launchBy)],
-      [STATUS_QUESTIONS[kind], site.status === "open" && STATUSES.open],
-      ["Whom to ask", site.contacts?.map(contactText).join("; ")],
+      [t("Special"), namesFrom(LANDING_KINDS, site.kind && [site.kind])],
+      [t("Wind"), kind === "launch" ? windRose(site.wind) : windLines(site.wind)],
+      [t("Altitude"), site.elevation === undefined ? undefined : metresText(site.elevation)],
+      [t("Height difference"), site.heightDifference && metresText(site.heightDifference)],
+      [t("Sports"), namesFrom(SPORT_NAMES, site.sports)],
+      [t("Not for"), namesFrom(SPORT_NAMES, site.notFor)],
+      [t("Level"), site.level?.map(levelName).join("; ")],
+      [t("How to launch"), namesFrom(METHOD_NAMES, site.launchBy)],
+      [STATUS_QUESTIONS[kind], site.status === "open" && STATUS_NAMES.open],
+      [t("Whom to ask"), site.contacts?.map(contactText).join("; ")],
     ]),
     linked,
     ...topicTexts(topics),
-    make("h3", {}, "More about the place"),
+    make("h3", {}, t("More about the place")),
     factList([
-      ["Other names", site.otherNames?.map(otherNameText).join("; ")],
-      ["How to get there", namesFrom(ACCESS_WAYS, site.accessBy)],
-      ["Walk from parking", site.walkMinutes && `${site.walkMinutes} min`],
-      ["Surface", namesFrom(SURFACES, site.surface)],
-      ["What is there", namesFrom(AMENITIES, site.amenities)],
-      ["Radio", site.radio?.map(channelText).join("; ")],
-      ["Official place", { yes: "Yes", no: "No" }[officialOf(site)]],
-      ["Position", positionText(site)],
-      ["Id", site.id],
+      [t("Other names"), site.otherNames?.map(otherNameText).join("; ")],
+      [t("How to get there"), namesFrom(ACCESS_NAMES, site.accessBy)],
+      [t("Walk from parking"), site.walkMinutes && t("{minutes} min", { minutes: site.walkMinutes })],
+      [t("Surface"), namesFrom(SURFACE_NAMES, site.surface)],
+      [t("What is there"), namesFrom(AMENITY_NAMES, site.amenities)],
+      [t("Radio"), site.radio?.map(channelText).join("; ")],
+      [t("Official place"), { yes: t("Yes"), no: t("No") }[officialOf(site)]],
+      [t("Position"), positionText(site)],
+      [t("Id"), site.id],
     ]),
     links.length > 0
-      ? make("p", {}, "Source: ", ...links.flatMap(({ source, url }, index) => [index > 0 ? ", " : "", make("a", { href: url, target: "_blank", rel: "noopener" }, source)]))
+      ? make("p", {}, ...parts("Source: {links}", { links: links.flatMap(({ source, url }, index) => [index > 0 ? ", " : "", make("a", { href: url, target: "_blank", rel: "noopener" }, source)]) }))
       : "",
   );
   byId("place-share").hidden = false;
   byId("place-shared").textContent = "";
   byId("place-actions").replaceChildren(
-    actionButton("Correct it", () => startForm("correct", kind, { site })),
-    actionButton("It is gone", () => startForm("gone", kind, { site })),
+    actionButton(t("Correct it"), () => startForm("correct", kind, { site })),
+    actionButton(t("It is gone"), () => startForm("gone", kind, { site })),
   );
   L.popup({ closeButton: false, autoPan: false }).setLatLng([site.lat, site.lon]).setContent(make("span", {}, nameOf(site))).openOn(map);
   show("place", byId("place-title"));
@@ -512,7 +536,7 @@ async function showPlace(place) {
   const kinds = picksLanding ? ["landing"] : ["launch", "landing"];
   reset();
   map.closePopup();
-  placeMarker = dragMarker([place.lat, place.lon], kinds.length === 1 ? "pin landing" : "pin", "The new place", (moved) => {
+  placeMarker = dragMarker([place.lat, place.lon], kinds.length === 1 ? "pin landing" : "pin", t("The new place"), (moved) => {
     Object.assign(place, moved);
     byId("place-title").textContent = positionText(place);
   });
@@ -526,7 +550,7 @@ async function showPlace(place) {
       ...kinds.flatMap((kind) => nearNotice(kind, sitesNear(kind, place, NEAR_METRES), isChecked)),
     );
     byId("place-actions").replaceChildren(
-      ...kinds.map((kind) => actionButton(`Add a ${KINDS[kind]} here`, () => startForm("add", kind, { place }), "primary")),
+      ...kinds.map((kind) => actionButton({ launch: t("Add a launch here"), landing: t("Add a landing place here") }[kind], () => startForm("add", kind, { place }), "primary")),
     );
   };
   placeMarker.on("dragend", () => {
@@ -536,20 +560,23 @@ async function showPlace(place) {
   });
   byId("place-title").textContent = positionText(place);
   byId("place-share").hidden = true;
-  byId("place-details").replaceChildren("Looking for launches and landing places close to it …");
+  byId("place-details").replaceChildren(t("Looking for launches and landing places close to it …"));
   byId("place-actions").replaceChildren();
   show("place", byId("place-title"));
   await update();
 }
 
 /** Not all files could be loaded, so nothing is said about how many are close. */
-const uncheckedNotice = () => make("p", { className: "problem" }, "What is close to it could not be checked. Reload the page to try again.");
+const uncheckedNotice = () => make("p", { className: "problem" }, t("What is close to it could not be checked. Reload the page to try again."));
 
 function nearNotice(kind, near, isChecked) {
   if (near.length > 0) {
-    return [make("p", {}, `These ${PLURALS[kind]} are close to it. Is it one of them?`), make("ul", { className: "sites" }, ...siteList(near))];
+    const question = { launch: t("These launches are close to it. Is it one of them?"), landing: t("These landing places are close to it. Is it one of them?") }[kind];
+    return [make("p", {}, question), make("ul", { className: "sites" }, ...siteList(near))];
   }
-  return isChecked ? [make("p", {}, `No ${KINDS[kind]} is known within ${NEAR_METRES} m.`)] : [];
+  const metres = NEAR_METRES;
+  const answer = { launch: t("No launch is known within {metres} m.", { metres }), landing: t("No landing place is known within {metres} m.", { metres }) }[kind];
+  return isChecked ? [make("p", {}, answer)] : [];
 }
 
 /** Loads what is around a place, wide enough for the country and the landing places: at least 27 km to each side. */
@@ -635,7 +662,7 @@ async function searchOptions(text) {
 
 finder(
   { form: byId("go"), input: byId("go-position"), list: byId("go-list"), said: byId("go-said"), problem: byId("go-problem") },
-  { search: searchOptions, optionOfPosition: (place) => ({ name: positionText(place), detail: "Show this position", open: () => openPlace(place) }) },
+  { search: searchOptions, optionOfPosition: (place) => ({ name: positionText(place), detail: t("Show this position"), open: () => openPlace(place) }) },
 );
 
 // --- The address and the way back ---
@@ -765,7 +792,7 @@ function openById(id, { lat, lon }) {
 async function showById(id, { keepsView = false } = {}) {
   reset();
   map.closePopup();
-  byId("place-title").textContent = "Loading the place …";
+  byId("place-title").textContent = t("Loading the place …");
   byId("place-share").hidden = true;
   byId("place-details").replaceChildren();
   byId("place-actions").replaceChildren();
@@ -775,13 +802,14 @@ async function showById(id, { keepsView = false } = {}) {
   if (!isLatest()) return;
   if (!site && isChecked) {
     goToStart();
-    notify(`This ${KINDS[kindOf({ id })]} is not in the data any more. The map shows where the link leads.`);
+    const gone = { launch: t("This launch is not in the data any more."), landing: t("This landing place is not in the data any more.") }[kindOf({ id })];
+    notify(`${gone} ${t("The map shows where the link leads.")}`);
     return;
   }
   if (!site) {
     // The address keeps the id, so loading the page again is another try.
-    byId("place-title").textContent = "The place could not be loaded";
-    byId("place-details").replaceChildren(make("p", { className: "problem" }, "Reload the page to try again."));
+    byId("place-title").textContent = t("The place could not be loaded");
+    byId("place-details").replaceChildren(make("p", { className: "problem" }, t("Reload the page to try again.")));
     return;
   }
   opened = stepOf(site);
@@ -813,7 +841,7 @@ addEventListener("popstate", ({ state }) => {
   const isTyped = !Number.isInteger(state?.step);
   if (!isTyped && state.step === step) return;
   if (hasInput()) {
-    notify("Your form is still open. “Cancel” closes it.");
+    notify(t("Your form is still open. “Cancel” closes it."));
     history.go(isTyped ? -1 : step - state.step);
     return;
   }
@@ -826,7 +854,7 @@ addEventListener("popstate", ({ state }) => {
 const linkOfPlace = () => new URL(addressOf({ ...opened, zoom: Math.max(map.getZoom(), PLACE_ZOOM) }), location.href.split("#")[0].split("?")[0]).href;
 // On a phone the link goes to another app at once.
 const canShare = isSmall && matchMedia("(pointer: coarse)").matches && typeof navigator.share === "function";
-if (canShare) byId("place-share").textContent = "Share";
+if (canShare) byId("place-share").textContent = t("Share");
 byId("place-share").addEventListener("click", async () => {
   byId("place-shared").textContent = "";
   if (!canShare) await copy(linkOfPlace(), byId("place-shared"));
@@ -907,15 +935,15 @@ function showParking(row) {
     row.marker = null;
   } else if (row.marker) row.marker.setLatLng([place.lat, place.lon]);
   else {
-    row.marker = dragMarker([place.lat, place.lon], "sign", "Parking place", (moved) => {
+    row.marker = dragMarker([place.lat, place.lon], "sign", t("Parking place"), (moved) => {
       row.input.value = positionText(moved);
     }, "P");
   }
 }
 
-/** Adds a row with `content` and a button that takes it away. */
-function addParkingRow(row, content, name) {
-  const removal = actionButton("Remove", () => {
+/** Adds a row with `content` and a button that takes it away; `label` says so in full. */
+function addParkingRow(row, content, label) {
+  const removal = actionButton(t("Remove"), () => {
     row.marker?.remove();
     row.item.remove();
     parkings = parkings.filter((it) => it !== row);
@@ -923,7 +951,7 @@ function addParkingRow(row, content, name) {
     changed();
     byId("parking-add").focus();
   });
-  removal.setAttribute("aria-label", `Remove ${name}`);
+  removal.setAttribute("aria-label", label);
   row.item = make("li", {}, make("div", { className: "row" }, content, removal));
   parkings.push(row);
   byId("parking-list").append(row.item);
@@ -933,15 +961,15 @@ function addParkingRow(row, content, name) {
 /** A published parking place can only be removed; another position is a new one. */
 function showPublishedParking(place) {
   const icon = L.divIcon({ className: "sign", iconSize: [28, 28], html: "P" });
-  const marker = L.marker([place.lat, place.lon], { icon, interactive: false, keyboard: false, alt: "Parking place" }).addTo(map);
+  const marker = L.marker([place.lat, place.lon], { icon, interactive: false, keyboard: false, alt: t("Parking place") }).addTo(map);
   const text = positionText(place);
-  addParkingRow({ place, marker }, make("span", {}, text), `the parking place ${text}`);
+  addParkingRow({ place, marker }, make("span", {}, text), t("Remove the parking place {position}", { position: text }));
 }
 
 /** Adds a row for a new parking place. */
 function newParkingRow(text = "") {
   const input = make("input", { autocomplete: "off", maxLength: 500, placeholder: "47.12345, 11.12345" });
-  input.setAttribute("aria-label", "Position of the parking place");
+  input.setAttribute("aria-label", t("Position of the parking place"));
   input.value = text;
   const row = { input, marker: null };
   input.addEventListener("change", () => {
@@ -949,7 +977,7 @@ function newParkingRow(text = "") {
     showParking(row);
     if (row.marker && pick?.row === row) pick.stop();
   });
-  const removal = addParkingRow(row, input, "this parking place");
+  const removal = addParkingRow(row, input, t("Remove this parking place"));
   showParking(row);
   return { row, removal };
 }
@@ -957,8 +985,8 @@ function newParkingRow(text = "") {
 function addParking() {
   const { row, removal } = newParkingRow();
   const { input } = row;
-  const toMap = actionButton("Show the map", goToMap, "for-phone");
-  const hint = make("p", { className: "hint" }, "Tap it on the map, or type its position.");
+  const toMap = actionButton(t("Show the map"), goToMap, "for-phone");
+  const hint = make("p", { className: "hint" }, t("Tap it on the map, or type its position."));
   input.after(toMap);
   row.item.append(hint);
   const endPick = () => {
@@ -970,7 +998,7 @@ function addParking() {
   closeChoice();
   setPick({
     row,
-    hint: "Tap the parking place",
+    hint: t("Tap the parking place"),
     stop: endPick,
     onTap(tapped) {
       input.value = positionText(tapped);
@@ -1008,10 +1036,10 @@ function openChoice() {
   pick?.stop?.();
   nearCount = NEAR_STEP;
   setPick({
-    hint: "Tap the landing place",
+    hint: t("Tap the landing place"),
     onTap(place, site) {
       if (!site || kindOf(site) !== "landing" || landingIds.includes(site.id)) return;
-      if (!isInSetOfLaunch(site)) byId("map-hint").textContent = "This one cannot be chosen here: the data of OpenStreetMap is kept apart";
+      if (!isInSetOfLaunch(site)) byId("map-hint").textContent = t("This one cannot be chosen here: the data of OpenStreetMap is kept apart");
       else if (distanceToForm(site) > MAX_LANDING_METRES) byId("map-hint").textContent = FAR_LANDING_PROBLEM.text;
       else chooseLanding(site);
     },
@@ -1027,6 +1055,13 @@ byId("landing-more").addEventListener("click", async () => {
   byId("landing-near").children[before]?.querySelector("button").focus();
 });
 
+function noLandingText(isChosen) {
+  const kilometres = MAX_LANDING_METRES / 1000;
+  return isChosen
+    ? t("No other published landing place is within {kilometres} km.", { kilometres })
+    : t("No published landing place is within {kilometres} km.", { kilometres });
+}
+
 /** Shows the chosen landing places, and while the choice is open the nearest others, in the list and on the map. */
 async function showLandings({ isFitted = false } = {}) {
   const about = current;
@@ -1034,12 +1069,12 @@ async function showLandings({ isFitted = false } = {}) {
   const isOpen = nearCount > 0;
   byId("landing-choice").hidden = !isOpen;
   byId("landing-choose").setAttribute("aria-expanded", String(isOpen));
-  if (isOpen && byId("landing-near").children.length === 0) byId("landing-state").textContent = "Looking for landing places …";
+  if (isOpen && byId("landing-near").children.length === 0) byId("landing-state").textContent = t("Looking for landing places …");
   const isChecked = !isOpen && landingIds.every(loadedLanding) ? true : await loadAround(formPlace());
   if (current !== about) return;
 
   const place = formPlace();
-  byId("landing-choose").textContent = nearCount > 0 ? "Close the list" : landingIds.length > 0 ? "Add another landing place" : "Choose a landing place";
+  byId("landing-choose").textContent = nearCount > 0 ? t("Close the list") : landingIds.length > 0 ? t("Add another landing place") : t("Choose a landing place");
   landingMarks.clearLayers();
   const lineColor = cssColor("--landing");
   byId("landing-list").replaceChildren(...landingIds.map((id) => {
@@ -1050,15 +1085,15 @@ async function showLandings({ isFitted = false } = {}) {
       const icon = L.divIcon({ className: "pin landing", iconSize: [28, 28] });
       L.marker([site.lat, site.lon], { icon, interactive: false, keyboard: false, alt: name }).addTo(landingMarks);
     }
-    const removal = actionButton("Remove", () => {
+    const removal = actionButton(t("Remove"), () => {
       landingIds = landingIds.filter((it) => it !== id);
       changed();
       byId("landing-choose").focus();
     });
-    removal.setAttribute("aria-label", `Remove ${name}`);
+    removal.setAttribute("aria-label", t("Remove {name}", { name }));
     const distance = site && make("span", { className: "distance" }, `, ${distanceText(distanceToForm(site))}`);
     const isMain = about.site?.landings?.some((entry) => entry.id === id && entry.main);
-    return make("li", {}, make("div", { className: "row" }, make("span", {}, name, isMain ? " (main)" : "", distance ?? ""), removal));
+    return make("li", {}, make("div", { className: "row" }, make("span", {}, name, isMain ? ` ${t("(main)")}` : "", distance ?? ""), removal));
   }));
 
   const near = nearCount > 0 ? sitesNear("landing", place, MAX_LANDING_METRES).filter(({ site }) => isInSetOfLaunch(site) && !landingIds.includes(site.id)) : [];
@@ -1077,8 +1112,8 @@ async function showLandings({ isFitted = false } = {}) {
   }));
   byId("landing-more").hidden = near.length <= nearCount;
   byId("landing-state").textContent = [
-    near.length > 0 ? "Tap the landing place here or on the map." : `No ${landingIds.length > 0 ? "other " : ""}published landing place is within ${MAX_LANDING_METRES / 1000} km.`,
-    isChecked ? "" : "Some landing places could not be loaded. Close the list and open it to try again.",
+    near.length > 0 ? t("Tap the landing place here or on the map.") : noLandingText(landingIds.length > 0),
+    isChecked ? "" : `${HINTS.incomplete.landings} ${t("Close the list and open it to try again.")}`,
   ].filter(Boolean).join(" ");
   if (isFitted && shown.length > 0) {
     // On a wide screen the list of the layers is open at the left.
@@ -1100,9 +1135,9 @@ let editedTexts = {};
 
 /** The fields that are a list of boxes, with their values; an emptied list removes the published one. */
 const CHECKED_LISTS = {
-  "place-access-by": ["accessBy", ACCESS_WAYS],
-  "place-surface": ["surface", SURFACES],
-  "place-amenities": ["amenities", AMENITIES],
+  "place-access-by": ["accessBy", ACCESS_NAMES],
+  "place-surface": ["surface", SURFACE_NAMES],
+  "place-amenities": ["amenities", AMENITY_NAMES],
 };
 const CONTACT_FIELDS = ["contact-role", "contact-name", "contact-phone", "contact-email", "contact-url"];
 /** The published contacts, radio channels and levels of the place that the person has not removed. */
@@ -1121,13 +1156,13 @@ function showKept(name) {
   const { list, field, textOf, isFixed } = KEPT_LISTS[name];
   byId(list).replaceChildren(...kept[name].map((entry) => {
     if (isFixed?.(entry)) return make("li", {}, textOf(entry));
-    const removal = actionButton("Remove", () => {
+    const removal = actionButton(t("Remove"), () => {
       kept[name] = kept[name].filter((it) => it !== entry);
       showKept(name);
       changed();
       byId(field).focus();
     });
-    removal.setAttribute("aria-label", `Remove ${textOf(entry)}`);
+    removal.setAttribute("aria-label", t("Remove {name}", { name: textOf(entry) }));
     return make("li", {}, make("div", { className: "row" }, make("span", {}, textOf(entry)), removal));
   }));
 }
@@ -1142,7 +1177,7 @@ const consentText = () => consentFor(byId("contact-role").value);
 
 function showContactBox() {
   byId("contact-box").hidden = !isContactNew();
-  byId("contact-consent-text").textContent = consentText();
+  byId("contact-consent-text").textContent = t(consentText());
 }
 
 /** The new level as the form sends it, also one that is not complete, so that the check can say it. */
@@ -1219,7 +1254,7 @@ function fillForm(site) {
   for (const box of form.querySelectorAll('input[name="launch-by"]')) box.checked = Boolean(site.launchBy?.includes(box.value));
   for (const box of form.querySelectorAll('input[name="sports"]')) box.checked = Boolean(site.sports?.includes(box.value));
   const further = furtherValues("sports", site);
-  byId("sports-further").textContent = further.length > 0 ? `Also published: ${namesFrom(SPORT_NAMES, further)}` : "";
+  byId("sports-further").textContent = further.length > 0 ? t("Also published: {names}", { names: namesFrom(SPORT_NAMES, further) }) : "";
   editedTexts = {};
   for (const element of form.querySelectorAll(".published-texts, .text-effect")) element.remove();
   for (const id of Object.keys(TEXT_TOPICS)) showPublishedTexts(id, publishedTexts(id, site));
@@ -1229,9 +1264,9 @@ function fillForm(site) {
 
 const LANGUAGE_FIELDS = ["text-language", "other-name-language"];
 /** Of a published tag, such as pt-BR, too. */
-const languageName = (lang) => LANGUAGE_NAMES[lang] ?? languageNames.of(lang);
+const languageName = (lang) => (LANGUAGE === RECOMMENDED_LANGUAGE ? LANGUAGE_NAMES[lang] : knownLanguages.of(lang) ?? LANGUAGE_NAMES[lang]) ?? languageNames.of(lang);
 const publishedTexts = (id, site) => site?.texts?.[TEXT_TOPICS[id]] ?? [];
-const languageOf = ({ lang }) => (isLanguageKnown(lang) ? languageName(lang) : "language not known");
+const languageOf = ({ lang }) => (isLanguageKnown(lang) ? languageName(lang) : t("language not known"));
 /** The names of the languages of some texts, each once. */
 const languagesOf = (texts) => [...new Set(texts.map(languageOf))].join(", ");
 const textIn = (id) => cleanValues({ [id]: byId(id).value })[id] ?? "";
@@ -1259,11 +1294,11 @@ const replacedBy = (id) =>
 function showPublishedTexts(id, texts) {
   if (texts.length === 0) return;
   const entries = texts.map((entry) => {
-    const button = actionButton("Edit this text", () => editText(id, entry));
-    button.setAttribute("aria-label", `Edit this text (${languageOf(entry)})`);
+    const button = actionButton(t("Edit this text"), () => editText(id, entry));
+    button.setAttribute("aria-label", t("Edit this text ({language})", { language: languageOf(entry) }));
     return [publishedText(entry, languageName), button];
   });
-  byId(id).before(make("details", { className: "published-texts" }, make("summary", {}, `Published: ${languagesOf(texts)}`), ...entries.flat()));
+  byId(id).before(make("details", { className: "published-texts" }, make("summary", {}, t("Published: {languages}", { languages: languagesOf(texts) })), ...entries.flat()));
   const effect = make("p", { className: "hint text-effect", id: `effect-${id}` });
   effect.setAttribute("role", "status");
   byId(id).after(effect);
@@ -1274,9 +1309,9 @@ function editText(id, entry) {
   const others = filledTexts().filter((it) => it !== id);
   const { value: lang } = control("text-language");
   const say = (text) => (byId(`effect-${id}`).textContent = text);
-  if (textIn(id) !== "" && !isTextUnchanged(id)) return say("Your text is still in the field. Empty the field first to edit this one.");
+  if (textIn(id) !== "" && !isTextUnchanged(id)) return say(t("Your text is still in the field. Empty the field first to edit this one."));
   if (isLanguageKnown(entry.lang) && others.length > 0 && !isSameLanguage(entry.lang, lang || UNKNOWN_LANGUAGE)) {
-    return say(`Your other texts are in another language. Send them first, then edit this one (${languageOf(entry)}).`);
+    return say(t("Your other texts are in another language. Send them first, then edit this one ({language}).", { language: languageOf(entry) }));
   }
   // An unchanged text in another language is not sent, and the choice of the language is for this one now.
   for (const it of Object.keys(TEXT_TOPICS).filter((other) => other !== id && isTextUnchanged(other))) {
@@ -1303,20 +1338,36 @@ function showEffects() {
     const texts = publishedTexts(id, current.site);
     const old = replacedBy(id);
     const isGone = isTextEdited(id) && !texts.some((entry) => textKey(entry) === editedTexts[id].key);
-    let text = "";
-    const stays = texts.length > 1 ? "The published texts stay" : "The published text stays";
-    if (textIn(id) === "") text = `A new text is added. ${stays}; “Edit this text” changes one.`;
-    else if (isTextUnchanged(id)) {
+    const language = lang && languageName(lang);
+    const isOne = texts.length === 1;
+    let sentences = [];
+    if (textIn(id) === "") {
+      const stays = isOne ? t("The published text stays; “Edit this text” changes one.") : t("The published texts stay; “Edit this text” changes one.");
+      sentences = [t("A new text is added."), stays];
+    } else if (isTextUnchanged(id)) {
       const isAlone = Object.keys(TEXT_TOPICS).every((it) => it === id || textIn(it) === "");
       const canTell = isAlone && isTextEdited(id) && !isLanguageKnown(editedTexts[id].entry?.lang);
-      text = `This is ${isTextEdited(id) ? "the" : "a"} published text. ${isTextEdited(id) ? "Change it here." : "It is not added again."}${canTell ? " If you only know its language, choose it above." : ""}`;
-    } else if (isLanguageTold(id)) text = `Only the language changes: it is then ${languageName(lang)}.`;
-    else if (textIn(id) !== "" && !lang) text = "Choose the language of your texts above.";
-    else if (textIn(id) !== "" && isGone) text = `The published text that you have edited has changed or is gone. Yours is added in ${languageName(lang)} and replaces none.`;
-    else if (textIn(id) !== "") {
-      const newLanguage = old.some((entry) => !isLanguageKnown(entry.lang)) ? ` Its language is then ${languageName(lang)}.` : "";
-      text = old.length > 0 ? `Replaces the published text (${languagesOf(old)}).${newLanguage}` : `Is added in ${languageName(lang)}. ${stays} (${languagesOf(texts)}); “Edit this text” changes one.`;
+      sentences = [
+        isTextEdited(id) ? t("This is the published text. Change it here.") : t("This is a published text. It is not added again."),
+        canTell && t("If you only know its language, choose it above."),
+      ];
+    } else if (isLanguageTold(id)) sentences = [t("Only the language changes: it is then {language}.", { language })];
+    else if (!lang) sentences = [t("Choose the language of your texts above.")];
+    else if (isGone) {
+      sentences = [t("The published text that you have edited has changed or is gone. Yours is added in {language} and replaces none.", { language })];
+    } else if (old.length > 0) {
+      sentences = [
+        t("Replaces the published text ({languages}).", { languages: languagesOf(old) }),
+        old.some((entry) => !isLanguageKnown(entry.lang)) && t("Its language is then {language}.", { language }),
+      ];
+    } else {
+      const languages = languagesOf(texts);
+      const stays = isOne
+        ? t("The published text stays ({languages}); “Edit this text” changes one.", { languages })
+        : t("The published texts stay ({languages}); “Edit this text” changes one.", { languages });
+      sentences = [t("Is added in {language}.", { language }), stays];
     }
+    const text = sentences.filter(Boolean).join(" ");
     if (effect.textContent !== text) effect.textContent = text;
   }
 }
@@ -1329,9 +1380,11 @@ function showCounts() {
     const { max } = FIELDS.find((field) => field.id === id);
     const { length } = textIn(id);
     const isTooLong = length > max;
-    const number = (value) => value.toLocaleString("en");
+    const number = (value) => value.toLocaleString(LANGUAGE);
     const count = byId(`count-${id}`);
-    count.textContent = length < max - COUNTED_REST ? "" : `${number(length)} of ${number(max)} characters${isTooLong ? `: ${number(length - max)} too many` : ""}`;
+    const values = { count: number(length), max: number(max), rest: number(length - max) };
+    if (length < max - COUNTED_REST) count.textContent = "";
+    else count.textContent = isTooLong ? t("{count} of {max} characters: {rest} too many", values) : t("{count} of {max} characters", values);
     count.classList.toggle("problem", isTooLong);
   }
 }
@@ -1349,7 +1402,7 @@ function askAbout(ids) {
   const texts = foundTexts().filter(({ id }) => ids.includes(id) && !askedTexts.has(id));
   for (const { id } of texts) askedTexts.add(id);
   updateFound();
-  if (texts.length > 0) byId("found-said").textContent = texts.map(({ id }) => `${labelOf(id)}: ${foundTitle(id)}`).join(" ");
+  if (texts.length > 0) byId("found-said").textContent = texts.map(({ id }) => `${nameOfField(id)}: ${foundTitle(id)}`).join(" ");
 }
 const foundTitle = (id) => byId(`found-title-${id}`).textContent;
 
@@ -1374,15 +1427,20 @@ function foundBox(found) {
   const things = [...new Set(contacts.map(({ text }) => `“${text}”`))].join(", ");
   const canMove = current.action !== "gone" && moveContacts(found, typedContact()) !== undefined;
   const isContactGiven = Object.values(typedContact()).some(Boolean);
-  const reason = isContactGiven ? "Only one contact can be added at a time: send another one afterwards." : "It is not complete enough for the fields of a contact.";
-  const title = make("p", { id: `found-title-${id}` }, make("strong", {}, `This looks like ${isName ? "the name of a person" : "a contact"}: ${things}`));
-  const text =
-    "It would be removed from this text. " +
-    (current.action === "gone" ? "" : `Contacts go into “${labelOf("place-contact")}”. ${canMove ? "" : `${reason} `}`) +
-    "If it is something else, write it in other words.";
+  const reason = isContactGiven
+    ? t("Only one contact can be added at a time: send another one afterwards.")
+    : t("It is not complete enough for the fields of a contact.");
+  const question = isName ? t("This looks like the name of a person: {things}", { things }) : t("This looks like a contact: {things}", { things });
+  const title = make("p", { id: `found-title-${id}` }, make("strong", {}, question));
+  const text = [
+    t("It would be removed from this text."),
+    current.action !== "gone" && t("Contacts go into “{label}”.", { label: nameOfField("place-contact") }),
+    current.action !== "gone" && !canMove && reason,
+    t("If it is something else, write it in other words."),
+  ].filter(Boolean).join(" ");
   const box = make(
     "div", { className: "found", id: `found-${id}` }, title, make("p", {}, text),
-    make("div", { className: "row" }, ...(canMove ? [actionButton("Move it to the contact", () => moveFound(id))] : []), actionButton("Leave it out", () => leaveOut(id))),
+    make("div", { className: "row" }, ...(canMove ? [actionButton(t("Move it to the contact"), () => moveFound(id))] : []), actionButton(t("Leave it out"), () => leaveOut(id))),
   );
   box.dataset.field = id;
   box.setAttribute("role", "group");
@@ -1396,7 +1454,7 @@ function leaveOut(id) {
   const found = foundIn(id);
   if (found) byId(id).value = found.cleaned;
   changed();
-  byId("found-said").textContent = "Left out.";
+  byId("found-said").textContent = t("Left out.");
   byId(id).focus();
 }
 
@@ -1414,7 +1472,7 @@ function moveFound(id) {
   showContactBox();
   changed();
   byId("contact-part").open = true;
-  byId("found-said").textContent = `Moved to “${labelOf("place-contact")}”. Say whose contact it is, and tick the consent below it.`;
+  byId("found-said").textContent = t("Moved to “{label}”. Say whose contact it is, and tick the consent below it.", { label: nameOfField("place-contact") });
   byId("contact-role").focus();
 }
 
@@ -1444,29 +1502,31 @@ form.addEventListener("change", ({ target }) => {
 
 // --- What the folded parts hold ---
 
-const countText = (count, one, many = `${one}s`) => (count === 0 ? "" : `${count} ${count === 1 ? one : many}`);
 const checkedNames = (name, names) => namesFrom(names, [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(({ value }) => value));
 
 /** Beside the title of a folded part a few words on what is in it, published or new. */
 function showFilled() {
   const { site } = current;
   const altitude = control("altitude").value.trim();
-  const parts = {
+  const texts = publishedTexts("place-access", site).length;
+  const names = kept.otherNames.length + (control("other-name").value.trim() ? 1 : 0);
+  const channels = kept.radio.length + (byId("radio-channel").value.trim() ? 1 : 0);
+  const filled = {
     access: [
-      countText(publishedTexts("place-access", site).length, "published text"), textIn("place-access") && "your text", checkedNames("accessBy", ACCESS_WAYS),
-      countText(parkings.length, "parking place"),
+      texts > 0 && plural(texts, "{count} published text", "{count} published texts"), textIn("place-access") && t("your text"), checkedNames("accessBy", ACCESS_NAMES),
+      parkings.length > 0 && plural(parkings.length, "{count} parking place", "{count} parking places"),
     ],
-    contact: [countText(kept.contacts.length, "contact"), isContactNew() && "a new contact"],
+    contact: [kept.contacts.length > 0 && plural(kept.contacts.length, "{count} contact", "{count} contacts"), isContactNew() && t("a new contact")],
     more: [
-      countText(kept.otherNames.length + (control("other-name").value.trim() ? 1 : 0), "other name"), altitude && `${altitude} m`,
+      names > 0 && plural(names, "{count} other name", "{count} other names"), altitude && metresText(altitude),
       !isFormWithoutCountry() && control("country").value && countryNames.of(control("country").value),
-      { yes: "official place", no: "not an official place" }[control("place-official").value],
-      checkedNames("surface", SURFACES), checkedNames("amenities", AMENITIES),
-      countText(kept.radio.length + (byId("radio-channel").value.trim() ? 1 : 0), "radio channel"),
+      { yes: t("official place"), no: t("not an official place") }[control("place-official").value],
+      checkedNames("surface", SURFACE_NAMES), checkedNames("amenities", AMENITY_NAMES),
+      channels > 0 && plural(channels, "{count} radio channel", "{count} radio channels"),
       [...kept.level.map(levelName), levelValue()].filter(Boolean).join(", "),
     ],
   };
-  for (const [name, texts] of Object.entries(parts)) byId(`${name}-filled`).textContent = texts.filter(Boolean).join(" · ");
+  for (const [name, facts] of Object.entries(filled)) byId(`${name}-filled`).textContent = facts.filter(Boolean).join(" · ");
 }
 
 /** After any change of the form: what the page says about it, and the draft. */
@@ -1494,7 +1554,7 @@ const draftBoxes = () => [...form.querySelectorAll('input[type="checkbox"]:not(#
 
 /** What is in the form as texts by names, without anything of a contact and without published texts that are not changed. */
 function formState() {
-  const parts = [
+  const entries = [
     ...[...form.elements].filter(isPlainField).filter(({ id }) => !isTextUnchanged(id) && !isLanguageTold(id)).map(({ id, value }) => [`text ${id}`, id === "position" ? plainPosition(value) : value]),
     ...draftBoxes().map((box) => [`box ${box.name} ${box.value}`, isTicked(box)]),
     ...Object.entries(wind.get()).flatMap(([state, directions]) => directions.map((direction) => [`wind ${direction}`, state])),
@@ -1505,7 +1565,7 @@ function formState() {
     // The language is the change, not the text.
     ...Object.keys(editedTexts).filter(isLanguageTold).map((id) => [`language ${id}`, editedTexts[id].told]),
   ];
-  return Object.fromEntries(parts);
+  return Object.fromEntries(entries);
 }
 const DRAFT_LISTS = ["radio", "level", "otherNames"];
 
@@ -1529,7 +1589,7 @@ function keepDraft({ isPrepared = false } = {}) {
   const { action, kind, site, draftId, start, isOnGithub = false } = current;
   const changes = formChanges();
   const name = site ? nameOf(site) : control("site-name").value.trim() || positionText(formPlace());
-  saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${ACTIONS[action](kind)}: ${name}`, isOnGithub, isWithoutContact: hasContact() || current.lacksContact, changes, isPublicIn: publicTests(changedValues(), site?.texts) });
+  saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${t(ACTIONS[action](kind))}: ${name}`, isOnGithub, isWithoutContact: hasContact() || current.lacksContact, changes, isPublicIn: publicTests(changedValues(), site?.texts) });
   current.isTouched = false;
 }
 addEventListener("pagehide", () => keepDraft());
@@ -1588,7 +1648,7 @@ function applyDraft({ changes, isWithoutContact }) {
     placeMarker.setLatLng([place.lat, place.lon]);
     map.panTo([place.lat, place.lon]);
   }
-  if (isWithoutContact) byId("form-intro").append(" ", make("strong", {}, "The contact was not kept. Give or remove it once more."));
+  if (isWithoutContact) byId("form-intro").append(" ", make("strong", {}, t("The contact was not kept. Give or remove it once more.")));
 }
 
 /**
@@ -1611,18 +1671,18 @@ async function continueDraft({ id: draftId, action, kind, site: id, place }) {
 
 /** What the person is asked about a draft: the text and its two buttons. */
 function draftQuestion(draft, onDiscard) {
-  const text = make("p", {}, `${draft.title}, ${new Date(draft.time).toLocaleDateString("en", { dateStyle: "medium" })}. Continue?`);
-  const github = draft.isOnGithub ? [make("p", { className: "hint" }, "You have opened it on GitHub. If you have sent it there, discard it here.")] : [];
+  const text = make("p", {}, t("{title}, {date}. Continue?", { title: draft.title, date: new Date(draft.time).toLocaleDateString(LANGUAGE, { dateStyle: "medium" }) }));
+  const github = draft.isOnGithub ? [make("p", { className: "hint" }, t("You have opened it on GitHub. If you have sent it there, discard it here."))] : [];
   const problem = make("p", { className: "problem" });
   problem.setAttribute("role", "alert");
-  const proceed = actionButton("Continue", async () => {
+  const proceed = actionButton(t("Continue"), async () => {
     problem.textContent = "";
     for (const button of [proceed, discard]) button.disabled = true;
     const isFound = await continueDraft(draft);
     for (const button of [proceed, discard]) button.disabled = false;
-    if (isFound === false) problem.textContent = "This place could not be loaded, or it is no longer published. Try again later, or discard this.";
+    if (isFound === false) problem.textContent = t("This place could not be loaded, or it is no longer published. Try again later, or discard this.");
   });
-  const discard = actionButton("Discard", () => {
+  const discard = actionButton(t("Discard"), () => {
     endDraft(draft.id);
     onDiscard();
   });
@@ -1634,7 +1694,7 @@ function draftQuestion(draft, onDiscard) {
 function unfinishedHere({ site, place }) {
   const drafts = Object.keys(ACTIONS).flatMap((action) => Object.keys(KINDS).map((kind) => draftFor({ action, kind, site, place }))).filter(Boolean);
   return drafts.map((draft) => {
-    const box = make("div", { className: "note" }, make("h3", {}, "Not finished yet"));
+    const box = make("div", { className: "note" }, make("h3", {}, t("Not finished yet")));
     box.append(...draftQuestion(draft, () => {
       box.remove();
       byId("place-title").focus();
@@ -1661,7 +1721,7 @@ function startForm(action, kind, about) {
     return;
   }
   reset();
-  byId("place-title").textContent = "Not finished yet";
+  byId("place-title").textContent = t("Not finished yet");
   byId("place-details").replaceChildren(...draftQuestion(draft, () => startForm(action, kind, about)));
   byId("place-share").hidden = true;
   byId("place-actions").replaceChildren();
@@ -1693,11 +1753,11 @@ function openForm(action, kind, { site, place }, from) {
   } else {
     current.initial = formValues();
   }
-  byId("form-title").textContent = site ? `${ACTIONS[action](kind)}: ${nameOf(site)}` : ACTIONS[action](kind);
+  byId("form-title").textContent = site ? `${t(ACTIONS[action](kind))}: ${nameOf(site)}` : t(ACTIONS[action](kind));
   byId("form-intro").textContent = {
     add: "",
-    correct: "Change what is wrong. Only your changes are sent; a field that you empty changes nothing.",
-    gone: "Say when you saw it and what has changed, for example that the place is overgrown or built over.",
+    correct: t("Change what is wrong. Only your changes are sent; a field that you empty changes nothing."),
+    gone: t("Say when you saw it and what has changed, for example that the place is overgrown or built over."),
   }[action];
   form.dataset.action = action;
   form.dataset.kind = kind;
@@ -1712,14 +1772,14 @@ function openForm(action, kind, { site, place }, from) {
   if (action !== "gone") {
     map.setView([target.lat, target.lon], Math.max(map.getZoom(), PLACE_ZOOM));
     placeMarker?.remove();
-    placeMarker = dragMarker([target.lat, target.lon], kind === "landing" ? "pin landing" : "pin", `Position of the ${KINDS[kind]}`, (moved) => {
+    placeMarker = dragMarker([target.lat, target.lon], kind === "landing" ? "pin landing" : "pin", { launch: t("Position of the launch"), landing: t("Position of the landing place") }[kind], (moved) => {
       control("position").value = positionText(moved);
     });
   }
   showHint();
   current.state = formState();
   if (draft) applyDraft(draft);
-  else if (from) byId("form-intro").append(" ", make("strong", {}, "What you had begun is not here any more: it was sent, discarded or continued in another tab. The form starts anew."));
+  else if (from) byId("form-intro").append(" ", make("strong", {}, t("What you had begun is not here any more: it was sent, discarded or continued in another tab. The form starts anew.")));
   byId("wind-reminder").replaceChildren();
   refresh();
   // Until now it is the page that has filled the form.
@@ -1746,9 +1806,12 @@ async function updateNear() {
   const { near, isChecked } = await sitesNearForm(about.kind, place, about.site?.id);
   if (current !== about) return;
   const intro = {
-    add: `Close to it are these ${PLURALS[about.kind]}. Add only a different one.`,
-    gone: `Close to it are these ${PLURALS[about.kind]}. They stay; report each one that is gone as well.`,
-  }[about.action];
+    add: { launch: t("Close to it are these launches. Add only a different one."), landing: t("Close to it are these landing places. Add only a different one.") },
+    gone: {
+      launch: t("Close to it are these launches. They stay; report each one that is gone as well."),
+      landing: t("Close to it are these landing places. They stay; report each one that is gone as well."),
+    },
+  }[about.action][about.kind];
   const texts = near.map(({ site, distance }) => make("li", {}, `${listedName(site)}, ${distanceText(distance)}`));
   byId("near").replaceChildren(
     ...(isChecked ? [] : [uncheckedNotice()]),
@@ -1762,15 +1825,15 @@ async function showNext(about, values) {
   byId("send-near").replaceChildren();
   if (about.action === "add" && about.kind === "launch" && !values["place-landings"]) {
     byId("send-near").replaceChildren(
-      make("p", {}, "Do you know its landing place? It is a contribution of its own:"),
-      actionButton("Add its landing place", showLandingChoice),
+      make("p", {}, t("Do you know its landing place? It is a contribution of its own:")),
+      actionButton(t("Add its landing place"), showLandingChoice),
     );
   }
   if (about.action !== "gone") return;
   const { near } = await sitesNearForm(about.kind, about.site, about.site.id);
   if (current !== about || near.length === 0) return;
   byId("send-near").replaceChildren(
-    make("p", {}, "Is one of these gone as well?"),
+    make("p", {}, t("Is one of these gone as well?")),
     make("ul", { className: "sites" }, ...siteList(near)),
   );
 }
@@ -1823,13 +1886,13 @@ function problemsNow() {
     return site && distanceToForm(site) > MAX_LANDING_METRES;
   };
   if (parkings.some((row) => row.input && parkingText(row) && !readPosition(parkingText(row)))) {
-    problems.unshift({ field: "place-parking", text: `“${labelOf("place-parking")}” cannot be read. ${positionProblem(parkingText(parkings.find((row) => row.input && parkingText(row) && !readPosition(parkingText(row)))))}` });
+    problems.unshift({ field: "place-parking", text: `${t("“{label}” cannot be read.", { label: nameOfField("place-parking") })} ${positionProblem(parkingText(parkings.find((row) => row.input && parkingText(row) && !readPosition(parkingText(row)))))}` });
   }
   if (current.action !== "gone" && landingIds.some(isFarLanding)) problems.push(FAR_LANDING_PROBLEM);
   if (current.action !== "gone" && filledTexts().length > 0 && !control("text-language").value) {
-    problems.push({ field: "text-language", text: "Choose the language of your texts." });
+    problems.push({ field: "text-language", text: t("Choose the language of your texts.") });
   }
-  for (const { id } of foundTexts()) problems.push({ field: id, text: `“${labelOf(id)}” has something that looks like a contact or a name. Choose below it what to do.` });
+  for (const { id } of foundTexts()) problems.push({ field: id, text: t("“{label}” has something that looks like a contact or a name. Choose below it what to do.", { label: nameOfField(id) }) });
   return problems;
 }
 
@@ -1884,7 +1947,7 @@ function showProblems(problems) {
     item.dataset.field = id;
     return item;
   });
-  byId("problems").replaceChildren(make("p", {}, "It cannot be sent like this:"), make("ul", {}, ...items));
+  byId("problems").replaceChildren(make("p", {}, t("It cannot be sent like this:")), make("ul", {}, ...items));
 }
 
 /** Once, when no direction of a launch has a mark. Whoever has cleared the wind has seen it. */
@@ -1895,8 +1958,8 @@ function remindOfWind() {
   current.isReminded = true;
   byId("send").hidden = true;
   byId("wind-reminder").append(
-    make("p", {}, "No wind direction is marked. Do you know with which wind one can launch here? If not, just press “Continue to sending” again."),
-    actionButton("Go to the wind", () => goBackTo(byId("wind-good"))),
+    make("p", {}, t("No wind direction is marked. Do you know with which wind one can launch here? If not, just press “Continue to sending” again.")),
+    actionButton(t("Go to the wind"), () => goBackTo(byId("wind-good"))),
   );
   byId("wind-reminder").scrollIntoView({ block: "nearest" });
   return true;
@@ -1904,24 +1967,24 @@ function remindOfWind() {
 
 /** The fields of a correction in the words of the form: how it shows them, and how two values are compared. */
 const SHOWN_FIELDS = [
-  ["Name", ({ name }) => name],
-  ["Another name", ({ otherNames }) => otherNames?.map(otherNameText).join("; ")],
-  ["Position", positionText],
-  ["Sports", ({ sports }) => namesFrom(SPORT_NAMES, sports)],
-  ["How to launch", ({ launchBy }) => namesFrom(LAUNCH_METHODS, launchBy)],
-  ["Wind", (site) => windText(site.wind), (site) => windLines(site.wind)],
-  [STATUS_QUESTIONS, ({ status }) => STATUSES[status]],
-  ["Landing place", ({ landings }) => landings?.map(({ id }) => landingName(loadedLanding(id) ?? { id, name: id })).join("; ")],
-  ["How to get there", ({ accessBy }) => namesFrom(ACCESS_WAYS, accessBy)],
-  ["Parking", ({ parking }) => parking?.map(positionText).join("; ")],
-  ["Whom to ask before flying", ({ contacts }) => contacts?.map(contactText).join("; ")],
-  ["Altitude", ({ elevation }) => (elevation === undefined ? "" : `${elevation} m`)],
-  ["Country", ({ country }) => country && countryNames.of(country)],
-  ["Is it an official place?", (site) => ({ yes: "Yes", no: "No" })[officialOf(site)]],
-  ["Surface", ({ surface }) => namesFrom(SURFACES, surface)],
-  ["What is there", ({ amenities }) => namesFrom(AMENITIES, amenities)],
-  ["Radio", ({ radio }) => radio?.map(channelText).join("; ")],
-  ["Pilot level", ({ level }) => level?.map(levelName).join("; ")],
+  [t("Name"), ({ name }) => name],
+  [t("Another name"), ({ otherNames }) => otherNames?.map(otherNameText).join("; ")],
+  [t("Position"), positionText],
+  [t("Sports"), ({ sports }) => namesFrom(SPORT_NAMES, sports)],
+  [t("How to launch"), ({ launchBy }) => namesFrom(METHOD_NAMES, launchBy)],
+  [t("Wind"), (site) => windText(site.wind), (site) => windLines(site.wind)],
+  [STATUS_QUESTIONS, ({ status }) => STATUS_NAMES[status]],
+  [t("Landing place"), ({ landings }) => landings?.map(({ id }) => landingName(loadedLanding(id) ?? { id, name: id })).join("; ")],
+  [t("How to get there"), ({ accessBy }) => namesFrom(ACCESS_NAMES, accessBy)],
+  [t("Parking"), ({ parking }) => parking?.map(positionText).join("; ")],
+  [t("Whom to ask before flying"), ({ contacts }) => contacts?.map(contactText).join("; ")],
+  [t("Altitude"), ({ elevation }) => (elevation === undefined ? "" : metresText(elevation))],
+  [t("Country"), ({ country }) => country && countryNames.of(country)],
+  [t("Is it an official place?"), (site) => ({ yes: t("Yes"), no: t("No") })[officialOf(site)]],
+  [t("Surface"), ({ surface }) => namesFrom(SURFACE_NAMES, surface)],
+  [t("What is there"), ({ amenities }) => namesFrom(AMENITY_NAMES, amenities)],
+  [t("Radio"), ({ radio }) => radio?.map(channelText).join("; ")],
+  [t("Pilot level"), ({ level }) => level?.map(levelName).join("; ")],
 ];
 
 /**
@@ -1948,17 +2011,24 @@ function showChanges({ values, fields }) {
     const old = replacedBy(id);
     const before = old.length > 0 ? old.map(({ text }) => text).join("\n\n") : "";
     const stays = publishedTexts(id, site).filter((entry) => !old.includes(entry));
-    const item = changeItem(`${labelOf(id)} (${languageName(lang)})`, before, values[id]);
-    if (old.some((entry) => !isSameLanguage(entry.lang, lang))) item.append(make("p", { className: "hint" }, `The language of the published text was not known. Now it is ${languageName(lang)}.`));
-    if (stays.length > 0) item.append(make("p", { className: "hint" }, `The ${old.length > 0 ? "other " : ""}published ${stays.length > 1 ? "texts stay" : "text stays"} (${languagesOf(stays)}).`));
+    const item = changeItem(`${nameOfField(id)} (${languageName(lang)})`, before, values[id]);
+    if (old.some((entry) => !isSameLanguage(entry.lang, lang))) item.append(make("p", { className: "hint" }, t("The language of the published text was not known. Now it is {language}.", { language: languageName(lang) })));
+    if (stays.length > 0) item.append(make("p", { className: "hint" }, staysText(stays, old.length > 0)));
     items.push(item);
   }
   byId("change-list").append(...items);
 }
 
+/** Which published texts stay beside a new one; `isOther`: another one is replaced. */
+function staysText(stays, isOther) {
+  const languages = languagesOf(stays);
+  if (isOther) return stays.length > 1 ? t("The other published texts stay ({languages}).", { languages }) : t("The other published text stays ({languages}).", { languages });
+  return stays.length > 1 ? t("The published texts stay ({languages}).", { languages }) : t("The published text stays ({languages}).", { languages });
+}
+
 function changeItem(label, before, after) {
-  const line = (name, value) => make("div", { className: `change ${name.toLowerCase()}` }, make("span", { className: "when" }, name), make("div", { dir: "auto" }, value || "not given"));
-  return make("li", {}, make("strong", {}, label), line("Before", before), line("After", after));
+  const line = (className, name, value) => make("div", { className: `change ${className}` }, make("span", { className: "when" }, name), make("div", { dir: "auto" }, value || t("not given")));
+  return make("li", {}, make("strong", {}, label), line("before", t("Before"), before), line("after", t("After"), after));
 }
 
 /** What was prepared for sending is old once something changes. The promise ends when the landing places are shown anew. */
@@ -2014,12 +2084,12 @@ form.addEventListener("submit", (event) => {
   const title = `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}`;
   const { url, omitted } = issueUrl(values, title);
   byId("open-issue").href = url;
-  byId("consent").textContent = CONSENT;
+  byId("consent").textContent = t(CONSENT);
   byId("copy-result").textContent = "";
   byId("copy").onclick = () => copy(asText(values));
   byId("omitted").replaceChildren(
     ...omitted.map((id) =>
-      make("p", {}, `“${labelOf(id)}” is too long for the address. Copy it and paste it into this field on GitHub. `, actionButton(`Copy “${labelOf(id)}”`, () => copy(issueText(values[id])))),
+      make("p", {}, t("“{label}” is too long for the address. Copy it and paste it into this field on GitHub.", { label: labelOf(id) }), " ", actionButton(t("Copy “{label}”", { label: nameOfField(id) }), () => copy(issueText(values[id])))),
     ),
   );
   showNext(current, values);
@@ -2063,12 +2133,12 @@ byId("another").addEventListener("click", () => {
 async function copy(text, result = byId("copy-result")) {
   try {
     await navigator.clipboard.writeText(text);
-    result.textContent = "Copied";
+    result.textContent = t("Copied");
   } catch {
     // Without the right to the clipboard the person copies it by hand.
     const area = make("textarea", { value: text, readOnly: true, rows: result.id === "copy-result" ? 8 : 3 });
-    area.setAttribute("aria-label", "The text to copy");
-    result.replaceChildren("Copy this text:", area);
+    area.setAttribute("aria-label", t("The text to copy"));
+    result.replaceChildren(t("Copy this text:"), area);
     area.select();
   }
 }
@@ -2080,22 +2150,23 @@ for (const id of Object.keys(TEXT_TOPICS)) {
   byId(id).setAttribute("aria-describedby", [...describedBy(byId(id)), `count-${id}`].join(" "));
 }
 for (const id of LANGUAGE_FIELDS) {
-  const names = LANGUAGES.filter((code) => code !== RECOMMENDED_LANGUAGE).map((code) => [code, languageName(code)]).sort(([, a], [, b]) => a.localeCompare(b, "en"));
-  const first = `${languageName(RECOMMENDED_LANGUAGE)}${id === "text-language" ? " (recommended)" : ""}`;
+  const names = LANGUAGES.filter((code) => code !== RECOMMENDED_LANGUAGE).map((code) => [code, languageName(code)]).sort(([, a], [, b]) => a.localeCompare(b, LANGUAGE));
+  const language = languageName(RECOMMENDED_LANGUAGE);
+  const first = id === "text-language" ? t("{language} (recommended)", { language }) : language;
   control(id).append(
-    make("option", { value: "", hidden: true }, "Choose the language"),
+    make("option", { value: "", hidden: true }, t("Choose the language")),
     ...[[RECOMMENDED_LANGUAGE, first], ...names].map(([value, text]) => make("option", { value }, text)),
   );
 }
 control("country").append(
   ...COUNTRIES.map((code) => ({ code, name: countryNames.of(code) }))
-    .sort((a, b) => a.name.localeCompare(b.name, "en"))
+    .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE))
     .map(({ code, name }) => make("option", { value: code }, name)),
 );
-control("place-status").append(...Object.entries(STATUSES).map(([value, text]) => make("option", { value }, text)));
 const optionsOf = (names) => Object.entries(names).map(([value, text]) => make("option", { value }, text));
-control("contact-role").append(...optionsOf(CONTACT_ROLES));
-byId("radio-use").append(...optionsOf(RADIO_USES));
+control("place-status").append(...optionsOf(STATUS_NAMES));
+control("contact-role").append(...optionsOf(ROLE_NAMES));
+byId("radio-use").append(...optionsOf(USE_NAMES));
 for (const [id, [name, texts]] of Object.entries(CHECKED_LISTS)) {
   byId(`${id}-list`).append(...Object.entries(texts).map(([value, text]) =>
     make("label", { className: "check" }, make("input", { type: "checkbox", name, value }), text)));
