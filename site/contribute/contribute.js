@@ -7,7 +7,7 @@ import { LANGUAGE_NAMES, LANGUAGES } from "./languages.js";
 import { changedLists, entryLists, isSamePosition } from "./lists.js";
 import { isWithoutCountry } from "./no-country.js";
 import { contactProblems, removedNote, withoutContacts } from "./personal-data.js";
-import { WIND_STATES, windControl, windLines, windText } from "./wind.js";
+import { WIND_STATES, windControl, windLines, windRose, windText } from "./wind.js";
 
 const L = globalThis.L;
 const ROOT = new URL("../", import.meta.url);
@@ -383,7 +383,7 @@ function showSite(site) {
     ["Sports", namesFrom(SPORT_NAMES, site.sports)],
     ["Not for", namesFrom(SPORT_NAMES, site.notFor)],
     ["Level", site.level?.map(levelName).join("; ")],
-    ["Wind", windLines(site.wind)],
+    ["Wind", kind === "launch" ? windRose(site.wind) : windLines(site.wind)],
     ["Main landing place", site.landings?.filter(({ main }) => main).map(({ id }) => landingName(loadedLanding(id) ?? { id, name: id })).join("; ")],
     ["How to get there", namesFrom(ACCESS_WAYS, site.accessBy)],
     ["Walk from parking", site.walkMinutes && `${site.walkMinutes} min`],

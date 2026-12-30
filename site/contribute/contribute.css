@@ -169,28 +169,34 @@ blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid va
 .mark.bad, .wind-sign.bad { background: var(--wind-bad); color: var(--wind-bad-ink); }
 .wind-sign { flex: none; display: inline-flex; padding: 0.15rem; border-radius: 0.25rem; }
 .wind-sign svg { width: 1.1rem; height: 1.1rem; }
-.wind-sign path, #rose .glyph { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.wind-sign path, .rose .glyph { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 /* A finger that starts on the rose scrolls the page; only the zoom by a double tap is off. */
 #rose { display: block; width: 19rem; max-width: 100%; margin: 0.75rem auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-#rose g { cursor: pointer; color: var(--ink); }
+#rose g { cursor: pointer; }
 #rose g:focus { outline: none; }
-#rose .sector { fill: var(--field); stroke: var(--ink-soft); stroke-width: 1.5; }
-#rose .arrow { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-#rose .none .arrow { stroke: var(--ink-soft); }
 #rose .focus { fill: none; stroke: none; stroke-width: 3.5; stroke-linejoin: round; }
 #rose g:focus-visible .focus { stroke: var(--ink); }
-#rose .launch { fill: var(--ink); }
-#rose text { fill: currentColor; font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
-#rose .good { color: var(--wind-good-ink); }
-#rose .good .sector { fill: var(--wind-good); }
-#rose .possible { color: var(--wind-possible-ink); }
-#rose .possible .sector { fill: var(--wind-possible); }
-#rose .bad { color: var(--wind-bad-ink); }
-#rose .bad .sector { fill: var(--wind-bad); }
+.rose g { color: var(--ink); }
+.rose .sector { fill: var(--field); stroke: var(--ink-soft); stroke-width: 1.5; }
+.rose .arrow { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rose .none .arrow { stroke: var(--ink-soft); }
+.rose .launch { fill: var(--ink); }
+.rose text { fill: currentColor; font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.rose .good { color: var(--wind-good-ink); }
+.rose .good .sector { fill: var(--wind-good); }
+.rose .possible { color: var(--wind-possible-ink); }
+.rose .possible .sector { fill: var(--wind-possible); }
+.rose .bad { color: var(--wind-bad-ink); }
+.rose .bad .sector { fill: var(--wind-bad); }
 /* Room for three lines, so the buttons below do not move with every tap. */
 #rose-text { min-height: 6rem; }
 .wind-lines { list-style: none; margin: 0; padding: 0; }
 .wind-lines li, .entries .wind-lines li { border: 0; padding: 0; display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.35rem; }
+/* The rose of a launch, only to look at: over the whole width of the details, with the lines beside it or, on a phone, below. */
+dd:has(> .wind-view) { grid-column: 1 / -1; }
+.wind-view { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; margin-block: 0.25rem 0.5rem; }
+.wind-view .rose { flex: none; width: 12.5rem; pointer-events: none; }
+.wind-view .wind-lines { flex: 1 1 10rem; }
 #wind-reminder:not(:empty) { margin-bottom: 0.75rem; padding: 0.75rem 0.8rem; border-left: 3px solid var(--accent); background: var(--card); }
 
 /* A ring, so the exact place stays visible. */
