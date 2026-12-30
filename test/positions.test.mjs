@@ -50,7 +50,8 @@ test("a mark that cannot be read, or a second one that differs, is not replaced 
   all(["https://maps.google.com/?q=47,11&ll=48.2,12.7"], { lat: 47, lon: 11 }, readMapLink);
   all(["https://maps.google.com/?q=Hill&ll=48.2,12.7", "https://maps.google.com/?q=47.66&ll=48.2,12.7", "https://www.google.com/maps/@47.1,11.1,15z/data=!3d47.66", "https://www.google.com/maps/@47.1,11.1,15z/data=!3d97.66!4d11.52",
     "https://www.openstreetmap.org/?mlat=97&mlon=11.52#map=15/47.1/11.1", "https://www.openstreetmap.org/?mlat=47.66#map=15/47.1/11.1", "https://www.openstreetmap.org/?mlat=x&mlon=y#map=15/47.1/11.1",
-    "https://www.openstreetmap.org/?mlat=47.66&mlon=11.52&q=47.1,11.1"], undefined, readMapLink);
+    "https://www.openstreetmap.org/?mlat=47.66&mlon=11.52&q=47.1,11.1",
+    "https://maps.google.com/?q=47,11&q=48,12", "https://maps.google.com/?query=47,11&query=48,12", "https://www.openstreetmap.org/?mlat=47&mlat=48&mlon=11", "https://www.openstreetmap.org/?mlat=47&mlon=11&mlon=12"], undefined, readMapLink);
 });
 
 test("two numbers that are no clear position are searched for no name", () => {

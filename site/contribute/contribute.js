@@ -654,10 +654,14 @@ function isEmailLink() {
 }
 const stepOf = ({ id, lat, lon }) => ({ id, lat, lon });
 
+function currentView() {
+  const { lat, lng: lon } = map.getCenter().wrap();
+  return { zoom: map.getZoom(), lat, lon };
+}
+
 /** What the page shows, as the arguments for the history. */
 function currentStep() {
-  const { lat, lng: lon } = map.getCenter().wrap();
-  const view = { zoom: map.getZoom(), lat, lon };
+  const view = currentView();
   return [{ step, opened, isFormStep, view }, "", isEmailLink() ? undefined : addressOf({ ...view, id: opened?.id })];
 }
 
@@ -748,14 +752,17 @@ async function findSite(id, at) {
 
 function openById(id, { lat, lon }) {
   openStep({ id, lat, lon });
-  return showById(id, { isCentred: true });
+  // The entry has the view of the place also when the place is never loaded.
+  map.setView([lat, lon], Math.max(map.getZoom(), PLACE_ZOOM), { animate: false });
+  saveStep();
+  return showById(id);
 }
 
 /**
- * Shows a place of which only the id and, in `opened`, about where it is are known. `isCentred`: the map goes to it; when it
- * is not given, only if the place is not on the map.
+ * Shows a place of which only the id and, in `opened`, about where it is are known. The map goes to it if it is not on the
+ * map, but not with `keepsView`.
  */
-async function showById(id, { isCentred } = {}) {
+async function showById(id, { keepsView = false } = {}) {
   reset();
   map.closePopup();
   byId("place-title").textContent = "Loading the place …";
@@ -778,7 +785,7 @@ async function showById(id, { isCentred } = {}) {
     return;
   }
   opened = stepOf(site);
-  if (isCentred ?? (map.getZoom() < MIN_ZOOMS.launches || !map.getBounds().contains([site.lat, site.lon]))) {
+  if (!keepsView && (map.getZoom() < MIN_ZOOMS.launches || !map.getBounds().contains([site.lat, site.lon]))) {
     map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
   }
   saveStep();
@@ -791,10 +798,11 @@ function restoreStep() {
   const { view, id = state?.opened?.id } = readAddress(location.hash);
   const known = state?.view ? { zoom: state.view.zoom, centre: [state.view.lat, state.view.lon] } : view;
   if (known) map.setView(known.centre, known.zoom, { animate: false });
-  const { lat, lng: lon } = map.getCenter().wrap();
+  clearTimeout(saveTimer);
+  const { lat, lon } = currentView();
   opened = state?.opened ?? (id ? { id, lat, lon } : null);
   isFormStep = Boolean(state?.isFormStep);
-  if (id) showById(id, { isCentred: state?.view ? false : undefined });
+  if (id) showById(id, { keepsView: Boolean(state?.view) });
   else if (opened) showPlace({ lat: opened.lat, lon: opened.lon });
   else showStart();
 }
@@ -1965,6 +1973,7 @@ for (const [id, [name, texts]] of Object.entries(CHECKED_LISTS)) {
 // The link of an e-mail brings back its form when the person is signed in, see account.js.
 if (!isEmailLink()) showDrafts();
 control("observed").max = new Date().toLocaleDateString("sv");
-if (!Number.isInteger(history.state?.step)) history.replaceState({ step }, "");
+// Without an address of its own the first entry remembers its view; a link to a place says itself where the map goes.
+if (!Number.isInteger(history.state?.step)) history.replaceState({ step, view: readAddress(location.hash).id ? undefined : currentView() }, "");
 if (!isEmailLink() && (readAddress(location.hash).id || history.state.opened)) restoreStep();
 updateMap();

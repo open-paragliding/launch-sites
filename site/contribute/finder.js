@@ -147,8 +147,10 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
       input.focus();
       start();
     }
-    await running;
-    if (input.value !== text) return;
+    const asked = running;
+    await asked;
+    // The person has typed on, or has left the field and come back.
+    if (running !== asked) return;
     if (active >= 0) open(active);
     else if (isLikePosition(text) && !readId(text.trim())) tellProblem(positionProblem(text));
   });

@@ -124,13 +124,13 @@ export function readMapLink(text) {
   } catch {
     return undefined;
   }
-  const given = (names) => names.map((name) => url.searchParams.get(name)).filter(Boolean);
+  const given = (names) => names.flatMap((name) => url.searchParams.getAll(name)).filter(Boolean);
   const isGeo = url.protocol === "geo:";
   // What the link marks. If it cannot be read, or two of them differ, the middle of the map would be another place.
-  const [mlat, mlon] = ["mlat", "mlon"].map((name) => url.searchParams.get(name));
+  const [lats, lons] = ["mlat", "mlon"].map((name) => url.searchParams.getAll(name));
   const marks = [
     ...[...(url.pathname + url.search).matchAll(/!3d([^!?&/]*)(?:!4d([^!?&/]*))?/gu)].map(([, lat, lon]) => `${lat},${lon}`),
-    ...(mlat !== null || mlon !== null ? [`${mlat},${mlon}`] : []),
+    ...Array.from({ length: Math.max(lats.length, lons.length) }, (_, index) => `${lats[index]},${lons[index]}`),
     ...given(["query", "q"]).map((mark) => mark.replace(/^loc:/u, "")),
   ];
   if (marks.length > 0) {
