@@ -124,9 +124,8 @@ texts, where a topic has no text in English; other languages can follow without 
 ```
 
 **A machine translation is unreliable.** One language model has made it and another one has checked it; no person has.
-It can be wrong, also about wind, bans and dangers. Use it at your own risk, and only as a fallback for people who do
-not read the original. An app that shows it marks it as a machine translation and keeps the original at hand. It can be
-missing for any text, and vanish when the original changes.
+It can mislead a pilot and lead to danger, so use it at your own risk. An app that shows it marks it as a machine
+translation and keeps the original at hand. It can be missing for any text, and vanish when the original changes.
 
 ## How to read the files
 
