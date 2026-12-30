@@ -1,9 +1,10 @@
 // The published texts of a place. Strangers have written them: everything becomes text or a link made here, never markup.
 
 import { isSameLanguage, UNKNOWN_LANGUAGE } from "./form.js";
+import { t } from "./i18n.js";
 
 const TOPIC_NAMES = {
-  warnings: "Warnings", rules: "Rules and permission", description: "Description", access: "How to get there", weather: "Weather", comments: "Comments",
+  warnings: t("Warnings"), rules: t("Rules and permission"), description: t("Description"), access: t("How to get there"), weather: t("Weather"), comments: t("Comments"),
 };
 /** The name of a topic; one that this page does not know yet is named by its key, such as "Night flying" for nightFlying. */
 export function topicName(topic) {
@@ -79,18 +80,28 @@ export function publishedText({ source, lang, text }, languageName) {
 }
 
 /**
- * A published text for reading: with a machine translation into the language of the page, that one is shown and the original is
- * one tap away, or the other way round for those who read the original. The form shows and takes only originals, `publishedText`.
+ * The language of the machine translation to show, of those that a text has: that of the page, else the first one that the
+ * browser names, else English. Undefined without a translation, and for a text in the language of the page itself.
+ */
+export function translationFor({ lang, machineTranslations = {} }, { language, languages }) {
+  if (isSameLanguage(lang, language)) return undefined;
+  const has = (tag) => Object.keys(machineTranslations).find((it) => isSameLanguage(it, tag));
+  return [language, ...languages, "en"].map(has).find(Boolean);
+}
+
+/**
+ * A published text for reading: with a machine translation that one is shown and the original is one tap away, or the other way
+ * round for those who read the original. The form shows and takes only originals, `publishedText`.
  */
 export function readableText(entry, { language, languages, languageName }) {
-  const text = entry.machineTranslations?.[language];
-  if (!text) return publishedText(entry, languageName);
-  const mark = Object.assign(document.createElement("p"), { className: "machine", textContent: "Machine translation, can be wrong" });
+  const into = translationFor(entry, { language, languages });
+  if (!into) return publishedText(entry, languageName);
+  const mark = Object.assign(document.createElement("p"), { className: "machine", textContent: t("Machine translation, can be wrong") });
   const original = [publishedText(entry, languageName)];
-  const translation = [mark, publishedText({ source: entry.source, lang: language, text }, languageName)];
-  const isOriginalFirst = readsOriginal(entry.lang, language, languages);
+  const translation = [mark, publishedText({ source: entry.source, lang: into, text: entry.machineTranslations[into] }, languageName)];
+  const isOriginalFirst = readsOriginal(entry.lang, into, languages);
   const summary = document.createElement("summary");
-  summary.append(isOriginalFirst ? `Translation: ${languageName(language)}` : `Original: ${languageName(entry.lang)}`);
+  summary.append(isOriginalFirst ? t("Translation: {language}", { language: languageName(into) }) : t("Original: {language}", { language: languageName(entry.lang) }));
   const other = document.createElement("details");
   other.append(summary, ...(isOriginalFirst ? translation : original));
   const box = document.createElement("div");

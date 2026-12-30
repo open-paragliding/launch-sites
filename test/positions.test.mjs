@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { readValues } from "../site/contribute/form.js";
 import { isLikePosition, isNumberPair, positionProblem, readMapLink, readPosition, readTypedPosition } from "../site/contribute/positions.js";
 
+const positionProblemText = (text) => positionProblem(text).join(" ");
 const PLACE = { lat: 47.66, lon: 11.52 };
 const all = (texts, expected, read = readPosition) => {
   for (const text of texts) assert.deepEqual(read(text), expected, text);
@@ -33,9 +34,9 @@ test("what is no position or has two meanings is refused", () => {
     const { problems } = readValues({ "change-type": "add", "place-kind": "launch", "site-name": "New hill", position, observed: "2026-08-15", basis: "I flew there" });
     assert.deepEqual(problems.map(({ field }) => field), ["position"], position);
   }
-  assert.match(positionProblem("47.66N 11.52O"), /“O” is east in German and west in French/u);
-  assert.match(positionProblem("47,123"), /decimal comma or two numbers/u);
-  assert.match(positionProblem("47,12 11"), /not clear which commas/u);
+  assert.match(positionProblemText("47.66N 11.52O"), /“O” is east in German and west in French/u);
+  assert.match(positionProblemText("47,123"), /decimal comma or two numbers/u);
+  assert.match(positionProblemText("47,12 11"), /not clear which commas/u);
 });
 
 test("the links of web maps give their marked place, or else their middle", () => {
@@ -43,7 +44,7 @@ test("the links of web maps give their marked place, or else their middle", () =
     "https://www.google.com/maps/search/?api=1&query=47.66%2C11.52", "https://www.openstreetmap.org/#map=15/47.66/11.52", "https://www.openstreetmap.org/?mlat=47.66&mlon=11.52#map=15/47.1/11.1",
     "https://openlaunches.org/contribute/#map=14/47.66/11.52&place=pge:1", "geo:47.66,11.52?z=15"], PLACE, readMapLink);
   all(["https://maps.app.goo.gl/abc", "https://example.org/", "javascript:alert(1)"], undefined, readTypedPosition);
-  assert.match(positionProblem("https://maps.app.goo.gl/abc"), /short link/u);
+  assert.match(positionProblemText("https://maps.app.goo.gl/abc"), /short link/u);
 });
 
 test("a mark that cannot be read, or a second one that differs, is not replaced by the middle of the map", () => {

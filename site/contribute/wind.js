@@ -1,12 +1,16 @@
 // The wind in the form and in the details of a place: a mark for each of the eight directions the wind comes from.
 
 import { DIRECTIONS } from "./form.js";
+import { t } from "./i18n.js";
 
-const NAMES = { N: "North", NE: "North-east", E: "East", SE: "South-east", S: "South", SW: "South-west", W: "West", NW: "North-west" };
+const NAMES = { N: t("North"), NE: t("North-east"), E: t("East"), SE: t("South-east"), S: t("South"), SW: t("South-west"), W: t("West"), NW: t("North-west") };
+/** The letters of the page for the directions; the data and the issues have those of DIRECTIONS. */
+const LETTERS = { N: t("N"), NE: t("NE"), E: t("E"), SE: t("SE"), S: t("S"), SW: t("SW"), W: t("W"), NW: t("NW") };
+const lettersOf = (directions) => directions.map((direction) => LETTERS[direction]).join(", ");
 export const WIND_STATES = ["good", "possible", "bad"];
 /** A direction without a state is not known; that is not the same as bad. */
-const MARKS = { good: "Good", possible: "Possible", bad: "Bad", none: "Not known" };
-const LINES = { good: "Good from", possible: "Possible from", bad: "Bad from" };
+const MARKS = { good: t("Good"), possible: t("Possible"), bad: t("Bad"), none: t("Not known") };
+const LINES = { good: t("Good from"), possible: t("Possible from"), bad: t("Bad from") };
 /** The signs as strokes in a box of 16: fonts draw such characters differently, some as emoji. */
 const SIGNS = {
   good: "M3 8.6l3.3 3.3L13 4.6",
@@ -37,13 +41,13 @@ function signOf(mark) {
 /** The lines "Good from: W, NW" with their signs; undefined for a wind without directions. */
 export function windLines(wind) {
   const lines = WIND_STATES.filter((state) => wind?.[state]?.length > 0).map((state) =>
-    make("li", {}, signOf(state), make("span", {}, make("b", {}, `${LINES[state]}: `), wind[state].join(", "))),
+    make("li", {}, signOf(state), make("span", {}, make("b", {}, `${LINES[state]}: `), lettersOf(wind[state]))),
   );
   return lines.length > 0 ? make("ul", { className: "wind-lines" }, ...lines) : undefined;
 }
 /** The same as one text, to compare two winds. */
 export const windText = (wind) =>
-  WIND_STATES.filter((state) => wind?.[state]?.length > 0).map((state) => `${LINES[state]}: ${wind[state].join(", ")}`).join("; ");
+  WIND_STATES.filter((state) => wind?.[state]?.length > 0).map((state) => `${LINES[state]}: ${lettersOf(wind[state])}`).join("; ");
 
 function point(radius, degrees) {
   const angle = (degrees * Math.PI) / 180;
@@ -66,7 +70,7 @@ function drawRose(rose) {
     const [x, y] = point(78, degrees).split(" ");
     svgElement("path", { class: "glyph", transform: `translate(${x} ${y}) scale(1.4) translate(-8 -8)` }, group);
     const [left, top] = point(102, degrees).split(" ");
-    svgElement("text", { x: left, y: top }, group).textContent = direction;
+    svgElement("text", { x: left, y: top }, group).textContent = LETTERS[direction];
     groups[direction] = group;
   });
   svgElement("circle", { class: "launch", r: 7 }, rose);
@@ -123,7 +127,7 @@ export function windControl({ marks: chooser, rose, lines, rest, clear, said }, 
       group.setAttribute("aria-label", `${NAMES[direction]}: ${MARKS[mark]}`);
       group.setAttribute("tabindex", direction === current ? "0" : "-1");
     }
-    lines.replaceChildren(windLines(get()) ?? "No direction is marked yet.");
+    lines.replaceChildren(windLines(get()) ?? t("No direction is marked yet."));
   }
 
   /** Gives all these directions a mark. `text` is what a screen reader says. */
@@ -168,10 +172,10 @@ export function windControl({ marks: chooser, rose, lines, rest, clear, said }, 
   });
   rest.addEventListener("click", () => {
     const others = DIRECTIONS.filter((direction) => marks[direction] === "none");
-    if (others.length === DIRECTIONS.length) said.textContent = "First mark the good or possible directions.";
-    else if (others.length > 0) mark(others, "bad", `${LINES.bad}: ${others.join(", ")}`);
+    if (others.length === DIRECTIONS.length) said.textContent = t("First mark the good or possible directions.");
+    else if (others.length > 0) mark(others, "bad", `${LINES.bad}: ${lettersOf(others)}`);
   });
-  clear.addEventListener("click", () => mark(DIRECTIONS, "none", "No direction is marked."));
+  clear.addEventListener("click", () => mark(DIRECTIONS, "none", t("No direction is marked.")));
 
   return {
     get,

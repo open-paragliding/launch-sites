@@ -6,6 +6,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 
+import { ANSWERS } from "../site/contribute/answers.js";
 import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, isSameLanguage, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, readValues, replacedTexts, RULES_PROBLEM, TEXT_TOPICS, textKey, UNKNOWN_LANGUAGE, visibleText } from "../site/contribute/form.js";
 import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, valueOf, withValue } from "./corrections.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
@@ -394,7 +395,7 @@ function changePlace({ contribution, issue, sources, sets }) {
       if (field !== CONTACTS) lines.push("", `${site.id} ${field}`, `  was: ${valueText(published)}`, `  new: ${valueText(corrected)}`);
     }
   }
-  if (changes.length + files.size === 0) return { problems: [`The published ${KINDS[kind]} has these values already.`] };
+  if (changes.length + files.size === 0) return { problems: [{ launch: ANSWERS.sameLaunch, landing: ANSWERS.sameLanding }[kind]] };
   if (fields.position) {
     const moved = withValue(place, "position", fields.position);
     lines.push("", `moved by ${Math.round(distanceOf(place, moved))} m`);

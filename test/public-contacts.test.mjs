@@ -375,3 +375,156 @@ test("many places nearby do not make the pull request too long", () => {
   assert.match(summary, /pge:29 .*\nand 580 more\n/u);
   assert.doesNotMatch(summary, /left out|pge:30 /u);
 });
+
+/**
+ * Cases by what they show: a text, the text without its contacts, the values that are moved to the fields, and the text after
+ * that where not all contacts fit. In the text alone nothing is found.
+ */
+const CASES = {
+  "a frequency, a position, an altitude or a day behind a word stays, also in brackets, in a row and with its unit": [
+    ["Signal 143.9875 MHz"],
+    ["Signal 47.12345 N, 11.12345 E"],
+    ["Signal (143.9875 MHz)"],
+    ["Signal: (47.12345, 11.12345)"],
+    ["Signal 143.9875-145.500 MHz"],
+    ["Signal 143.9875 / 145.500 MHz"],
+    ["Signal: 143.9875MHz"],
+    ["Телефон 143.9875 МГц"],
+    ["Signal: N47.12345 E11.12345"],
+    ["Signal: -22.30771, 166.45812"],
+    ["Signal: 47.12345N 11.12345E"],
+    ["Signal: 47.12345N, 11.12345E"],
+    ["Signal: 47.1234567N"],
+    ["Telefonnetz nur oben, 47.2692124, 11.4041024"],
+    ["Handy (47.2692124 11.4041024)"],
+    ["Handy: N 47 07.123 E 011 22.456"],
+    ["Mobil 47 07 24.5 N 11 07 24.5 E"],
+    ["Der Hang ist mobil erreichbar, 1 200 000 m² Wiese."],
+    ["Handy: 24.12.2026"],
+    ["Portable 24/12/2026"],
+    ["Nummer 01.05.-30.09.2026"],
+    ["Llamar al club. Abierto 1/5/2026 - 30/9/2026"],
+    ["Gelände Nummer 2023/2024"],
+    ["Vor dem Flug anrufen, Funk 143.9875 MHz."],
+    ["Telegram: 143.9875 MHz"],
+    ["WhatsApp: (2026-12-24)"],
+  ],
+  "a number behind a word is one phone number, whole, and never a name in the service": [
+    ["Signal: 0171/1234567", "Signal: [phone removed]", { "contact-phone": "0171/1234567" }],
+    ["Signal: 0171 1234567", "Signal: [phone removed]", { "contact-phone": "0171 1234567" }],
+    ["Ватсап: 8916 123 45 67", "Ватсап: [phone removed]", { "contact-phone": "8916 123 45 67" }],
+    ["Zap: 912345678", "Zap: [phone removed]", { "contact-phone": "912345678" }],
+    ["WhatsApp: 0171 1234567", "WhatsApp: [phone removed]", { "contact-phone": "0171 1234567" }],
+    ["Signal :   0171 1234567", "Signal :   [phone removed]", { "contact-phone": "0171 1234567" }],
+    ["Signal (0171 1234567)", "Signal ([phone removed])", { "contact-phone": "0171 1234567" }],
+    ["celular (11) 91234-5678", "celular [phone removed]", { "contact-phone": "(11) 91234-5678" }],
+    ["Vorher anrufen unter 08041/123456", "Vorher anrufen unter [phone removed]", { "contact-phone": "08041/123456" }],
+    ["chiamare il 347.1234567", "chiamare il [phone removed]", { "contact-phone": "347.1234567" }],
+    ["Handy 0171 1234567 0172 7654321", "Handy [phone removed] [phone removed]", { "contact-phone": "0171 1234567" }, "Handy [see contacts] 0172 7654321"],
+    ["Móvil 612 345 678 / 612 345 679", "Móvil [phone removed]", { "contact-phone": "612 345 678 / 612 345 679" }],
+  ],
+  "a number that only looks like a frequency, a position or a day is a phone number": [
+    ["Handy 0664.1234567", "Handy [phone removed]", { "contact-phone": "0664.1234567" }],
+    ["Cellulare 347.1234567 e Mario", "Cellulare [phone removed] e Mario", { "contact-phone": "347.1234567" }],
+    ["Ligar 21.12345678 e", "Ligar [phone removed] e", { "contact-phone": "21.12345678" }],
+    ["Teléfono 91.1234567", "Teléfono [phone removed]", { "contact-phone": "91.1234567" }],
+    ["Telefon 143.987.512", "Telefon [phone removed]", { "contact-phone": "143.987.512" }],
+    ["Signal: 143.987.5123", "Signal: [phone removed]", { "contact-phone": "143.987.5123" }],
+    ["Signal 06/12/34/56", "Signal [phone removed]", { "contact-phone": "06/12/34/56" }],
+    ["Cellulare 347.123456 E-mail", "Cellulare [phone removed] E-mail", { "contact-phone": "347.123456" }],
+    ["Móvil 612 345 678 Mo-Fr", "Móvil [phone removed] Mo-Fr", { "contact-phone": "612 345 678" }],
+  ],
+  "a value with a letter or @ is a name in the service, whatever it starts with": [
+    ["Instagram: 47.12345_pilot", "Instagram: [contact removed]", { "contact-name": "Instagram: 47.12345_pilot" }],
+    ["Instagram: 2024_2025_pilots", "Instagram: [contact removed]", { "contact-name": "Instagram: 2024_2025_pilots" }],
+    ["Signal: 47.12345N_fly", "Signal: [contact removed]", { "contact-name": "Signal: 47.12345N_fly" }],
+    ["Signal: 47.12345Nord", "Signal: [contact removed]", { "contact-name": "Signal: 47.12345Nord" }],
+    ["Signal: N47.12345_fly", "Signal: [contact removed]", { "contact-name": "Signal: N47.12345_fly" }],
+    ["Instagram: 8000m", "Instagram: [contact removed]", { "contact-name": "Instagram: 8000m" }],
+    ["-Телеграм @ivanov", "-Телеграм [contact removed]", { "contact-name": "Телеграм: @ivanov" }],
+    ["-Telegram @ivanov", "-Telegram [contact removed]", { "contact-name": "Telegram: @ivanov" }],
+    ["Телеграм    @ivanov", "Телеграм    [contact removed]", { "contact-name": "Телеграм: @ivanov" }],
+    ["Signal@hill_79", "Signal[contact removed]", { "contact-name": "Signal: @hill_79" }],
+    ["Signal (@hans)", "Signal ([contact removed])", { "contact-name": "Signal: @hans" }],
+    ["Телеграм @ivanov", "Телеграм [contact removed]", { "contact-name": "Телеграм: @ivanov" }],
+    ["Signal: @hans.79", "Signal: [contact removed]", { "contact-name": "Signal: @hans.79" }],
+    ["телеграм: ivanov_79", "телеграм: [contact removed]", { "contact-name": "телеграм: ivanov_79" }],
+    ["t.me/ivanov79", "[contact removed]", { "contact-url": "https://t.me/ivanov79" }],
+    ["vk.com/id12345", "[contact removed]", { "contact-url": "https://vk.com/id12345" }],
+  ],
+  "what master finds stays as it is there": [
+    ["QQ/wechat: 123456789, Instagram:test_pilot", "QQ/wechat: [contact removed], Instagram:[contact removed]", { "contact-name": "wechat: 123456789" }, "QQ/wechat: [see contacts], Instagram:test_pilot"],
+    ["Telegram: 12345", "Telegram: [contact removed]", { "contact-name": "Telegram: 12345" }],
+    ["Telegram @ivanov", "Telegram [contact removed]", { "contact-name": "Telegram: @ivanov" }],
+    ["Tel. 143.9875 MHz", "Tel. [phone removed] MHz", { "contact-phone": "143.9875" }],
+    ["Telegram 2026-12-24", "Telegram [phone removed]", { "contact-phone": "2026-12-24" }],
+    ["Signal@hans.79", "[e-mail removed]", { "contact-email": "Signal@hans.79" }],
+  ],
+};
+for (const [title, cases] of Object.entries(CASES)) {
+  test(title, () => {
+    for (const [given, cleaned = given, values, left = cleaned.replace(/\[[a-z-]+ removed\]/gu, "[see contacts]")] of cases) {
+      const found = findContacts(given);
+      assert.equal(found.cleaned, cleaned, given);
+      const moved = moveContacts(found, {});
+      assert.deepEqual(moved?.values, values, given);
+      if (moved) assert.equal(moved.text, left, given);
+    }
+  });
+}
+
+test("contacts are found as pilots write them in the languages of the page", () => {
+  const samples = {
+    phone: [
+      "Telefon: 0171 1234567", "Bitte Hans anrufen: 0664 123 45 67", "Nummer 0171-123 4567", "Téléphone 06 12 34 56 78", "portable : 0612345678", "Appelez Jean au 612 34 56 78", "cellulare 347 123 4567",
+      "Teléfono 612 34 56 78", "llamar al 612 345 678", "telemóvel: 912345678", "ligar para 21 91234 5678", "Zap 11 91234-5678", "O dono: 21 91234-5678", "тел. 8 (916) 123-45-67", "Хозяин 8 916 123-45-67",
+      "звонить Ивану 916 123 45 67", "моб. 067 123 45 67", "вайбер 916-123-45-67", "Handy 664.1234567",
+    ],
+    messenger: ["Ask at m.me/club.79 first"],
+    name: ["Herr Huber fragen", "Bei Frau Maria Huber melden", "Sig. Rossi, chiedere prima", "Señor García", "a Sra. Silva", "спросить у г-на Иванова"],
+  };
+  for (const [kind, texts] of Object.entries(samples)) {
+    for (const it of texts) assert.deepEqual(findContacts(it).contacts.map((contact) => contact.kind), [kind], it);
+  }
+});
+
+test("altitudes, days, frequencies, positions and places are no contacts in any language", () => {
+  const texts = [
+    "Startplatz auf 1250 m, Landeplatz 640 m.", "Nummer 7, gesperrt vom 01.02.2026 bis 31.07.2026.", "Der Frauenberg und die Herrgottswand.", "Appeler le club avant de voler, 1850 m, vent 15-20 km/h.",
+    "Chiamare il club; quota 1.250 m, dislivello 800 m, 46.12345 N 11.12345 E.", "Santuário Nossa Senhora Aparecida, 1.100 m.", "Virgen Nuestra Señora Candelaria", "Звонить в клуб. Высота 1 850 м, перепад 900 м.",
+    "Старт 8 900 м от посёлка, 43.12345, 42.12345.", "номер стоянки 12, с 01.05.2026",
+  ];
+  for (const it of texts) assert.deepEqual(findContacts(it).contacts, [], it);
+});
+
+test("a frequency, a position, an altitude or a day stays behind every name of a messenger and every word for calling", () => {
+  const words = [
+    "Signal", "Zap", "Telegram", "WhatsApp", "Viber", "Skype", "Instagram", "Телеграм", "Вайбер", "Ватсап", "Скайп", "Handy", "Mobil", "Nummer", "Anrufen", "Portable", "Appeler", "Cellulare", "Chiamare",
+    "Móvil", "Celular", "Llamar", "Telemóvel", "Ligar", "Тел", "Телефон", "Номер", "Звонить",
+  ];
+  const facts = [
+    "143.9875 MHz", "143,9875 MHz", "446.00625 MHz", "143.9875", "143.9875 / 145.500 MHz", "143.9875 145.5000 MHz", "47.12345 N, 11.12345 E", "47.12345, 11.12345", "47,12345 11,12345", "N47.12345 E11.12345",
+    "-22.30771, 166.45812", "47.6634", "47 07 24 N 11 07 24 E", "47°07'24\"N 11°07'24\"E", "1.250 m", "1 250 м", "24.12.2026", "2026-12-24", "2024-2025",
+  ];
+  for (const word of words) {
+    // After "Tel" and "Cel" a day or two years with "-" are read as a number, in every text.
+    for (const fact of facts.filter((it) => !/^(?:tel|cel)/iu.test(word) || !/^\d{4}-/u.test(it))) {
+      for (const it of [`${word} ${fact}`, `${word}: ${fact}`, `${word} (${fact})`, `${word}: (${fact})`]) assert.deepEqual(findContacts(it).contacts, [], it);
+    }
+  }
+});
+
+test("the time for a row of days, decimals or measures grows only with its length, whatever stands in it and at its end", () => {
+  const parts = ["12.12", "01.05.", "24.12.2026", "1/5/2026", "24-12-2026", "2024", "2024-12-24", "2024/12/24", "143.9875", "47.1234567", "100.100", "1 200 000", "1250"];
+  const separators = [" ", "  ", "   ", "-", " - ", "/", " / "];
+  // Two parts in turn, so that also a year and a day stand side by side in both orders: "2024-12-24-2024".
+  for (const one of parts) for (const other of parts) for (const separator of separators) {
+    const row = `${one}${separator}${other}${separator}`;
+    for (const length of [500, 1000, 2000, 4000]) for (const end of ["2024", "1", "1.1.1 m"]) {
+      const given = `Handy ${row.repeat(Math.ceil(length / row.length))}`.slice(0, length - end.length) + end;
+      const start = performance.now();
+      findContacts(given);
+      assert.ok(performance.now() - start < 1000, `${length} characters of "${row}" and "${end}"`);
+    }
+  }
+});

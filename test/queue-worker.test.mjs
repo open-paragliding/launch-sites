@@ -274,7 +274,7 @@ test("a check that hangs or fails is stopped, tried again and then refused; the 
     }
     await run(github, { check: checker.check, now: later(3 * HOUR_MS) });
     for (const path of paths) assert.deepEqual((await stateOf(path)).reasons, ["fine"]);
-    assert.match((await stateOf(bad)).reasons[0], /error on our side/u);
+    assert.match((await stateOf(bad)).reasons[0], /error on my side/u);
     // The account has a number although nothing was ever taken from it.
     await setBan(queue, "1", true);
     assert.equal((await stateOf("people/mallory")).banned, true);
@@ -614,7 +614,7 @@ test("the workflow is started again when it has made nothing, but not for ever o
   github.issues[1].state = "closed";
   for (let hour = 1; hour <= 6; hour += 1) await run(github, { now: later(hour * HOUR_MS) });
   assert.deepEqual(github.starts, [1, 2, 1, 1, 1, 1]);
-  assert.match((await stateOf(first)).reasons[0], /error on our side/u);
+  assert.match((await stateOf(first)).reasons[0], /error on my side/u);
   assert.match((await stateOf(second)).reasons[0], /person has closed it/u);
 });
 

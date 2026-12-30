@@ -19,6 +19,7 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { isMainThread, Worker } from "node:worker_threads";
 
+import { ANSWERS } from "../site/contribute/answers.js";
 import { FIREBASE } from "../site/contribute/firebase-config.js";
 import { cleanValues, CONSENT, CONSENT_LABEL, FIELDS, readValues } from "../site/contribute/form.js";
 import { openQueue } from "../site/contribute/queue.js";
@@ -52,8 +53,6 @@ const LOAD_MS = 2 * MINUTE_MS;
 const KEEP_MS = 30 * DAY_MS;
 const WORKFLOW = "contribution.yml";
 
-const OUR_ERROR = "It could not be used because of an error on our side.";
-
 /** What GitHub would read as markup, a mention, a reference or a link. */
 const MARKUP = /[@#<[!`~&$]|:(?=\/\/)|www(?=\.)|GH(?=-)/giu;
 const ZERO_WIDTH_SPACE = "\u200b";
@@ -86,8 +85,8 @@ export function issueBody(values, consent) {
 /** Checks an entry like an issue. Returns `{ problems }` or `{ problems: [], action, kind, body, notes }`. */
 export function planEntry({ content, consent }, { input, now }) {
   const sent = readContent(content);
-  if (!sent) return { problems: ["The data cannot be read. Load the page again and send it once more."] };
-  if (consent !== CONSENT) return { problems: ["The text of the licence has changed. Load the page again and send it once more."] };
+  if (!sent) return { problems: [ANSWERS.unreadable] };
+  if (consent !== CONSENT) return { problems: [ANSWERS.licence] };
   // First the lengths and the form, then what takes more time.
   const { contribution, problems: wrong } = readValues(sent, now);
   if (wrong.length > 0) return { problems: wrong.map(({ text }) => text) };
@@ -215,7 +214,7 @@ export async function runQueue({ queue, api, owner, check, now = new Date(), log
       const { uid } = entry.data;
       if (!people.has(uid)) people.set(uid, (await queue.read(`people/${uid}`)) ?? { path: `people/${uid}`, data: {} });
       const person = people.get(uid);
-      if (person.data.banned) return refuse(entry, ["This account cannot send contributions."]);
+      if (person.data.banned) return refuse(entry, [ANSWERS.banned]);
       if (person.data.number && openOf(person.data.number) >= MAX_OPEN_PULLS) {
         held.set(uid, (held.get(uid) ?? 0) + 1);
         if (held.get(uid) > MAX_HELD) {
@@ -270,7 +269,7 @@ export async function runQueue({ queue, api, owner, check, now = new Date(), log
     }
     if (tries >= MAX_TRIES) {
       log(`An entry of contributor ${number} could not be checked and is refused.`);
-      await refuse(entry, [OUR_ERROR]);
+      await refuse(entry, [ANSWERS.error]);
       return;
     }
     await startTry(entry, people.get(uid));
@@ -304,7 +303,7 @@ export async function runQueue({ queue, api, owner, check, now = new Date(), log
     if (!issue) {
       if (isBusy(tried)) return;
       if (tries >= MAX_TRIES) {
-        await refuse(entry, [OUR_ERROR]);
+        await refuse(entry, [ANSWERS.error]);
         return;
       }
       await store(entry, { ...rest, taken: new Date(at), tried: now, tries: tries + 1 });
@@ -338,11 +337,11 @@ export async function runQueue({ queue, api, owner, check, now = new Date(), log
     // Before the first start nobody has had a reason to close or delete it.
     const current = started ? await readIssue(api, issue) : { state: "open" };
     if (current?.state !== "open") {
-      await finish({ state: "refused", reasons: [`A person has ${current ? "closed" : "deleted"} it.`], issue: current ? issue : undefined });
+      await finish({ state: "refused", reasons: [current ? ANSWERS.closed : ANSWERS.deleted], issue: current ? issue : undefined });
       return;
     }
     if (starts >= MAX_STARTS) {
-      await finish({ state: "refused", reasons: [OUR_ERROR] });
+      await finish({ state: "refused", reasons: [ANSWERS.error] });
       return;
     }
     await store(entry, { state: "taken", taken: new Date(at), title, notes, issue, starts: starts + 1, started: now });

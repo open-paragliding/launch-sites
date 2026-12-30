@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { addressOf, readAddress } from "../site/contribute/address.js";
-import { linkParts, readsOriginal, topicName, topicsOf } from "../site/contribute/texts.js";
+import { linkParts, readsOriginal, topicName, topicsOf, translationFor } from "../site/contribute/texts.js";
 
 test("an address keeps the map and the place, and the older form without a place stays valid", () => {
   const view = { zoom: 14, centre: [47.66341, -11.5] };
@@ -30,6 +30,14 @@ test("the warnings come first, the rules next, and a topic that nobody knows yet
 test("only somebody whose browser prefers the language of a text reads the original before its translation", () => {
   const isFirst = (...languages) => readsOriginal("fr", "en", languages);
   assert.deepEqual([isFirst("fr-CH", "en"), isFirst("de", "fr"), isFirst("en-GB", "fr"), isFirst("de"), isFirst()], [true, true, false, false, false]);
+});
+
+test("a machine translation is into the language of the page, else into one that the browser names, else into English", () => {
+  const into = (language, languages, ...others) => translationFor({ lang: "fr", machineTranslations: Object.fromEntries(["en", ...others].map((lang) => [lang, "x"])) }, { language, languages });
+  assert.deepEqual([into("en", ["de"]), into("de", ["en"], "de"), into("de", ["de-AT", "it"], "it"), into("ru", ["ru"], "it")], ["en", "de", "it", "en"]);
+  // The page is in the language of the text.
+  assert.equal(into("fr", ["en"]), undefined);
+  assert.equal(translationFor({ lang: "fr" }, { language: "en", languages: ["en"] }), undefined);
 });
 
 test("only http addresses in a text become links, without what stands around them", () => {

@@ -2,10 +2,91 @@
 // a title or after "contacter" and "disait". Other names cannot be told from places by a pattern; an adapter lists the
 // texts that hold one.
 
-import { labelOf, plainText, readValues, replacedTexts, TEXT_FIELDS, TEXT_TOPICS } from "./form.js";
+import { fillText, labelOf, plainText, problemOf, readValues, replacedTexts, TEXT_FIELDS, TEXT_TOPICS } from "./form.js";
 
 const NAME_NOTE = "[name removed]";
-const SERVICES = "QQ|we-?chat|whats\\s?app|telegram|viber|skype|instagram";
+/** The names of the messengers: what stands behind one is a contact, and goes with its name into the fields of the contact. */
+const SERVICES = "QQ|we-?chat|whats\\s?app|telegram|viber|skype|instagram|signal|zap|ват?сап|вотсап|вацап|телеграм\\p{L}*|вайбер|скайп|инстаграм";
+/** Addresses in messengers and networks that people write without https. */
+const BARE_LINK = "(?:www\\.)?(?:t\\.me|wa\\.me|vk\\.com|m\\.me)\\/";
+
+// The words for a telephone and for calling in the other languages of the page.
+const CALLS =
+  "telefon\\p{L}*|tel[eé]fono|handy|mobil|(?:ruf|handy|mobil|telefon)?nummer|anruf\\p{L}*|portable|appel\\p{L}+|cellulare|chiam\\p{L}+|m[oó]vil|celular|" +
+  "llam\\p{L}+|telem[oó]vel|fone|ligar|тел|телефон\\p{L}*|моб\\p{L}*|номер\\p{L}*|звон\\p{L}+|позвон\\p{L}+";
+/** A number as it is written: digits, a few of them in brackets as in "(0171) 1234567", and at most three of these signs between two. */
+const NUMBER = "(?:\\d|\\(\\d{1,5}\\))(?:[\\s./-]{0,3}(?:\\d|\\(\\d{1,5}\\)))*";
+const NUMBER_AT = new RegExp(NUMBER, "yu");
+
+// What is no contact behind a word that can be an ordinary one, as in "Signal 143.9875 MHz". Each form is tested against the
+// whole number and what stands around it, never against its start. A value with a letter is not tested, see `isNameInService`.
+/** A position or a frequency standing alone, not a number such as "347.1234567", "91.1234567", "06.1234" or "143.987.512". */
+const DECIMAL = "(?!0\\d)(?:\\d{1,2}\\.\\d{1,6}|\\d{3}\\.\\d{1,5})";
+const YEAR = "(?:19|20)\\d{2}";
+/** A day: with dots also without its year, with "/" or "-" only with it, as "06/12/34/56" is a number. Or a year. */
+const DAY = `\\d{1,2}\\.\\d{1,2}\\.(?:${YEAR})?|\\d{1,2}[/-]\\d{1,2}[/-]${YEAR}|${YEAR}(?:[/-]\\d{2}[/-]\\d{2})?`;
+/** A decimal number or a day alone, with dots also without its year. */
+const ONE_FACT = new RegExp(`^(?:${DECIMAL}|\\d{1,2}\\.\\d{1,2}|${DAY})$`, "u");
+/** In a row of them a number can have seven places: "47.1234567 11.1234567", "143.9875 / 145.500", "01.05.-30.09.2026", "2024-2025". */
+const WIDE = "\\d{1,3}\\.\\d{1,7}";
+/** The next part of a row with what stands before it. A year takes the month and day behind it, also where these could begin another day. */
+const NEXT_FACT = new RegExp(`(?:^|\\s{1,3}|\\s?[/-]\\s?)(?:${WIDE}(?![.\\d])|(?:${DAY})(?!\\d))`, "yu");
+/** The start of a telephone number, not of a row: "0171.12", "06.1234". */
+const AREA_CODE = /^0\d(?:\d|\.\d{3})/u;
+/** Reads a row part by part and never goes back, so the time grows only with its length. */
+function isRowOfFacts(number) {
+  let count = 0;
+  for (let at = 0; at < number.length; at = NEXT_FACT.lastIndex) {
+    NEXT_FACT.lastIndex = at;
+    if (!NEXT_FACT.test(number)) return false;
+    count += 1;
+  }
+  return count > 1 && !AREA_CODE.test(number);
+}
+/** Numbers that can have a unit: thousands in groups or one number, or several with "-" or "/", as "1 200 000 m²" and "1400-1800 m". */
+const isMeasure = (number) => number.split(/\s?[/-]\s?/u).every((part) => /^(?:\d{1,3}(?:[\s.]\d{3})+|\d+(?:\.\d+)?)$/u.test(part));
+/** Behind a number the units only as pilots write them: "M." can be a person. */
+const UNIT_BEHIND = /^\s?(?:[MmKk]?[Hh][Zz]|[МмКк]?[Гг][Цц]|k?m|к?м)(?!\p{L})/u;
+/** Degrees: decimal, or with minutes and seconds. They are a position with the letter of a direction or with a second number. */
+const DEGREES = new RegExp(`^(?:${WIDE}|\\d{1,3}[\\s.]\\d{1,2}(?:[\\s.]\\d{1,2})?(?:[.,]\\d{1,4})?)$`, "u");
+const DIRECTION_BEHIND = /^\s?[NSEWO](?![\p{L}-])/u;
+const DIRECTION_BEFORE = /(?<!\p{L})[NSEWO]\s?$/u;
+const SECOND_BEHIND = /^[,;]\s?-?\d{1,3}\.\d{4}/u;
+
+/**
+ * The number at this place of a text and what it is, by its form alone: "fact" for a frequency, a position, an altitude or
+ * a day, "phone" from seven digits on, else "short". `marked` is the number with the unit or direction behind it. Undefined
+ * where no number starts.
+ */
+function numberAt(text, at) {
+  NUMBER_AT.lastIndex = at;
+  const number = NUMBER_AT.exec(text)?.[0];
+  if (number === undefined) return undefined;
+  const behind = text.slice(at + number.length, at + number.length + 12);
+  const [unit, direction] = [UNIT_BEHIND, DIRECTION_BEHIND].map((mark) => mark.exec(behind)?.[0] ?? "");
+  const isPosition = DEGREES.test(number) && (direction !== "" || SECOND_BEHIND.test(behind) || DIRECTION_BEFORE.test(text.slice(Math.max(0, at - 3), at)));
+  const isFact = ONE_FACT.test(number) || isRowOfFacts(number) || (unit !== "" && isMeasure(number)) || isPosition;
+  return { number, marked: number + unit + direction, kind: isFact ? "fact" : number.replace(/\D/gu, "").length >= 7 ? "phone" : "short" };
+}
+const isPhoneNumber = (number, at, text) => numberAt(text, at).kind === "phone";
+
+/** QQ and WeChat number their users: a long number in one piece behind them is a name there. Any other is a phone number. */
+const NUMBERED = /(?:QQ|we-?chat)[\s:]*$/iu;
+/**
+ * A value with a letter, "_" or a minus before it is a name in the service, whatever it starts with: "47.12345_pilot". The one
+ * exception is a fact with a point and nothing more than its direction, minus or unit: "N47.12345", "47.12345N", "-22.30771",
+ * "143.9875MHz". A number is a name when it is short, or when the service numbers its users. A longer one is left to the
+ * pattern for numbers, a fact to nobody.
+ */
+function isNameInService(value, at, text) {
+  const sign = /^[NSEWO-]?/u.exec(value)[0];
+  if (sign || /[\p{L}_]/u.test(value)) {
+    const inValue = numberAt(value, sign.length);
+    return !(inValue?.kind === "fact" && inValue.number.includes(".") && sign + inValue.marked === value);
+  }
+  const { number, kind } = numberAt(text, at) ?? {};
+  return kind === "phone" ? number === value && NUMBERED.test(text.slice(0, at)) : kind !== "fact";
+}
 
 const PATTERNS = [
   // Messengers first, for they can hold a number or look like an address: invitations, and a name with @ after the service.
@@ -18,6 +99,10 @@ const PATTERNS = [
   [/(?<![\p{L}\p{N}_.+-])[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/giu, "[e-mail removed]"],
   // An address without its ending, not in an address of a page.
   [/(?<![\w./+-])\p{L}[\w.+-]*@\p{L}[\p{L}-]{2,}(?![\w./])/gu, "[e-mail removed]"],
+  // An address in a messenger without https. Behind the e-mail addresses, before the numbers: it can hold one.
+  [new RegExp(`(?<![\\p{L}\\p{N}/.@-])${BARE_LINK}[\\w.+-]*\\w`, "giu"), "[contact removed]"],
+  // A name with @ after the service where the first pattern does not look: in "-Telegram @name", after more spaces, right after it.
+  [new RegExp(`(?<=(?<!\\p{L})(?:${SERVICES})[\\s:(]{0,6})@[\\p{L}\\p{N}_.-]{2,}[\\p{L}\\p{N}_]`, "giu"), "[contact removed]"],
   // An international number, a national one of ten digits, and a short one after the word for telephone.
   // The international one can have the zero of the national one in brackets, and stand right after "Tel.".
   [/(?<![\p{L}\p{N},]|(?<!\p{L})\.)(?:\+|00)\s?[1-9]\d{0,2}[\s.\-/)]{0,3}\(\s?0\s?\)(?:[\s.,\-/()]{0,3}\d){6,11}(?!\d)/gu, "[phone removed]"],
@@ -45,8 +130,8 @@ const PATTERNS = [
   [/(?<![\w.,+-])(?:[2-9]\d{2}\.\d{3}\.\d{4}|1\s[2-9]\d{2}\s\d{7})(?!\d|\.\d)/gu, "[phone removed]"],
   [/(?<=[\s:(]|^)\d{10,11}(?![\w/])/gu, "[phone removed]"],
   [/(?<=[:(]\s?|\p{L} - )(?:\d{2,3}(?:\s\d{2,3}){3,4}|\d{3}\s\d{3}\s\d{3})(?!\s?[\d°'NSEWm]|[.,]\d)/gu, "[phone removed]"],
-  // In a messenger without @: a name with a digit or underscore, or a number, after the name of the service.
-  [new RegExp(`(?<=(?<!\\p{L})(?:${SERVICES})\\s{0,3}:\\s{0,3})(?!https?:|www\\.)(?=[\\w.+-]*[\\d_])[\\w.+-]*\\w{4,}`, "giu"), "[contact removed]"],
+  // In a messenger without @: a name with a digit or underscore, or a short number, after the name of the service.
+  [new RegExp(`(?<=(?<!\\p{L})(?:${SERVICES})\\s{0,3}:\\s{0,3})(?!https?:|www\\.)(?=[\\w.+-]*[\\d_])[\\w.+-]*\\w{4,}`, "giu"), "[contact removed]", isNameInService],
   [/(?<=(?:call|contact|message)\s(?:us|me)\s(?:on|at|via)\s)@[\w.]*\w/giu, "[contact removed]"],
   [
     /(?<![\p{L}\p{N}.])(?:M\.|(?<=\p{Ll}\s)M|(?:[Mm]r|MR|[Mm]rs|[Mm]me|MME|[Mm]lle|MLLE|[Mm]onsieur|MONSIEUR|[Mm]adame|MADAME))\.?[^\S\r\n]+\p{Lu}[\p{L}'’-]+(?:[^\S\r\n]+\p{Lu}[\p{L}'’-]+)?/gu,
@@ -56,6 +141,18 @@ const PATTERNS = [
   // A first name and a surname in capitals, or both in capitals.
   [
     /(?<=\b(?:[Cc]ontacte|CONTACTE)[rzRZ]\s)(?!(?:LA|LE|LES|UN|UNE)\s)\p{Lu}(?:[\p{Ll}-]+|[\p{Lu}-]+)\s\p{Lu}{2}[\p{Lu}'’-]*(?!\p{Ll})/gu,
+    NAME_NOTE,
+  ],
+  // Mobile numbers without a word: Russia, Brazil, then Germany and Austria.
+  [/(?<![\p{L}\p{N}.,=/_+-])8[\s-]?\(?9\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?![\w-])/gu, "[phone removed]"],
+  [/(?<![\d.,])(?:\([1-9]\d\)|[1-9]\d)\s9\d{4}[-\s]\d{4}(?!\d)/gu, "[phone removed]"],
+  [/(?<![\p{N}.,])0(?:1[5-7]\d|6[5-9]\d)[\s/-]{1,3}\d{3,4}(?:[\s-]?\d){3,4}(?!\d|[.,]\d)/gu, "[phone removed]"],
+  // Last, a number behind a word for calling or the name of a messenger in the other languages of the page: right behind it,
+  // or behind a few words after a word for calling. Its form decides, see `numberAt`.
+  [new RegExp(`(?<=(?<!\\p{L})(?:(?:${CALLS}|${SERVICES})[\\s.:(]{0,7}|(?:${CALLS})[^\\d\\n]{1,25}[\\s(]))${NUMBER}`, "giu"), "[phone removed]", isPhoneNumber],
+  // Our Lady is no person to ask.
+  [
+    /(?<!\p{L}|(?:Nossa|Nuestra|N\.)\s)(?:Herrn?|Frau|Sig\.(?:\s?ra)?|Signor[ae]?|Sra?\.|Señora?|Senhora?|г-(?:на?|ну|жа|жу|жой)|господин\p{Ll}?|госпож\p{Ll})[^\S\r\n]+\p{Lu}\p{Ll}[\p{L}'’-]*(?:[^\S\r\n]+\p{Lu}\p{Ll}[\p{L}'’-]*)?/gu,
     NAME_NOTE,
   ],
 ];
@@ -70,11 +167,14 @@ const MARKED_NOTE = /\[[a-z-]+ removed\]?([\uE000-\uF8FF])/gu;
 const withoutMarks = (text) => (plainText(text).search(MARKED_NOTE) < 0 ? text : text.replace(/[\uE000-\uF8FF]/gu, " "));
 
 /**
- * Replaces contact data and names by notes, until nothing is left: a note can uncover the next match. A mark for the entry
- * in `pieces` stands for the last character of each note: patterns count characters. `finish` puts something in its place.
+ * Replaces contact data and names by notes, until nothing is left: a note can uncover the next match. A pattern can have a
+ * test of what it found, `(found, at, text)`, and then no group that captures: what does not pass stays as it is. A mark for
+ * the entry in `pieces` stands for the last character of each note: patterns count characters. `finish` puts something in
+ * its place.
  */
 function markContacts(text, pieces) {
-  const result = PATTERNS.reduce((previous, [pattern, note]) => previous.replace(pattern, (contact) => {
+  const result = PATTERNS.reduce((previous, [pattern, note, isContact]) => previous.replace(pattern, (contact, at) => {
+    if (isContact && !isContact(contact, at, previous)) return contact;
     pieces.push({ text: contact, note });
     return note.slice(0, -1) + String.fromCharCode(FIRST_MARK + pieces.length - 1);
   }), text);
@@ -218,8 +318,9 @@ function contactValue({ kind, start, text }, all) {
   }
   if (kind === "email") return ["contact-email", plain.replace(/\s?(?:@|\(at\)|\[at\])\s?/iu, "@")];
   if (kind === "messenger" && /^https?:/iu.test(plain)) return ["contact-url", plain];
+  if (kind === "messenger" && new RegExp(`^${BARE_LINK}`, "iu").test(plain)) return ["contact-url", `https://${plain}`];
   // A name in a messenger says nothing without the service.
-  const service = kind === "messenger" && new RegExp(`(${SERVICES})[\\s:(]*$`, "iu").exec(all.slice(0, start))?.[1];
+  const service = kind === "messenger" && new RegExp(`(?<!\\p{L})(${SERVICES})[\\s:(]*$`, "iu").exec(all.slice(0, start))?.[1];
   return ["contact-name", service ? `${service}: ${plain}` : plain];
 }
 
@@ -255,7 +356,8 @@ export function withoutContacts(values, published) {
   const found = contactsIn(values, published);
   return { values: { ...values, ...Object.fromEntries(found.map(({ id, cleaned }) => [id, cleaned])) }, changed: found.map(({ id }) => id) };
 }
-export const removedNote = (id) => `Contact data or a name was removed from “${labelOf(id)}”.`;
+export const REMOVED_NOTE = "Contact data or a name was removed from “{label}”.";
+export const removedNote = (id) => fillText(REMOVED_NOTE, { label: labelOf(id) });
 
 /** Problems of the fields with short texts of their own form: contact data in them is not removed but refused. */
 export function contactProblems({ radio, level }) {
@@ -264,5 +366,5 @@ export function contactProblems({ radio, level }) {
     ...entriesOf(radio).map(({ channel }) => ({ field: "place-radio", text: channel })),
     ...entriesOf(level).flatMap(({ system, value }) => [system, value].map((text) => ({ field: "pilot-level", text }))),
   ];
-  return fieldsWithContact(texts).map((field) => ({ field, text: `“${labelOf(field)}” has contact data or a name. Give a contact in the fields for it.` }));
+  return fieldsWithContact(texts).map((field) => problemOf(field, "“{label}” has contact data or a name. Give a contact in the fields for it."));
 }

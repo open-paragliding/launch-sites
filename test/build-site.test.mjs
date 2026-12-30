@@ -154,7 +154,7 @@ test("the short note on the licences is exact for no, one and two sources outsid
 
   assert.equal(
     text(note(OPEN, OSM, COMBINED)),
-    "The combined database is available under CC BY 4.0, Source osm launches under ODbL 1.0. Each source keeps its own licence: " +
+    "The combined database is available under CC BY 4.0. The launches of Source osm are available under ODbL 1.0. Each source keeps its own licence: " +
       "compatible ones are combined, the others are published separately. Every set comes with its licence and credits.",
   );
   assert.match(note(OPEN, OSM, COMBINED), /<a href="https:\/\/example\.org\/by">CC BY 4\.0<\/a>[^]*<a href="https:\/\/example\.org\/odbl">ODbL 1\.0<\/a>[^]*<a href="#sources">its own licence<\/a>/u);
@@ -165,13 +165,13 @@ test("the short note on the licences is exact for no, one and two sources outsid
   );
   assert.match(
     text(note(OPEN, OSM, share, COMBINED)),
-    /^The combined database is available under CC BY 4\.0, Source osm launches under ODbL 1\.0, Source share launches under CC BY-SA 4\.0\. /u,
+    /^The combined database is available under CC BY 4\.0\. The launches of Source osm are available under ODbL 1\.0\. The launches of Source share are available under CC BY-SA 4\.0\. /u,
   );
   // Two licences are a choice.
   const choice = { ...source("choice", BY, launches("choice", 1, "FR")), licences: [BY, ODBL] };
-  assert.match(text(note(OPEN, choice, COMBINED)), /Source choice launches under CC BY 4\.0 or ODbL 1\.0\./u);
+  assert.match(text(note(OPEN, choice, COMBINED)), /The launches of Source choice are available under CC BY 4\.0 or ODbL 1\.0\./u);
   // The licence of a source outside the combined database is never given for the combined one.
-  assert.doesNotMatch(text(note(OPEN, OSM, COMBINED)).split(",")[0], /ODbL/u);
+  assert.doesNotMatch(text(note(OPEN, OSM, COMBINED)).split(" The launches of")[0], /ODbL/u);
 });
 
 test("the example for apps loads the places in view from the built files", async () => {
