@@ -12,7 +12,6 @@ import process from "node:process";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 
-import { SNAPSHOT_FOLDER } from "./build-site.mjs";
 import { readContract, siteErrors } from "./contract.mjs";
 import { buildNames, buildOtherNames, KINDS, SCHEMA_VERSION } from "./formats/v2.mjs";
 import { landingErrors, launchErrors, sourceOf } from "./model.mjs";
@@ -157,17 +156,6 @@ export async function checkSet(dir, { minLaunches, minLandings, accepts }) {
   return { errors, lines };
 }
 
-/** Checks the files of the old snapshot for Cloudbase Predictor against its manifest. */
-export async function snapshotErrors(dir, minSites) {
-  const errors = [];
-  const { schemaVersion, siteCount, tiles, nameIndex } = JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8"));
-  if (schemaVersion !== 1) errors.push(`schemaVersion must be 1, got ${schemaVersion}`);
-  if (!(siteCount >= minSites)) errors.push(`the count ${siteCount} is below the minimum of ${minSites}`);
-  if (tiles.reduce((sum, tile) => sum + tile.siteCount, 0) !== siteCount) errors.push("the tiles have another number of sites than the manifest says");
-  for (const file of [...tiles, nameIndex]) await readListed(dir, file, errors);
-  return errors;
-}
-
 async function folderBytes(dir) {
   let bytes = 0;
   for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
@@ -203,10 +191,7 @@ export async function checkSite(dir, config) {
 async function main() {
   const [dir] = process.argv.slice(2);
   if (!dir) throw new Error("Usage: node src/check-build.mjs <folder of the site>");
-  const config = JSON.parse(await readFile(SETS_FILE, "utf8"));
-  const { errors, lines } = await checkSite(dir, config);
-  const { minLaunches } = config.sources.find(({ key }) => key === "pge");
-  errors.push(...(await snapshotErrors(path.join(dir, SNAPSHOT_FOLDER), minLaunches)).map((error) => `${SNAPSHOT_FOLDER}: ${error}`));
+  const { errors, lines } = await checkSite(dir, JSON.parse(await readFile(SETS_FILE, "utf8")));
   for (const line of lines) console.log(line);
   if (errors.length > 0) {
     console.error(`${dir} has ${errors.length} errors:`);

@@ -136,10 +136,8 @@ permission Cloudflare Pages Edit and no other, which cannot change domains or DN
 site of Cloudbase Predictor serves its output to installed apps (1.9.1 to 1.12.1), so keep the arguments and the
 output as they are, and let `generatedAt` grow with new data: these apps take it only then. The import does so. When
 the output changes without an import, raise `generatedAt` in `dataset.json` and `dataDate` in `import.json` of
-ParaglidingEarth to the same later time. That project also reads `sources/paraglidingearth/`, its `import.json` and
-`fetch.schedule` in its `source.json`, and `.github/workflows/import.yml`, so do not move or rename them.
-
-The same files are published at `/v1/pge/`: an old snapshot for Cloudbase Predictor, not for new apps, which will go.
+ParaglidingEarth to the same later time. Its deploy runs this script on `sources/paraglidingearth/`, so do not move or
+rename them.
 
 ## Records of ParaglidingEarth
 

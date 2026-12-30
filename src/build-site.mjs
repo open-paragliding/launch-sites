@@ -10,7 +10,7 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { FORMAT } from "../site/contribute/form.js";
-import { buildFiles as buildSnapshot, writeFiles } from "./build.mjs";
+import { writeFiles } from "./build.mjs";
 import { RULES } from "./clean.mjs";
 import { buildCleaningReport, buildCorrectionReport, buildReports } from "./formats/reports.mjs";
 import { buildFiles, KINDS, namesOf } from "./formats/v2.mjs";
@@ -18,17 +18,9 @@ import { launchMap } from "./landing-map.mjs";
 import { landingPage, MAP_FILE } from "./landing-page.mjs";
 import { positionNotices } from "./merge.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
-import { formatJson, readSource } from "./source.mjs";
+import { formatJson } from "./source.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-
-/** The old snapshot for Cloudbase Predictor. Nothing leads to it, and it gets no data of other sources. */
-const SNAPSHOT = {
-  folder: "sources/paraglidingearth",
-  licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
-  changes: "Broken letters in some texts are repaired. The sites are arranged in tiles, with an index of the names.",
-};
-export const SNAPSHOT_FOLDER = "v1/pge";
 
 function catalogEntry(set) {
   const [first] = set.sources;
@@ -53,21 +45,15 @@ function catalogEntry(set) {
   };
 }
 
-function snapshotLicence({ dataset, licenceUrl, changes }) {
-  return `${dataset.attribution}\n\nSource: ${dataset.url}\nLicence: ${dataset.license}, ${licenceUrl}\nChanges: ${changes}\n`;
-}
-
 /**
  * Builds all files of the site in memory.
  *
  * @param sets the sets of makeSets
  * @param sources the sources of readSources, for the reports about their cleaning and corrections
- * @param snapshot the fields of SNAPSHOT, with `dataset` and `sites` of the source folder
  */
-export function buildSite({ sets, sources = [], snapshot, sourceCommit }) {
+export function buildSite({ sets, sources = [], sourceCommit }) {
   const entries = sets.map(catalogEntry);
   const folders = new Map();
-  if (snapshot) folders.set(SNAPSHOT_FOLDER, new Map([...buildSnapshot(snapshot), ["LICENSE.txt", snapshotLicence(snapshot)]]));
   for (const set of sets) {
     folders.set(`${FORMAT}/${set.id}`, buildFiles(set, { sourceCommit }));
     if (set.report) folders.set(`reports/${set.id}`, buildReports(set));
@@ -127,9 +113,8 @@ async function main() {
   if (!outputDir) throw new Error("Usage: node src/build-site.mjs <output folder>");
   const input = await readSources(ROOT);
   const sets = makeSets({ ...input, changedAt: (paths) => commitTime(ROOT, paths) });
-  const snapshot = { ...SNAPSHOT, ...(await readSource(path.join(ROOT, SNAPSHOT.folder))) };
   await copyStatic(path.join(ROOT, "site"), outputDir);
-  await writeSite(outputDir, buildSite({ sets, sources: input.sources, snapshot, sourceCommit: git(ROOT, "rev-parse", "HEAD") }));
+  await writeSite(outputDir, buildSite({ sets, sources: input.sources, sourceCommit: git(ROOT, "rev-parse", "HEAD") }));
   for (const { id, report, ...set } of sets) {
     for (const kind of KINDS) {
       const { candidates, conflicts, vetoed } = report?.[kind] ?? {};
