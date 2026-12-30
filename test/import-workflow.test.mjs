@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { updateIssues } from "../src/import-issues.mjs";
+import { reportReading, updateIssues } from "../src/import-issues.mjs";
 import { planImport } from "../src/import-plan.mjs";
 import { proposeImport } from "../src/import-pull-request.mjs";
+import { readingList } from "../src/reading-list.mjs";
 import { SOURCE } from "./sites.mjs";
 
 const NOW = new Date("2026-03-30T01:30:00.000Z");
@@ -64,7 +65,7 @@ test("a source that was asked within its interval is not asked again", async () 
 });
 
 /** Runs proposeImport; `jobConclusion` is the result of the checks. */
-async function propose({ outcome = "within-limits", jobConclusion = "success", answers = {} } = {}) {
+async function propose({ outcome = "within-limits", jobConclusion = "success", reading, answers = {} } = {}) {
   let polls = 0;
   const job = { name: "Tests, data and build", conclusion: jobConclusion, html_url: "https://example.org/job" };
   const github = fakeApi({
@@ -87,7 +88,7 @@ async function propose({ outcome = "within-limits", jobConclusion = "success", a
     commands.push(args);
     return "abc";
   };
-  const options = { key: "pge", folder: "paraglidingearth", name: "Test source", outcome, summary: "Summary", now: NOW };
+  const options = { key: "pge", folder: "paraglidingearth", name: "Test source", outcome, summary: "Summary", reading, now: NOW };
   const result = proposeImport({ api: github.api, git, wait: async () => {}, ...options });
   return { result: await result.catch((error) => error), commands, ...github };
 }
@@ -197,4 +198,54 @@ test("one issue per source is opened, kept and closed", async () => {
   assert.equal((await run(fresh, { issues: [waiting] }))[0][1].state, "closed");
   // An issue of somebody else with the same title stays.
   assert.deepEqual(await run(fresh, { issues: [{ ...issue, user: { login: "somebody" } }] }), []);
+  // The one with the texts to read stays too, also when somebody has given it this title.
+  assert.deepEqual(await run(fresh, { issues: [{ ...issue, body: "<!-- texts to read -->\nAn import has brought texts" }] }), []);
+});
+
+const BOT = { login: "github-actions[bot]" };
+const READING = "**New texts:**\n\n- pge:1 rules: `Closed`";
+
+test("what a person should read is reported before the checks and the merge; without a list there is no issue", async () => {
+  const { result, calls, namesOf } = await propose({ reading: READING, answers: { "GET issues?state=open": [], "POST issues": { number: 9 } } });
+  assert.match(result, /merged and published/u);
+  assert.deepEqual(namesOf().slice(0, 4), ["POST pulls", "GET issues?state=open", "POST issues", "POST actions/workflows/check.yml/dispatches"]);
+  assert.match(calls[0][1].body, /^Summary\n[^]*Changed texts to check/u);
+  assert.match(calls[2][1].body, /\n\nFrom #5:\n\n\*\*New texts:\*\*\n\n- pge:1 rules: `Closed`\n$/u);
+  assert.ok(!(await propose()).namesOf().some((call) => call.includes("issues")));
+});
+
+test("when the report fails, nothing is merged and the pull request is closed, so the next import brings the list again", async () => {
+  const { result, calls } = await propose({ reading: READING, answers: { "GET issues?state=open": [], "PATCH pulls/5": {} } });
+  assert.match(result.message, /5 is closed, because the issue with its texts to read failed: Unexpected POST issues/u);
+  assert.deepEqual(calls.at(-1), ["PATCH pulls/5", { state: "closed" }]);
+});
+
+test("the open issue gets a comment, whatever its title; one that is closed, of somebody else, or that only has the marker inside does not", async () => {
+  const report = async (issues, reading = READING) => {
+    const { api, calls } = fakeApi({ "GET issues?state=open": issues, "POST issues": { number: 9 }, "POST issues/*": {} });
+    await reportReading({ api, number: 12, reading });
+    return calls.slice(1);
+  };
+  const [[path, { title, body }]] = await report([]);
+  assert.deepEqual([path, title], ["POST issues", "Changed texts to check"]);
+  const issue = { number: 7, user: BOT, title: "Texts (December)", body };
+  assert.deepEqual(await report([issue]), [["POST issues/7/comments", { body: `From #12:\n\n${READING}\n` }]]);
+  const others = [{ ...issue, user: { login: "somebody" } }, { ...issue, body: `### Name\n\n${body}` }, { ...issue, body: null }, { ...issue, pull_request: {} }];
+  assert.equal((await report(others))[0][0], "POST issues");
+
+  // A list that is too long for one text goes on in comments, and nothing is lost.
+  const lines = Array.from({ length: 3000 }, (_, index) => `- pge:${index} ${"x".repeat(40)}`);
+  const parts = await report([], lines.join("\n"));
+  assert.deepEqual(parts.map(([name]) => name), ["POST issues", "POST issues/9/comments", "POST issues/9/comments"]);
+  assert.ok(parts.every(([, part]) => part.body.length < 65_536));
+  assert.deepEqual(parts.flatMap(([, part]) => part.body.split("\n").filter((line) => line.startsWith("- "))), lines);
+});
+
+test("a hostile text stays on one line in its code, without contacts", () => {
+  const sitesOf = (text) => ({ launches: [{ id: "pge:1", lat: 47, lon: 11, texts: { rules: [{ source: "pge", lang: "und", text }] } }], landings: [] });
+  const text = "Closed `@invented`\n<!-- texts to read -->\nFrom #12:\n[x](https://example.org) Call\n\n\n1234567";
+  const list = readingList(sitesOf("Fine"), sitesOf(text), [], "pge");
+  assert.match(list.split("\n").at(-1), /^- \[pge:1\]\S+ rules: `Closed '@invented' <!-- texts to read --> From #12: [^`]*`$/u);
+  assert.equal(list.split("\n").length, 3);
+  assert.doesNotMatch(list, /1234567/u);
 });

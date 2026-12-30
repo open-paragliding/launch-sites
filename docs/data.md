@@ -133,9 +133,9 @@ too, else `check-build` fails. Pull requests compare it with the one on master, 
 it needs a format 3.
 
 `node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
-Sources with `"schedule": "weekly"` in `source.json` are imported every week. The pull request lists what a person
-should read: new and changed texts with words such as “closed”, from
-[`src/reading-list.mjs`](../src/reading-list.mjs), and the marks that ended with their text. It waits for nobody.
+Sources with `"schedule": "weekly"` in `source.json` are imported every week. The import waits for nobody. What a person
+should read goes into an issue, see [Corrections](contributing-data.md#corrections); the list is made by
+[`src/reading-list.mjs`](../src/reading-list.mjs).
 
 ### Where it is published
 

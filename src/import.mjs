@@ -2,6 +2,7 @@
 // import.json, for ParaglidingEarth also the date in dataset.json.
 //
 // Usage: node src/import.mjs <key> [--from <file with a raw answer>] [--summary <file for a Markdown summary>]
+//          [--reading <file for the list of what a person should read>]
 //
 // The outcome is printed, and in a workflow it is the output `outcome`:
 //   no-change       nothing is written
@@ -95,7 +96,7 @@ function siteFiles(records, adapter) {
   return new Map(sorted);
 }
 
-function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons, reading }) {
+function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons }) {
   const row = (label, ids) => {
     // Without the key of the source: all ids are of this one.
     const listed = ids.slice(0, MAX_LISTED_IDS).map((id) => id.slice(id.indexOf(":") + 1));
@@ -123,7 +124,7 @@ ${verdict}
 
 ${tables.join("\n")}
 Records with other changes, which touch none of them: ${others.length}
-${reading}`;
+`;
 }
 
 async function writeImport(dir, { files, stored, lastImport, dataset }) {
@@ -139,8 +140,8 @@ async function writeImport(dir, { files, stored, lastImport, dataset }) {
 /**
  * Imports the source in the folder `dir`. `answer` is a raw answer that was saved before, as `{ raw, date }`; without
  * it the source is asked, unless it is paused. `corrections` are those of the source: import.json names the places whose
- * texts are no longer those that a correction was read in, for src/check-data.mjs. Returns `{ outcome, reasons, summary }`, for an unreachable source
- * `{ outcome, error }`.
+ * texts are no longer those that a correction was read in, for src/check-data.mjs. Returns
+ * `{ outcome, reasons, summary, reading }`, for an unreachable source `{ outcome, error }`.
  */
 export async function importSource({ dir, adapter, answer, corrections = [], fetch = globalThis.fetch, now = new Date() }) {
   if (!isImported(adapter)) throw new Error(`${adapter.key} is written by people: it cannot be imported`);
@@ -184,8 +185,6 @@ export async function importSource({ dir, adapter, answer, corrections = [], fet
   });
   const [cleanBefore, cleanAfter] = [before, after].map(cleanSites);
   const changedTexts = idsWithChangedTexts(cleanAfter, corrections);
-  const changedBefore = idsWithChangedTexts(cleanBefore, corrections);
-  const fallen = corrections.filter(({ id, textHash }) => textHash && changedTexts.includes(id) && !changedBefore.includes(id));
   const lastImport = {
     dataDate,
     recordCount: records.length,
@@ -203,23 +202,23 @@ export async function importSource({ dir, adapter, answer, corrections = [], fet
       comparisons,
       others,
       reasons,
-      reading: readingList(cleanBefore, cleanAfter, fallen),
     }),
+    reading: readingList(cleanBefore, cleanAfter, corrections, adapter.key),
   };
 }
 
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { from: { type: "string" }, summary: { type: "string" } },
+    options: { from: { type: "string" }, summary: { type: "string" }, reading: { type: "string" } },
   });
-  if (positionals.length !== 1) throw new Error("Usage: node src/import.mjs <key> [--from <file>] [--summary <file>]");
+  if (positionals.length !== 1) throw new Error("Usage: node src/import.mjs <key> [--from <file>] [--summary <file>] [--reading <file>]");
   const adapter = await loadAdapter(positionals[0]);
   // The answer is as old as its file.
   const answer = values.from && { raw: await readFile(values.from, "utf8"), date: (await stat(values.from)).mtime };
 
   const corrections = await readCorrections(path.join(SOURCES_DIR, ".."), adapter.key);
-  const { outcome, summary, error } = await importSource({ dir: path.join(SOURCES_DIR, adapter.folder), adapter, answer, corrections });
+  const { outcome, summary, reading = "", error } = await importSource({ dir: path.join(SOURCES_DIR, adapter.folder), adapter, answer, corrections });
   console.log(`${adapter.key}: ${outcome}`);
   if (error) {
     console.error(`The source gave no answer: ${[error.message, error.cause?.message].filter(Boolean).join(", ")}`);
@@ -227,6 +226,7 @@ async function main() {
   } else {
     console.log(summary);
     if (values.summary) await writeFile(values.summary, summary, "utf8");
+    if (values.reading) await writeFile(values.reading, reading, "utf8");
   }
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `outcome=${outcome}\n`);
 }

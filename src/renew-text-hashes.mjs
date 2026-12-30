@@ -2,8 +2,8 @@
 //
 // Usage: node src/renew-text-hashes.mjs [<id> ...]
 //
-// Without an id it renews those that a change of our own rules has made wrong. The ones that an import has ended stay as
-// they are: their texts have to be read again. With ids it takes the present texts of these places for all their
+// Without an id it renews those that a change of our own rules has made wrong. Those whose text an import has changed stay
+// as they are: somebody has to read it again. With ids it takes the present texts of these places for all their
 // corrections without an issue, also for new ones; so read the texts before. All hashes of a record are written together.
 
 import { writeFile } from "node:fs/promises";

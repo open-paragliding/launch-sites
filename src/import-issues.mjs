@@ -2,6 +2,8 @@
 // published, or the source has given no data for longer than `staleAfterDays`. The issue is closed when none of this is
 // true any more. A paused source needs nobody.
 //
+// What a person should read after an import goes into another issue, one for all sources, see `reportReading`.
+//
 // Usage: node src/import-issues.mjs
 
 import process from "node:process";
@@ -11,6 +13,15 @@ import { AUTHOR, importJob, importPulls, listAll, repositoryApi } from "./github
 import { listSources } from "./source.mjs";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** The first line of the issue with the texts to read. An issue can hold it elsewhere, in the words of a contributor. */
+const READING_MARKER = "<!-- texts to read -->";
+const READING_TITLE = "Changed texts to check";
+const READING_INTRO =
+  "An import has brought texts that a person should read. Correct the marks or renew their hashes in a pull request that " +
+  "closes this issue: [how](https://github.com/CloudbasePredictor/launch-sites/blob/master/docs/contributing-data.md#corrections). " +
+  "It does not close by itself.";
+/** GitHub takes 65,536 signs. */
+const MAX_BODY = 60_000;
 const NOT_PUBLISHED =
   "The newest data on master is not published: start the workflow publish.yml by hand on master. " +
   "The source is not asked for that.";
@@ -39,7 +50,8 @@ function problemsOf({ source, lastImport }, { pulls, isUnpublished, now }) {
 /** `sources` is the result of `listSources`, `runId` the run of the import workflow. Returns what was done, as texts. */
 export async function updateIssues({ api, sources, runId, now = new Date() }) {
   const pulls = await listAll(api, "pulls?state=open");
-  const issues = await listAll(api, "issues?state=open");
+  // Not the one with the texts to read, whatever its title is by now: only people close it.
+  const issues = (await listAll(api, "issues?state=open")).filter(({ body }) => !body?.startsWith(READING_MARKER));
   const jobs = await listAll(api, `actions/runs/${runId}/jobs?filter=all`, "jobs");
   const isPublished = await isMasterPublished(api);
   const done = [];
@@ -63,6 +75,30 @@ export async function updateIssues({ api, sources, runId, now = new Date() }) {
     }
   }
   return done;
+}
+
+/** The lines of the list in as many parts as GitHub needs. */
+function partsOf(list) {
+  const parts = [""];
+  for (const line of list.split("\n")) {
+    if (parts.at(-1).length + line.length > MAX_BODY) parts.push("");
+    parts[parts.length - 1] += `${line}\n`;
+  }
+  return parts;
+}
+
+/**
+ * Puts the list of src/reading-list.mjs into the open issue as a comment, or into a new one. `number` is that of the pull
+ * request of the import.
+ */
+export async function reportReading({ api, number, reading }) {
+  const issues = await listAll(api, "issues?state=open");
+  let issue = issues.find((it) => it.user.login === AUTHOR && !it.pull_request && it.body?.startsWith(READING_MARKER));
+  for (const part of partsOf(reading)) {
+    const body = `From #${number}:\n\n${part}`;
+    if (issue) await api("POST", `issues/${issue.number}/comments`, { body });
+    else issue = await api("POST", "issues", { title: READING_TITLE, body: `${READING_MARKER}\n${READING_INTRO}\n\n${body}` });
+  }
 }
 
 async function main() {
