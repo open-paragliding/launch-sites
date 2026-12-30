@@ -1,5 +1,6 @@
 // Builds the published site: the files of every set under /<format>/<set>/, the reports of the combined sets,
-// index.json with the list of sets and a page for people, with the static files of site/ beside them.
+// index.json with the list of sets, a page for people, and llms.txt with the documents of the format for agents, with the
+// static files of site/ beside them.
 //
 // Usage: node src/build-site.mjs <output folder>
 
@@ -16,6 +17,7 @@ import { buildCleaningReport, buildCorrectionReport, buildReports } from "./form
 import { buildFiles, KINDS, namesOf } from "./formats/v2.mjs";
 import { launchMap } from "./landing-map.mjs";
 import { landingPage, MAP_FILE } from "./landing-page.mjs";
+import { documentPages, LLMS_FILE, llmsText } from "./llms.mjs";
 import { positionNotices } from "./merge.mjs";
 import { offeredLanguages } from "./page-texts.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
@@ -67,6 +69,7 @@ export function buildSite({ sets, sources = [], sourceCommit, languages = {} }) 
   folders.set("reports/corrections", buildCorrectionReport(sources));
   const pages = new Map([
     ["index.json", formatJson({ catalogVersion: 1, sets: entries })],
+    [LLMS_FILE, llmsText({ entries, folders })],
   ]);
   // The map shows the combined database only: no launch of a source outside it gets into the picture.
   const mapped = sets.find((set) => set.kind === "combined");
@@ -140,6 +143,7 @@ async function main() {
   await copyStatic(path.join(ROOT, "site"), outputDir);
   const languages = await offeredLanguages();
   await writePages(path.join(ROOT, "site"), outputDir, languages);
+  await writeAll(outputDir, await documentPages());
   await writeSite(outputDir, buildSite({ sets, sources: input.sources, sourceCommit: git(ROOT, "rev-parse", "HEAD"), languages }));
   for (const { id, report, translated = 0, ...set } of sets) {
     for (const kind of KINDS) {

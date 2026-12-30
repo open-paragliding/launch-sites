@@ -128,6 +128,10 @@ npm run check-contract  # compares the contract of the format with the one on or
 
 The same data gives the same bytes.
 
+The build also writes `llms.txt`, the page for AI agents, with the numbers and sizes of the built files, and puts the documents
+of `docs/v2/` beside the data as `/v2/format.txt`, `/v2/caching.txt` and `/v2/contract.json`. They are made by
+[`src/llms.mjs`](../src/llms.mjs); `check-build` looks up every address in them.
+
 [`docs/v2/contract.json`](v2/contract.json) is the promise of the format. It is kept by hand: a new field or value goes in there
 too, else `check-build` fails. Pull requests compare it with the one on master, and a change that breaks apps fails:
 it needs a format 3.

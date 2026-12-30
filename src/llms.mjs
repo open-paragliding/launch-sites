@@ -1,0 +1,178 @@
+// What an agent reads about the site: llms.txt in the form of https://llmstxt.org, and the documents of the format beside the
+// files that they describe. Both are made by the build: llms.txt from the built sets, the documents from docs/.
+
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+
+import { FORMAT } from "../site/contribute/form.js";
+import { GROUP_URL, REPOSITORY_URL, TITLE } from "./landing-page.mjs";
+import { SECOND_URL, SITE_URL } from "./site-pages.mjs";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+export const LLMS_FILE = "llms.txt";
+const FILES_URL = `${REPOSITORY_URL}/blob/master/`;
+/**
+ * The documents by their path in the repository, with that on the site. Markdown is called .txt there: GitHub Pages sends .md as
+ * text/markdown, which some browsers download instead of showing it, and takes no other header.
+ */
+const DOCUMENTS = new Map([
+  [`docs/${FORMAT}/format.md`, `${FORMAT}/format.txt`],
+  [`docs/${FORMAT}/caching.md`, `${FORMAT}/caching.txt`],
+  [`docs/${FORMAT}/contract.json`, `${FORMAT}/contract.json`],
+]);
+
+/** A document with its relative links made whole: to the site where it has the target, else to the repository. */
+export function documentForSite(file, text) {
+  return text.replace(/\]\((?![a-z]+:|#)([^)#]+)(#[^)]*)?\)/gu, (_, address, anchor = "") => {
+    const target = path.posix.join(path.posix.dirname(file), address);
+    return `](${DOCUMENTS.has(target) ? SITE_URL + DOCUMENTS.get(target) : FILES_URL + target}${anchor})`;
+  });
+}
+
+/** The documents by their path on the site. */
+export async function documentPages() {
+  const pages = new Map();
+  for (const [file, target] of DOCUMENTS) {
+    const text = await readFile(path.join(ROOT, file), "utf8");
+    pages.set(target, file.endsWith(".md") ? documentForSite(file, text) : text);
+  }
+  return pages;
+}
+
+const count = (number) => number.toLocaleString("en");
+const sizeText = (bytes) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} kB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
+const listOf = (items) => new Intl.ListFormat("en-GB").format(items);
+
+/**
+ * The text of llms.txt.
+ *
+ * @param entries the sets as index.json lists them
+ * @param folders the built files of the site, by folder
+ */
+export function llmsText({ entries, folders }) {
+  // The published site always has a combined set.
+  const main = entries.find(({ kind }) => kind === "combined") ?? entries[0];
+  const alone = entries.filter(({ id, launchCount }) => id !== main.id && launchCount > 0 && !main.sources.includes(id));
+  const folder = `${SITE_URL}${FORMAT}/${main.id}`;
+  const textOf = (file) => folders.get(path.posix.dirname(file)).get(path.posix.basename(file));
+  const size = (file) => sizeText(Buffer.byteLength(textOf(file)));
+  const sizes = (file) => `${size(file)}, ${sizeText(gzipSync(textOf(file)).length)} compressed`;
+  const launches = ({ launchCount }) => `${count(launchCount)} launches`;
+  const landings = ({ landingCount }) => `${count(landingCount)} landing places`;
+  const number = FORMAT.slice(1);
+  const titles = main.sources.map((id) => entries.find((entry) => entry.id === id)?.title ?? id);
+
+  return `# ${TITLE}
+
+> ${launches(main)} and ${landings(main)} for paragliding and hang gliding, worldwide, from open sources. All launches are in one GeoJSON file: ${SITE_URL}${main.files.launches.geojson}
+
+The site has only static files. Reading needs no key and no sign-in.
+
+- Updates: new data of the sources is fetched about every week. \`generatedAt\` in \`index.json\` tells when a set last changed.
+- Compression: the server compresses JSON and GeoJSON by itself if you send \`Accept-Encoding: gzip\`, as \`curl --compressed\` does.
+- Not offered: search or queries on the server, ZIP, KML, GPX. Download a file and filter or convert it yourself.
+${alone.map(({ title, licence }) => `- ${title} is not in the combined database, because its licence (${licence}) does not allow that. It is a set of its own.\n`).join("")}\
+- Version: format ${number} is current and final. Files, fields and their meaning stay. Optional fields, values, files and CSV columns can be added without notice, so skip what you do not know. Anything else changes only in a format ${Number(number) + 1}; format ${number} is then still updated for 12 months.
+- Addresses: the paths below \`/${FORMAT}/\` stay, but the host can change one day. The same files are on two hosts, ${SITE_URL} and ${SECOND_URL}; use the second when the first does not answer.
+
+## All launches in one file
+
+The combined database, \`${main.id}\`: ${listOf(titles)}, each place once.
+
+- [launches.geojson](${SITE_URL}${main.files.launches.geojson}): ${launches(main)} with all fields and texts, ${sizes(main.files.launches.geojson)}
+- [landings.geojson](${SITE_URL}${main.files.landings.geojson}): ${landings(main)}, ${sizes(main.files.landings.geojson)}
+
+## As a table
+
+The main fields, without the texts.
+
+- [launches.csv](${SITE_URL}${main.files.launches.csv}): ${launches(main)}, ${size(main.files.launches.csv)}
+- [landings.csv](${SITE_URL}${main.files.landings.csv}): ${landings(main)}, ${size(main.files.landings.csv)}
+
+## Only the area of a map
+
+- [manifest.json](${folder}/manifest.json): lists the tiles of 2 by 2 degrees with their borders, paths and hashes, ${sizes(main.formats[FORMAT])}. Load only the tiles that you need.
+
+## One source alone
+
+Every source is also a set of its own, with the same files.
+
+- [index.json](${SITE_URL}index.json): all sets with their licences, credits and files
+${alone.map((entry) => `- [${entry.title}, launches.geojson](${SITE_URL}${entry.files.launches.geojson}): ${launches(entry)}, ${entry.licence}, ${sizes(entry.files.launches.geojson)}\n`).join("")}
+## Documents
+
+- [The format](${SITE_URL}${FORMAT}/format.txt): all files and fields, how to read them, and what can change. A missing value is unknown, never "none" or "open".
+- [Loading the data in an app](${SITE_URL}${FORMAT}/caching.txt): tiles, updates, use without network
+- [contract.json](${SITE_URL}${FORMAT}/contract.json): files, fields, types and values as data
+
+## Licence and credit
+
+The combined database is under ${main.licence}. Keep the licence and show this credit: "${main.attribution}"
+
+- [LICENSE.txt](${folder}/LICENSE.txt): the licence, with its address
+- [NOTICE.txt](${folder}/NOTICE.txt): the sources, their licences and what was changed
+
+## Contribute and ask
+
+- [Add or correct a launch](${SITE_URL}contribute/): a page with a map, for people. A person checks every contribution; programs cannot write to the database.
+- [Telegram group](${GROUP_URL}): questions, and the place to say that you use the data
+`;
+}
+
+const ADDRESS = /https?:\/\/[^\s<>()"`]*[^\s<>()"`.,;:]/gu;
+const UNITS = { kB: 1000, MB: 1_000_000 };
+const pathAt = (address, base) => (address.startsWith(base) ? address.slice(base.length).replace(/[?#].*$/u, "") : undefined);
+const pathOnSite = (address) => pathAt(address, SITE_URL) ?? pathAt(address, SECOND_URL);
+
+/** What is wrong with the numbers in a line about a file: the places are those of its set, the sizes its own. */
+function numberErrors(line, { file, content, sets }) {
+  const errors = [];
+  const set = sets.find(({ id }) => file.split("/")[1] === id);
+  for (const [text, number, what] of line.matchAll(/(\d[\d,]*) (launches|landing places)/gu)) {
+    if (Number(number.replaceAll(",", "")) !== set?.[what === "launches" ? "launchCount" : "landingCount"]) errors.push(`says ${text} of ${file}`);
+  }
+  for (const [text, number, unit, isCompressed] of line.matchAll(/([\d.]+) (kB|MB)( compressed)?/gu)) {
+    const bytes = isCompressed ? gzipSync(content).length : Buffer.byteLength(content);
+    const step = UNITS[unit] / (number.includes(".") ? 10 : 1);
+    // A file of a few bytes has 1 kB.
+    if (Math.abs(Number(number) * UNITS[unit] - Math.max(bytes, 1000)) > step / 2 + 1) errors.push(`says ${text} of ${file}, which has ${bytes} bytes`);
+  }
+  return errors;
+}
+
+/**
+ * Checks llms.txt and the documents of a built site: every address on its hosts and in the repository is there, and the
+ * numbers in llms.txt are those of the files.
+ *
+ * @param read gives the text of a file of the site by its path, undefined when it is missing
+ * @param readSource the same for the repository
+ */
+export async function llmsErrors(read, readSource) {
+  const errors = [];
+  const find = (address) => {
+    const target = pathOnSite(address);
+    if (target !== undefined) return read(/(?:^|\/)$/u.test(target) ? `${target}index.html` : target);
+    const source = pathAt(address, FILES_URL);
+    return source === undefined ? "another site" : readSource(source);
+  };
+  for (const file of [LLMS_FILE, ...DOCUMENTS.values()]) {
+    const text = await read(file);
+    if (text === undefined) {
+      errors.push(`${file} is missing`);
+      continue;
+    }
+    for (const [, address] of text.matchAll(/\]\((?!https?:|#)([^)]*)\)/gu)) errors.push(`${file} has the relative link ${address}`);
+    for (const address of new Set(text.match(ADDRESS))) {
+      if ((await find(address)) === undefined) errors.push(`${file} names ${address}, which is missing`);
+    }
+  }
+  const { sets } = JSON.parse(await read("index.json"));
+  for (const line of ((await read(LLMS_FILE)) ?? "").split("\n")) {
+    const file = pathOnSite(line.match(ADDRESS)?.[0] ?? "");
+    const content = file && (await read(file));
+    if (content) errors.push(...numberErrors(line, { file, content, sets }).map((error) => `${LLMS_FILE} ${error}`));
+  }
+  return errors;
+}

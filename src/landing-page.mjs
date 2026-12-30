@@ -7,16 +7,16 @@ import { translator } from "../site/contribute/i18n.js";
 import { mapPart, MAP_VIEW } from "./landing-map.mjs";
 import { SECOND_URL, SITE_URL } from "./site-pages.mjs";
 
-const REPOSITORY_URL = "https://github.com/CloudbasePredictor/launch-sites";
+export const REPOSITORY_URL = "https://github.com/CloudbasePredictor/launch-sites";
 const DOCS_URL = `${REPOSITORY_URL}/blob/master/docs/${FORMAT}`;
 
 /** The app that the database began with. */
 const APP_URL = "https://github.com/CloudbasePredictor/CloudbasePredictor";
 
 /** The group on Telegram, for questions and for the authors of apps. */
-const GROUP_URL = "https://t.me/launch_sites_pg";
+export const GROUP_URL = "https://t.me/launch_sites_pg";
 
-const TITLE = "Open Launches Database";
+export const TITLE = "Open Launches Database";
 /** The picture of the map, written by the build beside the page. */
 export const MAP_FILE = "launches.svg";
 /** How close the page with the map opens at the place of a click on the map. */
@@ -288,7 +288,7 @@ const launches = parts.flatMap((part) => part.launches);`;
       <summary>${t("How it works")}</summary>
       <p>${t("The world is cut into small files of 2 by 2 degrees. An app loads the few on its map, keeps them for use without network, and loads one again only when its content has changed.")}
         ${parts("{app} works this way.", { app: html`<a href="${APP_URL}">Cloudbase Predictor</a>` })}</p>
-      <p>${parts("The same files are on two servers, {first} and {second}. Both addresses can change one day.", {
+      <p>${parts("The same files are on two servers, {first} and {second}. The paths of the files stay the same, but the addresses of both servers can change one day.", {
           first: html`<a href="${SITE_URL}">openlaunches.org</a>`, second: html`<a href="${SECOND_URL}">GitHub Pages</a>`,
         })}
         ${parts("Does your app rely on them, and you do not follow this project? Write to me in the {group:Telegram group}, so that I can tell you.", { group: linkTo(GROUP_URL) })}</p>
@@ -298,7 +298,7 @@ const launches = parts.flatMap((part) => part.launches);`;
           file: html`<a href="${folder}/manifest.json"><code>${folder}/manifest.json</code></a>`, id: html`<code>${id}</code>`,
         })}</li>
         <li>${parts("{caching:Loading the data in an app} and the {format:format description}.", { caching: linkTo(`${DOCS_URL}/caching.md`), format: linkTo(`${DOCS_URL}/format.md`) })}</li>
-        <li>${parts("Working with an agent? Tell it to use the data of {address}", { address: html`<a href="${SITE_URL}">${SITE_URL}</a>` })}</li>
+        <li>${parts("Working with an agent? Tell it to read {address}", { address: html`<a href="${SITE_URL}llms.txt">${SITE_URL}llms.txt</a>` })}</li>
       </ul>
       <pre tabindex="0" lang="en"><code>${code}</code></pre>
     </details>
@@ -345,11 +345,13 @@ export function landingPage({ entries, sets, folders, hasMap = false, language =
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="alternate" type="application/json" href="index.json" title="${t("The sets with their licences, attributions and files")}">
+<link rel="describedby" type="text/plain" href="llms.txt">
 <link rel="stylesheet" href="landing.css">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
 <script src="landing.js" defer></script>
 </head>
 <body>
+<a class="skip" href="llms.txt">${t("For AI agents: {file}", { file: "llms.txt" })}</a>
 <a class="skip" href="#data">${t("Skip to the data")}</a>
 ${hero(say)}
 <main>
@@ -401,7 +403,8 @@ ${licenceNote(say, combined, alone)}
     ${parts("made for {app} and for the app you build", { app: html`<a href="${APP_URL}">Cloudbase Predictor</a>` })}<br>
     ${parts("This site is at two addresses: {first} and {second}", {
       first: html`<a href="${SITE_URL}">${addressOf(SITE_URL)}</a>`, second: html`<a href="${SECOND_URL}">${addressOf(SECOND_URL)}</a>`,
-    })}</p>
+    })}<br>
+    <small>${parts("For AI agents: {file}", { file: html`<a href="llms.txt">llms.txt</a>` })}</small></p>
 </footer>
 </body>
 </html>
