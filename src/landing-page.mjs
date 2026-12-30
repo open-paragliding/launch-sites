@@ -112,6 +112,9 @@ function describe(entry, set, files) {
   };
 }
 
+/** An address as people read it. */
+const addressOf = (url) => url.replace(/^https:\/\/|\/$/gu, "");
+
 /** A list in words: "a", "a and b", "a, b and c". */
 const listOf = (items, word = "and") =>
   items.map((item, index) => html`${index > 0 && (index === items.length - 1 ? ` ${word} ` : ", ")}${item}`);
@@ -372,7 +375,8 @@ ${licenceNote(combined, alone)}
   <img class="foot-art" src="images/thermal.avif" width="1536" height="640" loading="lazy" alt="">
   <p><a href="${REPOSITORY_URL}">launch-sites</a> · <a href="index.json">index.json</a> ·
     <a href="contribute/">Map of the launches</a> · <a href="${GROUP_URL}">Telegram group</a> · made for
-    <a href="${APP_URL}">Cloudbase Predictor</a> and for the app you build</p>
+    <a href="${APP_URL}">Cloudbase Predictor</a> and for the app you build<br>
+    This site is at two addresses: <a href="${SITE_URL}">${addressOf(SITE_URL)}</a> and <a href="${SECOND_URL}">${addressOf(SECOND_URL)}</a></p>
 </footer>
 </body>
 </html>
