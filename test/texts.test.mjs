@@ -3,8 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { problemOf } from "../site/contribute/form.js";
 import { translator } from "../site/contribute/i18n.js";
-import { literalsOf, markedTexts, PAGE_FILES, readPageFile, unmarkedTexts } from "./page-texts.mjs";
+import { ENGLISH_ONLY, literalsOf, markedTexts, PAGE_FILES, readPageFile, scriptTexts, SHARED_FILES, unmarkedTexts } from "./page-texts.mjs";
 
 test("a text without a translation is shown in English, with its values", () => {
   for (const { t, plural } of [translator("en"), translator("de", {})]) {
@@ -38,4 +39,19 @@ test("the search for texts reads scripts as they are written", () => {
 
 test("every text that the page shows is marked for translation", async () => {
   for (const name of PAGE_FILES) assert.deepEqual(unmarkedTexts(await readPageFile(name)).map(({ text }) => text), [], name);
+});
+
+test("the texts of the shared files can be translated, and the list of those that stay English is up to date", async () => {
+  const texts = new Set((await scriptTexts()).map(({ text }) => text));
+  assert.ok(texts.has("“{label}” is missing.") && texts.has("Closed"));
+  const inFiles = new Set((await Promise.all(SHARED_FILES.map(readPageFile))).flatMap((source) => literalsOf(source).map(({ text }) => text)));
+  assert.deepEqual([...ENGLISH_ONLY].filter((text) => !inFiles.has(text)), []);
+});
+
+test("a problem has its sentences for the page and the whole text in English", () => {
+  assert.deepEqual(problemOf("altitude", "“{label}” cannot be read.", ["At most {max}.", { max: 9 }]), {
+    field: "altitude",
+    sentences: [{ text: "“{label}” cannot be read.", values: undefined }, { text: "At most {max}.", values: { max: 9 } }],
+    text: "“Altitude in metres” cannot be read. At most 9.",
+  });
 });

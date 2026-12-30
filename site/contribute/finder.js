@@ -153,6 +153,6 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
     // The person has typed on, or has left the field and come back.
     if (running !== asked) return;
     if (active >= 0) open(active);
-    else if (isLikePosition(text) && !readId(text.trim())) tellProblem(positionProblem(text));
+    else if (isLikePosition(text) && !readId(text.trim())) tellProblem(positionProblem(text).map((sentence) => t(sentence)).join(" "));
   });
 }

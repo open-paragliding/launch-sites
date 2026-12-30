@@ -7,10 +7,8 @@ import { POSITION_HINT, readPosition } from "./positions.js";
 const NEW_ISSUE_URL = "https://github.com/CloudbasePredictor/launch-sites/issues/new";
 const TEMPLATE = "launch.yml";
 
-export const CONSENT =
-  "I collected this data myself or have the right to share it. I license it under CC BY-SA 4.0 or ODbL 1.0, at the choice " +
-  "of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under " +
-  "other free and open licences.";
+/** The statements are stored as they are here, in English, also when the page has shown them in another language too. */
+export const CONSENT = "I collected this data myself or have the right to share it. I license it under CC BY-SA 4.0 or ODbL 1.0, at the choice of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under other free and open licences.";
 export const CONSENT_LABEL = "Licence";
 /** For the contact of a person, which is published as it is written. */
 export const CONTACT_CONSENT = "This is my own contact, or the person has agreed to its publication here.";
@@ -66,6 +64,17 @@ export const FIELDS = [
 ];
 export const labelOf = (id) => FIELDS.find((field) => field.id === id).label;
 
+/** A text with a value for each name in {braces}. */
+export const fillText = (text, values) => text.replace(/\{(\w+)\}/gu, (_, name) => values[name]);
+/**
+ * What is wrong with a field, in sentences: each a text, or `[text, values]`. In all of them {label} is the label of the field.
+ * `text` is the whole in English, for the scripts and GitHub; the page translates the sentences.
+ */
+export function problemOf(field, ...given) {
+  const sentences = given.map((sentence) => [sentence].flat()).map(([text, values]) => ({ text, values }));
+  return { field, sentences, text: sentences.map(({ text, values }) => fillText(text, { label: labelOf(field), ...values })).join(" ") };
+}
+
 /** The topics of `texts` by the fields that ask for them. */
 export const TEXT_TOPICS = {
   "place-description": "description", "place-warnings": "warnings", "place-access": "access", "place-rules": "rules",
@@ -79,9 +88,9 @@ export const FORMAT = "v2";
 
 export const KINDS = { launch: "launch", landing: "landing place" };
 export const ACTIONS = {
-  add: (kind) => `Add a ${KINDS[kind]}`,
-  correct: (kind) => `Correct a ${KINDS[kind]}`,
-  gone: (kind) => `Report that a ${KINDS[kind]} is gone`,
+  add: (kind) => ({ launch: "Add a launch", landing: "Add a landing place" })[kind],
+  correct: (kind) => ({ launch: "Correct a launch", landing: "Correct a landing place" })[kind],
+  gone: (kind) => ({ launch: "Report that a launch is gone", landing: "Report that a landing place is gone" })[kind],
 };
 /** The values of `launchBy` in the common model. */
 export const LAUNCH_METHODS = { hill: "From a hill", winch: "By winch or tow" };
@@ -108,18 +117,15 @@ export const RADIO_USES = { club: "Club", air: "Pilots in the air", rescue: "Res
 export const LEVELS = { ippi: ["1", "2", "3", "4", "5"], parapro: ["PP1", "PP2", "PP3", "PP4", "PP5"] };
 /** Less than the limit of src/pipeline.mjs: the records of a joined place are apart, and the map measures a little differently. */
 export const MAX_LANDING_METRES = 20_000;
-export const FAR_LANDING_PROBLEM = {
-  field: "place-landings",
-  text: `A landing place can be at most ${MAX_LANDING_METRES / 1000} km from its launch.`,
-};
+export const FAR_LANDING_PROBLEM = problemOf(
+  "place-landings",
+  ["A landing place can be at most {kilometres} km from its launch.", { kilometres: MAX_LANDING_METRES / 1000 }],
+);
 /** The values of `status` in the common model. */
 export const STATUSES = { open: "Yes, freely", restricted: "Only with permission or under conditions", closed: "Closed" };
 /** Whoever needs a permission has to read which one: in this contribution, or already published at the place. */
 export const lacksRules = ({ status, rules }, place) => status === "restricted" && !rules && !place?.texts?.rules;
-export const RULES_PROBLEM = {
-  field: "place-rules",
-  text: "Write under “Rules and permission” what to do before flying, or which club or organisation to ask.",
-};
+export const RULES_PROBLEM = problemOf("place-rules", "Write under “{label}” what to do before flying, or which club or organisation to ask.");
 /** Whether an id is that of a landing place, such as pge:landing-123. */
 export const isLandingId = (id) => /^[a-z][a-z0-9]*:landing-/u.test(id);
 export const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -305,31 +311,31 @@ function readDay(text, now) {
  * text that is only "null". `published` is the place to correct: what its lists have can be kept, also a value that a page
  * loaded some time ago does not know yet.
  *
- * @returns `{ contribution, problems }`. A problem is `{ field, text }`; its text never repeats a value.
+ * @returns `{ contribution, problems }`. A problem is as `problemOf` gives it; its text never repeats a value.
  */
 export function readValues(values, now = new Date(), published = {}) {
   const problems = [];
-  const problem = (field, text) => {
-    problems.push({ field, text });
+  const problem = (...given) => {
+    problems.push(problemOf(...given));
   };
   const given = new Map();
   for (const field of FIELDS) {
-    const { id, label, max, isLong } = field;
+    const { id, max, isLong } = field;
     const text = cleanValue(field, values);
-    if (text.length > max) problem(id, `“${label}” is too long: ${text.length} characters, at most ${max} are possible.`);
+    if (text.length > max) problem(id, ["“{label}” is too long: {count} characters, at most {max} are possible.", { count: text.length, max }]);
     // A sign such as ㌖ stands for a whole word, and the search for contact data spells it out.
-    else if (text.normalize("NFKC").length > PLAIN_FACTOR * max) problem(id, `“${label}” is too long when its signs are spelled out.`);
+    else if (text.normalize("NFKC").length > PLAIN_FACTOR * max) problem(id, "“{label}” is too long when its signs are spelled out.");
     else if (text !== "" && !(isLong && isNullText(text))) given.set(id, text);
   }
-  const read = (id, reader, hint) => {
+  const read = (id, reader, ...hints) => {
     if (!given.has(id)) return undefined;
     const value = reader(given.get(id));
-    if (value === undefined) problem(id, `“${labelOf(id)}” cannot be read. ${hint}`);
+    if (value === undefined) problem(id, "“{label}” cannot be read.", ...hints);
     return value;
   };
   const readText = (id) => read(id, (text) => (/[\p{L}\p{N}]/u.test(text) ? text : undefined), "Write it with letters or digits.");
-  const readWords = (id, name, words) => read(id, (text) => readList(text, [...new Set([...words, ...(published[name] ?? [])])]), `Use ${words.join(", ")}.`);
-  const directions = `Use ${DIRECTIONS.join(", ")}, for example: S, SW`;
+  const readWords = (id, name, words) => read(id, (text) => readList(text, [...new Set([...words, ...(published[name] ?? [])])]), ["Use {words}.", { words: words.join(", ") }]);
+  const directions = ["Use {words}, for example: S, SW", { words: DIRECTIONS.join(", ") }];
 
   const action = read("change-type", (text) => (Object.hasOwn(ACTIONS, text) ? text : undefined), "Use add, correct or gone.");
   const kind = read("place-kind", (text) => (Object.hasOwn(KINDS, text) ? text : undefined), "Use launch or landing.");
@@ -343,14 +349,14 @@ export function readValues(values, now = new Date(), published = {}) {
   }
   const isWindCleared = [good, possible, bad].every((list) => list?.length === 0);
   if ((good || possible) && ![good, possible, bad].some((list) => list?.length > 0) && !isWindCleared) {
-    problem("wind-good", `Choose at least one wind direction, or write ${NONE} in all three fields for the wind to clear it.`);
+    problem("wind-good", ["Choose at least one wind direction, or write {none} in all three fields for the wind to clear it.", { none: NONE }]);
   }
   const fields = {
     name: readText("site-name"),
     position: read("position", readPosition, POSITION_HINT),
     elevation: read("altitude", readAltitude, "Write whole metres above sea level, for example: 1250"),
     country: read("country", (text) => COUNTRIES.find((code) => code === text), "Use the code of two letters, for example: AT"),
-    sports: read("sports", (text) => (text === NONE ? undefined : readList(text, SPORTS)), `Use ${SPORTS.join(", ")}.`),
+    sports: read("sports", (text) => (text === NONE ? undefined : readList(text, SPORTS)), ["Use {words}.", { words: SPORTS.join(", ") }]),
     launchBy: read("launch-type", (text) => (text === NONE ? undefined : readList(text, Object.keys(LAUNCH_METHODS))), "Use hill, winch or both."),
     otherNames: readOtherNames(),
     // Of these lists only those that are given. The first two belong together: before there was a third one, they were all.
@@ -358,11 +364,12 @@ export function readValues(values, now = new Date(), published = {}) {
     description: readText("place-description"),
     warnings: readText("place-warnings"),
     access: readText("place-access"),
-    parking: read("place-parking", (text) => readEntries(text, readPosition), `${POSITION_HINT}. ${ENTRIES_HINT}`),
+    parking: read("place-parking", (text) => readEntries(text, readPosition), `${POSITION_HINT}.`, ENTRIES_HINT),
     landings: read(
       "place-landings",
       (text) => readEntries(text, (entry) => (isLandingId(entry) ? readId(entry) : undefined)),
-      `Use ids of landing places, for example: pge:landing-11216. ${ENTRIES_HINT}`,
+      "Use ids of landing places, for example: pge:landing-11216.",
+      ENTRIES_HINT,
     ),
     status: read("place-status", (text) => (Object.hasOwn(STATUSES, text) ? text : undefined), "Use open, restricted or closed."),
     rules: readText("place-rules"),
@@ -370,8 +377,8 @@ export function readValues(values, now = new Date(), published = {}) {
     accessBy: readWords("place-access-by", "accessBy", Object.keys(ACCESS_WAYS)),
     surface: readWords("place-surface", "surface", Object.keys(SURFACES)),
     amenities: readWords("place-amenities", "amenities", Object.keys(AMENITIES)),
-    radio: read("place-radio", (text) => readEntries(text, readRadio), `Write it like this: 143.9875 MHz (club). ${ENTRIES_HINT}`),
-    level: read("pilot-level", (text) => readEntries(text, readLevel), `Write the scale and the value, for example: ippi 4, or parapro PP3. ${ENTRIES_HINT}`),
+    radio: read("place-radio", (text) => readEntries(text, readRadio), "Write it like this: 143.9875 MHz (club).", ENTRIES_HINT),
+    level: read("pilot-level", (text) => readEntries(text, readLevel), "Write the scale and the value, for example: ippi 4, or parapro PP3.", ENTRIES_HINT),
     contacts: readContacts(),
   };
   /** The changes of the other names as `{ added, removed }`: at most one is added; `removed` are keys. */
@@ -383,7 +390,7 @@ export function readValues(values, now = new Date(), published = {}) {
     if (name !== undefined && lang === undefined && !given.has("other-name-language")) {
       problem("other-name-language", "Choose the language of the other name.");
     }
-    if (action === "add" && removed.length > 0) problem("removed-names", `Leave “${labelOf("removed-names")}” empty for a new place.`);
+    if (action === "add" && removed.length > 0) problem("removed-names", "Leave “{label}” empty for a new place.");
     const added = name === undefined ? [] : [{ name, lang }];
     return added.length + removed.length > 0 ? { added, removed } : undefined;
   }
@@ -393,7 +400,7 @@ export function readValues(values, now = new Date(), published = {}) {
     const isNone = line.toLowerCase() === NONE;
     const removed = isNone ? NONE : (readRemovedKeys(line) ?? []);
     const contact = {
-      role: read("contact-role", (text) => (Object.hasOwn(CONTACT_ROLES, text) ? text : undefined), `Use ${Object.keys(CONTACT_ROLES).join(", ")}.`),
+      role: read("contact-role", (text) => (Object.hasOwn(CONTACT_ROLES, text) ? text : undefined), ["Use {words}.", { words: Object.keys(CONTACT_ROLES).join(", ") }]),
       name: readText("contact-name"),
       phone: read("contact-phone", readPhone, "Write digits, for example: +43 660 1234567"),
       email: read("contact-email", readEmail, "Write an address, for example: club@example.org"),
@@ -412,7 +419,7 @@ export function readValues(values, now = new Date(), published = {}) {
     if (added.length > 0 && ![CONTACT_CONSENT, consentFor(contact.role)].some((text) => consents?.includes(text))) {
       problem("contact-consent", "Tick the box for the contact, or delete the contact. It is published only with this consent.");
     }
-    if (action === "add" && removed.length > 0 && !isNone) problem("place-contact", `Nothing can be removed from “${labelOf("place-contact")}” of a new place.`);
+    if (action === "add" && removed.length > 0 && !isNone) problem("place-contact", "Nothing can be removed from “{label}” of a new place.");
     // On a new place “none” says that there is no contact.
     return added.length > 0 || (removed.length > 0 && action === "correct") ? { added, removed } : undefined;
   }
@@ -435,17 +442,17 @@ export function readValues(values, now = new Date(), published = {}) {
   // Whoever adds a place has most often been there; what changes published data needs a reason.
   const reason = action === "correct" || action === "gone" ? ["basis"] : [];
   for (const field of ["change-type", "place-kind", ...required, "observed", ...reason]) {
-    if (!wasGiven(field)) problem(field, `“${labelOf(field)}” is missing.`);
+    if (!wasGiven(field)) problem(field, "“{label}” is missing.");
   }
   for (const [name, field] of [["parking", "place-parking"], ["landings", "place-landings"], ["radio", "place-radio"], ["level", "pilot-level"]]) {
-    if (action === "add" && fields[name]?.removed.length > 0) problem(field, `Nothing can be removed from “${labelOf(field)}” of a new place.`);
+    if (action === "add" && fields[name]?.removed.length > 0) problem(field, "Nothing can be removed from “{label}” of a new place.");
   }
   if (action === "add" && lacksRules(fields)) problems.push(RULES_PROBLEM);
-  if (action === "add" && given.has("place-id")) problem("place-id", "Leave “Id” empty for a place that is missing.");
+  if (action === "add" && given.has("place-id")) problem("place-id", "Leave “{label}” empty for a place that is missing.");
   else if (kind && id && isLandingId(id) !== (kind === "landing")) problem("place-kind", "“Kind of place” and “Id” do not fit together.");
   if (kind === "landing") {
     for (const field of ["launch-type", "wind-good", "wind-possible", "wind-bad", "place-landings"]) {
-      if (given.has(field)) problem(field, `Leave “${labelOf(field)}” empty for a landing place.`);
+      if (given.has(field)) problem(field, "Leave “{label}” empty for a landing place.");
     }
   }
   // What says nothing by itself.
@@ -453,7 +460,7 @@ export function readValues(values, now = new Date(), published = {}) {
   const isOther = ({ id: field }) => !ACCOMPANYING.includes(field) && given.has(field);
   if (action === "correct" && !FIELDS.some(isOther) && problems.length === 0) problem("site-name", "Nothing is changed yet.");
   if (action === "gone") {
-    for (const field of FIELDS.filter(isOther)) problem(field.id, `Leave “${field.label}” empty for a place that is gone.`);
+    for (const field of FIELDS.filter(isOther)) problem(field.id, "Leave “{label}” empty for a place that is gone.");
   }
   return { contribution, problems };
 }

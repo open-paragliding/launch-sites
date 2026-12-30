@@ -3,8 +3,9 @@
 
 import { readDrafts } from "./drafts.js";
 import { FIREBASE } from "./firebase-config.js";
-import { ACTIONS, CONSENT, KINDS } from "./form.js";
+import { ACTIONS, CONSENT, KINDS, labelOf, TEXT_FIELDS } from "./form.js";
 import { LANGUAGE, parts, t } from "./i18n.js";
+import { REMOVED_NOTE, removedNote } from "./personal-data.js";
 import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, sendEntry, withdrawEntry } from "./queue.js";
 
 const SDK = "./firebase-13.5.1/";
@@ -157,10 +158,18 @@ const STATES = {
   taken: ({ issue }) => (issue ? parts("On GitHub as {issue}, the pull request is being made", { issue: linkToIssue(issue) }) : [t("Being taken")]),
   pull: ({ pull: number }) => parts("Became {pull}, a person looks at it there", { pull: link(`pull/${number}`, t("pull request #{number}", { number })) }),
   refused: ({ reasons = [], issue }) => [
-    ...parts("Not taken: {reasons}", { reasons: reasons.join(" ") }), ...(issue ? [" ", ...parts("See {issue}", { issue: linkToIssue(issue) })] : []),
+    ...parts("Not taken: {reasons}", { reasons: answers(reasons) }), ...(issue ? [" ", ...parts("See {issue}", { issue: linkToIssue(issue) })] : []),
   ],
 };
 const linkToIssue = (number) => link(`issues/${number}`, t("issue #{number}", { number }));
+/** Texts of the worker with spaces between them. What the page cannot translate, because it has a value in it, stays English. */
+const answers = (texts) =>
+  texts.flatMap((text, index) => {
+    const field = TEXT_FIELDS.find((id) => removedNote(id) === text);
+    const translated = field ? t(REMOVED_NOTE, { label: t(labelOf(field)) }) : t(text);
+    const isForeign = translated === text && LANGUAGE !== "en";
+    return [index > 0 ? " " : "", isForeign ? Object.assign(document.createElement("span"), { lang: "en", textContent: text }) : translated];
+  });
 /** The title of an entry is stored in English: what is to be done with the place is shown in the language of the page. */
 function titleOf(label) {
   const action = Object.values(ACTIONS).flatMap((titleFor) => Object.keys(KINDS).map(titleFor)).find((it) => label.startsWith(`${it}:`));
@@ -184,7 +193,7 @@ async function showEntries() {
   const items = entries.map((entry) => {
     const item = document.createElement("li");
     item.append(paragraph("", titleOf(entry.label)), paragraph("state", ...(STATES[entry.state]?.(entry) ?? [])));
-    if (entry.notes?.length > 0) item.append(paragraph("state", entry.notes.join(" ")));
+    if (entry.notes?.length > 0) item.append(paragraph("state", ...answers(entry.notes)));
     if (isWaiting(entry)) {
       const button = Object.assign(document.createElement("button"), { type: "button", textContent: t("Withdraw") });
       button.addEventListener("click", () =>

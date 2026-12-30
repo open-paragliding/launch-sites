@@ -2,7 +2,7 @@
 // a title or after "contacter" and "disait". Other names cannot be told from places by a pattern; an adapter lists the
 // texts that hold one.
 
-import { labelOf, plainText, readValues, replacedTexts, TEXT_FIELDS, TEXT_TOPICS } from "./form.js";
+import { fillText, labelOf, plainText, problemOf, readValues, replacedTexts, TEXT_FIELDS, TEXT_TOPICS } from "./form.js";
 
 const NAME_NOTE = "[name removed]";
 const SERVICES = "QQ|we-?chat|whats\\s?app|telegram|viber|skype|instagram";
@@ -255,7 +255,8 @@ export function withoutContacts(values, published) {
   const found = contactsIn(values, published);
   return { values: { ...values, ...Object.fromEntries(found.map(({ id, cleaned }) => [id, cleaned])) }, changed: found.map(({ id }) => id) };
 }
-export const removedNote = (id) => `Contact data or a name was removed from “${labelOf(id)}”.`;
+export const REMOVED_NOTE = "Contact data or a name was removed from “{label}”.";
+export const removedNote = (id) => fillText(REMOVED_NOTE, { label: labelOf(id) });
 
 /** Problems of the fields with short texts of their own form: contact data in them is not removed but refused. */
 export function contactProblems({ radio, level }) {
@@ -264,5 +265,5 @@ export function contactProblems({ radio, level }) {
     ...entriesOf(radio).map(({ channel }) => ({ field: "place-radio", text: channel })),
     ...entriesOf(level).flatMap(({ system, value }) => [system, value].map((text) => ({ field: "pilot-level", text }))),
   ];
-  return fieldsWithContact(texts).map((field) => ({ field, text: `“${labelOf(field)}” has contact data or a name. Give a contact in the fields for it.` }));
+  return fieldsWithContact(texts).map((field) => problemOf(field, "“{label}” has contact data or a name. Give a contact in the fields for it."));
 }

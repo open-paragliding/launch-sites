@@ -6,6 +6,21 @@ const FOLDER = new URL("../site/contribute/", import.meta.url);
 /** The files that show texts, each marked by t, parts or plural of i18n.js. */
 export const PAGE_FILES = ["contribute.js", "account.js", "finder.js", "texts.js", "wind.js"];
 
+/** The files that the page shares with the scripts. They are English: all their texts are translated where the page shows them. */
+export const SHARED_FILES = ["form.js", "positions.js", "personal-data.js", "answers.js"];
+/** Texts of the shared files that the page never shows: they are about what only GitHub or a program can write wrongly. */
+export const ENGLISH_ONLY = new Set([
+  "Licence", "landing place", "What to do", "Kind of place", "Other names to remove", "Published texts to replace", "Consent for the contact",
+  "Kind of launch", "Good wind directions", "Possible wind directions", "Bad wind directions", "May anyone fly or land here",
+  "Use the code of a language, for example: en", "Leave it as the page has filled it in, or empty.", "Use {words}.", "Use {words}, for example: S, SW",
+  "Use add, correct or gone.", "Use launch or landing.", "Use an id such as pge:11216 or pge:landing-11216.", "A wind direction is both good and possible.",
+  "A wind direction is both bad and good or possible.", "Choose at least one wind direction, or write {none} in all three fields for the wind to clear it.",
+  "Use the code of two letters, for example: AT", "Use hill, winch or both.", "Use ids of landing places, for example: pge:landing-11216.",
+  "Use open, restricted or closed.", "Use yes or no.", "Leave “{label}” empty for a new place.", "Leave its text as it is.",
+  "Nothing can be removed from “{label}” of a new place.", "Leave “{label}” empty for a place that is missing.", "“Kind of place” and “Id” do not fit together.",
+  "Leave “{label}” empty for a landing place.", "Leave “{label}” empty for a place that is gone.", "removed, see the source record]",
+]);
+
 /**
  * The string and template literals of a script as `{ text, start, end, isTemplate, before }`: `text` has {} for each value of a
  * template, `before` is the code in front of the literal. Comments and regular expressions are skipped.
@@ -73,20 +88,20 @@ export function literalsOf(source) {
   return found.sort((a, b) => a.start - b.start);
 }
 
-/** The texts that a script marks, as `{ text, start, isPlural }`; of a plural only the form that is its key. */
+/** The texts that a script marks with t, parts, plural or problemOf, as `{ text, start, isPlural }`; of a plural only the form that is its key. */
 export function markedTexts(source) {
   const literals = literalsOf(source);
   return literals.flatMap((literal, index) => {
     const { text, start, end, isTemplate, before } = literal;
     if (isTemplate) return [];
-    if (/(?<!\w|\w\.)(?:t|parts)\($/u.test(before.trimEnd())) return [{ text, start, isPlural: false }];
+    if (/(?<!\w|\w\.)(?:t|parts)\($|problemOf\("[\w-]+",$/u.test(before.trimEnd())) return [{ text, start, isPlural: false }];
     const next = literals[index + 1];
     const isPlural = /(?<!\w|\w\.)plural\([^"]*$/u.test(before) && next && /^,\s*$/u.test(source.slice(end, next.start));
     return isPlural ? [{ text: next.text, start: next.start, one: text, isPlural }] : [];
   });
 }
 
-const isTechnical = (text) => /^(?:\.{0,2}\/|https?:|[#.@[]|M\d|input|overlay|translate\(|\(|projects\/)|\.(?:js|json)$|^\{\} \(OpenStreetMap\)$|class="|^(?:© )?<a href="[^"]*">[^<]*<\/a>|^pin |^(?:Enter|Escape|Delete|Backspace|Arrow\w+)$/u.test(text);
+const isTechnical = (text) => /^(?:(?:[A-Z]{2} ?)+$|\.{0,2}\/|https?:|[#.@[]|M\d|input|overlay|translate\(|\(|projects\/)|\.(?:js|json)$|^\{\} \(OpenStreetMap\)$|class="|^(?:© )?<a href="[^"]*">[^<]*<\/a>|^pin |^(?:Enter|Escape|Delete|Backspace|Arrow\w+)$/u.test(text);
 /** Whether a literal has words for people: several, or one with a capital. */
 export function hasWords(text) {
   const words = text.replace(/\{\}/gu, " ").replace(/<[^>]*>/gu, " ").trim();
@@ -100,3 +115,18 @@ export function unmarkedTexts(source) {
 }
 
 export const readPageFile = (name) => readFile(new URL(name, FOLDER), "utf8");
+
+/** The texts that the scripts of the page show, as `{ text, file, isPlural, before }`, each once. */
+export async function scriptTexts() {
+  const texts = new Map();
+  const add = (entry) => texts.has(entry.text) || texts.set(entry.text, entry);
+  for (const file of PAGE_FILES) for (const { text, isPlural } of markedTexts(await readPageFile(file))) add({ text, file, isPlural });
+  for (const file of SHARED_FILES) {
+    for (const { text, isTemplate } of literalsOf(await readPageFile(file)).filter((literal) => hasWords(literal.text))) {
+      // A text with values in it is written with {names}, else nobody can translate it.
+      if (isTemplate) throw new Error(`${file} has a text with values in it: ${text}`);
+      if (!ENGLISH_ONLY.has(text)) add({ text, file, isPlural: false });
+    }
+  }
+  return [...texts.values()];
+}

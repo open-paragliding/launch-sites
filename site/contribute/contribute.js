@@ -3,7 +3,7 @@
 
 import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
-import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
 import { finder } from "./finder.js";
 import { LANGUAGE, parts, plural, t } from "./i18n.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "./languages.js";
@@ -50,6 +50,7 @@ function make(tag, properties = {}, ...children) {
 }
 /** The name of a field as the page shows it; the issue has the English one. */
 const nameOfField = (id) => t(labelOf(id));
+const problemText = ({ field, sentences }) => sentences.map(({ text, values }) => t(text, { label: nameOfField(field), ...values })).join(" ");
 const cssColor = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const positionText = ({ lat, lon }) => `${Number(lat.toFixed(6))}, ${Number(lon.toFixed(6))}`;
 const metresText = (metres) => t("{metres} m", { metres });
@@ -1040,7 +1041,7 @@ function openChoice() {
     onTap(place, site) {
       if (!site || kindOf(site) !== "landing" || landingIds.includes(site.id)) return;
       if (!isInSetOfLaunch(site)) byId("map-hint").textContent = t("This one cannot be chosen here: the data of OpenStreetMap is kept apart");
-      else if (distanceToForm(site) > MAX_LANDING_METRES) byId("map-hint").textContent = FAR_LANDING_PROBLEM.text;
+      else if (distanceToForm(site) > MAX_LANDING_METRES) byId("map-hint").textContent = problemText(FAR_LANDING_PROBLEM);
       else chooseLanding(site);
     },
   });
@@ -1173,11 +1174,17 @@ const removedOf = (name) => (current.site?.[name] ?? []).filter((entry) => !kept
 
 /** A contact that is typed in needs a consent; a role alone is refused by the check. */
 const isContactNew = () => CONTACT_FIELDS.some((id) => byId(id).value.trim() !== "");
+/** A statement as a person agrees to it. It is stored in English: in another language the page shows both. */
+const statement = (english) =>
+  LANGUAGE === RECOMMENDED_LANGUAGE ? [english] : [
+    t(english),
+    make("span", { className: "original" }, t("This English text is stored and counts:"), " ", make("span", { lang: RECOMMENDED_LANGUAGE }, english)),
+  ];
 const consentText = () => consentFor(byId("contact-role").value);
 
 function showContactBox() {
   byId("contact-box").hidden = !isContactNew();
-  byId("contact-consent-text").textContent = t(consentText());
+  byId("contact-consent-text").replaceChildren(...statement(consentText()));
 }
 
 /** The new level as the form sends it, also one that is not complete, so that the check can say it. */
@@ -1879,16 +1886,20 @@ function contributionNow() {
 
 /** What stands in the way of sending the form as it is now. */
 function problemsNow() {
-  const { fields, problems } = contributionNow();
-  if (current.action === "correct" && lacksRules(fields, current.site)) problems.push(RULES_PROBLEM);
+  const { fields, problems: found } = contributionNow();
+  const problems = found.map((problem) => ({ field: problem.field, text: problemText(problem) }));
+  const add = (problem) => problems.push({ field: problem.field, text: problemText(problem) });
+  if (current.action === "correct" && lacksRules(fields, current.site)) add(RULES_PROBLEM);
   const isFarLanding = (id) => {
     const site = landingIdsOf(current.site).includes(id) ? undefined : loadedLanding(id);
     return site && distanceToForm(site) > MAX_LANDING_METRES;
   };
-  if (parkings.some((row) => row.input && parkingText(row) && !readPosition(parkingText(row)))) {
-    problems.unshift({ field: "place-parking", text: `${t("“{label}” cannot be read.", { label: nameOfField("place-parking") })} ${positionProblem(parkingText(parkings.find((row) => row.input && parkingText(row) && !readPosition(parkingText(row)))))}` });
+  const wrongParking = parkings.find((row) => row.input && parkingText(row) && !readPosition(parkingText(row)));
+  if (wrongParking) {
+    const text = problemText(problemOf("place-parking", "“{label}” cannot be read.", ...positionProblem(parkingText(wrongParking))));
+    problems.unshift({ field: "place-parking", text });
   }
-  if (current.action !== "gone" && landingIds.some(isFarLanding)) problems.push(FAR_LANDING_PROBLEM);
+  if (current.action !== "gone" && landingIds.some(isFarLanding)) add(FAR_LANDING_PROBLEM);
   if (current.action !== "gone" && filledTexts().length > 0 && !control("text-language").value) {
     problems.push({ field: "text-language", text: t("Choose the language of your texts.") });
   }
@@ -2084,7 +2095,7 @@ form.addEventListener("submit", (event) => {
   const title = `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}`;
   const { url, omitted } = issueUrl(values, title);
   byId("open-issue").href = url;
-  byId("consent").textContent = t(CONSENT);
+  byId("consent").replaceChildren(...statement(CONSENT));
   byId("copy-result").textContent = "";
   byId("copy").onclick = () => copy(asText(values));
   byId("omitted").replaceChildren(

@@ -1,8 +1,7 @@
 // Reads a position as people write or copy it: decimal degrees, degrees and minutes, degrees, minutes and seconds, with
 // signs or with the letters of the directions, and the addresses of web maps. What can be read in two ways is not guessed.
 
-const POSITION_EXAMPLES = "47.12345, 11.12345 or 47°07'24\"N 11°07'24\"E";
-export const POSITION_HINT = `Write latitude and longitude, for example: ${POSITION_EXAMPLES}`;
+export const POSITION_HINT = "Write latitude and longitude, for example: 47.12345, 11.12345 or 47°07'24\"N 11°07'24\"E";
 const MAX_LENGTH = 100;
 const NUMBER = /^-?\d{1,3}(?:\.\d{1,15})?$/u;
 /** The sign after degrees, minutes and seconds. */
@@ -156,14 +155,16 @@ export const isNumberPair = (text) => isLikePosition(text) && /\d\D+\d/u.test(te
 /** Whether a text is meant as a position, also one that cannot be read, and not as a name. */
 export const isLikePosition = (text) => isLink(text) || (/\d/u.test(text) && /^[\d\s.,;+NSEWO-]+$/iu.test(withPlainSigns(text).replace(/[°'"]/gu, "")));
 
-/** Why a text cannot be read as a position, and what to write. */
+/** Why a text cannot be read as a position, and what to write: a list of sentences. */
 export function positionProblem(text) {
   const plain = withPlainSigns(text);
   if (isLink(text)) {
-    return "There is no clear position in this link. A short link has none: open it, and copy the address that the browser shows then.";
+    return ["There is no clear position in this link. A short link has none: open it, and copy the address that the browser shows then."];
   }
-  if (/\d[\s°'"]*O|O\s*\d/iu.test(plain)) return `“O” is east in German and west in French. Write E or W, for example: ${POSITION_EXAMPLES}`;
-  if (/^-?\d+,\d+$/u.test(plain)) return `This can be one number with a decimal comma or two numbers. ${POSITION_HINT}`;
-  if (!plain.includes(".") && /\d,\d/u.test(plain)) return `It is not clear which commas are decimal commas. ${POSITION_HINT}`;
-  return POSITION_HINT;
+  if (/\d[\s°'"]*O|O\s*\d/iu.test(plain)) {
+    return ["“O” is east in German and west in French. Write E or W, for example: 47.12345, 11.12345 or 47°07'24\"N 11°07'24\"E"];
+  }
+  if (/^-?\d+,\d+$/u.test(plain)) return ["This can be one number with a decimal comma or two numbers.", POSITION_HINT];
+  if (!plain.includes(".") && /\d,\d/u.test(plain)) return ["It is not clear which commas are decimal commas.", POSITION_HINT];
+  return [POSITION_HINT];
 }
