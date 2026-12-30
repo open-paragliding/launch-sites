@@ -3,7 +3,7 @@
 //   readSources   1 read, 2 normalize, 3 clean, 4 correct, 5 check for contact data: every source by itself;
 //                 then link the launches with their landing places
 //   makeSets      6 deduplicate, 7 merge: the sources together
-//   src/build-site.mjs calls both and writes the files (8).
+//   src/build-site.mjs calls both, adds the machine translations (8, src/translations.mjs) and writes the files (9).
 //
 // The records come from the weekly import, src/import.mjs. The snapshot for Cloudbase Predictor has
 // them as they are and takes no part in this: src/build.mjs.

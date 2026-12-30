@@ -304,8 +304,8 @@ test("launches and landing places are published apart, and a link to nowhere is 
 test("the date of a set is the time of the last commit that changed its inputs", () => {
   const sets = makeSets({ ...input(), changedAt: (paths) => paths.join(" ") });
   assert.deepEqual(sets.slice(-1).concat(sets[0]).map((set) => set.generatedAt), [
-    "sets.json src matching sources/pge corrections/pge.json sources/ffvl corrections/ffvl.json sources/own corrections/own.json",
-    "sets.json src sources/pge corrections/pge.json",
+    "sets.json src translations/en/own.json matching sources/pge corrections/pge.json translations/en/pge.json sources/ffvl corrections/ffvl.json translations/en/ffvl.json sources/own corrections/own.json translations/en/own.json",
+    "sets.json src translations/en/own.json sources/pge corrections/pge.json translations/en/pge.json",
   ]);
 });
 

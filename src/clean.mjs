@@ -78,6 +78,9 @@ function withAddress(link, inDouble, inSingle, bare, label) {
 const withoutMarkup = (text) =>
   withSigns(withoutInlineTags(text.replace(LINK, withAddress)).replace(LINE_BREAK, "\n").replace(BLOCK_TAGS, "\n"));
 
+/** Whether a text has no markup left. */
+export const isPlain = (text) => withoutMarkup(text) === text;
+
 /** Names stay as they are: they are not checked for contacts. */
 const htmlMarkup = (site) =>
   withTexts(site, (text) => {

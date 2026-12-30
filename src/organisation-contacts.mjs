@@ -324,6 +324,9 @@ export function digestOf(record, field, contact) {
 export const isOrganisationOf = (record) => (contact) =>
   CONTACTS.some(([id, field, digest]) => id === record && digest === digestOf(record, field, contact));
 
+/** Whether an organisation of any record has a contact: for a translation, which belongs to a text and not to a record. */
+export const isOfOrganisation = (contact) => CONTACTS.some(([id, field, digest]) => digest === digestOf(id, field, contact));
+
 /** The test for the contacts in one field of a record: whether an organisation on the list has them. */
 export const isOrganisationIn = (record, field, known = PUBLIC) => (contact) =>
   known.has(`${record} ${field} ${digestOf(record, field, contact)}`);
