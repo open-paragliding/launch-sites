@@ -14,7 +14,12 @@
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   --field: #fbf8f1;
-  --possible: #f2cdbb;
+  --wind-good: #1f7a45;
+  --wind-good-ink: #ffffff;
+  --wind-possible: #f2c14e;
+  --wind-possible-ink: #2b2100;
+  --wind-bad: #b3261e;
+  --wind-bad-ink: #ffffff;
   --problem: #9b1c1c;
   --launch: #e2502b;
   --launch-osm: #1f7a86;
@@ -34,7 +39,9 @@
     --rule: #f1eadb30;
     --accent: #ff9a76;
     --field: #14282f;
-    --possible: #6b3a2a;
+    --wind-good: #2a7f4d;
+    --wind-possible: #e0ae3a;
+    --wind-bad: #c23a30;
     --problem: #ffb0a3;
     --launch: #ff9a76;
     --launch-osm: #7fd0d8;
@@ -125,21 +132,66 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .published { white-space: pre-line; overflow-wrap: anywhere; color: var(--ink-soft); font-size: 0.9rem; }
 details { margin: 0.35rem 0; }
 #contact-hint { margin-bottom: 0.75rem; }
-#more { margin: 0 0 1rem; }
-#more > summary { font-weight: 600; min-height: 2.75rem; padding-block: 0.6rem; }
+.part { margin: 0; border-top: 1px solid var(--rule); }
+.part[open] { padding-bottom: 0.5rem; }
+.part > summary { font-weight: 600; min-height: 2.75rem; padding-block: 0.6rem; }
+#data-fields + .field { border-top: 1px solid var(--rule); padding-top: 1rem; }
+.filled { display: block; margin-left: 1rem; color: var(--ink-soft); font-size: 0.85rem; font-weight: 400; overflow-wrap: anywhere; }
+.published-texts > summary { min-height: 2.75rem; padding-block: 0.6rem; }
+.published-texts button { margin-bottom: 0.75rem; }
+.text-effect:empty { display: none; }
+.text-effect { color: var(--ink); }
+.change { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 0.5rem; margin-top: 0.25rem; white-space: pre-line; }
+.change .when, .change.before { color: var(--ink-soft); }
+.change > div { max-height: 15rem; overflow-y: auto; }
+.change .wind-lines { white-space: normal; }
+#drafts { border-bottom: 1px solid var(--rule); margin-bottom: 1rem; }
 .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 summary { cursor: pointer; }
 blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--rule); background: var(--card); }
 
-#rose { display: block; width: 15rem; max-width: 100%; margin: 0.5rem auto; }
-#rose path { fill: var(--field); stroke: var(--ink-soft); stroke-width: 1; cursor: pointer; }
-#rose text { fill: var(--ink); font-size: 13px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-#rose .possible path { fill: var(--possible); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 3; }
-#rose .good path { fill: var(--button); stroke: var(--button); }
-#rose .good text { fill: var(--button-ink); }
+/* The wind, see wind.js: a mark is told by its sign too, not only by its colour. */
+.hidden-text { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media not (any-pointer: fine) { .for-mouse { display: none; } }
+/* In one line where there is room; there longer words of another language take a second one. */
+.marks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
+@media (min-width: 28rem) and (max-width: 59.99rem) { .marks { display: flex; flex-wrap: wrap; } }
+.mark {
+  position: relative; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 3.25rem; margin: 0;
+  padding: 0.25rem; border: 2px solid var(--ink-soft); border-radius: var(--radius); background: var(--field); font-size: 0.9rem; font-weight: 600;
+  line-height: 1.2; overflow-wrap: anywhere; cursor: pointer;
+}
+.mark input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.mark:has(input:checked) { border-color: var(--ink); box-shadow: 0 0 0 2px var(--paper), 0 0 0 5px var(--ink); }
+.mark:has(input:focus-visible) { outline: 3px solid var(--marker); outline-offset: 6px; }
+.mark.good, .wind-sign.good { background: var(--wind-good); color: var(--wind-good-ink); }
+.mark.possible, .wind-sign.possible { background: var(--wind-possible); color: var(--wind-possible-ink); }
+.mark.bad, .wind-sign.bad { background: var(--wind-bad); color: var(--wind-bad-ink); }
+.wind-sign { flex: none; display: inline-flex; padding: 0.15rem; border-radius: 0.25rem; }
+.wind-sign svg { width: 1.1rem; height: 1.1rem; }
+.wind-sign path, #rose .glyph { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* A finger that starts on the rose scrolls the page; only the zoom by a double tap is off. */
+#rose { display: block; width: 19rem; max-width: 100%; margin: 0.75rem auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#rose g { cursor: pointer; color: var(--ink); }
 #rose g:focus { outline: none; }
-#rose g:focus-visible path { stroke: var(--ink); stroke-width: 4; stroke-dasharray: none; }
-#rose-text { text-align: center; }
+#rose .sector { fill: var(--field); stroke: var(--ink-soft); stroke-width: 1.5; }
+#rose .arrow { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#rose .none .arrow { stroke: var(--ink-soft); }
+#rose .focus { fill: none; stroke: none; stroke-width: 3.5; stroke-linejoin: round; }
+#rose g:focus-visible .focus { stroke: var(--ink); }
+#rose .launch { fill: var(--ink); }
+#rose text { fill: currentColor; font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+#rose .good { color: var(--wind-good-ink); }
+#rose .good .sector { fill: var(--wind-good); }
+#rose .possible { color: var(--wind-possible-ink); }
+#rose .possible .sector { fill: var(--wind-possible); }
+#rose .bad { color: var(--wind-bad-ink); }
+#rose .bad .sector { fill: var(--wind-bad); }
+/* Room for three lines, so the buttons below do not move with every tap. */
+#rose-text { min-height: 6rem; }
+.wind-lines { list-style: none; margin: 0; padding: 0; }
+.wind-lines li, .entries .wind-lines li { border: 0; padding: 0; display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.35rem; }
+#wind-reminder:not(:empty) { margin-bottom: 0.75rem; padding: 0.75rem 0.8rem; border-left: 3px solid var(--accent); background: var(--card); }
 
 /* A ring, so the exact place stays visible. */
 .pin { border-radius: 50%; border: 5px solid var(--new-place); box-shadow: 0 0 0 2px var(--launch-line), inset 0 0 0 2px var(--launch-line); }

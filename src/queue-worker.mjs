@@ -20,12 +20,12 @@ import { pathToFileURL } from "node:url";
 import { isMainThread, Worker } from "node:worker_threads";
 
 import { FIREBASE } from "../site/contribute/firebase-config.js";
-import { CONSENT, CONSENT_LABEL, FIELDS, labelOf, readValues, visibleText } from "../site/contribute/form.js";
+import { cleanValues, CONSENT, CONSENT_LABEL, FIELDS, readValues } from "../site/contribute/form.js";
 import { openQueue } from "../site/contribute/queue.js";
 import { contributorOf, contributorTitle, MAX_OPEN_PULLS, openPullsByPerson, personOf, pullsOf, readIssue } from "./contribution-pull-request.mjs";
-import { planContribution, TEXT_FIELDS } from "./contribution.mjs";
+import { planContribution } from "./contribution.mjs";
 import { AUTHOR, listAll, repositoryApi } from "./github.mjs";
-import { withoutHiddenPersonalData } from "./personal-data.mjs";
+import { removedNote, withoutContacts } from "../site/contribute/personal-data.js";
 import { BASE_BRANCH } from "./pull-request.mjs";
 import { readKey, tokenOf } from "./service-account.mjs";
 
@@ -90,18 +90,12 @@ export function planEntry({ content, consent }, { input, now }) {
   // First the lengths and the form, then what takes more time.
   const { contribution, problems: wrong } = readValues(sent, now);
   if (wrong.length > 0) return { problems: wrong.map(({ text }) => text) };
-  const values = { ...sent };
-  const notes = [];
-  for (const id of TEXT_FIELDS.filter((name) => sent[name])) {
-    const text = visibleText(sent[id].toWellFormed().replace(/\r\n?/gu, "\n"));
-    values[id] = withoutHiddenPersonalData(text);
-    if (values[id] !== text) notes.push(`Contact data or a name was removed from “${labelOf(id)}”.`);
-  }
+  const { values, changed } = withoutContacts(cleanValues(sent));
   const body = issueBody(values, consent);
   // The number of the issue is not known yet; it changes nothing in the checks.
   const { problems } = planContribution({ body, issue: 1, input, now });
   const { action, kind } = contribution;
-  return problems.length > 0 ? { problems } : { problems, action, kind, body, notes };
+  return problems.length > 0 ? { problems } : { problems, action, kind, body, notes: changed.map(removedNote) };
 }
 
 /**

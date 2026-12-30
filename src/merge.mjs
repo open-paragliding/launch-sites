@@ -39,12 +39,14 @@ function mergeBadWinds(members, chosen) {
 
 /**
  * The names of the members, and their other names, that are not only another spelling of `name` or of one before, with
- * their sources.
+ * their sources. One with a language says what the place is called in it, so it always stays, once for each language.
  */
 function otherNamesOf(members, name) {
-  const keys = new Set(["", nameKey(name)]);
   const entries = members.flatMap((member) => [{ source: sourceOf(member), name: member.name }, ...(member.otherNames ?? [])]);
+  const inLanguages = new Map(entries.filter(({ lang }) => lang).reverse().map((entry) => [`${entry.lang} ${entry.name}`, entry]));
+  const keys = new Set(["", nameKey(name), ...[...inLanguages.values()].map((entry) => nameKey(entry.name))]);
   return entries.filter((entry) => {
+    if (entry.lang) return inLanguages.get(`${entry.lang} ${entry.name}`) === entry;
     const key = nameKey(entry.name);
     if (keys.has(key)) return false;
     keys.add(key);

@@ -9,7 +9,10 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, issueUrl, levelText, ORGANISATION_CONSENT, readPosition, readValues } from "../site/contribute/form.js";
+import { asText, CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, issueUrl, levelText, ORGANISATION_CONSENT, otherNameKey, readPosition, readValues, textKey } from "../site/contribute/form.js";
+import { LANGUAGE_NAMES, LANGUAGES } from "../site/contribute/languages.js";
+import { entryLists } from "../site/contribute/lists.js";
+import { contactProblems, withoutContacts } from "../site/contribute/personal-data.js";
 import { planContribution } from "../src/contribution.mjs";
 import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution, withdrawContribution } from "../src/contribution-pull-request.mjs";
 import { applyCorrections, correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
@@ -139,9 +142,9 @@ test("the rules of a place are added and corrected; a permission needs a text th
   const sites = { launches: [launch("pge:2", { status: "open", texts: { rules: text("Old") } })], landings: PGE.landings };
   const input = inputOf({ ...sites, originals: sites });
   const corrected = plan({ ...CORRECT, "place-id": "pge:2", "place-status": "restricted", "place-rules": "Ask" }, { input });
-  assert.deepEqual(correctionsOf(corrected)["corrections/pge.json"].map(({ field, was, value }) => [field, was, value]), [
-    ["status", "open", "restricted"],
-    ["texts.rules", text("Old"), [{ source: "own", lang: "und", text: "Ask" }]],
+  assert.deepEqual(Object.values(correctionsOf(corrected)).flat().map(({ id, field, was, value }) => [id, field, was, value]), [
+    ["pge:2", "status", "open", "restricted"],
+    ["ffvl:7", "texts.rules", null, [{ source: "own", lang: "und", text: "Ask" }]],
   ]);
   // The published rules are enough; without any the text is asked for.
   assert.deepEqual(plan({ ...CORRECT, "place-id": "pge:2", "place-status": "restricted" }, { input }).problems, []);
@@ -404,7 +407,7 @@ test("an issue of the form before it had the rules and the contact stays valid; 
     FIELDS.filter(({ id }) => ids.includes(id)).reduce((text, { label }) => text.replace(new RegExp(`### ${label}\\n\\n[^#]*`, "u"), ""), body);
   const planBody = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW });
   const later = [
-    "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
+    "other-name", "other-name-language", "removed-names", "wind-bad", "text-language", "replaced-texts", "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
     "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
     "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
   ];
@@ -531,6 +534,210 @@ test("a correction covers each record that has the field, else the first one, wi
     ["ffvl:7", "wind", { good: ["W"] }, { good: ["SW"] }],
   ]);
   assert.equal(files["corrections/pge.json"][0].issue, 12);
+});
+
+test("bad wind directions are added and corrected; without them the published ones stay, and the wind can be cleared", () => {
+  assert.deepEqual(recordFrom({ "wind-good": "W", "wind-possible": "NW", "wind-bad": "E, N" }).wind, { good: ["W"], possible: ["NW"], bad: ["N", "E"] });
+  assert.deepEqual(recordFrom({ "wind-bad": "E" }).wind, { bad: ["E"] });
+  // pge:1 has W as good, E and SW as bad; ffvl:7 has W as good.
+  const windsOf = (values) =>
+    Object.fromEntries(Object.values(correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", ...values }))).flat().map(({ id, field, value }) => [id, field === "wind" && value]));
+  const all = { "wind-good": "W, SW", "wind-possible": "none", "wind-bad": "E, SE" };
+  assert.deepEqual(windsOf(all), { "pge:1": { good: ["SW", "W"], bad: ["E", "SE"] }, "ffvl:7": { good: ["SW", "W"], bad: ["E", "SE"] } });
+  assert.deepEqual(windsOf({ ...all, "wind-good": "W", "wind-bad": "none" }), { "pge:1": { good: ["W"] } });
+  // The form before had no field for them.
+  assert.deepEqual(windsOf({ "wind-good": "SW", "wind-possible": "NW" })["pge:1"], { good: ["SW"], possible: ["NW"], bad: ["E"] });
+  assert.deepEqual(windsOf({ "wind-bad": "N, W" })["pge:1"], { bad: ["N", "W"] });
+
+  const none = { "wind-good": "none", "wind-possible": "none" };
+  const cleared = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", ...none, "wind-bad": "none" }));
+  assert.deepEqual(Object.values(cleared).flat().map(({ id, value }) => [id, value]), [["pge:1", {}], ["ffvl:7", {}]]);
+  const input = inputOf();
+  input.sources = input.sources.map((it) => ({ ...it, ...applyCorrections(it.originals, cleared[`corrections/${it.key}.json`] ?? [], it.key) }));
+  const [published] = makeSets(input).find(({ id }) => id === "combined-by-sa").launches.filter(({ id }) => id === "pge:1");
+  assert.ok(!Object.hasOwn(published, "wind"));
+
+  for (const [values, expected] of [
+    [none, /Choose at least one wind direction/u],
+    [{ "wind-good": "W", "wind-bad": "W" }, /both bad and good or possible/u],
+    [{ "wind-bad": "X" }, /“Bad wind directions” cannot be read/u],
+  ]) assert.match(plan({ ...CORRECT, "place-id": "pge:1", ...values }).problems.join(), expected);
+  assert.match(plan({ ...ADD, "place-kind": "landing", "wind-bad": "S" }).problems.join(), /Leave “Bad wind directions” empty for a landing/u);
+});
+
+test("a text has its language: it comes beside the published texts and replaces only the one that was edited", () => {
+  const entry = (from, lang, text) => ({ source: from, lang, text });
+  const [unknown, french, german] = [entry("pge", "und", "Steep"), entry("ffvl", "fr", "Raide"), entry("own", "de", "Steil")];
+  const inputWith = (pge, ffvl) => {
+    const withRules = ([first, ...rest], rules) => [rules ? { ...first, texts: { rules } } : first, ...rest];
+    const sites = { launches: withRules(PGE.launches, pge), landings: PGE.landings };
+    const input = inputOf({ ...sites, originals: sites });
+    input.sources[1] = source("ffvl", "etalab-2.0", { ...FFVL, launches: withRules(FFVL.launches, ffvl) });
+    return input;
+  };
+  /** The published rules after a correction. */
+  const rulesAfter = (input, values) => {
+    const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", "place-rules": "New", ...values }, { input }));
+    const sources = input.sources.map((it) => ({ ...it, ...applyCorrections(it.originals, files[`corrections/${it.key}.json`] ?? [], it.key) }));
+    return makeSets({ ...input, sources }).find(({ id }) => id === "combined-by-sa").launches.find(({ id }) => id === "pge:1").texts.rules;
+  };
+  const mine = (lang, text = "New") => entry("own", lang, text);
+  const edit = (it) => ({ "replaced-texts": `rules ${textKey(it)}` });
+  const both = inputWith([unknown, german], [french]);
+
+  assert.deepEqual(rulesAfter(both, { "text-language": "en" }), [unknown, german, mine("en"), french]);
+  // Somebody else's text in the same language stays.
+  assert.deepEqual(rulesAfter(both, { "text-language": "fr" }), [unknown, german, mine("fr"), french]);
+  assert.deepEqual(rulesAfter(both, { "text-language": "EN", ...edit(unknown) }), [mine("en"), german, french]);
+  // A text in a known language that is edited into another one is a translation: nothing is lost.
+  assert.deepEqual(rulesAfter(both, { "text-language": "en", ...edit(french) }), [unknown, german, mine("en"), french]);
+  const withEnglish = inputWith([entry("pge", "en", "Steep")], [french]);
+  assert.deepEqual(rulesAfter(withEnglish, { "text-language": "en", ...edit(french) }), [entry("pge", "en", "Steep"), mine("en"), french]);
+  // The pull request says it when the edited text is not there any more, and only then.
+  const planWith = (values) => plan({ ...CORRECT, "place-id": "pge:1", "place-rules": "New", "text-language": "en", ...values }, { input: withEnglish });
+  const stale = planWith({ "replaced-texts": "rules 00000000" });
+  assert.match(stale.summary, /edited for “Rules and permission” is not there any more/u);
+  assert.equal(stale.notes.length, 1);
+  for (const values of [edit(french), {}]) assert.deepEqual(planWith(values).notes, []);
+  // The same text is there once, whatever language is told for it.
+  for (const lang of ["en", "de"]) assert.match(planWith({ "place-rules": "Steep", "text-language": lang }).problems.join(), /these values already/u);
+  assert.match(planWith({ "place-rules": "Steep", "replaced-texts": "rules 00000000" }).problems.join(), /these values already/u);
+  // The edited text alone is replaced, also beside another one in its language.
+  assert.deepEqual(rulesAfter(inputWith([entry("pge", "fr", "Pente")], [french]), { "text-language": "fr", ...edit(french) }), [entry("pge", "fr", "Pente"), mine("fr")]);
+  // The same words of another source or in another language are another text.
+  const twins = inputWith([entry("pge", "und", "Steep")], [entry("ffvl", "en", "Steep")]);
+  assert.deepEqual(rulesAfter(twins, { "text-language": "en", ...edit(entry("ffvl", "en", "Steep")) }), [entry("pge", "und", "Steep"), mine("en")]);
+  assert.deepEqual(rulesAfter(twins, { "text-language": "en", ...edit(entry("pge", "und", "Steep")) }), [mine("en"), entry("ffvl", "en", "Steep")]);
+  // One that has changed meanwhile is not found: the new text comes beside it, also when there are others in its language.
+  assert.deepEqual(rulesAfter(both, { "text-language": "fr", "replaced-texts": "rules 00000000" }), [unknown, german, mine("fr"), french]);
+  assert.deepEqual(rulesAfter(both, { "text-language": "en", "replaced-texts": "rules 00000000" }), [unknown, german, mine("en"), french]);
+  // Only the language is told: it stays the text of its source.
+  assert.deepEqual(rulesAfter(both, { "text-language": "it", "place-rules": "Steep", ...edit(unknown) }), [{ ...unknown, lang: "it" }, german, french]);
+  assert.deepEqual(rulesAfter(inputWith([entry("pge", "pt-BR", "Reto")]), { "text-language": "pt", ...edit(entry("pge", "pt-BR", "Reto")) }), [mine("pt-BR")]);
+  // A record without the topic takes the new text, so it does not depend on the text of a source.
+  const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", "place-rules": "New", "text-language": "en" }, { input: inputWith(undefined, [french]) }));
+  assert.deepEqual(Object.values(files).flat().map(({ id, was, value }) => [id, was, value]), [["pge:1", null, [mine("en")]]]);
+  // The form before did not ask for the language, and could not name a text: nothing is lost.
+  assert.deepEqual(rulesAfter(both, {}), [unknown, german, mine("und"), french]);
+  assert.deepEqual(rulesAfter(inputWith([unknown]), {}), [unknown, mine("und")]);
+  assert.deepEqual(rulesAfter(inputWith([german], [french]), {}), [german, mine("und"), french]);
+
+  assert.deepEqual(recordFrom({ "place-rules": "Fragen", "text-language": "de" }).texts, { rules: [mine("de", "Fragen")] });
+  for (const lang of ["xx", "und", "english", "<b>"]) {
+    assert.match(plan({ ...ADD, "place-rules": "Ask", "text-language": lang }).problems.join(), /“Language of the texts” cannot be read/u);
+  }
+  for (const keys of ["rules", "comments 00000000", "rules 0000000g"]) assert.match(plan({ ...ADD, "replaced-texts": keys }).problems.join(), /cannot be read/u);
+  assert.match(plan({ ...CORRECT, "place-id": "pge:1", "text-language": "en", "replaced-texts": "rules 00000000" }).problems.join(), /Nothing is changed/u);
+  for (const lang of LANGUAGES) assert.deepEqual(launchErrors(launch("pge:1", { texts: { rules: [mine(lang)] } })), [], lang);
+});
+
+test("where no country is asked for, a contribution brings none and changes none", () => {
+  const added = (position, country) => recordFrom({ position, ...(country && { country }) });
+  for (const position of ["45, 34", "45.8327, 6.8652"]) {
+    for (const country of ["RU", "UA", "FR", undefined]) assert.deepEqual([added(position, country).country, checkRecord(added(position, country))], [undefined, []]);
+  }
+  assert.deepEqual([added("46.1, 32.9", "UA").country, added("45.2, 36.8", "RU").country, added("45.8333, 6.8641", "FR").country], ["UA", "RU", "FR"]);
+  const there = { ...PGE, launches: PGE.launches.map((site) => ({ ...site, lat: 45, lon: 34, country: "UA" })) };
+  const input = { input: inputOf({ ...there, originals: there }) };
+  assert.match(plan({ ...CORRECT, "place-id": "pge:1", country: "RU" }, input).problems.join(), /has these values already/u);
+  const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", country: "RU", altitude: "950" }, input));
+  assert.deepEqual(files["corrections/pge.json"].map(({ field, value }) => [field, value]), [["elevation", 950]]);
+});
+
+test("a published text with the contact of an organisation stays beside a new one", () => {
+  const club = { source: "pge", lang: "und", text: "Club: +43 660 1234567" };
+  const entry = { id: "pge:1", field: "texts.rules", was: [club], value: [club, own({ lang: "de", text: "Fragen" })], reason: "x", date: "2026-08-15", issue: 12 };
+  assert.deepEqual(correctionErrors(entry, "pge"), []);
+  assert.match(correctionErrors({ ...entry, was: null }, "pge").join(), /contact data in texts\.rules/u);
+  assert.match(correctionErrors({ ...entry, value: [club, own({ lang: "de", text: "Tel. +43 660 7654321" })] }, "pge").join(), /contact data/u);
+});
+
+test("a name in another language is added to the other names, one after the other, and can be removed", () => {
+  const name = (lang, text) => own({ name: text, lang });
+  for (const kind of ["launch", "landing"]) {
+    const record = recordFrom({ "place-kind": kind, "site-name": "Fuji", "other-name": "富士山", "other-name-language": "ja" });
+    assert.deepEqual([record.name, record.otherNames, checkRecord(record)], ["Fuji", [name("ja", "富士山")], []]);
+  }
+  const at = { ...CORRECT, "place-id": "pge:1" };
+  const first = correctionsOf(plan({ ...at, "other-name": "Tést hill", "other-name-language": "fr" }));
+  assert.deepEqual(first["corrections/pge.json"].map(({ field, was, value }) => [field, was, value]), [["otherNames", null, [name("fr", "Tést hill")]]]);
+
+  // The next person, after the first correction is published.
+  const input = inputOf();
+  const [pge] = input.sources;
+  input.sources[0] = { ...pge, ...applyCorrections(pge.originals, first["corrections/pge.json"], "pge"), corrections: first["corrections/pge.json"] };
+  const publishedIn = (sources) => makeSets({ ...input, sources }).find(({ id }) => id === "combined-by-sa").launches.find(({ id }) => id === "pge:1");
+  // It differs from the name only by an accent, and stays.
+  assert.deepEqual([publishedIn(input.sources).name, publishedIn(input.sources).otherNames], ["Test hill", [name("fr", "Tést hill")]]);
+  const second = (values) => correctionsOf(plan({ ...at, ...values }, { input }))["corrections/pge.json"];
+  assert.deepEqual(second({ "other-name": "Testberg", "other-name-language": "de" })[0].value, [name("fr", "Tést hill"), name("de", "Testberg")]);
+  const removal = { "removed-names": `remove ${otherNameKey(name("fr", "Tést hill"))}` };
+  assert.equal(second(removal), null);
+  assert.deepEqual(second({ ...removal, "other-name": "Colline", "other-name-language": "fr" })[0].value, [name("fr", "Colline")]);
+
+  const problemsOf = (values) => plan({ ...at, ...values }, { input }).problems.join();
+  assert.match(problemsOf({ "other-name": "Tést hill", "other-name-language": "fr" }), /these values already/u);
+  assert.match(problemsOf({ "other-name": "Test hill", "other-name-language": "en" }), /is the published name/u);
+  assert.match(problemsOf({ "other-name": "A", "other-name-language": "xx" }), /“Language of the other name” cannot be read/u);
+  assert.match(problemsOf({ "other-name-language": "en" }), /Nothing is changed/u);
+  // Removed and added again it stays.
+  assert.match(problemsOf({ ...removal, "other-name": "Tést hill", "other-name-language": "fr" }), /these values already/u);
+  // Without its language it is a problem.
+  for (const base of [ADD, at]) assert.deepEqual(plan({ ...base, "other-name": "Berg" }).problems, ["Choose the language of the other name."]);
+  assert.match(plan({ ...ADD, "other-name": "New hill" }).problems.join(), /is the same as “Name”/u);
+  assert.match(plan({ ...ADD, ...removal }).problems.join(), /empty for a new place/u);
+  assert.match(plan({ ...GONE, "place-id": "pge:1", "other-name": "A" }).problems.join(), /Leave “Another name” empty/u);
+  const { files, notes } = plan({ ...ADD, "other-name": "Hill +43 660 0100100", "other-name-language": "en" });
+  assert.equal(JSON.parse(files.get("sources/own/sites/12.json"))[0].otherNames[0].name, "Hill [phone removed]");
+  assert.deepEqual(notes, ["Contact data or a name was removed from “Another name”."]);
+});
+
+test("the page and the check make the same lists: what is published already is not added again", () => {
+  const berg = own({ name: "Berg", lang: "de" });
+  const site = launch("pge:1", { otherNames: [berg], level: [{ system: "bhpa", value: "CP" }], radio: [{ source: "pge", channel: "UHF 1" }] });
+  const listOf = (field, added, removed = []) => entryLists(field, { added, removed }, [site]).get("pge:1");
+  assert.deepEqual(listOf("otherNames", [{ name: "Berg", lang: "de" }]), [berg]);
+  assert.deepEqual(listOf("otherNames", [{ name: "Berg", lang: "en" }]), [berg, { name: "Berg", lang: "en" }]);
+  assert.deepEqual(listOf("otherNames", [], [otherNameKey(berg)]), []);
+  assert.deepEqual(listOf("level", [{ system: "bhpa", value: "cp" }]), site.level);
+  assert.deepEqual(listOf("radio", [], [{ channel: "UHF 1" }]), []);
+  const sites = { ...PGE, launches: [{ ...PGE.launches[0], otherNames: [berg] }, PGE.launches[1]] };
+  const values = { ...CORRECT, "place-id": "pge:1", "other-name": "Berg", "other-name-language": "de" };
+  assert.match(plan(values, { input: inputOf({ ...sites, originals: sites }) }).problems.join(), /these values already/u);
+});
+
+test("a contact that is removed and added again stays", () => {
+  const school = own({ role: "school", phone: "+43 660 7654321" });
+  const entry = { id: "pge:1", field: "contacts", was: null, value: [own(CLUB), school], reason: "x", date: "2026-01-01", issue: 3 };
+  const input = inputOf({ launches: [{ ...PGE.launches[0], contacts: entry.value }, PGE.launches[1]], corrections: [entry], originals: PGE });
+  const again = { ...WITH_CONTACT, ...CORRECT, "site-name": "", position: "", "place-id": "pge:1", "place-contact": `remove ${contactKey(CLUB)}` };
+  const [{ value }] = correctionsOf(plan(again, { input }))["corrections/pge.json"];
+  assert.deepEqual(value, [school, own(CLUB)]);
+});
+
+test("the languages are all of ISO 639-1 and some more, each with its own name", () => {
+  const iso = (
+    "aa ab ae af ak am an ar as av ay az ba be bg bi bm bn bo br bs ca ce ch co cr cs cu cv cy da de dv dz ee el en eo es et eu fa ff fi fj " +
+    "fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz ia id ie ig ii ik io is it iu ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky " +
+    "la lb lg li ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn no nr nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru " +
+    "rw sa sc sd se sg si sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi yo " +
+    "za zh zu"
+  ).split(" ");
+  assert.equal(iso.length, 183);
+  assert.deepEqual([...iso, "ast", "ceb", "ckb", "crh", "fil", "fur", "gsw", "kab", "lld", "nds", "zgh"].filter((code) => !LANGUAGES.includes(code)), []);
+  assert.equal(new Set(Object.values(LANGUAGE_NAMES)).size, LANGUAGES.length);
+  assert.deepEqual(LANGUAGES.filter((code) => !/^[a-z]{2,3}$/u.test(code)), []);
+});
+
+test("what goes to GitHub has no contact data in its texts, and contact data in a short field is a problem", () => {
+  const values = { ...ADD, "place-description": "Ask fly@example.org", "other-name": "Berg +43 660 1234567", basis: "Tel. +43 660 1234567", "contact-phone": "+43 660 7654321" };
+  const { values: cleaned, changed } = withoutContacts(values);
+  assert.deepEqual(changed, ["other-name", "place-description", "basis"]);
+  const { url } = issueUrl(cleaned, "Add a launch");
+  assert.doesNotMatch(decodeURIComponent(url) + asText(cleaned), /example\.org|1234567/u);
+  assert.equal(cleaned["contact-phone"], values["contact-phone"]);
+  assert.deepEqual(withoutContacts(cleaned), { values: cleaned, changed: [] });
+  assert.deepEqual(contactProblems({ radio: { added: [{ channel: "143.9875 MHz" }], removed: [] } }), []);
 });
 
 test("a landing place is added, corrected and reported as gone like a launch, with ids of its own", () => {

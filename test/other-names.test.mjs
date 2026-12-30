@@ -39,6 +39,14 @@ test("the other names of a member stay, with their language, once each", () => {
   assert.deepEqual(merge(member, launch("ffvl:2", "BERNIQUAUT"), launch("own:3", "Other")).otherNames, [...names, { source: "own", name: "Other" }]);
 });
 
+test("a name in a language stays whatever its spelling, once for each language, and stands for the same one without", () => {
+  const own = (name, lang) => ({ source: "own", name, lang });
+  const names = [own("Soréze", "fr"), own("SOREZE", "en"), own("Soréze", "de")];
+  const member = { ...launch("own:3", "Soreze"), otherNames: [...names, own("Soréze", "fr")] };
+  assert.deepEqual(merge(launch("pge:1", "Soreze"), launch("ffvl:2", "Sorèze"), member).otherNames, names);
+  assert.deepEqual(merge(launch("pge:1", "Hill"), launch("ffvl:2", "SORÈZE"), { ...launch("own:3"), otherNames: names.slice(0, 1) }).otherNames, names.slice(0, 1));
+});
+
 test("a corrected name is the published one, and no other name is left when all members have it", () => {
   const origin = { reason: "sign", date: "2026-08-15", issue: 7 };
   const correct = ({ id, name }) => {

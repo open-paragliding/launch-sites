@@ -27,6 +27,11 @@
 <noscript><p>This page needs JavaScript. You can also <a href="https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml">fill in the form on GitHub</a>.</p></noscript>
 
 <section id="start">
+<div id="drafts" hidden>
+<h2 id="drafts-title">Not finished yet</h2>
+<ul id="draft-list" class="entries"></ul>
+<p class="hint">Kept only in this browser, without the contact.</p>
+</div>
 <h2 id="start-title" tabindex="-1">Choose a launch, a landing place or a new place</h2>
 <p id="start-intro">Tap a launch (circle) or a landing place (square) to correct it or to report that it is gone. Tap the map where one is missing.</p>
 <p>You send the data here after signing in, or with a GitHub account. A person looks at it before it is published.</p>
@@ -61,22 +66,13 @@
 <div id="data-fields">
 <div class="field">
 <label for="site-name">Name <span class="optional for-landing">optional</span></label>
-<input id="site-name" name="site-name" autocomplete="off" maxlength="100">
+<input id="site-name" name="site-name" autocomplete="off" maxlength="100" dir="auto" aria-describedby="name-hint">
+<p id="name-hint" class="hint">The name that people use there. One in another language goes into “Another name” under “More about the place”.</p>
 </div>
 <div class="field">
 <label for="position">Position</label>
 <input id="position" name="position" autocomplete="off" maxlength="40" aria-describedby="position-hint">
 <p id="position-hint" class="hint">Best is a position you measured there, with your GPS or in the track of a flight. You can also drag the marker on the map.</p>
-</div>
-<div class="columns">
-<div class="field">
-<label for="altitude">Altitude in metres <span class="optional">optional</span></label>
-<input id="altitude" name="altitude" autocomplete="off" inputmode="numeric" maxlength="5">
-</div>
-<div class="field">
-<label for="country">Country <span class="optional">optional</span></label>
-<select id="country" name="country"><option value="">Not known</option></select>
-</div>
 </div>
 <fieldset class="field" id="sports">
 <legend>Sports</legend>
@@ -91,34 +87,30 @@
 </fieldset>
 <fieldset class="field for-launch" id="wind-good" tabindex="-1">
 <legend>Wind <span class="optional">optional</span></legend>
-<p class="hint" id="rose-hint">Where the wind comes from. Tap a direction once for good, twice for possible.</p>
-<svg id="rose" viewBox="-100 -100 200 200" role="group" aria-label="Wind directions" aria-describedby="rose-hint"></svg>
-<p id="rose-text" role="status"></p>
+<p class="hint" id="rose-hint">Where does the wind come from? Choose a mark, then tap the directions<span class="for-mouse">, or draw across several with the mouse</span>.</p>
+<div id="wind-marks" class="marks" role="radiogroup" aria-label="Mark"></div>
+<svg id="rose" viewBox="-120 -120 240 240" role="group" aria-label="Directions the wind comes from. The arrow keys move, Enter sets the mark, Delete removes it."></svg>
+<div id="rose-text"></div>
+<div class="row">
+<button type="button" id="wind-rest">Mark the rest as bad</button>
+<button type="button" id="wind-clear">Clear</button>
+</div>
+<p id="wind-said" class="hidden-text" role="status"></p>
 </fieldset>
 <div class="field">
-<label for="place-description">Description <span class="optional">optional</span></label>
-<textarea id="place-description" name="place-description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea>
-<p id="description-hint" class="hint">In your own words. <span class="for-launch">How large and steep is the launch, how many wings fit? </span>Leave out phone numbers, e-mail addresses and names of persons; they are removed. A contact has a field of its own.</p>
+<label for="place-status"><span id="status-label">May anyone fly here?</span> <span class="optional">optional</span></label>
+<select id="place-status" name="place-status"><option value="">Not known</option></select>
 </div>
 <div class="field">
-<label for="place-warnings">Warnings <span class="optional">optional</span></label>
-<textarea id="place-warnings" name="place-warnings" rows="2" maxlength="1500" aria-describedby="warnings-hint"></textarea>
-<p id="warnings-hint" class="hint">Dangers at the place, for example power lines, turbulence or a dangerous wind.</p>
+<label for="text-language">Language of your texts</label>
+<select id="text-language" name="text-language" aria-describedby="language-hint"></select>
+<p id="language-hint" class="hint">For the rules, the description, the warnings and the way there. English reaches the most pilots.</p>
 </div>
 <div class="field">
-<label for="place-access">Access <span class="optional">optional</span></label>
-<textarea id="place-access" name="place-access" rows="3" maxlength="1500" aria-describedby="access-hint"></textarea>
-<p id="access-hint" class="hint">The way there, in your own words.</p>
+<label for="place-rules">Rules and permission <span class="optional">optional</span></label>
+<textarea dir="auto" id="place-rules" name="place-rules" rows="3" maxlength="1500" aria-describedby="rules-hint"></textarea>
+<p id="rules-hint" class="hint">What to do before flying, and which club or organisation to ask.</p>
 </div>
-<fieldset class="field" id="place-access-by" tabindex="-1">
-<legend>How to get there <span class="optional">optional</span></legend>
-<div id="place-access-by-list" class="checks"></div>
-</fieldset>
-<fieldset class="field" id="place-parking" tabindex="-1">
-<legend>Parking <span class="optional">optional</span></legend>
-<ul id="parking-list" class="entries"></ul>
-<button type="button" id="parking-add">Add a parking place</button>
-</fieldset>
 <fieldset class="field for-launch" id="place-landings" tabindex="-1">
 <legend>Landing place <span class="optional">optional</span></legend>
 <ul id="landing-list" class="entries"></ul>
@@ -134,16 +126,35 @@
 </div>
 </fieldset>
 <div class="field">
-<label for="place-status"><span id="status-label">May anyone fly here?</span> <span class="optional">optional</span></label>
-<select id="place-status" name="place-status"><option value="">Not known</option></select>
+<label for="place-description">Description <span class="optional">optional</span></label>
+<textarea dir="auto" id="place-description" name="place-description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea>
+<p id="description-hint" class="hint">In your own words. <span class="for-launch">How large and steep is the launch, how many wings fit? </span>Leave out phone numbers, e-mail addresses and names of persons; they are removed. A contact has a field of its own.</p>
 </div>
 <div class="field">
-<label for="place-rules">Rules and permission <span class="optional">optional</span></label>
-<textarea id="place-rules" name="place-rules" rows="3" maxlength="1500" aria-describedby="rules-hint"></textarea>
-<p id="rules-hint" class="hint">What to do before flying, and which club or organisation to ask.</p>
+<label for="place-warnings">Warnings <span class="optional">optional</span></label>
+<textarea dir="auto" id="place-warnings" name="place-warnings" rows="2" maxlength="1500" aria-describedby="warnings-hint"></textarea>
+<p id="warnings-hint" class="hint">Dangers at the place, for example power lines, turbulence or a dangerous wind.</p>
 </div>
-<fieldset class="field" id="place-contact" tabindex="-1" aria-describedby="contact-hint">
-<legend>Whom to ask before flying <span class="optional">optional</span></legend>
+<details id="access-part" class="part">
+<summary><span id="access-title">Getting there</span> <span id="access-filled" class="filled"></span></summary>
+<div class="field">
+<label for="place-access">Access</label>
+<textarea dir="auto" id="place-access" name="place-access" rows="3" maxlength="1500" aria-describedby="access-hint"></textarea>
+<p id="access-hint" class="hint">The way there, in your own words.</p>
+</div>
+<fieldset class="field" id="place-access-by" tabindex="-1">
+<legend>How to get there</legend>
+<div id="place-access-by-list" class="checks"></div>
+</fieldset>
+<fieldset class="field" id="place-parking" tabindex="-1">
+<legend>Parking</legend>
+<ul id="parking-list" class="entries"></ul>
+<button type="button" id="parking-add">Add a parking place</button>
+</fieldset>
+</details>
+<details id="contact-part" class="part">
+<summary><span id="contact-title">Whom to ask before flying</span> <span id="contact-filled" class="filled"></span></summary>
+<fieldset class="field" id="place-contact" tabindex="-1" aria-labelledby="contact-title" aria-describedby="contact-hint">
 <ul id="contact-list" class="entries"></ul>
 <p id="contact-hint" class="hint">The club, the owner or the caretaker. A phone number, an e-mail address or a link is enough. It is published as you write it.</p>
 <div class="columns">
@@ -171,8 +182,29 @@
 <label class="check"><input type="checkbox" id="contact-consent" name="contact-consent" aria-describedby="consent-hint"> <span id="contact-consent-text"></span></label>
 <p id="consent-hint" class="hint">The data is open and others copy it, so a contact cannot be taken back completely.</p>
 </div>
-<details id="more">
-<summary>More about the place</summary>
+</details>
+<details id="more-part" class="part">
+<summary><span id="more-title">More about the place</span> <span id="more-filled" class="filled"></span></summary>
+<div class="field">
+<label for="other-name">Another name</label>
+<ul id="other-name-list" class="entries"></ul>
+<input id="other-name" name="other-name" autocomplete="off" maxlength="100" dir="auto" aria-describedby="other-name-hint">
+<p id="other-name-hint" class="hint">What the place is called in another language.</p>
+</div>
+<div class="field">
+<label for="other-name-language">Language of this name</label>
+<select id="other-name-language" name="other-name-language"></select>
+</div>
+<div class="columns">
+<div class="field">
+<label for="altitude">Altitude in metres</label>
+<input id="altitude" name="altitude" autocomplete="off" inputmode="numeric" maxlength="5">
+</div>
+<div class="field">
+<label for="country">Country</label>
+<select id="country" name="country"><option value="">Not known</option></select>
+</div>
+</div>
 <div class="field">
 <label for="place-official">Is it an official place?</label>
 <select id="place-official" name="place-official" aria-describedby="official-hint"><option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option></select>
@@ -229,10 +261,11 @@
 </div>
 <div class="field">
 <label for="basis">How do you know it <span class="optional">optional</span></label>
-<textarea id="basis" name="basis" rows="2" maxlength="300" aria-describedby="basis-hint"></textarea>
+<textarea dir="auto" id="basis" name="basis" rows="2" maxlength="300" aria-describedby="basis-hint"></textarea>
 <p id="basis-hint" class="hint">For example: I flew there, or it is on the board there.</p>
 </div>
 <div id="problems" class="problem" role="alert"></div>
+<div id="wind-reminder" role="status"></div>
 <p class="hint">Nothing is sent yet. You send it in the next step.</p>
 <div class="row">
 <button class="primary">Continue to sending</button>
@@ -243,6 +276,11 @@
 <section id="send" hidden>
 <h2 id="send-title" tabindex="-1">Not sent yet</h2>
 <p id="send-state" role="status">Choose below how to send it.</p>
+<div id="changes" hidden>
+<h3>What you change</h3>
+<ul id="change-list" class="entries"></ul>
+</div>
+<div id="cleaned"></div>
 <div id="send-licence">
 <p>Everybody can read what you send. You send it under this licence:</p>
 <blockquote id="consent"></blockquote>
@@ -266,7 +304,6 @@
 
 <section id="account">
 <h3 id="account-title" tabindex="-1">Your contributions</h3>
-<p id="account-state" role="status" hidden></p>
 <p id="account-problem" class="problem" role="alert"></p>
 <p id="account-result" role="status"></p>
 
@@ -283,6 +320,7 @@
 </div>
 <form id="sign-in-email" novalidate>
 <label for="email">Or get a link by e-mail</label>
+<p id="email-contact" class="hint" hidden>The browser does not keep the contact. After you have opened the link, enter or remove it once more, with its consent.</p>
 <div class="row">
 <input id="email" type="email" autocomplete="email" maxlength="254">
 <button id="email-button">E-mail me the link</button>
@@ -293,8 +331,6 @@
 <div id="signed-in" hidden>
 <p>Signed in as <strong id="account-name"></strong></p>
 <div id="draft" hidden>
-<p id="draft-text" class="published" hidden></p>
-<blockquote id="draft-licence" hidden></blockquote>
 <label class="check"><input type="checkbox" id="agree"> <span>I agree to this licence</span></label>
 <div class="row"><button type="button" id="queue-send" class="primary">Send</button></div>
 </div>
@@ -307,7 +343,8 @@
 
 <details>
 <summary>What is stored</summary>
-<p>Firebase, a service of Google, does the signing in. It stores your e-mail address, the name and the address of the picture from your Google or GitHub account, and when you have signed in, and it logs your IP address. Nothing of it is loaded before you press “Sign in” or open the link of the e-mail. Until then your browser keeps the address and the contribution.</p>
+<p>Firebase, a service of Google, does the signing in. It stores your e-mail address, the name and the address of the picture from your Google or GitHub account, and when you have signed in, and it logs your IP address. Nothing of it is loaded before you press “Sign in” or open the link of the e-mail. Until then your browser keeps the address.</p>
+<p>A form that you have not finished stays in this browser for up to 30 days, without the contact and without what is removed from the texts anyway. It is also what comes back when you open the link of the e-mail. It is deleted when you send or discard it. If you have the same form open in several tabs, each keeps its own.</p>
 <p>What you send waits in a database of Firebase together with the id of your account. Once it is an issue on GitHub or is refused, the database keeps only its title and what became of it, for a while, so you can see it here. It also keeps your number and how many contributions you have sent. You and the people who run this project can read this.</p>
 <p>On GitHub everybody can read the contribution and your number. Your name, your e-mail address and the id of your account do not get there, unless you write them into the contribution.</p>
 <p>“Delete my account” deletes the account and what is waiting at once, and the rest from the database after the end of the day. Only a ban stays. What is on GitHub stays there.</p>

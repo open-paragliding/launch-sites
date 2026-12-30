@@ -16,7 +16,13 @@ What happens then:
   A landing place that is published already is chosen in the form of the launch; a new one can be chosen once it is published.
 - A pull request is made from the issue. A person looks at it and merges it; then the issue is closed.
 - How you know it is needed for a correction and for a report that a place is gone.
-- When you correct parking places, landing places, contacts, radio channels or levels, only what you add or remove changes.
+- Write in the language you know best and choose it in the form; English reaches the most pilots. A new
+  text is added to the published ones and replaces none. To change a published text, press “Edit this text”; when its
+  language is not known, you can also tell only that.
+- The name is the one that people use there. A name in another language goes into “Another name” and is added to it.
+- Before you send a correction, the page shows each change as it was and as it will be. A form that you have not finished
+  stays in your browser for up to 30 days, without the contact.
+- When you correct other names, parking places, landing places, contacts, radio channels or levels, only what you add or remove changes.
 - To change something, edit your issue. The pull request follows. If something is wrong, a comment says what to fix.
   A pull request is open only while its issue is open and valid; after five for one issue a maintainer has to start the next.
   What you have sent on the page you can withdraw while it waits.

@@ -1,6 +1,8 @@
 // The fields of a contribution. Three places use this file, so they cannot differ: the page, the scripts that read the
 // issue (src/contribution.mjs), and, held to it by a test, the issue form .github/ISSUE_TEMPLATE/launch.yml.
 
+import { LANGUAGES } from "./languages.js";
+
 const NEW_ISSUE_URL = "https://github.com/CloudbasePredictor/launch-sites/issues/new";
 const TEMPLATE = "launch.yml";
 
@@ -25,6 +27,9 @@ export const FIELDS = [
   { id: "place-kind", label: "Kind of place", max: 10 },
   { id: "place-id", label: "Id", max: 80 },
   { id: "site-name", label: "Name", max: 100 },
+  { id: "other-name", label: "Another name", max: 100 },
+  { id: "other-name-language", label: "Language of the other name", max: 10 },
+  { id: "removed-names", label: "Other names to remove", max: 100 },
   { id: "position", label: "Position", max: 40 },
   { id: "altitude", label: "Altitude in metres", max: 10 },
   { id: "country", label: "Country", max: 2 },
@@ -32,6 +37,9 @@ export const FIELDS = [
   { id: "launch-type", label: "Kind of launch", max: 20 },
   { id: "wind-good", label: "Good wind directions", max: 40 },
   { id: "wind-possible", label: "Possible wind directions", max: 40 },
+  { id: "wind-bad", label: "Bad wind directions", max: 40 },
+  { id: "text-language", label: "Language of the texts", max: 10 },
+  { id: "replaced-texts", label: "Published texts to replace", max: 80 },
   { id: "place-description", label: "Description", max: 3000, isLong: true },
   { id: "place-warnings", label: "Warnings", max: 1500, isLong: true },
   { id: "place-access", label: "Access", max: 1500, isLong: true },
@@ -57,6 +65,14 @@ export const FIELDS = [
 ];
 export const labelOf = (id) => FIELDS.find((field) => field.id === id).label;
 
+/** The topics of `texts` by the fields that ask for them. */
+export const TEXT_TOPICS = {
+  "place-description": "description", "place-warnings": "warnings", "place-access": "access", "place-rules": "rules",
+};
+/** The fields with free text, from which contact data is removed. */
+export const TEXT_FIELDS = ["site-name", "other-name", ...Object.keys(TEXT_TOPICS), "basis"];
+/** An unknown language, or several in one text. */
+export const UNKNOWN_LANGUAGE = "und";
 /** The version of the published format: the folder of its files, and its name in index.json. */
 export const FORMAT = "v2";
 
@@ -129,7 +145,7 @@ export const cleanValues = (values) => Object.fromEntries(FIELDS.map((field) => 
 /** Whether a text is only the word "null": some program has written it for "no text". */
 export const isNullText = (text) => /^\s*null\s*$/iu.test(text);
 
-/** Stands in a correction for an empty list of wind directions, ways to get there, surfaces or amenities, and removes all contacts of the place. */
+/** Stands in a correction for an empty list of wind directions, which clears the wind when all three are empty, ways to get there, surfaces or amenities, and removes all contacts of the place. */
 export const NONE = "none";
 /** A text may be this much longer than its field once it is written with plain letters. */
 const PLAIN_FACTOR = 2;
@@ -177,6 +193,8 @@ function readList(text, allowed) {
   return entries.every((entry) => allowed.includes(entry)) ? allowed.filter((entry) => entries.includes(entry)) : undefined;
 }
 
+const LANGUAGE_HINT = "Use the code of a language, for example: en";
+const KEYS_HINT = "Leave it as the page has filled it in, or empty.";
 const ENTRIES_HINT = "Put a semicolon between two entries, and “remove” before one that is to be taken away.";
 
 /**
@@ -244,20 +262,42 @@ function readUrl(text) {
 }
 
 /**
- * Names a published contact in a contribution without repeating it: a hash (FNV-1a) of what is in it. It only has to tell
- * the contacts of one place apart.
+ * Names a published entry in a contribution without repeating it: a hash (FNV-1a) of what is in it. It only has to tell
+ * the entries of one place apart.
  */
-export function contactKey({ role, name, phone, email, url, note }) {
+function keyOf(...values) {
   let hash = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(JSON.stringify([role, name, phone, email, url, note].map((value) => value ?? "")))) {
+  for (const byte of new TextEncoder().encode(JSON.stringify(values.map((value) => value ?? "")))) {
     hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
   }
   return hash.toString(16).padStart(8, "0");
 }
+export const contactKey = ({ role, name, phone, email, url, note }) => keyOf(role, name, phone, email, url, note);
+export const otherNameKey = ({ name, lang }) => keyOf(name, lang);
+export const textKey = ({ source, lang, text }) => keyOf(source, lang, text);
+
+const readLanguage = (text) => LANGUAGES.find((code) => code === text.toLowerCase());
+/** The keys of the texts that a person has edited, by their topics, from a text such as "description 1a2b3c4d; rules 5e6f7a8b". */
+function readTextKeys(text) {
+  const entries = text.split(";").map((entry) => /^\s*([a-z]+) ([0-9a-f]{8})\s*$/u.exec(entry)?.slice(1));
+  return entries.every((entry) => entry && Object.values(TEXT_TOPICS).includes(entry[0])) ? Object.fromEntries(entries) : undefined;
+}
+export const textKeysText = (keys) => Object.entries(keys).map(([topic, key]) => `${topic} ${key}`).join("; ");
+
+/** Whether two tags are of one language: "pt" and "pt-BR" are. */
+export const isSameLanguage = (a, b) => a.split("-")[0] === b.split("-")[0];
+/**
+ * The published texts of a topic that a new one in the language `lang` replaces: only the one that the person has edited,
+ * named by its `key`. One without a known language can be edited into any; one in another language is translated, and stays.
+ * Without a `key`, or when that text is not there any more, nothing is replaced: the new text comes beside the others.
+ */
+export const replacedTexts = (texts, { lang, key }) =>
+  texts.filter((entry) => key && textKey(entry) === key && (!lang || entry.lang === UNKNOWN_LANGUAGE || isSameLanguage(entry.lang, lang)));
+
 const readRemovedKeys = (text) =>
   /^remove [0-9a-f]{8}(?:\s*;\s*remove [0-9a-f]{8})*$/iu.test(text) ? text.toLowerCase().match(/\b[0-9a-f]{8}\b/gu) : undefined;
 
-const readId = (text) => (/^[a-z][a-z0-9]{0,15}:[\w.-]{1,60}$/u.test(text) ? text : undefined);
+export const readId = (text) => (/^[a-z][a-z0-9]{0,15}:[\w.-]{1,60}$/u.test(text) ? text : undefined);
 
 function readAltitude(text) {
   const metres = /^-?\d{1,4}$/u.test(text) ? Number(text) + 0 : NaN;
@@ -307,8 +347,15 @@ export function readValues(values, now = new Date(), published = {}) {
   const id = read("place-id", readId, "Use an id such as pge:11216 or pge:landing-11216.");
   const good = read("wind-good", (text) => readList(text, DIRECTIONS), directions);
   const possible = read("wind-possible", (text) => readList(text, DIRECTIONS), directions);
+  const bad = read("wind-bad", (text) => readList(text, DIRECTIONS), directions);
   if (good?.some((direction) => possible?.includes(direction))) problem("wind-possible", "A wind direction is both good and possible.");
-  if (good?.concat(possible ?? []).length === 0) problem("wind-good", "Choose at least one wind direction.");
+  if (bad?.some((direction) => [good, possible].some((list) => list?.includes(direction)))) {
+    problem("wind-bad", "A wind direction is both bad and good or possible.");
+  }
+  const isWindCleared = [good, possible, bad].every((list) => list?.length === 0);
+  if ((good || possible) && ![good, possible, bad].some((list) => list?.length > 0) && !isWindCleared) {
+    problem("wind-good", `Choose at least one wind direction, or write ${NONE} in all three fields for the wind to clear it.`);
+  }
   const fields = {
     name: readText("site-name"),
     position: read("position", readPosition, POSITION_HINT),
@@ -316,7 +363,9 @@ export function readValues(values, now = new Date(), published = {}) {
     country: read("country", (text) => COUNTRIES.find((code) => code === text), "Use the code of two letters, for example: AT"),
     sports: read("sports", (text) => (text === NONE ? undefined : readList(text, SPORTS)), `Use ${SPORTS.join(", ")}.`),
     launchBy: read("launch-type", (text) => (text === NONE ? undefined : readList(text, Object.keys(LAUNCH_METHODS))), "Use hill, winch or both."),
-    wind: good || possible ? { good: good ?? [], possible: possible ?? [] } : undefined,
+    otherNames: readOtherNames(),
+    // Of these lists only those that are given. The first two belong together: before there was a third one, they were all.
+    wind: good || possible || bad ? { ...((good || possible) && { good: good ?? [], possible: possible ?? [] }), ...(bad && { bad }) } : undefined,
     description: readText("place-description"),
     warnings: readText("place-warnings"),
     access: readText("place-access"),
@@ -336,6 +385,19 @@ export function readValues(values, now = new Date(), published = {}) {
     level: read("pilot-level", (text) => readEntries(text, readLevel), `Write the scale and the value, for example: ippi 4, or parapro PP3. ${ENTRIES_HINT}`),
     contacts: readContacts(),
   };
+  /** The changes of the other names as `{ added, removed }`: at most one is added; `removed` are keys. */
+  function readOtherNames() {
+    const name = readText("other-name");
+    const lang = read("other-name-language", readLanguage, LANGUAGE_HINT);
+    const removed = read("removed-names", readRemovedKeys, KEYS_HINT) ?? [];
+    if (name !== undefined && name === given.get("site-name")) problem("other-name", "“Another name” is the same as “Name”.");
+    if (name !== undefined && lang === undefined && !given.has("other-name-language")) {
+      problem("other-name-language", "Choose the language of the other name.");
+    }
+    if (action === "add" && removed.length > 0) problem("removed-names", `Leave “${labelOf("removed-names")}” empty for a new place.`);
+    const added = name === undefined ? [] : [{ name, lang }];
+    return added.length + removed.length > 0 ? { added, removed } : undefined;
+  }
   /** The changes of the contacts as `{ added, removed }`: at most one is added; `removed` are keys, or NONE for all of them. */
   function readContacts() {
     const line = given.get("place-contact") ?? "";
@@ -370,6 +432,9 @@ export function readValues(values, now = new Date(), published = {}) {
     kind,
     id,
     fields: Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)),
+    /** The language of all texts, and which published ones they replace; see `replacedTexts`. */
+    language: read("text-language", readLanguage, LANGUAGE_HINT),
+    replaced: read("replaced-texts", readTextKeys, KEYS_HINT) ?? {},
     observed: read("observed", (text) => readDay(text, now), "Write a day that is not in the future, for example: 2026-08-15"),
     basis: readText("basis"),
   };
@@ -390,11 +455,13 @@ export function readValues(values, now = new Date(), published = {}) {
   if (action === "add" && given.has("place-id")) problem("place-id", "Leave “Id” empty for a place that is missing.");
   else if (kind && id && isLandingId(id) !== (kind === "landing")) problem("place-kind", "“Kind of place” and “Id” do not fit together.");
   if (kind === "landing") {
-    for (const field of ["launch-type", "wind-good", "wind-possible", "place-landings"]) {
+    for (const field of ["launch-type", "wind-good", "wind-possible", "wind-bad", "place-landings"]) {
       if (given.has(field)) problem(field, `Leave “${labelOf(field)}” empty for a landing place.`);
     }
   }
-  const isOther = ({ id: field }) => !["change-type", "place-kind", "place-id", "contact-consent", "observed", "basis"].includes(field) && given.has(field);
+  // What says nothing by itself.
+  const ACCOMPANYING = ["change-type", "place-kind", "place-id", "other-name-language", "text-language", "replaced-texts", "contact-consent", "observed", "basis"];
+  const isOther = ({ id: field }) => !ACCOMPANYING.includes(field) && given.has(field);
   if (action === "correct" && !FIELDS.some(isOther) && problems.length === 0) problem("site-name", "Nothing is changed yet.");
   if (action === "gone") {
     for (const field of FIELDS.filter(isOther)) problem(field.id, `Leave “${field.label}” empty for a place that is gone.`);
