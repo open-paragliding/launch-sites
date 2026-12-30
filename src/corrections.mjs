@@ -5,8 +5,9 @@
 // source wins and the correction is reported as outdated. The value of the source is the one after the rules of
 // src/clean.mjs, which its own set shows. A correction never stops a build or an import.
 //
-// A correction that was read in the texts of the source has their hash in `textHash`, and it also ends when they change.
-// src/renew-text-hashes.mjs writes it.
+// A correction that was read in the texts of the source has their hash in `textHash`. When they change, it is reported,
+// and one that fills an empty field ends. One that replaces a value stays until a person has read the texts: without it
+// a place would be open again, though nobody knows that it is. src/renew-text-hashes.mjs writes the hash.
 
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -45,8 +46,13 @@ const ENTRY = {
 };
 const REMOVAL = { id: text, gone: (value) => value === true, ...ORIGIN, issue: isIssue };
 
-/** The state of a correction in the reports whose `textHash` does not fit any more. */
-export const TEXT_CHANGED = "the text has changed, read it again";
+/** Whether a correction ends when its `textHash` does not fit any more. */
+export const endsWithText = ({ was }) => was === null;
+const TEXT_STATES = {
+  ended: "no longer counts: the text has changed, read it again",
+  stays: "still counts, but the text has changed: read it again",
+};
+export const isTextState = (state) => Object.values(TEXT_STATES).includes(state);
 
 export const correctionsFile = (key) => `${CORRECTIONS_FOLDER}/${key}.json`;
 
@@ -165,8 +171,8 @@ export async function readCorrections(root, key) {
 
 /**
  * Applies the corrections of a source to its launches and landing places. Returns
- * `{ launches, landings, applied, outdated }`: the number of corrections that hold, and the others as
- * `{ id, field, state, issue, reason }`.
+ * `{ launches, landings, applied, outdated }`: the number of corrections that count, and those that do not or whose text
+ * has changed, as `{ id, field, state, issue, reason }`.
  */
 export function applyCorrections({ launches, landings }, corrections, key) {
   const originals = new Map([...launches, ...landings].map((site) => [site.id, site]));
@@ -190,14 +196,16 @@ export function applyCorrections({ launches, landings }, corrections, key) {
       continue;
     }
     const now = valueOf(originals.get(id), field) ?? null;
-    if (isSameValue(now, was, field) && textHash && textHashOf(originals.get(id)) !== textHash) {
-      report(correction, TEXT_CHANGED);
-    } else if (isSameValue(now, was, field)) {
-      if (current.has(id)) current.set(id, corrected(current.get(id), field, value));
-      applied += 1;
-    } else {
+    if (!isSameValue(now, was, field)) {
       report(correction, isSameValue(now, value, field) ? "the source has the corrected value now" : "the source has changed the value");
+      continue;
     }
+    if (textHash && textHashOf(originals.get(id)) !== textHash) {
+      report(correction, endsWithText(correction) ? TEXT_STATES.ended : TEXT_STATES.stays);
+      if (endsWithText(correction)) continue;
+    }
+    if (current.has(id)) current.set(id, corrected(current.get(id), field, value));
+    applied += 1;
   }
   const remaining = (sites) => sites.flatMap(({ id }) => current.get(id) ?? []);
   return { launches: remaining(launches), landings: remaining(landings), applied, outdated };

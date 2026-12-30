@@ -1,7 +1,8 @@
 name: Import
 
 # Asks the sources with the schedule "weekly" in their source.json for new data. A change becomes a pull request; within
-# the limits of the source it is merged and published, else it waits for a person and an issue is opened.
+# the limits of the source it is merged and published, else it waits for a person and an issue is opened. Changed texts
+# that a person should read get an issue in both cases.
 on:
   schedule:
     - cron: "17 1 * * 1"

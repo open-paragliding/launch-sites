@@ -195,8 +195,8 @@ export async function checkCorrections(dir, keys) {
 }
 
 /**
- * A correction may lose its text by an import, which then names the place in import.json. Any other difference comes from
- * a change of our own, such as a cleaning rule, and would end the correction in silence.
+ * An import may change the text of a correction, and then names the place in import.json. Any other difference comes from
+ * a change of our own, such as a cleaning rule: nobody would know that the text is to be read again, or a mark would end.
  */
 export function textHashErrors(sources) {
   return sources.flatMap(({ originals, corrections, changedTexts }) =>

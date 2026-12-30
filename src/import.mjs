@@ -24,7 +24,7 @@ import { pathToFileURL } from "node:url";
 
 import { recordErrors, sourceErrors } from "./check-data.mjs";
 import { cleanSites } from "./clean.mjs";
-import { idsWithChangedTexts, readCorrections } from "./corrections.mjs";
+import { idsWithChangedTexts, readCorrections, textHashOf } from "./corrections.mjs";
 import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges, otherReasons } from "./limits.mjs";
 import { readingList } from "./reading-list.mjs";
 import {
@@ -184,8 +184,10 @@ export async function importSource({ dir, adapter, answer, corrections = [], fet
   });
   const [cleanBefore, cleanAfter] = [before, after].map(cleanSites);
   const changedTexts = idsWithChangedTexts(cleanAfter, corrections);
-  const changedBefore = idsWithChangedTexts(cleanBefore, corrections);
-  const fallen = corrections.filter(({ id, textHash }) => textHash && changedTexts.includes(id) && !changedBefore.includes(id));
+  // Changed by this import, not only by one before.
+  const hashesBefore = new Map([...cleanBefore.launches, ...cleanBefore.landings].map((site) => [site.id, textHashOf(site)]));
+  const changedNow = [...cleanAfter.launches, ...cleanAfter.landings].filter((site) => hashesBefore.get(site.id) !== textHashOf(site));
+  const toRead = corrections.filter(({ id, textHash }) => textHash && changedTexts.includes(id) && changedNow.some((site) => site.id === id));
   const lastImport = {
     dataDate,
     recordCount: records.length,
@@ -203,7 +205,7 @@ export async function importSource({ dir, adapter, answer, corrections = [], fet
       comparisons,
       others,
       reasons,
-      reading: readingList(cleanBefore, cleanAfter, fallen),
+      reading: readingList(cleanBefore, cleanAfter, toRead),
     }),
   };
 }

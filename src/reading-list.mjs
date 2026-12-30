@@ -1,8 +1,9 @@
 // What a person should read after an import, for the description of its pull request: new and changed names and texts with
-// words such as "closed", and the corrections that ended because the text they were read in has changed. It only points
-// there: the words set no `status`, and the list holds nothing up.
+// words such as "closed", and the corrections whose text has changed. It only points there: the words set no `status`,
+// and the list holds nothing up. src/import-issues.mjs takes the list from the pull request into an issue.
 
 import { withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
+import { endsWithText } from "./corrections.mjs";
 import { TEXT_NAMES } from "./model.mjs";
 
 const MAX_LISTED = 50;
@@ -46,8 +47,18 @@ function section(title, lines) {
   return `\n**${title}**\n\n${[...lines.slice(0, MAX_LISTED), ...more].join("\n")}\n`;
 }
 
-/** Markdown; empty when there is nothing to read. `before` and `after` are `{ launches, landings }`, `fallen` corrections. */
-export function readingList(before, after, fallen) {
+/** The lines around the list. No text of a source can make one: it is on one line, after the link. */
+const [BEGIN, END] = ["<!-- to read -->", "<!-- end -->"];
+const LIST = new RegExp(`^${BEGIN}$([^]*?)^${END}$`, "mu");
+
+/** The list in the description of a pull request; undefined without one. GitHub can answer with other line ends. */
+export const readingListIn = (description) => LIST.exec(description?.replaceAll("\r\n", "\n") ?? "")?.[1].trim();
+
+/**
+ * Markdown; empty when there is nothing to read. `before` and `after` are `{ launches, landings }`, `changed` the
+ * corrections whose text has changed.
+ */
+export function readingList(before, after, changed) {
   const mapOf = ({ launches, landings }) => new Map([...launches, ...landings].map((site) => [site.id, site]));
   const [old, current] = [mapOf(before), mapOf(after)];
   const lines = [...current.values()].flatMap((site) => {
@@ -55,9 +66,10 @@ export function readingList(before, after, fallen) {
     const pieces = textsOf(site).filter((entry) => !known.includes(String(entry))).map(([field, text]) => [field, pieceOf(text)]);
     return pieces.filter(([, piece]) => piece).map(([field, piece]) => `- ${linkOf(site)} ${field}: \`${piece}\``);
   });
-  const marks = fallen.map(({ id, field, value }) => `- ${linkOf(current.get(id))} ${field}: ${[value].flat().join(", ")}`);
-  return (
-    section("New or changed texts that may say that a place is closed. Read them:", lines) +
-    section("Marks that no longer count, because the text they were read in has changed. Read it again:", marks)
-  );
+  const marksOf = (corrections) => corrections.map(({ id, field, value }) => `- ${linkOf(current.get(id))} ${field}: ${[value].flat().join(", ")}`);
+  const list =
+    section("Marks that no longer count, because their text has changed. Read it again:", marksOf(changed.filter(endsWithText))) +
+    section("Marks that still count, but their text has changed. Read it again:", marksOf(changed.filter((it) => !endsWithText(it)))) +
+    section("New or changed texts that may say that a place is closed. Read them:", lines);
+  return list && `\n${BEGIN}\n${list}\n${END}\n`;
 }
