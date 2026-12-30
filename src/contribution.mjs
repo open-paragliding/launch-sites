@@ -12,12 +12,14 @@ import { distanceOf, nameKey } from "./match.mjs";
 import { sourceOf, withoutEmpty } from "./model.mjs";
 import { changedLists, entryLists, isSamePosition, LIST_KEYS } from "../site/contribute/lists.js";
 import { isWithoutCountry } from "../site/contribute/no-country.js";
-import { contactProblems, removedNote, withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
+import { contactProblems, publicContactsFor, removedNote, withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
 import { makeSets } from "./pipeline.mjs";
 import { formatJson } from "./source.mjs";
 import * as own from "./sources/own.mjs";
 
 const NEAR_METRES = 300;
+/** So many of the places nearby are named in the pull request, the nearest first. */
+const MAX_NEAR = 20;
 const PLURALS = { launch: "launches", landing: "landing places" };
 const NO_ANSWER = "_No response_";
 const CONTACTS = "contacts";
@@ -48,9 +50,11 @@ const TEXT_SOURCES = {
  * LATER_FIELDS may be missing; a heading inside a
  * text makes the issue invalid, it cannot fill another field.
  *
+ * `textsOf` gives the published texts of the place that a contribution corrects.
+ *
  * @returns `{ contribution, problems, notes }`; `problems` and `notes` are texts without anything from the issue
  */
-export function readIssue(body, now = new Date()) {
+export function readIssue(body, now = new Date(), textsOf = () => undefined) {
   const labels = [...FIELDS.map(({ label }) => label), CONSENT_LABEL];
   const sections = [];
   for (const line of String(body ?? "").replace(/\r\n?/gu, "\n").split("\n")) {
@@ -80,20 +84,21 @@ export function readIssue(body, now = new Date()) {
   if (!["x", "X"].some((mark) => found.get(CONSENT_LABEL) === `- [${mark}] ${CONSENT}`)) {
     wrong.push(`Tick the box below “${CONSENT_LABEL}” and leave its text as it is. Without this consent the data cannot be used.`);
   }
-  return { contribution, problems: wrong, notes: wrong.length > 0 ? [] : cleanContribution(contribution) };
+  return { contribution, problems: wrong, notes: wrong.length > 0 ? [] : cleanContribution(contribution, textsOf(contribution)) };
 }
 
-/** Removes contact data from the texts, in place. Returns what was done, for the contributor. */
-function cleanContribution(contribution) {
+/** Removes contact data from the texts, in place. Returns what was done, for the contributor. `published` as in withoutContacts. */
+function cleanContribution(contribution, published) {
   const notes = [];
-  const clean = (holder, name, id) => {
+  const clean = (holder, name, id, isPublic) => {
     if (holder?.[name] === undefined) return;
-    const text = withoutHiddenPersonalData(holder[name]);
+    const text = withoutHiddenPersonalData(holder[name], isPublic);
     if (text !== holder[name]) notes.push(removedNote(id));
     holder[name] = text;
   };
   const { fields } = contribution;
-  for (const name of ["name", "description", "warnings", "access", "rules"]) clean(fields, name, TEXT_SOURCES[name]);
+  clean(fields, "name", TEXT_SOURCES.name);
+  for (const topic of Object.values(TEXT_TOPICS)) clean(fields, topic, TEXT_SOURCES[topic], publicContactsFor(topic, contribution, published));
   clean(fields.otherNames?.added[0], "name", TEXT_SOURCES.otherName);
   clean(contribution, "basis", TEXT_SOURCES.basis);
   return notes;
@@ -157,6 +162,9 @@ function publishedPlaces(sets, kind) {
 }
 
 const placeWith = (places, id) => places.find((site) => site.id === id || site.members?.includes(id));
+const publishedPlace = (sets, { kind, id }) => placeWith(publishedPlaces(sets, kind).map(({ site }) => site), id);
+/** The published texts of the place that a contribution corrects. */
+export const publishedTexts = (sets, contribution) => (contribution.action === "correct" ? publishedPlace(sets, contribution)?.texts : undefined);
 const UNKNOWN_LANDING =
   `“${labelOf("place-landings")}” has an id that is not one of a published landing place in the same set as the launch.`;
 /** The id of the record of a source in a published place. */
@@ -203,8 +211,8 @@ function textLists(topic, text, { language, replaced }, members) {
   const old = replacedTexts([...lists.values()].flat(), { lang: language, key: replaced[topic] });
   // The published tag of the same language can say more, such as pt-BR.
   const lang = old.find((entry) => language && isSameLanguage(entry.lang, language))?.lang ?? language;
-  // Only the language of a published text is told: it stays the text of its source, with the contacts of organisations in it.
-  const isUnchanged = (entry) => withoutHiddenPersonalData(visibleText(entry.text)).trim() === text;
+  // Only the language of a published text is told: it stays the text of its source.
+  const isUnchanged = (entry) => visibleText(entry.text).trim() === text;
   const newEntry = (entry) => (isUnchanged(entry) ? { ...entry, lang: lang ?? entry.lang } : textEntry(text, lang));
   if (old.length === 0) {
     if ([...lists.values()].flat().some(isUnchanged)) return lists;
@@ -288,7 +296,7 @@ function withContacts(site, contacts) {
 
 function changePlace({ contribution, issue, sources, sets }) {
   const { action, kind, id, fields, observed, basis } = contribution;
-  const place = placeWith(publishedPlaces(sets, kind).map(({ site }) => site), id);
+  const place = publishedPlace(sets, contribution);
   if (!place) return { problems: [`“Id” is not the id of a published ${KINDS[kind]}.`] };
   const sourceOfId = (member) => sources.find(({ key }) => key === sourceOf({ id: member }));
   const siteIn = (lists, member) => lists[LISTS[kind]].find((site) => site.id === member);
@@ -427,13 +435,33 @@ function mapLinks({ lat, lon }) {
 
 function nearText(near, kind, intro = `Perhaps one of them is the same ${KINDS[kind]}`) {
   if (near.length === 0) return `No other published ${KINDS[kind]} is within ${NEAR_METRES} m.`;
-  const lines = near.map(
+  const lines = near.slice(0, MAX_NEAR).map(
     ({ site, set, distance }) => `${Math.round(distance)} m  ${site.id}  ${valueText(site.name)}${set ? `  (set ${set.id}: ${set.title})` : ""}`,
   );
+  if (near.length > MAX_NEAR) lines.push(`and ${near.length - MAX_NEAR} more`);
   return `**Other published ${PLURALS[kind]} within ${NEAR_METRES} m.** ${intro}.\n\n${displayText(lines)}`;
 }
 
-function summaryOf({ issue, kind, lines, places, near, nearIntro, notes }) {
+/** GitHub takes 65,536 characters. */
+const MAX_SUMMARY_LENGTH = 65_000;
+const SHORTENED_NOTE = "**Not everything is shown here.** Where a line says that characters are left out, read the whole text in the changed file before you approve.";
+
+/** A line with at most about `max` characters of its text, and how many are left out. */
+function shortLine(line, max) {
+  const letters = [...line];
+  return letters.length <= max ? line : `${letters.slice(0, max).join("")} […] (${letters.length - max} characters are left out here)`;
+}
+
+/** The description of the pull request. If it is too long for GitHub, its longest lines are shortened, and it says so. */
+export function summaryOf(plan) {
+  let summary = summaryWith(plan, plan.lines);
+  for (let max = 16_000; summary.length > MAX_SUMMARY_LENGTH && max >= 100; max = Math.floor(max / 2)) {
+    summary = summaryWith({ ...plan, notes: [SHORTENED_NOTE, ...plan.notes] }, plan.lines.map((line) => shortLine(line, max)));
+  }
+  return summary;
+}
+
+function summaryWith({ issue, kind, places, near, nearIntro, notes }, lines) {
   const parts = [
     `Closes #${issue}`,
     displayText(lines),
@@ -447,16 +475,15 @@ function summaryOf({ issue, kind, lines, places, near, nearIntro, notes }) {
 }
 
 /**
- * What a contribution changes. `input` is the result of readSources.
+ * What a contribution changes. `input` is the result of readSources, `sets` that of makeSets for it.
  *
  * @returns `{ problems }` or `{ files, title, summary, notes }`; `files` is a map from paths below the root to texts, null
  *   for a file to delete
  */
-export function planContribution({ body, issue, input, now }) {
+export function planContribution({ body, issue, input, sets = makeSets(input), now }) {
   if (!Number.isSafeInteger(issue) || issue <= 0) throw new Error("Not a number of an issue");
-  const { contribution, problems, notes } = readIssue(body, now);
+  const { contribution, problems, notes } = readIssue(body, now, (it) => publishedTexts(sets, it));
   if (problems.length > 0) return { problems };
-  const sets = makeSets(input);
   const plan = (contribution.action === "add" ? addPlace : changePlace)({ contribution, issue, sets, sources: input.sources });
   if (plan.problems) return plan;
   const all = [...notes, ...(plan.notes ?? [])];

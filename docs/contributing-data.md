@@ -99,7 +99,7 @@ For maintainers:
 - **Take the ban back:** the same command with `step=unban`; enable the account again.
 - **Publish the rules:** after a change of `firestore.rules` is merged, paste the
   [file](https://raw.githubusercontent.com/CloudbasePredictor/launch-sites/master/firestore.rules) into the
-  [editor](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/rules) and press
+  [editor](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/security/rules) and press
   Publish.
 - **Change the key:** add a key of type JSON to the [service
   account](https://console.cloud.google.com/iam-admin/serviceaccounts?project=open-launches) `queue-worker`, put the

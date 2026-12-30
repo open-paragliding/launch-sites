@@ -227,13 +227,13 @@ test("a hostile text is checked in a short time", () => {
     `${"Ｍr Ab＋１２３４５６７".repeat(100)} ${"\u3316".repeat(18_000)}`,
     "a".repeat(19_700),
     // As long as the form allows, and the worst that passes.
-    "a".repeat(3000),
-    `${"Ｍr Ab＋１２３４５６７".repeat(100)} ${"\u3316".repeat(680)}`,
-    "Ｍr Ab＋１２３４５６７".repeat(230),
-    "a@".repeat(1500),
+    "a".repeat(4000),
+    `${"Ｍr Ab＋１２３４５６７".repeat(100)} ${"\u3316".repeat(1100)}`,
+    "Ｍr Ab＋１２３４５６７".repeat(307),
+    "a@".repeat(2000),
   ];
   for (const [index, text] of inputs.entries()) {
-    const values = { ...ADD, "place-description": text, "place-access": text.slice(0, 1500) };
+    const values = { ...ADD, "place-description": text, "place-access": text.slice(0, 4000) };
     const start = performance.now();
     const { problems } = planEntry({ content: JSON.stringify(values), consent: CONSENT }, { input: INPUT, now: NOW });
     assert.ok(performance.now() - start < 2000, `input ${index}`);
@@ -513,7 +513,7 @@ test("the longest valid form fits into the queue, also with characters that are 
   });
   assert.deepEqual(readValues(values, NOW).problems, []);
   assert.deepEqual(Object.keys(values).sort(), FIELDS.map(({ id }) => id).sort());
-  assert.ok(JSON.stringify(values).length <= 20_000);
+  assert.ok(JSON.stringify(values).length <= 40_000);
 });
 
 test("no field of the longest length is too much for the queue", () => {
@@ -525,7 +525,7 @@ test("no field of the longest length is too much for the queue", () => {
     "site-name", "other-name", "place-description", "place-warnings", "place-access", "place-rules", "place-contact", "contact-name", "contact-email", "contact-url", "basis",
   ]);
   const content = JSON.stringify(Object.fromEntries(FIELDS.map(({ id, max }) => [id, (wide.includes(id) ? '"' : "a").repeat(max)])));
-  assert.ok(content.length <= 20_000);
+  assert.ok(content.length <= 40_000);
 });
 
 test("a person has five open contributions at most, and all together a number a day; the rest waits", async () => {

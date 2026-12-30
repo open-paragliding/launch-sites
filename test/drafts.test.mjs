@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "../site/contribute/drafts.js";
+import { cleanValues, textKey } from "../site/contribute/form.js";
+import { publicTests, withoutContacts } from "../site/contribute/personal-data.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PLACE = { lat: 47.1, lon: 11.2 };
@@ -33,6 +35,23 @@ test("a draft has no contact data, also not in a field that would be refused for
   assert.equal(title, "Add a launch: [phone removed]");
   correct("b", { "text radio-channel": "143.9875 MHz", "text position": "47.1, 11.3", "text altitude": "" });
   assert.deepEqual(readDrafts()[0].changes, { "text radio-channel": "143.9875 MHz", "text position": "47.1, 11.3", "text altitude": "" });
+});
+
+test("a contact stays in a draft only where it is published already", () => {
+  const isPublicIn = (id) => (id === "place-rules" ? (contact) => contact === "+43 660 1234567" : undefined);
+  const text = "Club +43 660 1234567, Tel. +43 660 7654321";
+  correct("a", { "text place-rules": text, "text place-access": text }, { isPublicIn });
+  assert.deepEqual(readDrafts()[0].changes, { "text place-rules": "Club +43 660 1234567, Tel. [phone removed]", "text place-access": "Club [phone removed], Tel. [phone removed]" });
+});
+
+test("a draft keeps the same contacts as the page, also with spaces or invisible signs around", () => {
+  const texts = { rules: [{ source: "pge", lang: "und", text: "Club +43 660 1234567" }] };
+  const values = (rules) => cleanValues({ "change-type": "correct", "place-kind": "launch", "place-id": "pge:1", "place-rules": rules, "replaced-texts": `rules ${textKey(texts.rules[0])}` });
+  for (const rules of [" Club +43 660 1234567", "\nClub +43 660 1234567\nopen ", "Club \u200b+43 660 1234567", " Club +43 660 1234567 open"]) {
+    correct("a", { "text place-rules": rules }, { isPublicIn: publicTests(values(rules), texts) });
+    assert.equal(readDrafts()[0].changes["text place-rules"], withoutContacts(values(rules), texts).values["place-rules"]);
+    assert.equal(/1234567/u.test(readDrafts()[0].changes["text place-rules"]), !rules.includes("567 open"));
+  }
 });
 
 test("what the check refuses in a short field is not kept", () => {

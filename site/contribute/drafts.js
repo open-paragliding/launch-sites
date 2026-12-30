@@ -1,8 +1,9 @@
 // The forms that a person has not finished, only on the device; also for the way through the link of an e-mail. Nothing here
 // is needed: without the storage of the browser, or when it is full, the form works as well. A draft has no contact data:
-// contribute.js leaves the fields of the contact out, and what the check removes from texts is removed here too.
+// contribute.js leaves the fields of the contact out, and what the check removes from texts is removed here too. A contact that
+// is published in the text that the person edits stays.
 
-import { ACTIONS, isChannel, isLandingId, isLevelValue, KINDS, readId } from "./form.js";
+import { ACTIONS, cleanValues, isChannel, isLandingId, isLevelValue, KINDS, readId } from "./form.js";
 import { hasHiddenPersonalData, withoutHiddenPersonalData } from "./personal-data.js";
 import { readPosition } from "./positions.js";
 
@@ -50,21 +51,23 @@ const STRICT_FIELDS = [
   [/^text altitude$/u, (value) => /^-?\d{1,4}$/u.test(value)],
 ];
 /** The changes of a form as they may be kept: without contact data. */
-const keptChanges = (changes) =>
+const keptChanges = (changes, isPublicIn) =>
   Object.entries(changes).flatMap(([name, value]) => {
     const [, isPossible] = STRICT_FIELDS.find(([pattern]) => pattern.test(name)) ?? [];
-    if (value === "" || !isPossible) return [[name, withoutHiddenPersonalData(value)]];
+    const id = name.replace(/^text /u, "");
+    // The same text as the page asks about and sends.
+    if (value === "" || !isPossible) return [[name, withoutHiddenPersonalData(cleanValues({ [id]: value })[id] ?? value, isPublicIn(id))]];
     // As the form reads it: spaces around it do not count.
     return isPossible(value.replace(/\s+/gu, " ").trim()) ? [[name, value]] : [];
   });
 
 /**
  * Keeps the changes of a form under its id; without changes nothing is kept. `site` is the id of the published place, `place`
- * the position where the form was opened.
+ * the position where the form was opened, and `isPublicIn` as `publicTests` gives it.
  */
-export function saveDraft({ changes, title, ...draft }, now = Date.now()) {
+export function saveDraft({ changes, title, isPublicIn = () => undefined, ...draft }, now = Date.now()) {
   const others = readDrafts(now).filter(({ id }) => id !== draft.id);
-  const kept = Object.fromEntries(keptChanges(changes));
+  const kept = Object.fromEntries(keptChanges(changes, isPublicIn));
   const own = { ...draft, title: withoutHiddenPersonalData(title), time: now, changes: kept };
   store(Object.keys(kept).length === 0 ? others : [own, ...others]);
 }

@@ -2,11 +2,18 @@
 // a title or after "contacter" and "disait". Other names cannot be told from places by a pattern; an adapter lists the
 // texts that hold one.
 
-import { labelOf, plainText, TEXT_FIELDS } from "./form.js";
+import { labelOf, plainText, readValues, replacedTexts, TEXT_FIELDS, TEXT_TOPICS } from "./form.js";
 
 const NAME_NOTE = "[name removed]";
+const SERVICES = "QQ|we-?chat|whats\\s?app|telegram|viber|skype|instagram";
 
 const PATTERNS = [
+  // Messengers first, for they can hold a number or look like an address: invitations, and a name with @ after the service.
+  [/https?:\/\/(?:t\.me|wa\.me|chat\.whatsapp\.com)\/(?:(?!\[[a-z-]+ removed)[^\s"<>)])+/giu, "[contact removed]"],
+  [
+    new RegExp(`(?<=(?<![\\p{L}\\p{N}_.+-])(?:${SERVICES})(?:\\s{1,3}|\\s{0,3}[:(]\\s{0,3}))@[\\p{L}\\p{N}_.-]{2,}[\\p{L}\\p{N}_]`, "giu"),
+    "[contact removed]",
+  ],
   // It starts only where a word does, else a long word would be read once more from each of its letters.
   [/(?<![\p{L}\p{N}_.+-])[\p{L}\p{N}_.+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/giu, "[e-mail removed]"],
   // An address without its ending, not in an address of a page.
@@ -38,12 +45,8 @@ const PATTERNS = [
   [/(?<![\w.,+-])(?:[2-9]\d{2}\.\d{3}\.\d{4}|1\s[2-9]\d{2}\s\d{7})(?!\d|\.\d)/gu, "[phone removed]"],
   [/(?<=[\s:(]|^)\d{10,11}(?![\w/])/gu, "[phone removed]"],
   [/(?<=[:(]\s?|\p{L} - )(?:\d{2,3}(?:\s\d{2,3}){3,4}|\d{3}\s\d{3}\s\d{3})(?!\s?[\d°'NSEWm]|[.,]\d)/gu, "[phone removed]"],
-  // Messengers: invitations, and a name with a digit or underscore, or a number, after the name of the service.
-  [/https?:\/\/(?:t\.me|wa\.me|chat\.whatsapp\.com)\/[^\s"<>)]+/giu, "[contact removed]"],
-  [
-    /(?<=(?<!\p{L})(?:QQ|we-?chat|whats\s?app|telegram|viber|skype|instagram)\s?:\s?)(?!https?:|www\.)(?=[\w.+-]*[\d_])[\w.+-]*\w{4,}/giu,
-    "[contact removed]",
-  ],
+  // In a messenger without @: a name with a digit or underscore, or a number, after the name of the service.
+  [new RegExp(`(?<=(?<!\\p{L})(?:${SERVICES})\\s{0,3}:\\s{0,3})(?!https?:|www\\.)(?=[\\w.+-]*[\\d_])[\\w.+-]*\\w{4,}`, "giu"), "[contact removed]"],
   [/(?<=(?:call|contact|message)\s(?:us|me)\s(?:on|at|via)\s)@[\w.]*\w/giu, "[contact removed]"],
   [
     /(?<![\p{L}\p{N}.])(?:M\.|(?<=\p{Ll}\s)M|(?:[Mm]r|MR|[Mm]rs|[Mm]me|MME|[Mm]lle|MLLE|[Mm]onsieur|MONSIEUR|[Mm]adame|MADAME))\.?[^\S\r\n]+\p{Lu}[\p{L}'’-]+(?:[^\S\r\n]+\p{Lu}[\p{L}'’-]+)?/gu,
@@ -57,32 +60,37 @@ const PATTERNS = [
   ],
 ];
 
-/** Private characters that number the contacts to keep behind their notes, until the text is finished. */
+/** What each note of PATTERNS stands for. */
+const KINDS = { "[phone removed]": "phone", "[e-mail removed]": "email", "[contact removed]": "messenger", [NAME_NOTE]: "name" };
+
+/** Private characters that number the contacts in their notes, until the text is finished. */
 const FIRST_MARK = 0xe000;
-const KEPT_NOTE = /\[[a-z-]+ removed\]([\uE000-\uF8FF])/gu;
+const MARKED_NOTE = /\[[a-z-]+ removed\]?([\uE000-\uF8FF])/gu;
+/** Where the text itself has such a character behind a note, all are read as spaces. */
+const withoutMarks = (text) => (plainText(text).search(MARKED_NOTE) < 0 ? text : text.replace(/[\uE000-\uF8FF]/gu, " "));
 
 /**
- * Replaces contact data and names by notes. `isPublic` says which contacts stay: they become notes as well, so that
- * nothing beside them is read in another way, and `restore` puts them back into the finished text.
+ * Replaces contact data and names by notes, until nothing is left: a note can uncover the next match. A mark for the entry
+ * in `pieces` stands for the last character of each note: patterns count characters. `finish` puts something in its place.
  */
-export function hideContacts(text, isPublic = () => false) {
-  const kept = [];
-  const replaceAll = (current) => {
-    const result = PATTERNS.reduce(
-      (previous, [pattern, note]) =>
-        previous.replace(pattern, (contact) => {
-          if (note === NAME_NOTE || !isPublic(contact)) return note;
-          return note + String.fromCharCode(FIRST_MARK + kept.push(contact) - 1);
-        }),
-      current,
-    );
-    // Until nothing is left: a replacement can uncover the next match.
-    return result === current ? current : replaceAll(result);
-  };
-  return {
-    text: replaceAll(text),
-    restore: (finished) => finished.replace(KEPT_NOTE, (note, mark) => kept[mark.charCodeAt(0) - FIRST_MARK] ?? note),
-  };
+function markContacts(text, pieces) {
+  const result = PATTERNS.reduce((previous, [pattern, note]) => previous.replace(pattern, (contact) => {
+    pieces.push({ text: contact, note });
+    return note.slice(0, -1) + String.fromCharCode(FIRST_MARK + pieces.length - 1);
+  }), text);
+  return result === text ? text : markContacts(result, pieces);
+}
+const finish = (text, pieces, valueOf) =>
+  text.replace(MARKED_NOTE, (marked, mark, at) => {
+    const piece = pieces[mark.charCodeAt(0) - FIRST_MARK];
+    return piece ? valueOf(piece, at, mark) : marked;
+  });
+
+/** For a source: `text` has notes also for the contacts that stay, and `restore` puts these back into the finished text. */
+export function hideContacts(given, isPublic = () => false) {
+  const pieces = [];
+  const text = finish(markContacts(withoutMarks(given), pieces), pieces, ({ text: contact, note }, at, mark) => note + (note !== NAME_NOTE && isPublic(contact) ? mark : ""));
+  return { text, restore: (finished) => finish(finished, pieces, (piece) => piece.text) };
 }
 
 export function withoutPersonalData(text, isPublic) {
@@ -106,27 +114,146 @@ export function hasPersonalData(text, isPublic) {
 }
 
 /** Finds contact data also when it is written with other characters, to hide it or in another script. */
-export function hasHiddenPersonalData(text, isPublic) {
-  return hasPersonalData(text, isPublic) || hasPersonalData(plainText(text), isPublic);
-}
+export const hasHiddenPersonalData = (text, isPublic) => findContacts(text, isPublic).contacts.length > 0;
 
 /** The fields with contact data in a list of `{ field, text }`, each once. The one check for all that is published. */
 export function fieldsWithContact(entries, isPublic) {
   return [...new Set(entries.filter(({ text }) => hasHiddenPersonalData(text, isPublic)).map(({ field }) => field))];
 }
 
-export function withoutHiddenPersonalData(text) {
-  const result = withoutPersonalData(text);
-  return hasHiddenPersonalData(result) ? withoutPersonalData(plainText(result)) : result;
+/** Each line, and `.`, `!` or `?` with a space behind it, ends a sentence, also in "Tel. 123". */
+const sentencesOf = (text) =>
+  [...text.matchAll(/\S(?:[^\n.!?]|[.!?](?!\s))*[.!?]?/gu)].map(({ index, 0: it }) => ({ start: index, end: index + it.length, text: it.trim() }));
+
+/**
+ * What must be the same in a published text for a contact to stay: its kind, and letter for letter the sentences from the last
+ * letter before it up to the first one after it. In "Telegram:\n@name" the first line says what the second is, and a number can
+ * go on in the next line.
+ */
+function keyOf({ kind, start, end }, sentences, text) {
+  const from = start - /$(?<=(\p{L}?[^\p{L}]*))/u.exec(text.slice(0, start))[1].length;
+  const to = end + /^\P{L}*/u.exec(text.slice(end))[0].length;
+  return JSON.stringify([kind, text.slice(start, end), ...sentences.filter((it) => it.end > from && it.start < to).map((it) => it.text)]);
 }
 
 /**
- * The values of a contribution without contact data in the free texts: what the page shows before sending, and what goes
- * into the queue and to GitHub. Returns `{ values, changed }`; `changed` are the ids of the fields that had some.
+ * Reads the text as it is written, and then what is left in its plain form: that shows what other characters hide. `text` is
+ * the given one, or its plain form when only that shows a contact; `contacts` are `{ kind, note, start, end, text, key }` in it,
+ * in the plain form without `key`.
  */
-export function withoutContacts(values) {
-  const cleaned = Object.fromEntries(TEXT_FIELDS.filter((id) => values[id]).map((id) => [id, withoutHiddenPersonalData(values[id])]));
-  return { values: { ...values, ...cleaned }, changed: Object.keys(cleaned).filter((id) => cleaned[id] !== values[id]) };
+function readContacts(given) {
+  const pieces = [];
+  const written = markContacts(withoutMarks(given), pieces);
+  const { length } = pieces;
+  const plain = markContacts(plainText(written), pieces);
+  const isPlain = pieces.length > length;
+  const sentences = sentencesOf(given);
+  const contacts = [];
+  let shift = 0;
+  const read = finish(isPlain ? plain : written, pieces, ({ text: contact, note }, at) => {
+    const start = at + shift;
+    const place = { kind: KINDS[note], start, end: start + contact.length };
+    shift += contact.length - note.length;
+    contacts.push({ ...place, note, text: contact, key: isPlain ? undefined : keyOf(place, sentences, given) });
+    return contact;
+  });
+  return { text: isPlain ? read : given, contacts };
+}
+
+const withNotes = (text, contacts) => contacts.reduceRight((result, { start, end, note }) => result.slice(0, start) + note + result.slice(end), text);
+
+/**
+ * What is a contact or a name in a text: the one answer for the question of the page and for the removal. Returns
+ * `{ text, cleaned, contacts }`: `contacts` as `readContacts` gives them, `cleaned` has notes in their place.
+ * `isPublic(contact, key)` says which ones stay, no name and none in a plain form. All go when the cleaned text would lose one.
+ */
+export function findContacts(given, isPublic = () => false) {
+  const { text, contacts } = readContacts(given);
+  const privateIn = (read) => read.contacts.filter((it) => it.kind === "name" || !it.key || !isPublic(it.text, it.key));
+  const found = privateIn({ text, contacts });
+  if (found.length === 0) return { text: given, cleaned: given, contacts: [] };
+  const cleaned = withNotes(text, found);
+  if (found.length === contacts.length || privateIn(readContacts(cleaned)).length === 0) return { text, cleaned, contacts: found };
+  return { text, cleaned: withNotes(text, contacts), contacts };
+}
+export const withoutHiddenPersonalData = (text, isPublic) => findContacts(text, isPublic).cleaned;
+
+/** The test for the contacts in one of these texts: each stays only where its sentence has not changed. */
+export function contactsOf(texts) {
+  const known = new Set(texts.flatMap((text) => readContacts(text).contacts.map((it) => it.key)));
+  return (contact, key) => known.has(key);
+}
+
+/**
+ * The contacts that stay in the new text of a topic: those in the published text that it replaces, which are public. Not
+ * those in other texts: they can be of another source. `texts` are those of the published place.
+ */
+export const publicContactsFor = (topic, { language, replaced }, texts) =>
+  contactsOf(replacedTexts(texts?.[topic] ?? [], { lang: language, key: replaced[topic] }).map(({ text }) => text));
+
+/** For the values of a contribution: gives by the id of a field the test for the contacts that stay in it, see `publicContactsFor`. */
+export function publicTests(values, published) {
+  const contribution = published && readValues(values).contribution;
+  return (id) => (contribution && TEXT_TOPICS[id] ? publicContactsFor(TEXT_TOPICS[id], contribution, published) : undefined);
+}
+
+/**
+ * The free texts of a contribution from which `withoutContacts` removes something, as `{ id, text, cleaned, contacts }`:
+ * `cleaned` is the text without the contacts.
+ */
+export function contactsIn(values, published) {
+  const isPublicIn = publicTests(values, published);
+  return TEXT_FIELDS.filter((id) => values[id]).flatMap((id) => {
+    const found = findContacts(values[id], isPublicIn(id));
+    return found.contacts.length > 0 ? [{ id, ...found }] : [];
+  });
+}
+
+/** What was found, for the fields of the contact, as `[id of the field, value]`. */
+function contactValue({ kind, start, text }, all) {
+  const plain = plainText(text).replace(/\s+/gu, " ");
+  if (kind === "phone") {
+    const number = plain.replace(/[^\d+()/.-]+/gu, " ").trim();
+    return ["contact-phone", number.length <= 30 ? number : number.replace(/[^\d+]/gu, "")];
+  }
+  if (kind === "email") return ["contact-email", plain.replace(/\s?(?:@|\(at\)|\[at\])\s?/iu, "@")];
+  if (kind === "messenger" && /^https?:/iu.test(plain)) return ["contact-url", plain];
+  // A name in a messenger says nothing without the service.
+  const service = kind === "messenger" && new RegExp(`(${SERVICES})[\\s:(]*$`, "iu").exec(all.slice(0, start))?.[1];
+  return ["contact-name", service ? `${service}: ${plain}` : plain];
+}
+
+const SEE_CONTACTS = "[see contacts]";
+/**
+ * Moves what `contactsIn` has found in a text to the fields of the contact, as far as it fits. `contact` has the values of
+ * these fields by their ids, without the role. Only one contact can be given: when it has something already, only the same
+ * is moved once more. Returns `{ values, text }`, the values to fill in and the text with a reference in the place of each
+ * contact, or undefined when nothing fits.
+ */
+export function moveContacts({ text, contacts }, contact) {
+  const isEmpty = Object.values(contact).every((value) => !value);
+  const values = {};
+  const moved = contacts.filter((found) => {
+    const [field, value] = contactValue(found, text);
+    const isFree = isEmpty && values[field] === undefined;
+    const isSame = (isEmpty ? values : contact)[field] === value;
+    if (!isFree && !isSame) return false;
+    if (readValues({ [field]: value }).problems.some((problem) => problem.field === field)) return false;
+    values[field] = value;
+    return true;
+  });
+  if (moved.length === 0) return undefined;
+  return { values, text: withNotes(text, moved.map((found) => ({ ...found, note: SEE_CONTACTS }))) };
+}
+
+/**
+ * The values of a contribution without contact data in the free texts: what goes into the queue and to
+ * GitHub. `published` are the `texts` of the place to correct, see `publicContactsFor`. Returns `{ values, changed }`;
+ * `changed` are the ids of the fields that had some.
+ */
+export function withoutContacts(values, published) {
+  const found = contactsIn(values, published);
+  return { values: { ...values, ...Object.fromEntries(found.map(({ id, cleaned }) => [id, cleaned])) }, changed: found.map(({ id }) => id) };
 }
 export const removedNote = (id) => `Contact data or a name was removed from “${labelOf(id)}”.`;
 

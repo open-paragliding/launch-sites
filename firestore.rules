@@ -47,7 +47,7 @@ service cloud.firestore {
         && request.resource.data.key is string && request.resource.data.key.matches('^[0-9a-f-]{36}$')
         && request.resource.data.label is string && request.resource.data.label.size() <= 200
         && request.resource.data.consent is string && request.resource.data.consent.size() <= 1000
-        && request.resource.data.content is string && request.resource.data.content.size() <= 20000
+        && request.resource.data.content is string && request.resource.data.content.size() <= 40000
         && !exists(/databases/$(database)/documents/leaving/$(request.auth.uid))
         && !isBanned();
 
