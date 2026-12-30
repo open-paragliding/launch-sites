@@ -21,6 +21,8 @@ const FROM = "fr";
 const TO = "en";
 /** The sets that get no translations. */
 const UNTRANSLATED_SETS = ["osm"];
+/** Any tag, also those that no source has: "<15 km/h" is none. */
+const TAG = /<[a-z/!]/iu;
 /** Control characters but the end of a line and the tab, private ones, and the one for a letter that was lost. */
 const BAD_SIGN = /(?![\n\t])\p{Cc}|\p{Co}|\uFFFD/u;
 
@@ -31,10 +33,16 @@ export function translationTextErrors(text) {
   if (typeof text !== "string" || cleanText(text) === undefined) return ["is empty or no text"];
   const errors = [];
   if (cleanText(text) !== text) errors.push("has white space around it or other line ends");
-  if (!isPlain(text)) errors.push("has markup");
+  if (!isPlain(text) || TAG.test(text)) errors.push("has markup");
   if (BAD_SIGN.test(text)) errors.push("has signs that cannot be shown");
   if (fieldsWithContact([{ field: "text", text }], isOfOrganisation).length > 0) errors.push("has contact data");
   return errors;
+}
+
+/** Whether a translation has a contact that its original does not have: it would be that of somebody else. */
+export function hasOtherContact(text, original) {
+  const bare = (value) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  return fieldsWithContact([{ field: "text", text }], (contact) => bare(original).includes(bare(contact))).length > 0;
 }
 
 /** Checks the content of a file. An entry whose text is gone is no error: an import changes texts every week. */
@@ -76,6 +84,7 @@ export function translateSets(sets, translations) {
       const text = translations.get(entry.source)?.[textId(entry.text)];
       // A text that was English already.
       if (text === undefined || text === entry.text) return entry;
+      if (hasOtherContact(text, entry.text)) throw new Error(`The translation ${textId(entry.text)} has a contact that its original does not have`);
       translated += 1;
       return { ...entry, machineTranslations: { [TO]: text } };
     };

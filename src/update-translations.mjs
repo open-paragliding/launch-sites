@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { cleanText } from "./model.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
 import { formatJson, readJson } from "./source.mjs";
-import { readTranslations, TRANSLATIONS_FILE, translationTextErrors, wantedTexts } from "./translations.mjs";
+import { hasOtherContact, readTranslations, TRANSLATIONS_FILE, translationTextErrors, wantedTexts } from "./translations.mjs";
 
 async function readAll(root) {
   const input = await readSources(root);
@@ -36,10 +36,13 @@ export async function missingTranslations(root) {
 
 /** Adds translations to the files of all sources that have the text. Returns the ids that no text has; with an error nothing is written. */
 export async function addTranslations(root, list) {
-  const given = new Map(list.map(({ id, en }) => [id, cleanText(en)]));
+  const given = new Map(list.map(({ id, en }) => [id, typeof en === "string" ? cleanText(en) : undefined]));
   const errors = [...given].flatMap(([id, text]) => translationTextErrors(text).map((error) => `${id} ${error}`));
-  if (errors.length > 0) throw new Error(`Nothing is written:\n  - ${errors.join("\n  - ")}`);
   const { sources, wanted, translations } = await readAll(root);
+  for (const { id, text } of wanted) {
+    if (given.get(id) && hasOtherContact(given.get(id), text)) errors.push(`${id} has a contact that its original does not have`);
+  }
+  if (errors.length > 0) throw new Error(`Nothing is written:\n  - ${errors.join("\n  - ")}`);
   for (const source of sources) {
     const added = wanted.filter((text) => given.has(text.id) && text.sources.has(source.key)).map(({ id }) => [id, given.get(id)]);
     if (added.length > 0) await write(root, source, { ...translations.get(source.key), ...Object.fromEntries(added) });

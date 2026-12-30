@@ -57,7 +57,7 @@ test("the set of OpenStreetMap gets no translation", () => {
 test("the file of the translations is checked, and the message does not repeat a contact", async (t) => {
   const errorsOf = (text) => translationErrors({ [textId("a")]: text }).join();
   for (const text of [ENGLISH, "Wind <15 km/h\n- or less", "[private phone removed, see the source record]"]) assert.equal(errorsOf(text), "");
-  for (const [text, error] of [[" ", /empty/u], [1, /empty/u], ["a ", /white space/u], ["a\r\nb", /white space/u], ["<b>No</b>", /markup/u], ["a &amp; b", /markup/u], ["a\u0007", /signs/u], ["d\uFFFDco", /signs/u]]) {
+  for (const [text, error] of [[" ", /empty/u], [1, /empty/u], ["a ", /white space/u], ["a\r\nb", /white space/u], ["<b>No</b>", /markup/u], ["a &amp; b", /markup/u], ["<script>x</script>", /markup/u], ["<img src=x>", /markup/u], ["a\u0007", /signs/u], ["d\uFFFDco", /signs/u]]) {
     assert.match(errorsOf(text), error);
   }
   assert.match(translationErrors({ abc: "a" }).join(), /invalid id/u);
@@ -69,6 +69,13 @@ test("the file of the translations is checked, and the message does not repeat a
   await assert.rejects(readTranslations(root, sources), ({ message }) => /own\/translations-en\.json .*contact data/u.test(message) && !message.includes("660"));
 });
 
+test("a contact stays in a translation only when its original has it", () => {
+  const original = "Appeler le club : 01 23 45 67 89";
+  const translate = (en) => translateSets([{ id: "own", launches: [{ id: "own:1", texts: { rules: [entry("fr", original)] } }], landings: [] }], new Map([["own", { [textId(original)]: en }]]));
+  assert.equal(translate("Call the club: 01 23 45 67 89")[0].translated, 1);
+  assert.throws(() => translate("Call the club: 01 23 45 67 80"), ({ message }) => /its original does not have/u.test(message) && !message.includes("67 80"));
+});
+
 test("the script lists what is missing, adds translations in a fixed order and removes those whose text is gone", async (t) => {
   const more = "Décollage raide.";
   const root = await repository(t, { ...FILES, "sources/own/sites/14.json": [record("14", 50, { description: [entry("fr", more)] })] });
@@ -77,6 +84,7 @@ test("the script lists what is missing, adds translations in a fixed order and r
   assert.deepEqual((await missingTranslations(root)).map(({ id, lang, text }) => [id, lang, text]), [more, RULE].map((text) => [textId(text), "fr", text]));
 
   await assert.rejects(addTranslations(root, [{ id: textId(more), en: "Steep." }, { id: textId(RULE), en: "<b>x</b>" }]), /Nothing is written[^]*markup/u);
+  await assert.rejects(addTranslations(root, [{ id: textId(RULE), en: { en: "No" } }]), /Nothing is written[^]*no text/u);
   await assert.rejects(stored());
   assert.deepEqual(await addTranslations(root, [{ id: textId(RULE), en: "?? wrong" }, { id: textId(more), en: "Steep launch.\r\n" }, { id: "0".repeat(16), en: "x" }]), ["0".repeat(16)]);
   await addTranslations(root, [{ id: textId(RULE), en: ENGLISH }]);
