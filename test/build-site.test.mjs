@@ -7,6 +7,7 @@ import path from "node:path";
 import { FORMAT } from "../site/contribute/form.js";
 import { buildSite, copyStatic, writeSite } from "../src/build-site.mjs";
 import { checkSet } from "../src/check-build.mjs";
+import { documentForSite, documentPages, llmsErrors } from "../src/llms.mjs";
 import { DATASET } from "./sites.mjs";
 
 const LAUNCHES = {
@@ -172,6 +173,31 @@ test("the short note on the licences is exact for no, one and two sources outsid
   assert.match(text(note(OPEN, choice, COMBINED)), /The launches of Source choice are available under CC BY 4\.0 or ODbL 1\.0\./u);
   // The licence of a source outside the combined database is never given for the combined one.
   assert.doesNotMatch(text(note(OPEN, OSM, COMBINED)).split(" The launches of")[0], /ODbL/u);
+});
+
+test("llms.txt and the documents name only what is there, and the check finds a missing address and a wrong number", async () => {
+  const { pages, folders } = buildSite({ sets: [OPEN, OSM, COMBINED] });
+  const files = new Map([...pages, ...(await documentPages()), ["contribute/index.html", "page"]]);
+  for (const [folder, built] of folders) for (const [file, content] of built) files.set(`${folder}/${file}`, content);
+  const readSource = (file) => readFile(new URL(`../${file}`, import.meta.url), "utf8").catch(() => undefined);
+  const errorsWith = (changes = {}) => llmsErrors(async (file) => (Object.hasOwn(changes, file) ? changes[file] : files.get(file)), readSource);
+  assert.deepEqual(await errorsWith(), []);
+
+  const llms = files.get("llms.txt");
+  const data = `${FORMAT}/both/launches.geojson`;
+  assert.ok(llms.includes("1,234 launches") && llms.includes(`https://openlaunches.org/${data}`));
+  assert.deepEqual(await errorsWith({ "llms.txt": llms.replace("): 1,234 launches", "): 1,235 launches") }), [`llms.txt says 1,235 launches of ${data}`]);
+  assert.match((await errorsWith({ [data]: "x".repeat(5_000_000) })).join("\n"), /says \d+ kB of [^]*has 5000000 bytes/u);
+  assert.deepEqual(await errorsWith({ [data]: undefined }), [`llms.txt names https://openlaunches.org/${data}, which is missing`]);
+  const lost = "https://github.com/CloudbasePredictor/launch-sites/blob/master/docs/lost.md";
+  assert.deepEqual(await errorsWith({ [`${FORMAT}/caching.txt`]: `[a](${lost}) [b](b.md)` }), [`${FORMAT}/caching.txt has the relative link b.md`, `${FORMAT}/caching.txt names ${lost}, which is missing`]);
+});
+
+test("the links of a document lead to the site where it has the target, else to the repository", () => {
+  assert.equal(
+    documentForSite(`docs/${FORMAT}/format.md`, "[a](caching.md#b) [c](../contacts.md) [d](#e) [f](https://example.org/)"),
+    `[a](https://openlaunches.org/${FORMAT}/caching.txt#b) [c](https://github.com/CloudbasePredictor/launch-sites/blob/master/docs/contacts.md) [d](#e) [f](https://example.org/)`,
+  );
 });
 
 test("the example for apps loads the places in view from the built files", async () => {

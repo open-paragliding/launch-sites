@@ -59,6 +59,7 @@ The numbers are those of December 2026. A set never changes its licence.
 - [The format](docs/v2/format.md): all files and fields. It is final: new optional fields can come, the rest stays.
 - [Loading the data in an app](docs/v2/caching.md): only the tiles in view, kept for use without network.
 - [`index.json`](https://openlaunches.org/index.json): the list of the sets with their files.
+- [`llms.txt`](https://openlaunches.org/llms.txt): what an AI agent has to know to take the data, on one page.
 
 The site has two addresses with the same files, on two hosts that do not depend on each other: <https://openlaunches.org/>
 and, as the spare, <https://cloudbasepredictor.github.io/launch-sites/>.

@@ -32,7 +32,7 @@ attributions and files; the [README](../../README.md#the-sets) says what is in t
 | `launches/ids.tsv` | combined set only: the launch that holds a record of a source |
 | `launches.geojson`, `launches.csv` | all launches in one file; the CSV has the main fields without the texts |
 | `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places |
-| `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and our changes |
+| `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and what was changed |
 
 `generatedAt` in the manifest is the time of the last commit that changed the set, `dataDate` of a source is the age of
 its data.
@@ -53,7 +53,7 @@ missing when its value is unknown.
 | `otherNames` | further names of the place: `{ source, name }`, and `lang` when the language is known. In the combined set those of the members that differ from `name` in more than case, accents and punctuation; one with a `lang` is there whatever its spelling |
 | `lat`, `lon` | position in degrees, WGS 84 |
 | `elevation` | metres above sea level |
-| `heightDifference` | launches: metres from the launch down to the landing place or the foot of the slope, a whole number, as the source says it. We do not compute it |
+| `heightDifference` | launches: metres from the launch down to the landing place or the foot of the slope, a whole number, as the source says it. It is not computed here |
 | `country` | of the position: ISO 3166-1, two letters |
 | `launchBy` | launches: `hill`, on a slope without a tow; `winch`, by a winch or another tow. What the source names; the other way is unknown then, not impossible |
 | `kind` | landing places: `emergency`: for emergencies; `top`: at or above a launch. Without it nothing is known about the kind |
@@ -82,7 +82,7 @@ The id of a landing place is `<source>:landing-<id>`. FFVL and OpenStreetMap hav
 it is. ParaglidingEarth has one in the record of a launch, without a number, so it is the number of the launch; HPGT
 names them by site, so it is `<site>-<lat>-<lon>`. A record that is a launch and a landing place gives one of each,
 and the launch names the landing place. Beyond that FFVL and OpenStreetMap do not say which landing places belong to a
-launch, and we do not guess it. A landing place more than 25 km from its launch is as a rule an error, so the launch
+launch, and it is not guessed here. A landing place more than 25 km from its launch is as a rule an error, so the launch
 does not name it.
 
 ## Wind and status
@@ -101,10 +101,10 @@ ones.
 | `closed` | do not fly or land here: forbidden or out of use, also for a time |
 | missing | not said; the place can be closed or need a permission |
 
-**`status` is the promise:** where we know of a limit, it is `restricted` or `closed`, also when the source calls the
+**`status` is the promise:** where a limit is known, it is `restricted` or `closed`, also when the source calls the
 place open and only its text names the limit. The condition is in `rules` where the source gives it as a rule. Else it
 can stand in another text, or nowhere: OpenStreetMap often says only that there is one. The page of the source in
-`links` can say more. Dangers are in `warnings` or in another text. We can have missed a limit: the texts can name one
+`links` can say more. Dangers are in `warnings` or in another text. A limit can have been missed: the texts can name one
 even where `status` is `open` or missing. Limits of the airspace, and bans that hold only for a part of the area
 around the place, are in the texts alone, and so are conditions only for groups or schools: they are no limit for a
 single pilot.
@@ -162,6 +162,7 @@ A reader:
 - ids that are made in another way.
 
 **The end of a format** is announced here and in new fields of its manifest. It is still updated for
-12 months after the new format is published, and its addresses stay.
+12 months after the new format is published, and its paths, all below `/v2/`, stay. The host before them can change one
+day; that is why the same files are on [two hosts](#files).
 
-Do you use the data? Tell us in the [Telegram group](https://t.me/launch_sites_pg), so that we do not break your project.
+Do you use the data? Write to me in the [Telegram group](https://t.me/launch_sites_pg), so that I do not break your project.

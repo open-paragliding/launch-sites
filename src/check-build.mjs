@@ -1,7 +1,7 @@
 // Checks the built site. In each set: the manifest, the size, hash and number of sites of every tile, coordinates inside
 // the tile, unique ids, the name index against the one rebuilt from the tiles, the other names, the fields of the
 // launches and landing places, the links between them and the licences of the sources. Then every file against the
-// contract of the format, src/contract.mjs, and the pages in each language with their links.
+// contract of the format, src/contract.mjs, the pages in each language with their links, and llms.txt with the documents.
 //
 // Usage: node src/check-build.mjs <folder of the site>
 
@@ -10,16 +10,18 @@ import path from "node:path";
 import crypto from "node:crypto";
 import process from "node:process";
 import { isDeepStrictEqual } from "node:util";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { readContract, siteErrors } from "./contract.mjs";
 import { buildNames, buildOtherNames, KINDS, SCHEMA_VERSION } from "./formats/v2.mjs";
+import { llmsErrors } from "./llms.mjs";
 import { landingErrors, launchErrors, sourceOf } from "./model.mjs";
 import { offeredLanguages } from "./page-texts.mjs";
 import { pageErrors } from "./site-pages.mjs";
 import { isMissing } from "./source.mjs";
 
-const SETS_FILE = new URL("../sets.json", import.meta.url);
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const SETS_FILE = path.join(ROOT, "sets.json");
 /** GitHub Pages takes a site of 1 GB. */
 const MAX_SITE_BYTES = 700_000_000;
 const MAX_TILE_BYTES = 5_000_000;
@@ -194,7 +196,9 @@ async function main() {
   const [dir] = process.argv.slice(2);
   if (!dir) throw new Error("Usage: node src/check-build.mjs <folder of the site>");
   const { errors, lines } = await checkSite(dir, JSON.parse(await readFile(SETS_FILE, "utf8")));
-  errors.push(...(await pageErrors((file) => readFile(path.join(dir, file), "utf8").catch(() => undefined), Object.keys(await offeredLanguages()))));
+  const readIn = (folder) => (file) => readFile(path.join(folder, file), "utf8").catch(() => undefined);
+  errors.push(...(await pageErrors(readIn(dir), Object.keys(await offeredLanguages()))));
+  errors.push(...(await llmsErrors(readIn(dir), readIn(ROOT))));
   for (const line of lines) console.log(line);
   if (errors.length > 0) {
     console.error(`${dir} has ${errors.length} errors:`);
