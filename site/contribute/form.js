@@ -2,6 +2,7 @@
 // issue (src/contribution.mjs), and, held to it by a test, the issue form .github/ISSUE_TEMPLATE/launch.yml.
 
 import { LANGUAGES } from "./languages.js";
+import { POSITION_HINT, readPosition } from "./positions.js";
 
 const NEW_ISSUE_URL = "https://github.com/CloudbasePredictor/launch-sites/issues/new";
 const TEMPLATE = "launch.yml";
@@ -173,18 +174,6 @@ export const visibleText = (text) =>
   text.replace(INVISIBLE, (char, at) =>
     /[\u200c\u200d]/u.test(char) && [text[at - 1], text[at + 1]].every((next) => JOINED_LETTER.test(next ?? "")) ? char : "",
   );
-
-export const POSITION_HINT =
-  "Write latitude and longitude in degrees with a decimal point, and a comma and a space between them, for example: 47.12345, 11.12345";
-
-/** Position from a text such as "47.12345, 11.5"; undefined when it is none. "47,123" is one number with a decimal comma. */
-export function readPosition(text) {
-  if (/^-?\d+,\d+$/u.test(text.trim())) return undefined;
-  const [, latitude, longitude] = /^(-?\d{1,2}(?:\.\d{1,15})?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d{1,15})?)$/u.exec(text.trim()) ?? [];
-  if (latitude === undefined) return undefined;
-  const [lat, lon] = [latitude, longitude].map((value) => Number(Number(value).toFixed(6)) + 0);
-  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0) ? { lat, lon } : undefined;
-}
 
 /** Entries of `allowed` from a text such as "S, SW", in the order of `allowed`; undefined when another one is in it. */
 function readList(text, allowed) {

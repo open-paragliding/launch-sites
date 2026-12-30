@@ -1,0 +1,48 @@
+// The addresses of the page with the map, and what it does with the texts of strangers.
+
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+
+import { addressOf, readAddress } from "../site/contribute/address.js";
+import { linkParts, topicName, topicsOf } from "../site/contribute/texts.js";
+
+test("an address keeps the map and the place, and the older form without a place stays valid", () => {
+  const view = { zoom: 14, centre: [47.66341, -11.5] };
+  assert.equal(addressOf({ zoom: 14, lat: 47.663412, lon: -11.5, id: "pge:landing-8612" }), "#map=14/47.66341/-11.5&place=pge:landing-8612");
+  assert.deepEqual(readAddress("#map=14/47.66341/-11.5&place=pge:landing-8612"), { view, id: "pge:landing-8612" });
+  assert.deepEqual(readAddress("#map=14/47.66341/-11.5"), { view, id: undefined });
+  assert.deepEqual(readAddress("#map%3D14%2F47.66341%2F-11.5%26place%3Dpge%3A1"), { view, id: "pge:1" });
+  assert.deepEqual(readAddress("#place=ffvl:1000"), { view: undefined, id: "ffvl:1000" });
+  for (const hash of ["", "#", "#map=1/47/11", "#map=14/91/11", "#map=14/47", "#place=<b>", "#place=pge", "#%"]) assert.deepEqual(readAddress(hash), { view: undefined, id: undefined }, hash);
+});
+
+test("the warnings come first, the rules next, and a topic that nobody knows yet at the end", () => {
+  const entry = (lang) => ({ source: "pge", lang, text: "x" });
+  const texts = { nightFlying: [entry("en")], comments: [entry("en")], weather: [], rules: [entry("fr"), entry("und"), entry("en-GB")], warnings: [entry("fr")] };
+  const [warnings, others] = topicsOf(texts, "en");
+  assert.deepEqual(warnings.map(([topic]) => topic), ["warnings"]);
+  assert.deepEqual(others.map(([topic]) => topicName(topic)), ["Rules and permission", "Comments", "Night flying"]);
+  assert.deepEqual(others[0][1].map(({ lang }) => lang), ["en-GB", "fr", "und"]);
+  assert.deepEqual(topicsOf(undefined, "en"), [[], []]);
+});
+
+test("only http addresses in a text become links, without what stands around them", () => {
+  const links = (text) => linkParts(text).filter((part) => typeof part !== "string").map(({ url }) => url);
+  assert.deepEqual(linkParts("See https://example.org/a, or call."), ["See ", { text: "https://example.org/a", url: "https://example.org/a" }, ", or call."]);
+  assert.deepEqual(links("(http://example.org/b) https://example.org/c_(d)."), ["http://example.org/b", "https://example.org/c_(d)"]);
+  assert.deepEqual(links('javascript:alert(1) data:text/html,x <a href="https://example.org/e">f</a> https:// xhttp://example.org'), ["https://example.org/e"]);
+  const text = "a\nhttps://example.org/?q=1&r=[2].\nb";
+  assert.equal(linkParts(text).map((part) => part.text ?? part).join(""), text);
+});
+
+test("the previews of the page name its address and a picture of the promised size", async () => {
+  const page = await readFile(new URL("../site/contribute/index.html", import.meta.url), "utf8");
+  assert.match(page, /<link rel="canonical" href="https:\/\/openlaunches\.org\/contribute\/">/u);
+  assert.match(page, /property="og:image" content="https:\/\/openlaunches\.org\/images\/preview\.jpg"/u);
+  const picture = await readFile(new URL("../site/images/preview.jpg", import.meta.url));
+  assert.ok(picture.length < 300_000);
+  // The frame header of a JPEG has the height and the width.
+  const frame = picture.findIndex((byte, index) => byte === 0xff && [0xc0, 0xc2].includes(picture[index + 1]) && picture.readUInt16BE(index + 2) === 17);
+  assert.deepEqual([picture.readUInt16BE(frame + 7), picture.readUInt16BE(frame + 5)], [1200, 630]);
+});

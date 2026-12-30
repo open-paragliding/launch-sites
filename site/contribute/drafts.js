@@ -2,8 +2,9 @@
 // is needed: without the storage of the browser, or when it is full, the form works as well. A draft has no contact data:
 // contribute.js leaves the fields of the contact out, and what the check removes from texts is removed here too.
 
-import { ACTIONS, isChannel, isLandingId, isLevelValue, KINDS, readId, readPosition } from "./form.js";
+import { ACTIONS, isChannel, isLandingId, isLevelValue, KINDS, readId } from "./form.js";
 import { hasHiddenPersonalData, withoutHiddenPersonalData } from "./personal-data.js";
+import { readPosition } from "./positions.js";
 
 const STORED = "launch-sites-drafts";
 const MAX_DRAFTS = 5;

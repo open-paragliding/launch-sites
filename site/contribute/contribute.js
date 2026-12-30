@@ -1,12 +1,17 @@
 // The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
 // issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
 
+import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
-import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, POSITION_HINT, RADIO_USES, radioText, readPosition, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_TOPICS, textKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_TOPICS, textKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
+import { finder } from "./finder.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "./languages.js";
 import { changedLists, entryLists, isSamePosition } from "./lists.js";
 import { isWithoutCountry } from "./no-country.js";
 import { contactProblems, removedNote, withoutContacts } from "./personal-data.js";
+import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
+import { readIds, readNames, sameNamed, searchNames } from "./search.js";
+import { publishedText, topicName, topicsOf } from "./texts.js";
 import { WIND_STATES, windControl, windLines, windRose, windText } from "./wind.js";
 
 const L = globalThis.L;
@@ -18,6 +23,8 @@ const LAYERS = [
   { id: "combined-by-sa", kind: "landings", title: "Landing places", color: "--landing" },
   { id: "osm", kind: "landings", title: "Landing places", color: "--landing" },
 ];
+/** The set whose names are searched. */
+const SEARCHED_SET = "combined-by-sa";
 /** From this zoom on the launches or landing places are loaded. */
 const MIN_ZOOMS = { launches: 7, landings: 10 };
 /** From this zoom on a tap is exact enough for a place. */
@@ -27,8 +34,6 @@ const PLURALS = { launch: "launches", landing: "landing places" };
 const NEAR_METRES = 300;
 const COUNTRY_METRES = 25_000;
 const CENTRE_COUNTS = { launch: 6, landing: 4 };
-const MIN_ZOOM = 2;
-const MAX_ZOOM = 19;
 const START = { zoom: MIN_ZOOM, centre: [30, 10] };
 
 const byId = (id) => document.getElementById(id);
@@ -40,15 +45,16 @@ function make(tag, properties = {}, ...children) {
 }
 const cssColor = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const positionText = ({ lat, lon }) => `${Number(lat.toFixed(6))}, ${Number(lon.toFixed(6))}`;
-const distanceText = (metres) => (metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`);
+const distanceText = (metres) => (metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(metres < 100_000 ? 1 : 0)} km`);
 const kindOf = ({ id }) => (isLandingId(id) ? "landing" : "launch");
-/** The names of the loaded launches that lead to a landing place, by its id: most landing places have no name. */
-const launchNames = new Map();
+/** The loaded launches that lead to a landing place, by its id and then by theirs. Most landing places have no name. */
+const launchesOf = new Map();
+const launchesTo = ({ id }) => [...(launchesOf.get(id)?.values() ?? [])];
 function nameOf(site) {
   if (site.name) return site.name;
   if (kindOf(site) === "launch") return "Launch without a name";
-  const [launch] = launchNames.get(site.id) ?? [];
-  return launch ? `Landing place of ${launch}` : "Landing place without a name";
+  const launch = launchesTo(site).find(({ name }) => name);
+  return launch ? `Landing place of ${launch.name}` : "Landing place without a name";
 }
 const isOfOsm = (site) => site.id.startsWith("osm:");
 /** In a list a place of OpenStreetMap is named as such: it is in a set of its own. */
@@ -61,15 +67,7 @@ const isLanguageKnown = (lang) => Boolean(lang) && lang !== UNKNOWN_LANGUAGE;
 
 // --- The map, the launches and the landing places ---
 
-/** The part of the map in an address that ends with #map=<zoom>/<lat>/<lon>; null when it is missing or wrong. */
-function viewOf(hash) {
-  const [, ...numbers] = /^#map=(\d{1,2}(?:\.\d{1,9})?)\/(-?\d{1,2}(?:\.\d{1,15})?)\/(-?\d{1,3}(?:\.\d{1,15})?)$/u.exec(hash) ?? [];
-  const [zoom, lat, lon] = numbers.map(Number);
-  if (!(zoom >= MIN_ZOOM && zoom <= MAX_ZOOM && Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
-  return { zoom: Math.round(zoom), centre: [lat, lon] };
-}
-
-const { zoom, centre } = viewOf(location.hash) ?? START;
+const { zoom, centre } = readAddress(location.hash).view ?? START;
 const map = L.map("map", { worldCopyJump: true, minZoom: MIN_ZOOM, renderer: L.canvas({ tolerance: 8 }) }).setView(centre, zoom);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 const OSM_CREDIT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
@@ -97,12 +95,16 @@ const layers = [];
 let isIncomplete = false;
 let isLoading = false;
 let lastUpdate = 0;
+/** The files of the combined set for the search, by name: the addresses of names.tsv, other-names.tsv and ids.tsv. */
+let searchFiles;
 
-async function readJson(url) {
+async function load(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
+  return response;
 }
+const readJson = async (url) => (await load(url)).json();
+const readText = async (url) => (await load(url)).text();
 
 /** Loads the lists of the tiles. Returns whether all of them are there. */
 async function loadCatalog() {
@@ -120,6 +122,11 @@ async function loadCatalog() {
       continue;
     }
     credits.push(entry.attributionShort);
+    if (id === SEARCHED_SET) {
+      searchFiles = Object.fromEntries(Object.values(LISTS).map((kind) => [
+        kind, Object.fromEntries(["names", "otherNames", "ids"].map((name) => [name, new URL(manifest[kind][name].path, manifestUrl)])),
+      ]));
+    }
     for (const layer of LAYERS.filter((it) => it.id === id)) {
       if (!groups.has(layer.title)) groups.set(layer.title, L.layerGroup().addTo(map));
       const { tiles } = manifest[layer.kind];
@@ -154,11 +161,14 @@ async function loadTile(layer, tile) {
   const Marker = layer.kind === "landings" ? SquareMarker : L.CircleMarker;
   for (const site of content[layer.kind]) {
     layer.sites.set(site.id, site);
-    if (site.name) for (const { id } of site.landings ?? []) launchNames.set(id, [...new Set(launchNames.get(id)).add(site.name)]);
+    for (const { id } of site.landings ?? []) {
+      if (!launchesOf.has(id)) launchesOf.set(id, new Map());
+      launchesOf.get(id).set(site.id, site);
+    }
     const marker = new Marker([site.lat, site.lon], { ...markerStyle(layer), bubblingMouseEvents: false });
     marker.on("click", ({ latlng }) => {
       if (current) tapMap(latlng, site);
-      else showSite(site);
+      else openSite(site);
     });
     marker.addTo(layer.group);
     layer.markers.push(marker);
@@ -214,10 +224,7 @@ function sitesNear(kind, { lat, lon }, limit = Infinity) {
 function siteList(entries) {
   return entries.map(({ site, distance }) => {
     const button = make("button", { type: "button" }, make("span", {}, listedName(site)), make("span", { className: "distance" }, distanceText(distance)));
-    button.addEventListener("click", () => {
-      map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
-      showSite(site);
-    });
+    button.addEventListener("click", () => openSite(site, { isCentred: true }));
     return make("li", {}, button);
   });
 }
@@ -286,6 +293,8 @@ function show(id, title) {
   for (const section of ["start", "place", "form", "send"]) {
     byId(section).hidden = section !== id && !(id === "send" && section === "form");
   }
+  // While a form is open, the map is for its places.
+  byId("find").hidden = ["form", "send"].includes(id);
   title.focus({ preventScroll: true });
   // On a wide screen the panel is beside the map, on a phone below it. The last step comes below the form: with its title
   // alone at the lower edge it would look as if nothing were left to do.
@@ -294,6 +303,8 @@ function show(id, title) {
 
 function showStart() {
   reset();
+  opened = null;
+  saveStep();
   map.closePopup();
   byId("start-title").textContent = "Choose a launch, a landing place or a new place";
   byId("start-intro").textContent = START_INTRO;
@@ -338,13 +349,6 @@ function dragMarker(latlng, className, title, onMove, sign = "") {
   return marker;
 }
 
-/** A published text with its source and language. */
-function publishedText({ source, lang, text }) {
-  const original = make("span", { dir: "auto" }, text);
-  if (isLanguageKnown(lang)) original.lang = lang;
-  return make("p", { className: "published" }, `${source}${isLanguageKnown(lang) ? `, ${languageName(lang)}` : ""}: `, original);
-}
-
 /** What is special about a landing place; the data can have kinds that this page does not know. */
 const LANDING_KINDS = { emergency: "For emergencies", top: "Top landing, at or above a launch" };
 /** What is known about a landing place beside its name, in a few words. */
@@ -367,53 +371,125 @@ const contactText = ({ role, name, phone, email, url, note }) => [CONTACT_ROLES[
 /** A channel for people: "143.9875 MHz, club". */
 const channelText = ({ channel, use }) => [channel, (RADIO_USES[use] ?? use)?.toLowerCase()].filter(Boolean).join(", ");
 
+/** What is known, as pairs of a name and a value; those without a value are left out. */
+const factList = (rows) => {
+  const known = rows.filter(([, value]) => value);
+  return known.length > 0 ? make("dl", {}, ...known.flatMap(([name, value]) => [make("dt", {}, name), make("dd", {}, value)])) : "";
+};
+
+const heightText = (from, to) => {
+  const metres = Math.round(to.elevation - from.elevation);
+  if (!metres) return undefined;
+  return `${Math.abs(metres)} m ${metres < 0 ? "lower" : "higher"}`;
+};
+
+/** The landing places of a launch, or the launches of a landing place: `{ id, site, isMain }`; `site` is missing until it is loaded. */
+const linkedSites = (site) =>
+  kindOf(site) === "launch"
+    ? (site.landings ?? []).map(({ id, main }) => ({ id, site: loadedLanding(id), isMain: main }))
+    : launchesTo(site).map((launch) => ({ id: launch.id, site: launch }));
+
+/** A button for each linked place, which opens it on the map. */
+function linkedList(site, isLoaded) {
+  const entries = linkedSites(site);
+  if (entries.length === 0) return undefined;
+  return make("ul", { className: "sites" }, ...entries.map(({ id, site: linked, isMain }) => {
+    if (!linked) return make("li", {}, isLoaded ? `${id} could not be loaded` : "Loading …");
+    const facts = [distanceText(map.distance(site, linked)), heightText(site, linked)].filter(Boolean).join(", ");
+    const button = actionButton("", () => openSite(linked, { isCentred: true }));
+    button.append(make("span", {}, landingName(linked), isMain ? make("strong", {}, " (main)") : ""), make("span", { className: "distance" }, facts));
+    return make("li", {}, button);
+  }));
+}
+
+/** All texts of some topics; a long one is folded, see `foldTexts`. */
+const topicTexts = (topics) =>
+  topics.map(([topic, texts]) =>
+    make("section", { className: topic === "warnings" ? "topic note warnings" : "topic" }, make("h3", {}, topicName(topic)), ...texts.map((entry) => publishedText(entry, languageName))));
+
+/** Gives each text that is longer than its fold a button that opens it. */
+function foldTexts(box) {
+  for (const text of box.querySelectorAll(".topic .published")) {
+    text.classList.add("folded");
+    if (text.scrollHeight <= text.clientHeight + 2) {
+      text.classList.remove("folded");
+      continue;
+    }
+    const button = actionButton("Show all", () => setFolded(!text.classList.contains("folded")), "unfold");
+    const setFolded = (isFolded) => {
+      text.classList.toggle("folded", isFolded);
+      button.textContent = isFolded ? "Show all" : "Show less";
+      button.setAttribute("aria-expanded", String(!isFolded));
+      if (isFolded) text.scrollIntoView({ block: "nearest" });
+    };
+    button.setAttribute("aria-expanded", "false");
+    // A link in the hidden part can get the focus.
+    text.addEventListener("focusin", () => setFolded(false));
+    text.after(button);
+  }
+}
+
+/** Shows a launch or a landing place: first what forbids or warns, then the main facts, the texts, and all else. */
 function showSite(site) {
   reset();
   const kind = kindOf(site);
-  const rows = [
-    ["Kind", { launch: "Launch", landing: "Landing place" }[kind]],
-    ["How to launch", namesFrom(LAUNCH_METHODS, site.launchBy)],
-    ["Special", namesFrom(LANDING_KINDS, site.kind && [site.kind])],
-    ["Other names", site.otherNames?.map(otherNameText).join("; ")],
-    ["Id", site.id],
-    ["Position", positionText(site)],
-    ["Altitude", site.elevation === undefined ? undefined : `${site.elevation} m`],
-    ["Height difference", site.heightDifference && `${site.heightDifference} m`],
-    ["Country", site.country && countryNames.of(site.country)],
-    ["Sports", namesFrom(SPORT_NAMES, site.sports)],
-    ["Not for", namesFrom(SPORT_NAMES, site.notFor)],
-    ["Level", site.level?.map(levelName).join("; ")],
-    ["Wind", kind === "launch" ? windRose(site.wind) : windLines(site.wind)],
-    ["Main landing place", site.landings?.filter(({ main }) => main).map(({ id }) => landingName(loadedLanding(id) ?? { id, name: id })).join("; ")],
-    ["How to get there", namesFrom(ACCESS_WAYS, site.accessBy)],
-    ["Walk from parking", site.walkMinutes && `${site.walkMinutes} min`],
-    ["Surface", namesFrom(SURFACES, site.surface)],
-    ["What is there", namesFrom(AMENITIES, site.amenities)],
-    ["Radio", site.radio?.map(channelText).join("; ")],
-    [STATUS_QUESTIONS[kind], STATUSES[site.status]],
-    ["Official place", { yes: "Yes", no: "No" }[officialOf(site)]],
-    ["Whom to ask", site.contacts?.map(contactText).join("; ")],
-    ["Launches", kind === "landing" && launchNames.get(site.id)?.join(", ")],
-  ].filter(([, value]) => value);
-  const rules = site.texts?.rules ?? [];
+  const country = site.country && countryNames.of(site.country);
+  const [warnings, topics] = topicsOf(site.texts, PAGE_LANGUAGE);
   const links = (site.links ?? []).filter(({ url }) => /^https?:\/\//u.test(url));
-  byId("place-title").textContent = nameOf(site);
+  const isLimited = site.status && site.status !== "open";
+  const linked = make("div", { className: "linked" });
+  const showLinked = (isLoaded) => {
+    byId("place-title").textContent = nameOf(site);
+    const list = linkedList(site, isLoaded);
+    linked.replaceChildren(...(list ? [make("h3", {}, kind === "launch" ? "Landing places" : "Launches"), list] : []));
+  };
+  showLinked(false);
   byId("place-details").replaceChildren(
-    make("dl", {}, ...rows.flatMap(([name, value]) => [make("dt", {}, name), make("dd", {}, value)])),
-    rules.length > 0
-      ? make("div", { className: "rules", tabIndex: 0 }, make("h3", {}, "Rules and permission"), ...rules.map(publishedText))
-      : "",
+    ...unfinishedHere({ site }),
+    make("p", { className: "kind" }, [{ launch: "Launch", landing: "Landing place" }[kind], country].filter(Boolean).join(", ")),
+    isLimited ? make("p", { className: `status ${site.status}` }, STATUSES[site.status] ?? site.status) : "",
+    ...topicTexts(warnings),
+    factList([
+      ["Special", namesFrom(LANDING_KINDS, site.kind && [site.kind])],
+      ["Wind", kind === "launch" ? windRose(site.wind) : windLines(site.wind)],
+      ["Altitude", site.elevation === undefined ? undefined : `${site.elevation} m`],
+      ["Height difference", site.heightDifference && `${site.heightDifference} m`],
+      ["Sports", namesFrom(SPORT_NAMES, site.sports)],
+      ["Not for", namesFrom(SPORT_NAMES, site.notFor)],
+      ["Level", site.level?.map(levelName).join("; ")],
+      ["How to launch", namesFrom(LAUNCH_METHODS, site.launchBy)],
+      [STATUS_QUESTIONS[kind], site.status === "open" && STATUSES.open],
+      ["Whom to ask", site.contacts?.map(contactText).join("; ")],
+    ]),
+    linked,
+    ...topicTexts(topics),
+    make("h3", {}, "More about the place"),
+    factList([
+      ["Other names", site.otherNames?.map(otherNameText).join("; ")],
+      ["How to get there", namesFrom(ACCESS_WAYS, site.accessBy)],
+      ["Walk from parking", site.walkMinutes && `${site.walkMinutes} min`],
+      ["Surface", namesFrom(SURFACES, site.surface)],
+      ["What is there", namesFrom(AMENITIES, site.amenities)],
+      ["Radio", site.radio?.map(channelText).join("; ")],
+      ["Official place", { yes: "Yes", no: "No" }[officialOf(site)]],
+      ["Position", positionText(site)],
+      ["Id", site.id],
+    ]),
     links.length > 0
       ? make("p", {}, "Source: ", ...links.flatMap(({ source, url }, index) => [index > 0 ? ", " : "", make("a", { href: url, target: "_blank", rel: "noopener" }, source)]))
       : "",
   );
+  byId("place-share").hidden = false;
+  byId("place-shared").textContent = "";
   byId("place-actions").replaceChildren(
     actionButton("Correct it", () => startForm("correct", kind, { site })),
     actionButton("It is gone", () => startForm("gone", kind, { site })),
-    actionButton("Back", showStart),
   );
   L.popup({ closeButton: false, autoPan: false }).setLatLng([site.lat, site.lon]).setContent(make("span", {}, nameOf(site))).openOn(map);
   show("place", byId("place-title"));
+  foldTexts(byId("place-details"));
+  // The other end of a link can lie in a tile that the map has not needed yet.
+  if (kind === "landing" || !linkedSites(site).every(({ site: it }) => it)) loadAround(site).then(() => linked.isConnected && showLinked(true));
 }
 
 function actionButton(text, onClick, className = "") {
@@ -425,6 +501,7 @@ function actionButton(text, onClick, className = "") {
 /** Shows a new place with what is close to it, the choice first that the person came for. */
 async function showPlace(place) {
   const kinds = picksLanding ? ["landing"] : ["launch", "landing"];
+  openStep({ ...place });
   reset();
   map.closePopup();
   map.setView([place.lat, place.lon], Math.max(map.getZoom(), PLACE_ZOOM));
@@ -437,16 +514,21 @@ async function showPlace(place) {
     const isChecked = await loadAround(place);
     if (placeMarker !== marker || current) return;
     byId("place-details").replaceChildren(
+      ...unfinishedHere({ place }),
       ...(isChecked ? [] : [uncheckedNotice()]),
       ...kinds.flatMap((kind) => nearNotice(kind, sitesNear(kind, place, NEAR_METRES), isChecked)),
     );
     byId("place-actions").replaceChildren(
       ...kinds.map((kind) => actionButton(`Add a ${KINDS[kind]} here`, () => startForm("add", kind, { place }), "primary")),
-      actionButton("Back", showStart),
     );
   };
-  marker.on("dragend", update);
+  marker.on("dragend", () => {
+    opened = { lat: place.lat, lon: place.lon };
+    saveStep();
+    update();
+  });
   byId("place-title").textContent = positionText(place);
+  byId("place-share").hidden = true;
   byId("place-details").replaceChildren("Looking for launches and landing places close to it …");
   byId("place-actions").replaceChildren();
   show("place", byId("place-title"));
@@ -479,17 +561,231 @@ map.on("click", ({ latlng }) => {
   if (map.getZoom() < MIN_ZOOMS.launches) map.setView(latlng, map.getZoom() + 3);
   else showPlace({ lat, lon });
 });
-map.on("moveend", updateMap);
+map.on("moveend", () => {
+  updateMap();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveStep, SAVE_DELAY_MS);
+});
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   for (const layer of layers) for (const marker of layer.markers) marker.setStyle(markerStyle(layer));
 });
 
-byId("go").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const place = readPosition(byId("go-position").value);
-  byId("go-problem").textContent = place ? "" : POSITION_HINT;
-  byId("go-position").setAttribute("aria-invalid", String(!place));
-  if (place) showPlace(place);
+// --- The search ---
+
+/** Loads something once; what has failed is loaded again the next time. */
+function once(loadIt) {
+  let result;
+  return () => {
+    result ??= loadIt().catch((error) => {
+      result = undefined;
+      throw error;
+    });
+    return result;
+  };
+}
+/** The address of a file for the search; without the list of files there is nothing to search in. */
+async function searchFile(kind, name) {
+  await catalog;
+  if (!searchFiles) throw new Error("The list of the files is missing");
+  return readText(searchFiles[kind][name]);
+}
+/** The names of the launches or landing places, and the places that hold the records; loaded when somebody needs them. */
+const placeNames = {
+  launch: once(async () => readNames(...(await Promise.all([searchFile("launches", "names"), searchFile("launches", "otherNames")])))),
+  landing: once(async () => readNames(await searchFile("landings", "names"))),
+};
+const placeIds = {
+  launch: once(async () => readIds(await searchFile("launches", "ids"))),
+  landing: once(async () => readIds(await searchFile("landings", "ids"))),
+};
+const shortPosition = ({ lat, lon }) => `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+
+/** The launches for a text as options of the list: by their name, or by the id of one of their records. */
+async function searchOptions(text) {
+  const names = await placeNames.launch();
+  const optionOf = (launch, more = []) => ({
+    name: launch.name,
+    detail: [launch.otherName, launch.country && countryNames.of(launch.country), ...more].filter(Boolean).join(" · "),
+    open: () => openById(launch.id, launch, { isCentred: true }),
+  });
+  const id = readId(text.trim());
+  if (id) {
+    const launch = names.get(id) ?? names.get((await placeIds.launch()).get(id));
+    return launch ? [optionOf(launch)] : [];
+  }
+  // On a map of the whole world its middle says nothing about where the person looks.
+  const middle = map.getZoom() >= MIN_ZOOMS.launches ? map.getCenter().wrap() : undefined;
+  const found = searchNames(names, text, { distanceTo: middle && ((launch) => map.distance(middle, launch)) });
+  const alike = sameNamed(found);
+  return found.map((launch) => optionOf(launch, [middle ? distanceText(launch.distance) : alike.has(launch.id) && shortPosition(launch)]));
+}
+
+finder(
+  { form: byId("go"), input: byId("go-position"), list: byId("go-list"), said: byId("go-said"), problem: byId("go-problem") },
+  { search: searchOptions, optionOfPosition: (place) => ({ name: positionText(place), detail: "Show this position", open: () => showPlace(place) }) },
+);
+
+// --- The address and the way back ---
+
+const SAVE_DELAY_MS = 300;
+let saveTimer;
+/** What the address names: `{ id, lat, lon }` of a published place, only the position of a new one, or null at the start. */
+let opened = null;
+/** The number of the current entry in the history of this page. */
+let step = Number.isInteger(history.state?.step) ? history.state.step : 0;
+/** The address has the code of an e-mail until account.js has read it. */
+function isEmailLink() {
+  return new URLSearchParams(location.search).has("oobCode");
+}
+const stepOf = ({ id, lat, lon }) => ({ id, lat, lon });
+
+function currentAddress() {
+  const { lat, lng: lon } = map.getCenter().wrap();
+  return addressOf({ zoom: map.getZoom(), lat, lon, id: opened?.id });
+}
+
+/** Writes what the page shows into the current entry of the history. */
+function saveStep() {
+  clearTimeout(saveTimer);
+  if (!isEmailLink()) history.replaceState({ step, opened }, "", currentAddress());
+}
+
+/** A place is opened: one entry more, so Back closes it. Of new places only the last one has an entry. */
+function openStep(next) {
+  if (isEmailLink()) {
+    opened = next;
+    return;
+  }
+  saveStep();
+  const isSameEntry = opened && opened.id === next.id;
+  opened = next;
+  if (isSameEntry) {
+    saveStep();
+    return;
+  }
+  step += 1;
+  history.pushState({ step, opened }, "", currentAddress());
+}
+
+// Chromium loses the state of an entry that is written while the page is loaded again.
+addEventListener("beforeunload", () => clearTimeout(saveTimer));
+
+function openSite(site, { isCentred = false } = {}) {
+  openStep(stepOf(site));
+  if (isCentred) map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+  showSite(site);
+}
+
+/** Closes the place or the form, as Back of the browser does; without an entry before it the page goes to its start. */
+function leave() {
+  reset();
+  if (step > 0 && !isEmailLink()) history.back();
+  else showStart();
+}
+byId("place-back").addEventListener("click", leave);
+
+let noticeTimer;
+function notify(text) {
+  byId("notice").textContent = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => byId("notice").replaceChildren(), 10_000);
+}
+
+const loadedSite = (id) => {
+  for (const { sites } of layers) {
+    const site = sites.get(id) ?? [...sites.values()].find(({ members }) => members?.includes(id));
+    if (site) return site;
+  }
+  return undefined;
+};
+
+/**
+ * Looks for the place that has an id or holds the record of it: close to `at`, then where the lists of the names say.
+ * Returns `{ site, isChecked }`.
+ */
+async function findSite(id, at) {
+  let isChecked = await loadAround(at);
+  if (loadedSite(id)) return { site: loadedSite(id), isChecked };
+  const kind = kindOf({ id });
+  try {
+    const own = (await placeIds[kind]()).get(id) ?? id;
+    // Most landing places have no name. That of ParaglidingEarth has the number of its launch.
+    const place = (await placeNames[kind]()).get(own) ?? (kind === "landing" ? (await placeNames.launch()).get(own.replace(":landing-", ":")) : undefined);
+    if (place) isChecked = await loadAround(place);
+    return { site: loadedSite(own) ?? loadedSite(id), isChecked };
+  } catch {
+    return { site: undefined, isChecked: false };
+  }
+}
+
+/** Opens a place of which only the id and about where it is are known. */
+async function openById(id, at, { isCentred = false } = {}) {
+  openStep({ id, lat: at.lat, lon: at.lon });
+  const about = opened;
+  reset();
+  map.closePopup();
+  byId("place-title").textContent = "Loading the place …";
+  byId("place-share").hidden = true;
+  byId("place-details").replaceChildren();
+  byId("place-actions").replaceChildren();
+  show("place", byId("place-title"));
+  const { site, isChecked } = await findSite(id, at);
+  // Something else is open by now.
+  if (opened !== about || current) return;
+  if (!site) {
+    showStart();
+    notify(isChecked ? `This ${KINDS[kindOf({ id })]} is not in the data any more. The map shows where the link leads.` : "The place could not be loaded. Reload the page to try again.");
+    return;
+  }
+  opened = stepOf(site);
+  // Whoever comes back to a place finds the map as it was.
+  if (isCentred || map.getZoom() < MIN_ZOOMS.launches || !map.getBounds().contains([site.lat, site.lon])) map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+  saveStep();
+  showSite(site);
+}
+
+/** Shows what the current entry of the history names. */
+function enter() {
+  const { id } = readAddress(location.hash);
+  const { lat, lng: lon } = map.getCenter().wrap();
+  opened = history.state?.opened ?? null;
+  if (id) {
+    const at = opened?.id === id ? opened : { lat, lon };
+    opened = { id, ...at };
+    openById(id, at);
+  } else if (opened && !opened.id) showPlace({ lat: opened.lat, lon: opened.lon });
+  else showStart();
+}
+
+addEventListener("popstate", ({ state }) => {
+  clearTimeout(saveTimer);
+  // An address that a person has typed or pasted has no number yet.
+  const isTyped = !Number.isInteger(state?.step);
+  if (!isTyped && state.step === step) return;
+  if (hasInput()) {
+    notify("Your form is still open. “Cancel” closes it.");
+    history.go(isTyped ? -1 : step - state.step);
+    return;
+  }
+  step = isTyped ? step + 1 : state.step;
+  const { view } = readAddress(location.hash);
+  if (isTyped) {
+    history.replaceState({ step }, "");
+    if (view) map.setView(view.centre, view.zoom);
+  }
+  enter();
+});
+
+/** The address of the open place, with the place in the middle of the map. */
+const linkOfPlace = () => new URL(addressOf({ ...opened, zoom: Math.max(map.getZoom(), PLACE_ZOOM) }), location.href.split("#")[0].split("?")[0]).href;
+// On a phone the link goes to another app at once.
+const canShare = isSmall && matchMedia("(pointer: coarse)").matches && typeof navigator.share === "function";
+if (canShare) byId("place-share").textContent = "Share";
+byId("place-share").addEventListener("click", async () => {
+  byId("place-shared").textContent = "";
+  if (!canShare) await copy(linkOfPlace(), byId("place-shared"));
+  // The person can close the choice of the app: that is no error.
+  else await navigator.share({ title: byId("place-title").textContent, url: linkOfPlace() }).catch(() => {});
 });
 
 // --- The wind ---
@@ -548,6 +844,12 @@ function clearLists() {
   landingMarks.clearLayers();
 }
 
+/** Writes the position in a field in the plain way, when the field has one. */
+function showPlainPosition(input) {
+  const place = readTypedPosition(input.value);
+  if (place) input.value = positionText(place);
+}
+
 /** What is in the row of a new parking place, as it is checked; only a position is sent. */
 const parkingText = ({ input }) => cleanValues({ "place-parking": input.value })["place-parking"] ?? "";
 
@@ -592,11 +894,12 @@ function showPublishedParking(place) {
 
 /** Adds a row for a new parking place. */
 function newParkingRow(text = "") {
-  const input = make("input", { autocomplete: "off", maxLength: 40, placeholder: "47.12345, 11.12345" });
+  const input = make("input", { autocomplete: "off", maxLength: 500, placeholder: "47.12345, 11.12345" });
   input.setAttribute("aria-label", "Position of the parking place");
   input.value = text;
   const row = { input, marker: null };
   input.addEventListener("change", () => {
+    showPlainPosition(input);
     showParking(row);
     if (row.marker && pick?.row === row) pick.stop();
   });
@@ -912,7 +1215,7 @@ function showPublishedTexts(id, texts) {
   const entries = texts.map((entry) => {
     const button = actionButton("Edit this text", () => editText(id, entry));
     button.setAttribute("aria-label", `Edit this text (${languageOf(entry)})`);
-    return [publishedText(entry), button];
+    return [publishedText(entry, languageName), button];
   });
   byId(id).before(make("details", { className: "published-texts" }, make("summary", {}, `Published: ${languagesOf(texts)}`), ...entries.flat()));
   const effect = make("p", { className: "hint text-effect", id: `effect-${id}` });
@@ -1040,14 +1343,22 @@ const DRAFT_LISTS = ["radio", "level", "otherNames"];
 /** Whether the contribution adds or removes a contact: a draft does not have that. */
 const hasContact = () => isContactNew() || removedOf("contacts").length > 0;
 
+/** What the person has changed in the form, by the names of `formState`. */
+function formChanges() {
+  const { state } = current;
+  const now = formState();
+  const names = [...new Set([...Object.keys(state), ...Object.keys(now)])];
+  return Object.fromEntries(names.filter((name) => (now[name] ?? "") !== (state[name] ?? "")).map((name) => [name, now[name] ?? ""]));
+}
+/** Whether the form has input that is not sent yet. */
+const hasInput = () => Boolean(current?.state) && !current.isOnGithub && (Object.keys(formChanges()).length > 0 || hasContact());
+
 /** Keeps what the person has changed in this tab since the last time; `isPrepared`: also without that, before it is sent. */
 function keepDraft({ isPrepared = false } = {}) {
   clearTimeout(draftTimer);
   if (!current?.state || current.isSent || !(current.isTouched || isPrepared)) return;
-  const { action, kind, site, draftId, start, state, isOnGithub = false } = current;
-  const now = formState();
-  const names = [...new Set([...Object.keys(state), ...Object.keys(now)])];
-  const changes = Object.fromEntries(names.filter((name) => (now[name] ?? "") !== (state[name] ?? "")).map((name) => [name, now[name] ?? ""]));
+  const { action, kind, site, draftId, start, isOnGithub = false } = current;
+  const changes = formChanges();
   const name = site ? nameOf(site) : control("site-name").value.trim() || positionText(formPlace());
   saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${ACTIONS[action](kind)}: ${name}`, isOnGithub, isWithoutContact: hasContact() || current.lacksContact, changes });
   current.isTouched = false;
@@ -1143,6 +1454,19 @@ function draftQuestion(draft, onDiscard) {
   return [text, ...github, make("div", { className: "row" }, proceed, discard), problem];
 }
 
+/** The forms for a place that are not finished, for the view of it: also after a reload the person finds them. */
+function unfinishedHere({ site, place }) {
+  const drafts = Object.keys(ACTIONS).flatMap((action) => Object.keys(KINDS).map((kind) => draftFor({ action, kind, site, place }))).filter(Boolean);
+  return drafts.map((draft) => {
+    const box = make("div", { className: "note" }, make("h3", {}, "Not finished yet"));
+    box.append(...draftQuestion(draft, () => {
+      box.remove();
+      byId("place-title").focus();
+    }));
+    return box;
+  });
+}
+
 /** At the start: the forms that are not finished. */
 function showDrafts() {
   const drafts = readDrafts();
@@ -1162,12 +1486,15 @@ function startForm(action, kind, about) {
   }
   byId("place-title").textContent = "Not finished yet";
   byId("place-details").replaceChildren(...draftQuestion(draft, () => startForm(action, kind, about)));
-  byId("place-actions").replaceChildren(actionButton("Back", showStart));
+  byId("place-share").hidden = true;
+  byId("place-actions").replaceChildren();
   show("place", byId("place-title"));
 }
 
 /** `from` is the id of the draft that this form goes on with. */
 function openForm(action, kind, { site, place }, from) {
+  // The form has a step of its own to go back to, also one that starts from a draft.
+  openStep(site ? stepOf(site) : { lat: place.lat, lon: place.lon });
   const draftId = crypto.randomUUID();
   const draft = from && takeDraft(from, draftId);
   const target = site ?? { ...place, sports: ["paragliding"] };
@@ -1317,7 +1644,7 @@ function problemsNow() {
     return site && distanceToForm(site) > MAX_LANDING_METRES;
   };
   if (parkings.some((row) => row.input && parkingText(row) && !readPosition(parkingText(row)))) {
-    problems.unshift({ field: "place-parking", text: `“${labelOf("place-parking")}” cannot be read. ${POSITION_HINT}` });
+    problems.unshift({ field: "place-parking", text: `“${labelOf("place-parking")}” cannot be read. ${positionProblem(parkingText(parkings.find((row) => row.input && parkingText(row) && !readPosition(parkingText(row)))))}` });
   }
   if (current.action !== "gone" && landingIds.some(isFarLanding)) problems.push(FAR_LANDING_PROBLEM);
   if (current.action !== "gone" && filledTexts().length > 0 && !control("text-language").value) {
@@ -1477,6 +1804,8 @@ control("place-status").addEventListener("change", ({ target }) => {
   if (target.value === "restricted") byId("contact-part").open = true;
 });
 control("position").addEventListener("change", () => {
+  // Written in another way, or as the link of a map, it is shown as it is sent.
+  showPlainPosition(control("position"));
   const place = readPosition(control("position").value);
   if (!place) return;
   placeMarker?.setLatLng([place.lat, place.lon]);
@@ -1484,7 +1813,7 @@ control("position").addEventListener("change", () => {
   updateNear();
   showLandings();
 });
-byId("cancel").addEventListener("click", showStart);
+byId("cancel").addEventListener("click", leave);
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -1551,15 +1880,15 @@ byId("another").addEventListener("click", () => {
   showStart();
 });
 
-async function copy(text) {
+async function copy(text, result = byId("copy-result")) {
   try {
     await navigator.clipboard.writeText(text);
-    byId("copy-result").textContent = "Copied";
+    result.textContent = "Copied";
   } catch {
     // Without the right to the clipboard the person copies it by hand.
-    const area = make("textarea", { value: text, readOnly: true, rows: 8 });
+    const area = make("textarea", { value: text, readOnly: true, rows: result.id === "copy-result" ? 8 : 3 });
     area.setAttribute("aria-label", "The text to copy");
-    byId("copy-result").replaceChildren("Copy this text:", area);
+    result.replaceChildren("Copy this text:", area);
     area.select();
   }
 }
@@ -1588,6 +1917,10 @@ for (const [id, [name, texts]] of Object.entries(CHECKED_LISTS)) {
     make("label", { className: "check" }, make("input", { type: "checkbox", name, value }), text)));
 }
 // The link of an e-mail brings back its form when the person is signed in, see account.js.
-if (!new URLSearchParams(location.search).has("oobCode")) showDrafts();
+if (!isEmailLink()) showDrafts();
 control("observed").max = new Date().toLocaleDateString("sv");
+if (!isEmailLink()) {
+  if (!Number.isInteger(history.state?.step)) history.replaceState({ step }, "");
+  if (readAddress(location.hash).id || history.state.opened) enter();
+}
 updateMap();

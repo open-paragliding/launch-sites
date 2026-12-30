@@ -9,7 +9,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { asText, CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, issueUrl, levelText, ORGANISATION_CONSENT, otherNameKey, readPosition, readValues, textKey } from "../site/contribute/form.js";
+import { asText, CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, issueUrl, levelText, ORGANISATION_CONSENT, otherNameKey, readValues, textKey } from "../site/contribute/form.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "../site/contribute/languages.js";
 import { entryLists } from "../site/contribute/lists.js";
 import { contactProblems, withoutContacts } from "../site/contribute/personal-data.js";
@@ -459,7 +459,7 @@ test("wrong issues are refused with our own words", () => {
   const cases = [
     [{ position: "91, 0" }, /“Position” cannot be read/u],
     [{ position: "0, 0" }, /“Position” cannot be read/u],
-    [{ position: "47,123" }, /“Position” cannot be read\. .+ decimal point, and a comma and a space/u],
+    [{ position: "47,123" }, /“Position” cannot be read\. .+ for example: 47\.12345, 11\.12345/u],
     [{ "site-name": "x".repeat(101) }, /too long/u],
     [{ altitude: "1e3" }, /“Altitude in metres” cannot/u],
     [{ country: "XX" }, /“Country” cannot/u],
@@ -507,11 +507,6 @@ test("contact data written with other characters to hide it is removed as well",
   // Without contact data the characters stay as they are written.
   assert.equal(descriptionOf("Größe ５０ m²"), "Größe ５０ m²");
   assert.equal(descriptionOf("\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645"), "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645");
-});
-
-test("a decimal comma is no position, a comma between two numbers is", () => {
-  for (const text of ["47,123", "-47,12", "47,123 11,456"]) assert.equal(readPosition(text), undefined, text);
-  for (const text of ["47, 12", "47 12", "47.0,12"]) assert.deepEqual(readPosition(text), { lat: 47, lon: 12 }, text);
 });
 
 test("a copied description makes no link and no reference in a commit message", () => {
