@@ -129,7 +129,7 @@
 </div>
 <div class="field">
 <label for="place-rules">Rules and permission <span class="optional">optional</span></label>
-<textarea dir="auto" id="place-rules" name="place-rules" rows="3" maxlength="1500" aria-describedby="rules-hint"></textarea>
+<textarea dir="auto" id="place-rules" name="place-rules" rows="4" aria-describedby="rules-hint"></textarea>
 <p id="rules-hint" class="hint">What to do before flying, and which club or organisation to ask.</p>
 </div>
 <fieldset class="field for-launch" id="place-landings" tabindex="-1">
@@ -148,19 +148,19 @@
 </fieldset>
 <div class="field">
 <label for="place-description">Description <span class="optional">optional</span></label>
-<textarea dir="auto" id="place-description" name="place-description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea>
-<p id="description-hint" class="hint">In your own words. <span class="for-launch">How large and steep is the launch, how many wings fit? </span>Leave out names of persons, phone numbers and e-mail addresses. Numbers and addresses are removed; a name is not always recognised. A contact has a field of its own.</p>
+<textarea dir="auto" id="place-description" name="place-description" rows="6" aria-describedby="description-hint"></textarea>
+<p id="description-hint" class="hint">In your own words. <span class="for-launch">How large and steep is the launch, how many wings fit? </span>You can write everything here. Phone numbers, e-mail addresses and names of persons go into “Whom to ask before flying”: the page helps you to move them, but it does not recognise every name.</p>
 </div>
 <div class="field">
 <label for="place-warnings">Warnings <span class="optional">optional</span></label>
-<textarea dir="auto" id="place-warnings" name="place-warnings" rows="2" maxlength="1500" aria-describedby="warnings-hint"></textarea>
+<textarea dir="auto" id="place-warnings" name="place-warnings" rows="4" aria-describedby="warnings-hint"></textarea>
 <p id="warnings-hint" class="hint">Dangers at the place, for example power lines, turbulence or a dangerous wind.</p>
 </div>
 <details id="access-part" class="part">
 <summary><span id="access-title">Getting there</span> <span id="access-filled" class="filled"></span></summary>
 <div class="field">
 <label for="place-access">Access</label>
-<textarea dir="auto" id="place-access" name="place-access" rows="3" maxlength="1500" aria-describedby="access-hint"></textarea>
+<textarea dir="auto" id="place-access" name="place-access" rows="4" aria-describedby="access-hint"></textarea>
 <p id="access-hint" class="hint">The way there, in your own words.</p>
 </div>
 <fieldset class="field" id="place-access-by" tabindex="-1">
@@ -286,6 +286,7 @@
 <p id="basis-hint" class="hint">For example: I flew there, or it is on the board there.</p>
 </div>
 <div id="problems" class="problem" role="alert"></div>
+<p id="found-said" class="hidden-text" role="status"></p>
 <div id="wind-reminder" role="status"></div>
 <p class="hint">Nothing is sent yet. You send it in the next step.</p>
 <div class="row">
@@ -301,7 +302,6 @@
 <h3>What you change</h3>
 <ul id="change-list" class="entries"></ul>
 </div>
-<div id="cleaned"></div>
 <div id="send-licence">
 <p>Everybody can read what you send. You send it under this licence:</p>
 <blockquote id="consent"></blockquote>

@@ -227,13 +227,13 @@ test("a hostile text is checked in a short time", () => {
     `${"Ｍr Ab＋１２３４５６７".repeat(100)} ${"\u3316".repeat(18_000)}`,
     "a".repeat(19_700),
     // As long as the form allows, and the worst that passes.
-    "a".repeat(3000),
-    `${"Ｍr Ab＋１２３４５６７".repeat(100)} ${"\u3316".repeat(680)}`,
-    "Ｍr Ab＋１２３４５６７".repeat(230),
-    "a@".repeat(1500),
+    "a".repeat(4000),
+    `${"Ｍr Ab＋１２３４５６７".repeat(100)} ${"\u3316".repeat(1100)}`,
+    "Ｍr Ab＋１２３４５６７".repeat(307),
+    "a@".repeat(2000),
   ];
   for (const [index, text] of inputs.entries()) {
-    const values = { ...ADD, "place-description": text, "place-access": text.slice(0, 1500) };
+    const values = { ...ADD, "place-description": text, "place-access": text.slice(0, 4000) };
     const start = performance.now();
     const { problems } = planEntry({ content: JSON.stringify(values), consent: CONSENT }, { input: INPUT, now: NOW });
     assert.ok(performance.now() - start < 2000, `input ${index}`);

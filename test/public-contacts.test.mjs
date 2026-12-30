@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { CONSENT, CONTACT_CONSENT, FIELDS, labelOf, TEXT_TOPICS, textKey } from "../site/contribute/form.js";
-import { findContacts, withoutContacts, withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
+import { contactsIn, findContacts, moveContacts, withoutContacts, withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
 import { planContribution, summaryOf } from "../src/contribution.mjs";
 import { correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
 import { issueBody as queueBody, planEntry } from "../src/queue-worker.mjs";
@@ -146,8 +146,37 @@ test("a pull request with very long texts is shortened for the reader and says s
   assert.doesNotMatch(summaryOf(plan), /left out/u);
 });
 
-test("the longest contribution fits into an issue, with texts of 4,000 characters and a sign to break up at each", () => {
-  const values = Object.fromEntries(FIELDS.map(({ id, max }) => [id, "#".repeat(TEXT_TOPICS[id] ? 4_000 : max)]));
+test("the longest contribution fits into an issue, with a sign to break up at each", () => {
+  const values = Object.fromEntries(FIELDS.map(({ id, max }) => [id, "#".repeat(max)]));
   const body = queueBody({ ...values, "contact-consent": CONTACT_CONSENT }, CONSENT);
   assert.ok(body.includes(labelOf("basis")) && body.length <= GITHUB_LIMIT, `${body.length}`);
+});
+
+test("the page asks about each text that would lose something, not about a published contact", () => {
+  const values = { ...edit(`${CLUB}, Tel. +43 660 7654321`), basis: "Mrs Berger said it", "place-access": "By bus" };
+  assert.deepEqual(contactsIn(values, PGE.texts).map(({ id, cleaned, contacts }) => [id, cleaned, contacts.map((it) => it.text)]), [
+    ["place-rules", `${CLUB}, Tel. [phone removed]`, ["+43 660 7654321"]],
+    ["basis", "[name removed] said it", ["Mrs Berger"]],
+  ]);
+  assert.deepEqual(contactsIn(withoutContacts(values, PGE.texts).values, PGE.texts), []);
+});
+
+test("a contact is moved from a text to its fields as far as it fits, and never one that would be refused there", () => {
+  const EMPTY = { "contact-name": "", "contact-phone": "", "contact-email": "", "contact-url": "" };
+  const move = (given, contact = {}) => {
+    const moved = moveContacts({ text: given, contacts: findContacts(given) }, { ...EMPTY, ...contact });
+    return moved && [moved.text, moved.values];
+  };
+  const phone = "+43 660 1234567";
+  for (const [given, expected, values] of [
+    [`Call Mrs Berger, Tel. ${phone} or a.b (at) example.org first.`, "Call [see contacts] first.", { "contact-name": "Mrs Berger", "contact-phone": phone, "contact-email": "a.b@example.org" }],
+    [`Mornings ${phone}, evenings in the hut ${phone}`, "Mornings [see contacts], evenings in the hut [see contacts]", { "contact-phone": phone }],
+    [`${phone}, +43 660 7654321`, "[see contacts], +43 660 7654321", { "contact-phone": phone }],
+    ["Call ＋４３ ６６０ １２３４５６７", "Call [see contacts]", { "contact-phone": phone }],
+    ["https://t.me/hill", "[see contacts]", { "contact-url": "https://t.me/hill" }],
+    ["WhatsApp: hill_pilots", "WhatsApp: [see contacts]", { "contact-name": "WhatsApp: hill_pilots" }],
+  ]) assert.deepEqual(move(given), [expected, values]);
+  assert.deepEqual(move(`Call ${phone}`, { "contact-phone": phone, "contact-name": "Club" }), ["Call [see contacts]", { "contact-phone": phone }]);
+  assert.equal(move(`Call ${phone}`, { "contact-name": "Club" }), undefined);
+  assert.equal(move("Write to fly@example"), undefined);
 });

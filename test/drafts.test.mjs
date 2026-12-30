@@ -35,6 +35,13 @@ test("a draft has no contact data, also not in a field that would be refused for
   assert.deepEqual(readDrafts()[0].changes, { "text radio-channel": "143.9875 MHz", "text position": "47.1, 11.3", "text altitude": "" });
 });
 
+test("a contact stays in a draft only where it is published already", () => {
+  const isPublicIn = (id) => (id === "place-rules" ? (contact) => contact === "+43 660 1234567" : undefined);
+  const text = "Club +43 660 1234567, Tel. +43 660 7654321";
+  correct("a", { "text place-rules": text, "text place-access": text }, { isPublicIn });
+  assert.deepEqual(readDrafts()[0].changes, { "text place-rules": "Club +43 660 1234567, Tel. [phone removed]", "text place-access": "Club [phone removed], Tel. [phone removed]" });
+});
+
 test("what the check refuses in a short field is not kept", () => {
   correct("a", { "text radio-channel": "Mr Smith 1", "text level-value": "Mr Smith", "text level-name": "Mr Smith", "wind N": "good" });
   assert.deepEqual(readDrafts()[0].changes, { "wind N": "good" });

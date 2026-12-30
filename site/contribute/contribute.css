@@ -111,7 +111,14 @@ input, select, textarea {
   border-radius: var(--radius); padding: 0.5rem 0.6rem; min-height: 2.75rem;
 }
 ::placeholder { color: var(--ink-soft); opacity: 1; }
-textarea { resize: vertical; }
+/* It grows with its text. A browser that cannot do that takes the rows of the page. */
+textarea { resize: vertical; field-sizing: content; min-height: calc(4lh + 1.1rem); }
+#place-description { min-height: calc(6lh + 1.1rem); }
+#basis { min-height: calc(2lh + 1.1rem); }
+.count:empty { display: none; }
+.found { margin: 0.5rem 0 0.75rem; padding: 0.6rem 0.8rem; border-left: 4px solid var(--accent); background: var(--card); overflow-wrap: anywhere; }
+.found p { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.found .row { margin: 0; }
 [aria-invalid="true"] { border-color: var(--problem); box-shadow: 0 0 0 1px var(--problem); }
 button, .button {
   display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 600; min-height: 2.75rem;

@@ -195,14 +195,78 @@ export function contactsOf(texts) {
 export const publicContactsFor = (topic, { language, replaced }, texts) =>
   contactsOf(replacedTexts(texts?.[topic] ?? [], { lang: language, key: replaced[topic] }).map(({ text }) => text));
 
+/** For the values of a contribution: gives by the id of a field the test for the contacts that stay in it, see `publicContactsFor`. */
+export function publicTests(values, published) {
+  const contribution = published && readValues(values).contribution;
+  return (id) => (contribution && TEXT_TOPICS[id] ? publicContactsFor(TEXT_TOPICS[id], contribution, published) : undefined);
+}
+
 /**
- * The values of a contribution without contact data in the free texts: what the page shows before sending, and what goes
- * into the queue and to GitHub. `published` are the `texts` of the place to correct, see `publicContactsFor`. Returns
+ * The free texts of a contribution from which `withoutContacts` would remove something, as `{ id, text, cleaned, contacts }`:
+ * `cleaned` is the text without the contacts.
+ */
+export function contactsIn(values, published) {
+  const isPublicIn = publicTests(values, published);
+  return TEXT_FIELDS.filter((id) => values[id]).flatMap((id) => {
+    const text = values[id];
+    const contacts = findContacts(text, isPublicIn(id));
+    return contacts.length > 0 ? [{ id, text, cleaned: withoutHiddenPersonalData(text, isPublicIn(id)), contacts }] : [];
+  });
+}
+
+/** What was found, for the fields of the contact, as `[id of the field, value]`. `before` is the text in front of it. */
+function contactValue({ kind, text }, before) {
+  const plain = plainText(text).replace(/\s+/gu, " ");
+  if (kind === "phone") {
+    const number = plain.replace(/[^\d+()/.-]+/gu, " ").trim();
+    return ["contact-phone", number.length <= 30 ? number : number.replace(/[^\d+]/gu, "")];
+  }
+  if (kind === "email") return ["contact-email", plain.replace(/\s?(?:@|\(at\)|\[at\])\s?/iu, "@")];
+  if (kind === "messenger" && /^https?:/iu.test(plain)) return ["contact-url", plain];
+  // A name in a messenger says nothing without the service.
+  const service = kind === "messenger" ? /([\p{L}-]+(?:\sapp)?)\s?:\s?$/iu.exec(before)?.[1] : undefined;
+  return ["contact-name", service ? `${service}: ${plain}` : plain];
+}
+
+const SEE_CONTACTS = "[see contacts]";
+/** What may stand between two parts of one contact, such as ", Tel. " or " or ". */
+const BETWEEN = /^[^\p{L}\p{N}\n]{0,3}(?:\p{L}{1,4}[^\p{L}\p{N}\n]{1,3})?$/u;
+
+/**
+ * Moves what `contactsIn` has found in a text to the fields of the contact, as far as it fits. `contact` has the values of
+ * these fields by their ids, without the role. Only one contact can be given: when it has something already, only the same
+ * is moved once more. Returns `{ values, text }`, the values to fill in and the text with a reference in the place of each
+ * contact, or undefined when nothing fits.
+ */
+export function moveContacts({ text, contacts }, contact) {
+  const isEmpty = Object.values(contact).every((value) => !value);
+  const values = {};
+  const moved = contacts.filter((found) => {
+    const [field, value] = contactValue(found, text.slice(0, found.start));
+    const isFree = isEmpty && values[field] === undefined;
+    const isSame = (isEmpty ? values : contact)[field] === value;
+    if (!isFree && !isSame) return false;
+    if (readValues({ [field]: value }).problems.some((problem) => problem.field === field)) return false;
+    values[field] = value;
+    return true;
+  });
+  if (moved.length === 0) return undefined;
+  let result = "";
+  let end = 0;
+  for (const [index, found] of moved.entries()) {
+    const between = text.slice(end, found.start);
+    if (index === 0 || !BETWEEN.test(between)) result += between + SEE_CONTACTS;
+    end = found.end;
+  }
+  return { values, text: result + text.slice(end) };
+}
+
+/**
+ * The values of a contribution without contact data in the free texts: what goes into the queue and to GitHub. `published` are the `texts` of the place to correct, see `publicContactsFor`. Returns
  * `{ values, changed }`; `changed` are the ids of the fields that had some.
  */
 export function withoutContacts(values, published) {
-  const contribution = published && readValues(values).contribution;
-  const isPublicIn = (id) => (contribution && TEXT_TOPICS[id] ? publicContactsFor(TEXT_TOPICS[id], contribution, published) : undefined);
+  const isPublicIn = publicTests(values, published);
   const cleaned = Object.fromEntries(TEXT_FIELDS.filter((id) => values[id]).map((id) => [id, withoutHiddenPersonalData(values[id], isPublicIn(id))]));
   return { values: { ...values, ...cleaned }, changed: Object.keys(cleaned).filter((id) => cleaned[id] !== values[id]) };
 }

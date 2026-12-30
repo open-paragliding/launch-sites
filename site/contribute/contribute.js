@@ -3,12 +3,12 @@
 
 import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
-import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_TOPICS, textKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
 import { finder } from "./finder.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "./languages.js";
 import { changedLists, entryLists, isSamePosition } from "./lists.js";
 import { isWithoutCountry } from "./no-country.js";
-import { contactProblems, removedNote, withoutContacts } from "./personal-data.js";
+import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts } from "./personal-data.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
 import { publishedText, topicName, topicsOf } from "./texts.js";
@@ -1321,6 +1321,130 @@ function showEffects() {
   }
 }
 
+/** From so many characters before the limit on, a text shows how long it is. */
+const COUNTED_REST = 500;
+
+function showCounts() {
+  for (const id of Object.keys(TEXT_TOPICS)) {
+    const { max } = FIELDS.find((field) => field.id === id);
+    const { length } = textIn(id);
+    const isTooLong = length > max;
+    const number = (value) => value.toLocaleString("en");
+    const count = byId(`count-${id}`);
+    count.textContent = length < max - COUNTED_REST ? "" : `${number(length)} of ${number(max)} characters${isTooLong ? `: ${number(length - max)} too many` : ""}`;
+    count.classList.toggle("problem", isTooLong);
+  }
+}
+
+// --- What looks like a contact or a name in a text ---
+
+/** The fields for which the page asks what to do with it. It asks when the person leaves a field, and before sending. */
+const askedTexts = new Set();
+const foundTexts = () => contactsIn(changedValues(), current.site?.texts);
+const MOVED_FIELDS = CONTACT_FIELDS.filter((id) => id !== "contact-role");
+const typedContact = () => Object.fromEntries(MOVED_FIELDS.map((id) => [id, byId(id).value.trim()]));
+
+function askAbout(ids) {
+  if (!current) return;
+  const texts = foundTexts().filter(({ id }) => ids.includes(id) && !askedTexts.has(id));
+  for (const { id } of texts) askedTexts.add(id);
+  updateFound();
+  if (texts.length > 0) byId("found-said").textContent = texts.map(({ id }) => `${labelOf(id)}: ${foundTitle(id)}`).join(" ");
+}
+const foundTitle = (id) => byId(`found-title-${id}`).textContent;
+
+/** Shows the questions as the texts are now, and takes away those that are answered. */
+function updateFound() {
+  const texts = askedTexts.size > 0 ? foundTexts().filter(({ id }) => askedTexts.has(id)) : [];
+  askedTexts.clear();
+  for (const { id } of texts) askedTexts.add(id);
+  for (const box of form.querySelectorAll(".found")) if (!askedTexts.has(box.dataset.field)) box.remove();
+  for (const found of texts) {
+    const { id } = found;
+    const box = foundBox(found);
+    const old = byId(`found-${id}`);
+    if (!old) byId(id).after(box);
+    else if (!old.isEqualNode(box)) old.replaceWith(box);
+  }
+}
+
+function foundBox(found) {
+  const { id, contacts } = found;
+  const isName = contacts.every(({ kind }) => kind === "name");
+  const things = [...new Set(contacts.map(({ text }) => `“${text}”`))].join(", ");
+  const canMove = current.action !== "gone" && moveContacts(found, typedContact()) !== undefined;
+  const isContactGiven = Object.values(typedContact()).some(Boolean);
+  const reason = isContactGiven ? "Only one contact can be added at a time: send another one afterwards." : "It is not complete enough for the fields of a contact.";
+  const title = make("p", { id: `found-title-${id}` }, make("strong", {}, `This looks like ${isName ? "the name of a person" : "a contact"}: ${things}`));
+  const text =
+    "It is not published in this text and would be removed. " +
+    (current.action === "gone" ? "" : `Contacts go into “${labelOf("place-contact")}”, where pilots find them and they can be removed again. ${canMove ? "" : `${reason} `}`) +
+    "Is it something else? Then write it in other words, or leave it out.";
+  const box = make(
+    "div", { className: "found", id: `found-${id}` }, title, make("p", {}, text),
+    make("div", { className: "row" }, ...(canMove ? [actionButton("Move it to the contact", () => moveFound(id))] : []), actionButton("Leave it out", () => leaveOut(id))),
+  );
+  box.dataset.field = id;
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-labelledby", title.id);
+  return box;
+}
+
+const foundIn = (id) => foundTexts().find((found) => found.id === id);
+
+function leaveOut(id) {
+  const found = foundIn(id);
+  if (found) byId(id).value = found.cleaned;
+  changed();
+  byId("found-said").textContent = "Left out.";
+  byId(id).focus();
+}
+
+/** The person says whose contact it is, and gives the consent: neither is known from the text. */
+function moveFound(id) {
+  const found = foundIn(id);
+  const moved = found && moveContacts(found, typedContact());
+  if (!moved) {
+    updateFound();
+    return;
+  }
+  for (const [field, value] of Object.entries(moved.values)) {
+    if (byId(field).value.trim() === value) continue;
+    byId(field).value = value;
+    byId("contact-consent").checked = false;
+  }
+  byId(id).value = moved.text;
+  showContactBox();
+  changed();
+  byId("contact-part").open = true;
+  byId("found-said").textContent = `Moved to “${labelOf("place-contact")}”. Say whose contact it is, and tick the consent below it.`;
+  byId("contact-role").focus();
+}
+
+// The question comes only after the button of the mouse is up again: it moves what is below it, also a button that is
+// just being pressed.
+let isPressed = false;
+const leftTexts = new Set();
+function askAboutLeft() {
+  if (isPressed || leftTexts.size === 0) return;
+  setTimeout(() => {
+    askAbout([...leftTexts]);
+    leftTexts.clear();
+  });
+}
+addEventListener("pointerdown", () => (isPressed = true), true);
+for (const type of ["pointerup", "pointercancel"]) {
+  addEventListener(type, () => {
+    isPressed = false;
+    askAboutLeft();
+  }, true);
+}
+form.addEventListener("change", ({ target }) => {
+  if (!TEXT_FIELDS.includes(target.id)) return;
+  leftTexts.add(target.id);
+  askAboutLeft();
+});
+
 // --- What the folded parts hold ---
 
 const countText = (count, one, many = `${one}s`) => (count === 0 ? "" : `${count} ${count === 1 ? one : many}`);
@@ -1355,7 +1479,9 @@ function refresh() {
   if (current.action !== "gone") {
     showEffects();
     showFilled();
+    showCounts();
   }
+  updateFound();
   clearTimeout(draftTimer);
   current.isTouched = true;
   draftTimer = setTimeout(keepDraft, DRAFT_DELAY_MS);
@@ -1406,7 +1532,7 @@ function keepDraft({ isPrepared = false } = {}) {
   const { action, kind, site, draftId, start, isOnGithub = false } = current;
   const changes = formChanges();
   const name = site ? nameOf(site) : control("site-name").value.trim() || positionText(formPlace());
-  saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${ACTIONS[action](kind)}: ${name}`, isOnGithub, isWithoutContact: hasContact() || current.lacksContact, changes });
+  saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${ACTIONS[action](kind)}: ${name}`, isOnGithub, isWithoutContact: hasContact() || current.lacksContact, changes, isPublicIn: publicTests(changedValues(), site?.texts) });
   current.isTouched = false;
 }
 addEventListener("pagehide", () => keepDraft());
@@ -1584,6 +1710,8 @@ function openForm(action, kind, { site, place }, from) {
   byId("near").hidden = action === "correct";
   byId("near").replaceChildren();
   showProblems([]);
+  askedTexts.clear();
+  updateFound();
   if (action !== "gone") {
     map.setView([target.lat, target.lon], Math.max(map.getZoom(), PLACE_ZOOM));
     placeMarker?.remove();
@@ -1672,11 +1800,11 @@ function changedValues() {
 
 /**
  * What the form sends, the one source for the list of changes, the queue and GitHub: without contact data in the texts, and
- * without a name or contact that is published already, also when it was removed and entered again. Returns `{ values, changed, fields, problems }`: `changed`
- * are the ids of the texts that had contact data, `fields` the values as the check reads them.
+ * without a name or contact that is published already, also when it was removed and entered again. Returns
+ * `{ values, fields, problems }`: `fields` are the values as the check reads them.
  */
 function contributionNow() {
-  const { values, changed } = withoutContacts(changedValues());
+  const { values } = withoutContacts(changedValues(), current.site?.texts);
   const read = () => readValues(values, new Date(), current.site);
   const { fields } = read().contribution;
   for (const [name, { keyOf, removals, typed }] of Object.entries(KEPT_LISTS)) {
@@ -1686,7 +1814,7 @@ function contributionNow() {
     values[removals] = changesOf([], removedOf(name).filter((key) => key !== keyOf(added)), []);
   }
   const { contribution, problems } = read();
-  return { values: cleanValues(values), changed: changed.filter((id) => values[id]), fields: contribution.fields, problems: [...problems, ...contactProblems(contribution.fields)] };
+  return { values: cleanValues(values), fields: contribution.fields, problems: [...problems, ...contactProblems(contribution.fields)] };
 }
 
 /** What stands in the way of sending the form as it is now. */
@@ -1704,6 +1832,7 @@ function problemsNow() {
   if (current.action !== "gone" && filledTexts().length > 0 && !control("text-language").value) {
     problems.push({ field: "text-language", text: "Choose the language of your texts." });
   }
+  for (const { id } of foundTexts()) problems.push({ field: id, text: `“${labelOf(id)}” has something that looks like a contact or a name. Choose below it what to do.` });
   return problems;
 }
 
@@ -1872,9 +2001,10 @@ byId("cancel").addEventListener("click", leave);
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   const contribution = contributionNow();
-  const { values, changed: cleaned } = contribution;
+  const { values } = contribution;
   const problems = problemsNow();
   showProblems(problems);
+  askAbout(TEXT_FIELDS);
   if (problems.length > 0) {
     byId("send").hidden = true;
     byId(problems[0].field)?.focus();
@@ -1884,7 +2014,6 @@ form.addEventListener("submit", (event) => {
   const { action, kind, site } = current;
   keepDraft({ isPrepared: true });
   showChanges(contribution);
-  byId("cleaned").replaceChildren(...cleaned.map((id) => make("p", {}, removedNote(id))));
   const title = `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}`;
   const { url, omitted } = issueUrl(values, title);
   byId("open-issue").href = url;
@@ -1949,6 +2078,10 @@ async function copy(text, result = byId("copy-result")) {
 
 // --- Start ---
 
+for (const id of Object.keys(TEXT_TOPICS)) {
+  byId(id).after(make("p", { className: "hint count", id: `count-${id}` }));
+  byId(id).setAttribute("aria-describedby", [...describedBy(byId(id)), `count-${id}`].join(" "));
+}
 for (const id of LANGUAGE_FIELDS) {
   const names = LANGUAGES.filter((code) => code !== RECOMMENDED_LANGUAGE).map((code) => [code, languageName(code)]).sort(([, a], [, b]) => a.localeCompare(b, "en"));
   const first = `${languageName(RECOMMENDED_LANGUAGE)}${id === "text-language" ? " (recommended)" : ""}`;
