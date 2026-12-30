@@ -16,7 +16,7 @@ import { distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs
 import { compareSiteIds, mergeGroups, unusedPositions } from "./merge.mjs";
 import { freeTexts, LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, sourceOf, uniqueLandings, withoutEmpty } from "./model.mjs";
 import { isOrganisationOf } from "./organisation-contacts.mjs";
-import { fieldsWithContact } from "./personal-data.mjs";
+import { fieldsWithContact } from "../site/contribute/personal-data.js";
 import { acceptedSources, describeCombinedSet, describeSourceSet } from "./sets.mjs";
 import { IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
 import { key as OWN } from "./sources/own.mjs";

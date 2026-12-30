@@ -1,0 +1,125 @@
+// The drafts of the page, with a storage of the browser in memory.
+
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+
+import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "../site/contribute/drafts.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PLACE = { lat: 47.1, lon: 11.2 };
+const correct = (id, changes, more = {}) => saveDraft({ id, action: "correct", kind: "launch", site: "pge:1", place: PLACE, title: "Correct a launch: Hill", changes, ...more });
+const add = (id, place, changes) => saveDraft({ id, action: "add", kind: "launch", place, title: "Add a launch", changes });
+const ids = () => readDrafts().map(({ id }) => id);
+
+let stored;
+beforeEach(() => {
+  stored = new Map();
+  globalThis.localStorage = {
+    getItem: (name) => stored.get(name) ?? null,
+    setItem: (name, value) => stored.set(name, value),
+    removeItem: (name) => stored.delete(name),
+  };
+});
+
+test("a draft has no contact data, also not in a field that would be refused for it", () => {
+  correct("a", {
+    "text place-rules": "Call +43 660 1234567", "text basis": "ask fly＠example．org", "text other-name": "Hill, +43 660 1234567",
+    "text radio-channel": "0660 1234567", "text level-value": "0660 1234567", "text level-name": "0660123456", "text position": "0660 1234567", "parking 0": "fly@example.org",
+    "wind N": "good",
+  }, { title: "Add a launch: +43 660 1234567" });
+  assert.doesNotMatch([...stored.values()].join(), /1234567|123456|example/u);
+  const [{ changes, title }] = readDrafts();
+  assert.deepEqual(changes, { "text place-rules": "Call [phone removed]", "text basis": "ask [e-mail removed]", "text other-name": "Hill, [phone removed]", "wind N": "good" });
+  assert.equal(title, "Add a launch: [phone removed]");
+  correct("b", { "text radio-channel": "143.9875 MHz", "text position": "47.1, 11.3", "text altitude": "" });
+  assert.deepEqual(readDrafts()[0].changes, { "text radio-channel": "143.9875 MHz", "text position": "47.1, 11.3", "text altitude": "" });
+});
+
+test("what the check refuses in a short field is not kept", () => {
+  correct("a", { "text radio-channel": "Mr Smith 1", "text level-value": "Mr Smith", "text level-name": "Mr Smith", "wind N": "good" });
+  assert.deepEqual(readDrafts()[0].changes, { "wind N": "good" });
+  assert.doesNotMatch([...stored.values()].join(), /Smith/u);
+});
+
+test("spaces around a short value do not lose it", () => {
+  const changes = { "text level-name": " BHPA", "text level-value": "Club Pilot ", "text radio-channel": "143.9875 MHz ", "text altitude": " 1250 " };
+  correct("a", changes);
+  assert.deepEqual(readDrafts()[0].changes, changes);
+});
+
+test("a form that goes on with a draft takes it over; the tab that had it before keeps its own", () => {
+  correct("a", { "text basis": "first" });
+  correct("b", { "text basis": "b" });
+  const before = readDrafts().find(({ id }) => id === "a");
+  assert.deepEqual(takeDraft("a", "c"), { ...before, id: "c" });
+  assert.deepEqual(ids(), ["b", "c"]);
+  assert.equal(takeDraft("a", "d"), undefined);
+  assert.deepEqual(ids(), ["b", "c"]);
+  correct("c", { "text basis": "newer" });
+  correct("a", { "text basis": "older, changed" });
+  assert.deepEqual(readDrafts().map(({ id, changes }) => [id, changes["text basis"]]), [["a", "older, changed"], ["c", "newer"], ["b", "b"]]);
+  endDraft("a");
+  assert.deepEqual(ids(), ["c", "b"]);
+});
+
+test("each form has one draft, five at most, for thirty days; without changes there is none", () => {
+  correct("a", { "text basis": "a" });
+  correct("b", { "text basis": "b" });
+  correct("a", { "text basis": "c" });
+  assert.deepEqual(readDrafts().map(({ id, changes }) => [id, changes["text basis"]]), [["a", "c"], ["b", "b"]]);
+  correct("a", {});
+  assert.deepEqual(ids(), ["b"]);
+  correct("a", { "text basis": "again" });
+  for (const id of ["c", "d", "e", "f", "g"]) correct(id, { "text basis": "x" });
+  assert.deepEqual(ids(), ["g", "f", "e", "d", "c"]);
+  assert.deepEqual(readDrafts(Date.now() + 31 * DAY_MS), []);
+});
+
+test("sending one draft deletes only this one, also when another new place has moved to the same position", () => {
+  const moved = { "text position": "49, 11" };
+  add("a", { lat: 47, lon: 11 }, moved);
+  add("b", { lat: 48, lon: 11 }, moved);
+  endDraft("a");
+  assert.deepEqual(ids(), ["b"]);
+});
+
+test("a draft is found for its action and place, also when the place was joined with others meanwhile", () => {
+  const about = { action: "correct", kind: "launch" };
+  correct("a", { "text basis": "a" }, { site: "ffvl:7" });
+  assert.equal(draftFor({ ...about, site: { id: "pge:1", members: ["pge:1", "ffvl:7"] } }).id, "a");
+  assert.equal(draftFor({ ...about, site: { id: "pge:1" } }), undefined);
+  assert.equal(draftFor({ ...about, action: "gone", site: { id: "ffvl:7" } }), undefined);
+  add("b", PLACE, { "text position": "47.2, 11.2" });
+  assert.equal(draftFor({ action: "add", kind: "launch", place: { ...PLACE } }).id, "b");
+  assert.equal(draftFor({ action: "add", kind: "landing", place: PLACE }), undefined);
+});
+
+test("a storage that is off, full or has something else in it does no harm", () => {
+  const good = { id: "a", action: "correct", kind: "launch", site: "pge:1", title: "", time: Date.now(), place: PLACE, changes: { a: "1" } };
+  stored.set("launch-sites-drafts", JSON.stringify([good]));
+  assert.deepEqual(ids(), ["a"]);
+  const wrong = [
+    { action: "move" }, { action: "toString" }, { action: "add" }, { kind: "tower" }, { kind: "landing" }, { site: "pge:landing-1" }, { site: undefined }, { site: "<b>" },
+    { id: 1 }, { changes: { a: 1 } }, { place: { lat: "1", lon: 2 } },
+  ];
+  for (const text of ["{", "null", "{}", "[null, 1, {}]", ...wrong.map((changes) => JSON.stringify([{ ...good, ...changes }]))]) {
+    stored.set("launch-sites-drafts", text);
+    assert.deepEqual(readDrafts(), [], text);
+  }
+  localStorage.setItem = () => {
+    throw new Error("full");
+  };
+  // A full storage loses no other draft, and a form can still go on with one.
+  stored.set("launch-sites-drafts", JSON.stringify([good]));
+  correct("b", { "text basis": "b" });
+  assert.deepEqual(takeDraft("a", "c"), { ...good, id: "c" });
+  correct("c", { "text basis": "c" });
+  assert.deepEqual(readDrafts(), [good]);
+  delete globalThis.localStorage;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, get: () => { throw new Error("off"); } });
+  correct("a", { "text basis": "a" });
+  endDraft("a");
+  assert.equal(takeDraft("a", "b"), undefined);
+  assert.deepEqual(readDrafts(), []);
+  delete globalThis.localStorage;
+});

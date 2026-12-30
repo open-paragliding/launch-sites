@@ -2,7 +2,7 @@
 
 import { cleanText, DIRECTIONS, positionOf, textsOf, withoutEmpty } from "../model.mjs";
 import { isOrganisationIn } from "../organisation-contacts.mjs";
-import { hideContacts, withSourceHint } from "../personal-data.mjs";
+import { hideContacts, withSourceHint } from "../../site/contribute/personal-data.js";
 
 const FLYING = { thermals: "thermal", soaring: "soaring", xc: "xc", flatland: "flatland" };
 const RATINGS = { good: "2", possible: "1", bad: "0" };

@@ -4,7 +4,7 @@
 import { count, fieldErrors, filledFields, filledText, matches, optional, text, within } from "../fields.mjs";
 import { cleanText, sortDirections, textsOf, withoutEmpty } from "../model.mjs";
 import { isOrganisationIn } from "../organisation-contacts.mjs";
-import { hasPersonalData, withoutPersonalData, withSourceHint } from "../personal-data.mjs";
+import { hasPersonalData, withoutPersonalData, withSourceHint } from "../../site/contribute/personal-data.js";
 
 export const key = "ffvl";
 export const folder = "ffvl";

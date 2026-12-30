@@ -12,20 +12,20 @@ import { isDeepStrictEqual } from "node:util";
 import { isLandingId } from "../site/contribute/form.js";
 import { count, day, fieldErrors, filledText, isObject, optional, text } from "./fields.mjs";
 import { freeTexts, isTranslated, LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, withoutEmpty } from "./model.mjs";
-import { fieldsWithContact } from "./personal-data.mjs";
+import { fieldsWithContact } from "../site/contribute/personal-data.js";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
 
 export const CORRECTIONS_FOLDER = "corrections";
 /** `position` stands for `lat` and `lon` together. */
 export const FIELDS = [
-  "name", "position", "elevation", "heightDifference", "country", "launchBy", "kind", "sports", "notFor", "flying", "level", "wind", "status", "official", "surface", "landings",
+  "name", "otherNames", "position", "elevation", "heightDifference", "country", "launchBy", "kind", "sports", "notFor", "flying", "level", "wind", "status", "official", "surface", "landings",
   "parking", "accessBy", "walkMinutes", "amenities", "radio", "contacts",
   ...TEXT_NAMES.map((name) => `texts.${name}`),
 ];
 /** The others are only for launches. */
 const LANDING_FIELDS = FIELDS.filter((name) => name === "position" || name.startsWith("texts.") || LANDING_FIELD_NAMES.includes(name));
 /** An empty list as `value` of these removes what the source has. */
-const REMOVABLE = ["level", "surface", "landings", "parking", "accessBy", "amenities", "radio"];
+const REMOVABLE = ["otherNames", "level", "surface", "landings", "parking", "accessBy", "amenities", "radio"];
 export const isEmptyList = (value) => Array.isArray(value) && value.length === 0;
 const isIssue = (value) => count(value) && value > 0;
 const ORIGIN = { reason: filledText, date: day };
@@ -86,7 +86,10 @@ export function correctionErrors(entry, key) {
   const place = { id: entry.id, lat: 0, lon: 0 };
   const site = REMOVABLE.includes(field) && isEmptyList(value) ? place : withValue(place, field, value);
   errors.push(...(isLanding ? landingErrors(site) : launchErrors(site)));
-  errors.push(...contactErrors([reason, ...freeTexts(site)]));
+  // A text that the source has can hold the contact of an organisation; src/pipeline.mjs checks it there.
+  const isOfSource = ({ text: content }) => Array.isArray(entry.was) && entry.was.some((old) => old?.text === content);
+  const isNew = (it) => !(field.startsWith("texts.") && isObject(it) && isOfSource(it));
+  errors.push(...contactErrors([reason, ...freeTexts(Array.isArray(value) ? withValue(place, field, value.filter(isNew)) : site)]));
   return errors;
 }
 

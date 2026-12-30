@@ -36,6 +36,21 @@ body:
       label: Name
       description: "For `correct`, fill in only what is wrong now. An empty field changes nothing. A landing place may have no name."
   - type: input
+    id: other-name
+    attributes:
+      label: Another name
+      description: "One name of the place in another language. The field above has the name that people use there. For `correct` it is added to the published ones."
+  - type: input
+    id: other-name-language
+    attributes:
+      label: Language of the other name
+      description: "Code of the language, for example `en`."
+  - type: input
+    id: removed-names
+    attributes:
+      label: Other names to remove
+      description: "Only the page can fill this in."
+  - type: input
     id: position
     attributes:
       label: Position
@@ -63,11 +78,26 @@ body:
     id: wind-good
     attributes:
       label: Good wind directions
-      description: "Only for a launch. Where the wind comes from: `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`, or `none`. For `correct`, both wind fields together replace the published ones."
+      description: "Only for a launch. Where the wind comes from: `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`, or `none`. For `correct`, this field and the next one together replace what is published; `none` in all three fields clears the wind."
   - type: input
     id: wind-possible
     attributes:
       label: Possible wind directions
+  - type: input
+    id: wind-bad
+    attributes:
+      label: Bad wind directions
+      description: "Directions with which nobody launches here. Empty when you do not know any; then the published ones stay."
+  - type: input
+    id: text-language
+    attributes:
+      label: Language of the texts
+      description: "Code of the language in which you write the texts below, for example `en`. For `correct`, a text is added to the published ones; none is replaced."
+  - type: input
+    id: replaced-texts
+    attributes:
+      label: Published texts to replace
+      description: "Only the page can fill this in."
   - type: textarea
     id: place-description
     attributes:

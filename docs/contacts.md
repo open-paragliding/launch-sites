@@ -10,8 +10,8 @@ mean that the person agrees to its publication here.
 ## Have your contact or name removed
 
 - **A contact under “Whom to ask”:** choose the place on the [page with the
-  map](https://cloudbasepredictor.github.io/launch-sites/contribute/), press “Correct it”, then “Remove” at the
-  contact, and send it. Or [open an
+  map](https://cloudbasepredictor.github.io/launch-sites/contribute/), press “Correct it”, open
+  “Whom to ask before flying”, press “Remove” at the contact, and send it. Or [open an
   issue](https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml) with `none` in “Whom to
   ask before flying”, which removes all contacts of the place. A report that the place is gone removes its contact
   too.
@@ -56,7 +56,7 @@ A new text can have a contact that the removal misses. Then `npm run check` fail
 import, so nothing is merged. The message names the record and the field. A maintainer:
 
 1. looks at the text in `sources/<source>/sites/`;
-2. in a pull request of its own, extends the patterns in [`src/personal-data.mjs`](../src/personal-data.mjs), or adds
+2. in a pull request of its own, extends the patterns in [`site/contribute/personal-data.js`](../site/contribute/personal-data.js), or adds
    the contact to [`src/organisation-contacts.mjs`](../src/organisation-contacts.mjs) if an organisation publishes it;
 3. merges that, presses “Update branch” in the pull request of the import and merges it when its checks pass. The
    source is not asked again. FFVL is stored without contacts, so there the contact is also taken out of the record in

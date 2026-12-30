@@ -28,10 +28,29 @@ where. A removal always needs an issue. A landing place that is gone also disapp
 For a launch or landing place with several `members`, each record needs its own correction; the page takes care of
 that.
 
-`level`, `surface`, `landings`, `parking`, `accessBy`, `amenities` and `radio` are lists, and `value` is the whole new
-list; an empty one, `[]`, takes away what the source has. A contribution replaces `accessBy`, `surface` and
+`level`, `surface`, `landings`, `parking`, `accessBy`, `amenities`, `radio` and `otherNames` are lists, and `value` is
+the whole new list; an empty one, `[]`, takes away what the source has. A contribution replaces `accessBy`, `surface` and
 `amenities` as whole lists. Of the others it says only what is added and what is removed, such as `47.1, 11.1; remove
 47.2, 11.2`: a removed entry leaves every record of the place, a new one goes into one record, and all others stay.
+
+A name in another language never replaces the main `name`, which has no stated language: it is added to `otherNames`, one
+in a contribution. Those with a language can be removed on the page.
+
+In the areas of [`no-country.js`](../site/contribute/no-country.js) the form does not ask for a country and a contribution
+does not bring one. Duplicates are found without the country.
+
+The three lists of the wind replace the published ones together; an empty one is `none`, and three of them clear the wind,
+which is `{}` as `value`. Bad directions that a contribution does not mention stay, unless it calls them good or possible.
+
+A new text has the language that the person has chosen and is added to the published texts of its topic: it replaces
+none, in whatever language, and the same text is not added twice. “Edit this text” on the page names one text by a hash
+of it under “Published texts to replace”, and only this one is replaced, if it is in the same language or in an unknown
+one (`und`). When only the language of such a text is told, it stays the text of its source. When the edited text has
+changed or is gone, nothing is replaced: the new text comes beside the others, and the pull request says so. An added
+text goes into a record of the place that has no text of this topic, if there is one, so a change of the source does not
+end it. Without a language, as in a contribution made before the form asked for it, the text is `und` and is added as
+well; whoever checks the pull request looks whether an older one has to go.
+
 `landings` can name a landing place of another source, at most 20 km away. The link is published in the sets that have
 both; the landing places of OpenStreetMap are in no combined set, so only its own launches can name them. When a
 landing place that people have added no longer exists, `outdated.tsv` lists it, and so does the pull request of the
@@ -41,6 +60,14 @@ The pull request of a contribution is open only while its issue is open and vali
 next one: `gh workflow run contribution.yml -R CloudbasePredictor/launch-sites -f issue=12`.
 
 ## The queue of the page
+
+The page keeps a form that is not finished only in the browser: five at most, for 30 days, without the fields of the
+contact and without what the removal of [contacts](contacts.md) finds in the texts, see
+[`drafts.js`](../site/contribute/drafts.js). The link of an e-mail for signing in brings the form back from there, so a
+contact is entered once more. Each open form has a draft of its own: going on with a draft moves it to the new form, and a
+tab that still has the old form keeps what it changes as another draft. The same contribution is one entry in the queue,
+from whichever tab it is sent, until it is withdrawn or refused. What the page shows before sending is what goes into
+the queue or to GitHub, with contact data already removed from the texts.
 
 Whoever signs in on the page sends the contribution into a queue in Firestore, the database of the Firebase project
 `open-launches`. The workflow [Queue](../.github/workflows/queue.yml) empties it every hour: it checks each entry like

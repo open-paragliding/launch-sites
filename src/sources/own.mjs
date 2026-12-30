@@ -5,7 +5,7 @@
 import { isLandingId } from "../../site/contribute/form.js";
 import { count, day, isObject } from "../fields.mjs";
 import { FIELD_NAMES, freeTexts, isTranslated, landingErrors, launchErrors } from "../model.mjs";
-import { fieldsWithContact } from "../personal-data.mjs";
+import { fieldsWithContact } from "../../site/contribute/personal-data.js";
 
 export const key = "own";
 export const folder = "own";
@@ -14,7 +14,7 @@ export const isImported = false;
 
 const ISSUES_URL = "https://github.com/CloudbasePredictor/launch-sites/issues/";
 /** Made by `normalize` or by the sets. */
-const DERIVED = ["otherNames", "links", "updated", "members", "from"];
+const DERIVED = ["links", "updated", "members", "from"];
 const PLACES = ["launch", "landing"];
 const [ID, ...VALUES] = FIELD_NAMES.filter((name) => !DERIVED.includes(name));
 const FIELDS = [ID, "place", ...VALUES, "observed", "issue"];

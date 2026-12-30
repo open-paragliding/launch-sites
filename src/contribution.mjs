@@ -6,11 +6,13 @@
 
 import { isDeepStrictEqual } from "node:util";
 
-import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, KINDS, labelOf, lacksRules, levelKey, MAX_LANDING_METRES, NONE, radioText, readValues, RULES_PROBLEM } from "../site/contribute/form.js";
+import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, isSameLanguage, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, readValues, replacedTexts, RULES_PROBLEM, TEXT_TOPICS, textKey, UNKNOWN_LANGUAGE, visibleText } from "../site/contribute/form.js";
 import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, valueOf, withValue } from "./corrections.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
-import { freeTexts, sourceOf, withoutEmpty } from "./model.mjs";
-import { fieldsWithContact, withoutHiddenPersonalData } from "./personal-data.mjs";
+import { sourceOf, withoutEmpty } from "./model.mjs";
+import { changedLists, entryLists, isSamePosition, LIST_KEYS } from "../site/contribute/lists.js";
+import { isWithoutCountry } from "../site/contribute/no-country.js";
+import { contactProblems, removedNote, withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
 import { makeSets } from "./pipeline.mjs";
 import { formatJson } from "./source.mjs";
 import * as own from "./sources/own.mjs";
@@ -19,16 +21,12 @@ const NEAR_METRES = 300;
 const PLURALS = { launch: "launches", landing: "landing places" };
 const NO_ANSWER = "_No response_";
 const CONTACTS = "contacts";
+const OTHER_NAMES = "otherNames";
 /** The fields of a correction by those of the form. */
-const CORRECTION_FIELDS = {
-  description: "texts.description",
-  warnings: "texts.warnings",
-  access: "texts.access",
-  rules: "texts.rules",
-};
+const CORRECTION_FIELDS = Object.fromEntries(Object.values(TEXT_TOPICS).map((topic) => [topic, `texts.${topic}`]));
 /** Fields that the form did not have at first: an issue made before has no headings for them, and says nothing about them. */
 const LATER_FIELDS = [
-  "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
+  "other-name", "other-name-language", "removed-names", "wind-bad", "text-language", "replaced-texts", "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
   "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
   "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
 ];
@@ -37,21 +35,13 @@ const LISTS = { launch: "launches", landing: "landings" };
 /** Where a text of the form comes from. */
 const TEXT_SOURCES = {
   name: "site-name",
+  otherName: "other-name",
   description: "place-description",
   warnings: "place-warnings",
   access: "place-access",
   rules: "place-rules",
   basis: "basis",
 };
-
-/** Fields with short texts of their own form: contact data in them is not removed but refused. */
-const SHORT_TEXTS = { radio: "place-radio", level: "pilot-level" };
-
-/**
- * The ids of the fields with free text, from which contact data is removed. The others allow only a few values, but
- * SHORT_TEXTS and those of a contact, which is published as it is written.
- */
-export const TEXT_FIELDS = Object.values(TEXT_SOURCES);
 
 /**
  * Reads the body of an issue. It must have the headings of the form, each once and in their order, only those of
@@ -86,17 +76,11 @@ export function readIssue(body, now = new Date()) {
   };
   const values = Object.fromEntries(FIELDS.map((field) => [field.id, valueFor(field)]));
   const { contribution, problems } = readValues(values, now);
-  const wrong = [...problems.map(({ text }) => text), ...contactProblems(contribution)];
+  const wrong = [...problems.map(({ text }) => text), ...contactProblems(contribution.fields).map(({ text }) => text)];
   if (!["x", "X"].some((mark) => found.get(CONSENT_LABEL) === `- [${mark}] ${CONSENT}`)) {
     wrong.push(`Tick the box below “${CONSENT_LABEL}” and leave its text as it is. Without this consent the data cannot be used.`);
   }
   return { contribution, problems: wrong, notes: wrong.length > 0 ? [] : cleanContribution(contribution) };
-}
-
-function contactProblems({ fields }) {
-  const entriesOf = (name) => [...(fields[name]?.added ?? []), ...(fields[name]?.removed ?? [])];
-  const texts = freeTexts({ radio: entriesOf("radio"), level: entriesOf("level") });
-  return fieldsWithContact(texts).map((name) => `“${labelOf(SHORT_TEXTS[name])}” has contact data or a name. Give a contact in the fields for it.`);
 }
 
 /** Removes contact data from the texts, in place. Returns what was done, for the contributor. */
@@ -105,24 +89,25 @@ function cleanContribution(contribution) {
   const clean = (holder, name, id) => {
     if (holder?.[name] === undefined) return;
     const text = withoutHiddenPersonalData(holder[name]);
-    if (text !== holder[name]) notes.push(`Contact data or a name was removed from “${labelOf(id)}”.`);
+    if (text !== holder[name]) notes.push(removedNote(id));
     holder[name] = text;
   };
   const { fields } = contribution;
   for (const name of ["name", "description", "warnings", "access", "rules"]) clean(fields, name, TEXT_SOURCES[name]);
+  clean(fields.otherNames?.added[0], "name", TEXT_SOURCES.otherName);
   clean(contribution, "basis", TEXT_SOURCES.basis);
   return notes;
 }
 
-const textEntry = (text) => text && [{ source: own.key, lang: "und", text }];
+const textEntry = (text, lang = UNKNOWN_LANGUAGE) => text && { source: own.key, lang, text };
 const ownEntries = (entries = []) => entries.map((entry) => ({ source: own.key, ...entry }));
 /** The contact is not repeated in the pull request, so it can be removed in fewer places. */
 const CONTACT_LINE = "given, and its publication here is agreed to; see the changed file";
 
 function addPlace({ contribution, issue, sources, sets }) {
-  const { kind, fields, observed } = contribution;
-  const { description, warnings, access, rules, contacts, radio, level, position, wind, parking, landings: chosen, ...rest } = fields;
-  const texts = withoutEmpty(Object.fromEntries(Object.entries({ warnings, description, access, rules }).map(([name, text]) => [name, textEntry(text)])));
+  const { kind, fields, observed, language } = contribution;
+  const { description, warnings, access, rules, otherNames, contacts, radio, level, position, wind, parking, landings: chosen, country, ...rest } = fields;
+  const texts = withoutEmpty(Object.fromEntries(Object.entries({ warnings, description, access, rules }).map(([name, text]) => [name, [textEntry(text, language)].filter(Boolean)])));
   const landings = placesWith(landingsFor(sets), chosen?.added ?? []);
   if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
   const landingRecords = landings.map((landing) => nearestRecord(landing, position, sources));
@@ -132,6 +117,8 @@ function addPlace({ contribution, issue, sources, sets }) {
       id: String(issue),
       place: kind,
       ...rest,
+      country: isWithoutCountry(position) ? undefined : country,
+      otherNames: ownEntries(otherNames?.added),
       ...position,
       wind: withoutEmpty(wind ?? {}),
       parking: parking?.added,
@@ -194,22 +181,6 @@ const isFar = (launch, landing) => distanceOf(launch, landing) > MAX_LANDING_MET
 const isClash = ({ added, removed }, isSame) => added.some((entry) => removed.some((it) => isSame(entry, it)));
 const clashProblem = (id) => ({ problems: [`“${labelOf(id)}” names the same entry to add and to remove.`] });
 
-/**
- * The new list of each record: without the removed entries, wherever they are, and with the added ones, each in the record
- * that `receiverOf` gives. All other entries stay. `isSame` compares two entries.
- */
-function changedLists(field, { added, removed }, members, { isSame, receiverOf }) {
-  return new Map(
-    members.map((member) => {
-      const kept = (member[field] ?? []).filter((entry) => !removed.some((it) => isSame(entry, it)));
-      const isNew = (entry) => receiverOf(entry) === member && !kept.some((it) => isSame(it, entry));
-      return [member.id, [...kept, ...added.filter(isNew)]];
-    }),
-  );
-}
-
-const isSamePosition = (a, b) => ["lat", "lon"].every((name) => Number(a[name].toFixed(6)) === Number(b[name].toFixed(6)));
-
 /** The lists of parking places. A new one goes to the record whose list is published, so that it shows. */
 function parkingLists(change, place, members) {
   const from = [place.from?.parking ?? place.from?.["*"] ?? sourceOf(place)].flat();
@@ -217,20 +188,32 @@ function parkingLists(change, place, members) {
   return changedLists("parking", change, members, { isSame: isSamePosition, receiverOf: () => receiver });
 }
 
-/**
- * The lists of levels, radio channels or contacts. `keyOf` tells the entries apart, and `removed` are such keys. What no
- * record has goes to the first one.
- */
-function entryLists(field, { added, removed }, members, keyOf) {
-  const isSame = (entry, it) => keyOf(entry) === (typeof it === "string" ? it : keyOf(it));
-  const isKnown = (entry) => members.some((member) => member[field]?.some((it) => isSame(it, entry)));
-  const change = { added: added.filter((entry) => !isKnown(entry)), removed };
-  return changedLists(field, change, members, { isSame, receiverOf: () => members[0] });
-}
-
 function contactLists({ added, removed }, members) {
   const all = members.flatMap(({ contacts = [] }) => contacts.map(contactKey));
-  return entryLists(CONTACTS, { added: ownEntries(added), removed: removed === NONE ? all : removed }, members, contactKey);
+  return entryLists(CONTACTS, { added: ownEntries(added), removed: removed === NONE ? all : removed }, members);
+}
+
+/**
+ * The lists of the texts of a topic: each record that has the edited text gets the new one in its place, so that it is one
+ * text again in the joined place, and all others stay. A text that replaces none goes into a record without this topic, if
+ * there is one: there it does not depend on a text of the source. The same text is not added twice, in whatever language.
+ */
+function textLists(topic, text, { language, replaced }, members) {
+  const lists = new Map(members.map((member) => [member.id, valueOf(member, CORRECTION_FIELDS[topic]) ?? []]));
+  const old = replacedTexts([...lists.values()].flat(), { lang: language, key: replaced[topic] });
+  // The published tag of the same language can say more, such as pt-BR.
+  const lang = old.find((entry) => language && isSameLanguage(entry.lang, language))?.lang ?? language;
+  // Only the language of a published text is told: it stays the text of its source, with the contacts of organisations in it.
+  const isUnchanged = (entry) => withoutHiddenPersonalData(visibleText(entry.text)).trim() === text;
+  const newEntry = (entry) => (isUnchanged(entry) ? { ...entry, lang: lang ?? entry.lang } : textEntry(text, lang));
+  if (old.length === 0) {
+    if ([...lists.values()].flat().some(isUnchanged)) return lists;
+    const receiver = members.find(({ id }) => lists.get(id).length === 0) ?? members[0];
+    lists.get(receiver.id).push(textEntry(text, lang));
+    return lists;
+  }
+  const unique = (entries) => entries.filter((entry, index) => entries.findIndex((it) => isDeepStrictEqual(it, entry)) === index);
+  return new Map([...lists].map(([id, entries]) => [id, unique(entries.map((entry) => (old.includes(entry) ? newEntry(entry) : entry)))]));
 }
 
 /**
@@ -269,14 +252,15 @@ function nearPlaces(sets, kind, place, id) {
     .sort((a, b) => a.distance - b.distance);
 }
 
-/** The new value of a field for one record, in the common model. */
+/**
+ * The new value of a field for one record, in the common model. Of the wind a list that is not given stays, without the
+ * directions that the given ones have. Without any direction it is an empty object, which clears the wind.
+ */
 function correctedValue(name, value, site) {
-  if (CORRECTION_FIELDS[name]) return textEntry(value);
-  if (name === "wind") {
-    const bad = (site.wind?.bad ?? []).filter((direction) => !value.good.includes(direction) && !value.possible.includes(direction));
-    return withoutEmpty({ ...value, bad });
-  }
-  return value;
+  if (name !== "wind") return value;
+  const given = Object.values(value).flat();
+  const rest = Object.entries(site.wind ?? {}).map(([state, list]) => [state, list.filter((direction) => !given.includes(direction))]);
+  return withoutEmpty({ ...Object.fromEntries(rest), ...value });
 }
 
 /** The corrections of a source with the given ones in place of those for the same record and field. */
@@ -320,7 +304,7 @@ function changePlace({ contribution, issue, sources, sets }) {
   const originalOf = (member) => siteIn(sourceOfId(member).originals, member);
   const storedOf = (member) => siteIn(sourceOfId(member).stored, member);
   const origin = { reason: basis, date: observed, issue };
-  const result = { places: [["Position", place]] };
+  const result = { places: [["Position", place]], notes: [] };
   const files = new Map();
   const isOwn = (site) => sourceOf(site) === own.key;
   const head = [`${place.id}: ${valueText(place.name)}`, `records: ${members.map((site) => site.id).join(", ")}`];
@@ -341,17 +325,18 @@ function changePlace({ contribution, issue, sources, sets }) {
     return { ...result, files, title: `Remove a ${KINDS[kind]} that is gone, from issue ${issue}`, lines };
   }
 
+  if (fields.otherNames?.added.some(({ name }) => name === (fields.name ?? place.name))) {
+    return { problems: [`“${labelOf("other-name")}” is the published name of the place already.`] };
+  }
   if (lacksRules(fields, place)) return { problems: [RULES_PROBLEM.text] };
   const known = landingsFor(sets, place);
   const landings = placesWith(known, fields.landings?.added ?? []);
   if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
   if (fields.parking && isClash(fields.parking, isSamePosition)) return clashProblem("place-parking");
-  const shortTexts = { radio: radioText, level: levelKey };
-  for (const [name, textOf] of Object.entries(shortTexts)) {
-    if (fields[name] && isClash(fields[name], (a, b) => textOf(a) === textOf(b))) return clashProblem(SHORT_TEXTS[name]);
+  for (const [name, id] of Object.entries({ radio: "place-radio", level: "pilot-level" })) {
+    if (fields[name] && isClash(fields[name], (a, b) => LIST_KEYS[name](a) === LIST_KEYS[name](b))) return clashProblem(id);
   }
-  const shortLists = (name, added) =>
-    fields[name] && entryLists(name, { added, removed: fields[name].removed.map(shortTexts[name]) }, members, shortTexts[name]);
+  const shortLists = (name, added) => fields[name] && entryLists(name, { added, removed: fields[name].removed }, members);
   const named = fields.landings && landingLists(fields.landings, { known, members, sources, position: fields.position });
   if (named?.problems) return named;
   const lists = {
@@ -360,10 +345,20 @@ function changePlace({ contribution, issue, sources, sets }) {
     radio: shortLists("radio", ownEntries(fields.radio?.added)),
     level: shortLists("level", fields.level?.added),
     contacts: fields.contacts && contactLists(fields.contacts, members),
+    otherNames: fields.otherNames && entryLists(OTHER_NAMES, { ...fields.otherNames, added: ownEntries(fields.otherNames.added) }, members),
   };
+  for (const [name, field] of Object.entries(CORRECTION_FIELDS)) {
+    if (!fields[name]) continue;
+    lists[field] = textLists(name, fields[name], contribution, members);
+    const key = contribution.replaced[name];
+    if (key && !members.some((site) => valueOf(site, field)?.some((entry) => textKey(entry) === key))) {
+      result.notes.push(`The published text that was edited for “${labelOf(TEXT_SOURCES[name])}” is not there any more, or has changed. The new text is added and replaces none: check whether one of the others has to go.`);
+    }
+  }
   const changes = [];
   const lines = [...head];
   for (const [name, value] of Object.entries(fields)) {
+    if (name === "country" && isWithoutCountry(fields.position ?? place)) continue;
     const field = CORRECTION_FIELDS[name] ?? name;
     // Every record that has the field, else the first one gets it. Of the names only the published one changes.
     const isOtherName = (site) => field === "name" && nameKey(site.name) !== nameKey(place.name);
@@ -373,8 +368,8 @@ function changePlace({ contribution, issue, sources, sets }) {
     const receivers = isHidden || lists[field] ? members : holders.length > 0 ? holders : members.slice(0, 1);
     for (const site of receivers) {
       const wanted = lists[field]?.get(site.id) ?? correctedValue(name, value, site);
-      // Null is no value, also for a list without entries.
-      const corrected = isEmptyList(wanted) ? null : wanted;
+      // Null is no value, also for a list without entries and for a wind without directions.
+      const corrected = isEmptyList(wanted) || (field === "wind" && Object.keys(wanted).length === 0) ? null : wanted;
       const published = valueOf(site, field) ?? null;
       if (isDeepStrictEqual(published, corrected)) continue;
       if (field === CONTACTS) {
@@ -464,5 +459,6 @@ export function planContribution({ body, issue, input, now }) {
   const sets = makeSets(input);
   const plan = (contribution.action === "add" ? addPlace : changePlace)({ contribution, issue, sets, sources: input.sources });
   if (plan.problems) return plan;
-  return { problems: [], files: plan.files, title: plan.title, summary: summaryOf({ issue, kind: contribution.kind, notes, ...plan }), notes };
+  const all = [...notes, ...(plan.notes ?? [])];
+  return { problems: [], files: plan.files, title: plan.title, summary: summaryOf({ issue, kind: contribution.kind, ...plan, notes: all }), notes: all };
 }

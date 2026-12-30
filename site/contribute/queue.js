@@ -103,6 +103,17 @@ export async function readEntries(queue, uid) {
 
 export const isWaiting = ({ state }) => state === "waiting";
 
+const sortKeys = (_, value) =>
+  value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value;
+/**
+ * The key of a contribution, in the form that firestore.rules want: from its values alone, so it is the same from every tab,
+ * from a draft, and when it is sent again after a lost answer.
+ */
+export async function entryKey(values) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(values, sortKeys))));
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, 36);
+}
+
 /**
  * Puts a contribution into the queue. `key` is that of this contribution: sent again, after a lost answer or from another
  * tab, it stays one entry. Returns `sent`, or `limit` when the day has no free slot.

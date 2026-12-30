@@ -1,13 +1,14 @@
 // Sending without a GitHub account: sign-in with Firebase and the queue. The rest of the page works without this file and
 // without Firebase, which is loaded only when somebody wants to sign in or comes back from the link in an e-mail.
 
+import { readDrafts } from "./drafts.js";
 import { FIREBASE } from "./firebase-config.js";
-import { asText, CONSENT } from "./form.js";
-import { isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, sendEntry, withdrawEntry } from "./queue.js";
+import { CONSENT } from "./form.js";
+import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, sendEntry, withdrawEntry } from "./queue.js";
 
 const SDK = "./firebase-13.5.1/";
 const REPOSITORY = "https://github.com/CloudbasePredictor/launch-sites/";
-/** For the way through the e-mail: the address, and the contribution that was ready to be sent. */
+/** For the way through the e-mail: the address, and the id of the draft of the form. The form itself is only in drafts.js. */
 const STORED = "launch-sites-sign-in";
 /** Firebase deletes an account only shortly after a sign-in: within five minutes. */
 const FRESH_MS = 4 * 60 * 1000;
@@ -38,10 +39,8 @@ const UNREACHABLE = `The sign-in cannot be reached. Try again later. ${GITHUB_WA
 let firebase;
 let auth;
 let queue;
-/** What the form has prepared: `{ key, values, title, isSending, isSent, isOnGithub }`. The key stays the same for the same contribution. */
+/** What the form has prepared: `{ values, title, draftId, hasContact, isSending, isSent, isOnGithub }`. */
 let draft = null;
-/** Whether the draft comes from before the e-mail, so the form does not show it. */
-let isRestored = false;
 let cameByLink = isLink();
 
 function isLink() {
@@ -126,11 +125,9 @@ function render() {
   byId("account-start").hidden = isReady;
   byId("sign-in").hidden = !isReady || Boolean(user);
   byId("signed-in").hidden = !user;
-  const inForm = Boolean(draft) && !isRestored;
+  const inForm = Boolean(draft);
   const [title, text] = draft ? stateOfDraft() : [];
-  byId("account-title").textContent = isRestored ? title : draft && !draft.isSent ? "Send it here" : "Your contributions";
-  byId("account-state").textContent = isRestored ? text : "";
-  byId("account-state").hidden = !isRestored;
+  byId("account-title").textContent = draft && !draft.isSent ? "Send it here" : "Your contributions";
   if (inForm) {
     byId("send-title").textContent = title;
     byId("send-state").textContent = text;
@@ -144,14 +141,9 @@ function render() {
   byId("draft").hidden = !draft || draft.isSent;
   // What goes wrong is said where the person looks: at the button that was pressed.
   if (isToSend) byId("draft").append(byId("account-problem"));
-  else byId("account-state").after(byId("account-problem"));
+  else byId("account-title").after(byId("account-problem"));
   byId("send-github").hidden = inForm && draft.isSent;
-  byId("draft-text").hidden = !isRestored;
-  byId("draft-licence").hidden = !isRestored;
-  if (isRestored) {
-    byId("draft-text").textContent = asText(draft.values).slice(0, -CONSENT.length - 2).trim();
-    byId("draft-licence").textContent = CONSENT;
-  }
+  byId("email-contact").hidden = !draft?.hasContact || cameByLink;
   // Beside the prepared contribution, else at the end of the panel.
   const place = inForm ? byId("send-here") : byId("panel");
   if (byId("account").parentElement !== place) place.append(byId("account"));
@@ -224,7 +216,7 @@ async function loadFirebase() {
     if (user && draft) draft.isOnGithub = false;
     render();
     // Signing in is not sending: what is left to do comes into view.
-    if (user && draft && !draft.isSent && !isRestored) byId("send-title").scrollIntoView({ block: "start" });
+    if (user && draft && !draft.isSent) byId("send-title").scrollIntoView({ block: "start" });
     byId("entries").replaceChildren();
     if (user) showEntries().catch(showError);
   });
@@ -237,8 +229,11 @@ async function signInWith(provider) {
 
 async function sendLink(email) {
   await firebase.sendSignInLinkToEmail(auth, email, { url: `${location.origin}${location.pathname}`, handleCodeInApp: true });
-  store({ email, draft });
-  const next = draft ? "Your contribution is sent only when you have pressed “Send” after that." : "Then you are signed in here too.";
+  store({ email, draftId: draft?.draftId ?? readStored().draftId });
+  const isKept = draft && readDrafts().some(({ id }) => id === draft.draftId);
+  const next = !draft ? "Then you are signed in here too."
+    : isKept ? "Your contribution is sent only when you have pressed “Send” after that."
+    : "This browser cannot keep the form, so leave this page open and send it from here after that.";
   report(`The link is on its way. Open it in this browser. ${next}`);
 }
 
@@ -251,22 +246,28 @@ function forgetLink() {
 
 /** Finishes the sign-in with the link of the e-mail that has opened this page. */
 async function finishLink(email) {
-  const { draft: stored } = readStored();
   try {
     await firebase.signInWithEmailLink(auth, email, location.href);
   } catch (error) {
     if (["auth/invalid-action-code", "auth/expired-action-code"].includes(error.code)) forgetLink();
     throw error;
   }
+  continueAfterLink();
+}
+
+/** The person is signed in: the form for which the link was ordered comes back from its draft. */
+function continueAfterLink() {
+  const { draftId } = readStored();
   forgetLink();
   store(null);
-  if (stored?.key && stored.values && !draft) {
-    draft = stored;
-    isRestored = true;
-  }
   render();
-  report("You are signed in.");
-  byId("account-title").scrollIntoView({ block: draft ? "start" : "center" });
+  byId("account-title").scrollIntoView({ block: "center" });
+  if (!draftId) report("You are signed in.");
+  else {
+    const isKept = readDrafts().some(({ id }) => id === draftId);
+    report(isKept ? "You are signed in." : "You are signed in. The form is not in this browser any more, or it was continued: then it is in the list “Not finished yet”.");
+    byId("send").dispatchEvent(new CustomEvent("continue", { detail: { draftId } }));
+  }
 }
 
 byId("account-open").addEventListener("click", () =>
@@ -294,19 +295,18 @@ byId("sign-out").addEventListener("click", () =>
 
 byId("send").addEventListener("prepared", ({ detail }) => {
   const isSame = JSON.stringify(detail.values) === JSON.stringify(draft?.values);
-  draft = isSame ? draft : { key: crypto.randomUUID(), isSent: false, ...detail };
-  isRestored = false;
+  draft = { ...(isSame ? draft : { isSent: false }), ...detail };
   if (!isSame) byId("agree").checked = false;
   // The link of the e-mail brings back what the form has now, not what it had when the link was ordered.
   const stored = readStored();
-  if (stored.email) store({ ...stored, draft });
+  if (stored.email) store({ email: stored.email, draftId: draft.draftId });
   showProblem("");
   report("");
   render();
 });
 /** The form is left or changed: the account goes back to the end of the panel. */
 new MutationObserver(() => {
-  if (!byId("send").hidden || isRestored || !draft) return;
+  if (!byId("send").hidden || !draft) return;
   draft = null;
   render();
 }).observe(byId("send"), { attributes: true, attributeFilter: ["hidden"] });
@@ -324,11 +324,11 @@ byId("queue-send").addEventListener("click", () => {
   }
   run(async () => {
     const { uid } = auth.currentUser;
-    const { key, values, title } = draft;
+    const { values, title } = draft;
     let result;
     setSending(true);
     try {
-      result = await sendEntry(queue, { uid, key, label: title, consent: CONSENT, values });
+      result = await sendEntry(queue, { uid, key: await entryKey(values), label: title, consent: CONSENT, values });
     } catch (error) {
       if (error.code !== "PERMISSION_DENIED" || !(await isBanned(queue, uid))) throw error;
       showProblem(PROBLEMS["auth/user-disabled"]);
@@ -342,8 +342,7 @@ byId("queue-send").addEventListener("click", () => {
     }
     draft = { ...draft, isSent: true };
     render();
-    if (isRestored) byId("account-title").scrollIntoView({ block: "start" });
-    else byId("send").dispatchEvent(new CustomEvent("sent"));
+    byId("send").dispatchEvent(new CustomEvent("sent"));
     await showEntries().catch(() => showProblem("It is sent, but the list of your contributions cannot be loaded now."));
   }).then(() => {
     // A button that was switched off meanwhile has lost the focus.
@@ -367,6 +366,8 @@ byId("delete-account").addEventListener("click", () => {
   });
 });
 
+// The page before kept the whole contribution there.
+if (readStored().draft) store(null);
 render();
 if (cameByLink) {
   byId("account-title").scrollIntoView({ block: "center" });
@@ -374,7 +375,7 @@ if (cameByLink) {
     await loadFirebase();
     render();
     if (auth.currentUser) {
-      forgetLink();
+      continueAfterLink();
       return;
     }
     const { email } = readStored();

@@ -8,7 +8,7 @@ import { after, before, beforeEach, test } from "node:test";
 
 import { FIREBASE } from "../site/contribute/firebase-config.js";
 import { ACCESS_WAYS, AMENITIES, cleanValues, CONSENT, CONTACT_CONSENT, FIELDS, readValues, SURFACES } from "../site/contribute/form.js";
-import { leaveQueue, openQueue, sendEntry } from "../site/contribute/queue.js";
+import { entryKey, leaveQueue, openQueue, readEntries, sendEntry, withdrawEntry } from "../site/contribute/queue.js";
 import { readIssue } from "../src/contribution.mjs";
 import { contributorOf, personOf } from "../src/contribution-pull-request.mjs";
 import { issueBody, MAX_PER_DAY, planEntry, readContent, runQueue, setBan, startChecker } from "../src/queue-worker.mjs";
@@ -313,6 +313,24 @@ test("a contribution sent again after a lost answer stays one, also when it is t
   assert.equal(github.issues.length, 1);
 });
 
+test("the same contribution from two tabs at the same time, or sent again, is one entry; a withdrawn one can be sent again", async () => {
+  const send = async (values) => sendEntry(queue, { uid: "anna", key: await entryKey(values), label: "Label", consent: CONSENT, values });
+  const states = async () => (await queue.list("queue", { limit: 10 })).documents.map(({ data }) => data.state).sort();
+  const reversed = Object.fromEntries(Object.entries(ADD).reverse());
+  assert.deepEqual(await Promise.all([send(ADD), send(reversed)]), ["sent", "sent"]);
+  assert.deepEqual(await states(), ["waiting"]);
+  await send({ ...ADD, basis: "I live there" });
+  assert.deepEqual(await states(), ["waiting", "waiting"]);
+  const key = await entryKey(ADD);
+  assert.match(key, /^[0-9a-f-]{36}$/u);
+  await withdrawEntry(queue, (await readEntries(queue, "anna")).find((entry) => entry.key === key));
+  for (let time = 0; time < 2; time += 1) assert.equal(await send(ADD), "sent");
+  assert.deepEqual(await states(), ["waiting", "waiting", "withdrawn"]);
+  // The order of the names counts at no level, that of a list does.
+  assert.equal(await entryKey({ a: { b: 1, c: [1, 2] }, d: 2 }), await entryKey({ d: 2, a: { c: [1, 2], b: 1 } }));
+  assert.notEqual(await entryKey({ a: [1, 2] }), await entryKey({ a: [2, 1] }));
+});
+
 test("an entry whose issue is deleted ends with a reason, and the next ones are taken", async () => {
   const github = repository();
   const first = await put("anna");
@@ -433,12 +451,13 @@ test("nothing in the issue works as markup, and the parser still reads the same 
     "<!-- <img src=x> ![a](http://b) [c](d) `e` ~~~ $f$ &#64;somebody <details>",
     "```\n::add-mask::x",
   ].join("\n");
-  const values = { ...ADD, "place-description": hostile, "site-name": "Hill @all" };
+  const values = { ...ADD, "place-description": hostile, "site-name": "Hill @all", "other-name": "Berg #1 @all", "other-name-language": "de", "wind-bad": "N, E", "text-language": "en" };
   const body = issueBody(values, CONSENT);
   assert.doesNotMatch(body, /[@<[!`~&$](?!\u200b)(?!x\] I collected)|#(?![\u200b# ])|:\/\/|www\.|GH-/u);
   const { contribution, problems } = readIssue(body, NOW);
   assert.deepEqual(problems, []);
-  assert.deepEqual(contribution.fields, readValues(values, NOW).contribution.fields);
+  assert.deepEqual(contribution, readValues(values, NOW).contribution);
+  assert.deepEqual([contribution.language, contribution.fields.wind], ["en", { bad: ["N", "E"] }]);
 });
 
 test("contact data is not published, and the person is told", () => {
@@ -480,8 +499,10 @@ test("the longest valid form fits into the queue, also with characters that are 
   const full = (length) => `a${'"'.repeat(length - 1)}`.replaceAll('"', '"\u0001\u0002');
   const long = Object.fromEntries(FIELDS.filter(({ isLong }) => isLong).map(({ id, max }) => [id, full(max)]));
   const values = cleanValues({
-    ...long, "change-type": "correct", "place-kind": "launch", "place-id": `pge:${"1".repeat(60)}`, "site-name": full(100), position: "-47.123456, -111.123456",
-    altitude: "-100", country: "AT", sports: "paragliding, hanggliding", "launch-type": "winch", "wind-good": "N, NE, E, SE", "wind-possible": "S, SW, W, NW",
+    ...long, "change-type": "correct", "place-kind": "launch", "place-id": `pge:${"1".repeat(60)}`, "site-name": full(100),
+    "other-name": full(99), "other-name-language": "gsw", "removed-names": Array.from({ length: 5 }, () => "remove 1a2b3c4d").join("; "), position: "-47.123456, -111.123456",
+    altitude: "-100", country: "AT", sports: "paragliding, hanggliding", "launch-type": "winch", "wind-good": "N, NE, E", "wind-possible": "S, SW", "wind-bad": "SE, W, NW",
+    "text-language": "gsw", "replaced-texts": ["description", "warnings", "access", "rules"].map((topic) => `${topic} 1a2b3c4d`).join("; "),
     "place-parking": Array.from({ length: 6 }, (_, index) => `remove 47.12345${index}, 111.123456`).join("; "),
     "place-landings": Array.from({ length: 6 }, (_, index) => `remove pge:landing-${String(index).repeat(43)}`).join("; "),
     "place-status": "restricted", "place-amenities": Object.keys(AMENITIES).join(", "),
@@ -501,7 +522,7 @@ test("no field of the longest length is too much for the queue", () => {
   const takes = (id, text) => !readValues({ [id]: text }, NOW).problems.some((problem) => problem.field === id && problem.text.includes("cannot be read"));
   const wide = FIELDS.filter(({ id }) => ['a"', "a\\@b.cd", "b.cd/\\"].some((text) => text.length <= max(id) && takes(id, text))).map(({ id }) => id);
   assert.deepEqual(wide, [
-    "site-name", "place-description", "place-warnings", "place-access", "place-rules", "place-contact", "contact-name", "contact-email", "contact-url", "basis",
+    "site-name", "other-name", "place-description", "place-warnings", "place-access", "place-rules", "place-contact", "contact-name", "contact-email", "contact-url", "basis",
   ]);
   const content = JSON.stringify(Object.fromEntries(FIELDS.map(({ id, max }) => [id, (wide.includes(id) ? '"' : "a").repeat(max)])));
   assert.ok(content.length <= 20_000);

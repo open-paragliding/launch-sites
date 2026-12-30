@@ -2,7 +2,7 @@
 // a title or after "contacter" and "disait". Other names cannot be told from places by a pattern; an adapter lists the
 // texts that hold one.
 
-import { plainText } from "../site/contribute/form.js";
+import { labelOf, plainText, TEXT_FIELDS } from "./form.js";
 
 const NAME_NOTE = "[name removed]";
 
@@ -12,7 +12,9 @@ const PATTERNS = [
   // An address without its ending, not in an address of a page.
   [/(?<![\w./+-])\p{L}[\w.+-]*@\p{L}[\p{L}-]{2,}(?![\w./])/gu, "[e-mail removed]"],
   // An international number, a national one of ten digits, and a short one after the word for telephone.
-  [/(?<![\p{L}\p{N}.,])(?:\+|00)\s?[1-9]\d{0,2}(?:[\s.,\-/()]{0,3}\d){6,11}(?!\d)/gu, "[phone removed]"],
+  // The international one can have the zero of the national one in brackets, and stand right after "Tel.".
+  [/(?<![\p{L}\p{N},]|(?<!\p{L})\.)(?:\+|00)\s?[1-9]\d{0,2}[\s.\-/)]{0,3}\(\s?0\s?\)(?:[\s.,\-/()]{0,3}\d){6,11}(?!\d)/gu, "[phone removed]"],
+  [/(?<![\p{L}\p{N},]|(?<!\p{L})\.)(?:\+|00)\s?[1-9]\d{0,2}(?:[\s.,\-/()]{0,3}\d){6,11}(?!\d)/gu, "[phone removed]"],
   [/(?<!\d|\d[.,])0[\s.]?[1-9](?:[\s.,\-/]{0,2}\d){8}(?!\d)/gu, "[phone removed]"],
   [
     /(?<=(?<!\p{L})(?:t[ée]l(?:[ée]phone)?|tlf|phone|number|mobile|cell?|call|ring|contact\w*)(?:[\s.:(]{1,3}|[^\d\n]{1,25}\s))\d(?:[\s-]?\d){6,11}(?!\s?\d|[.,]\d|\s?m)/giu,
@@ -116,4 +118,24 @@ export function fieldsWithContact(entries, isPublic) {
 export function withoutHiddenPersonalData(text) {
   const result = withoutPersonalData(text);
   return hasHiddenPersonalData(result) ? withoutPersonalData(plainText(result)) : result;
+}
+
+/**
+ * The values of a contribution without contact data in the free texts: what the page shows before sending, and what goes
+ * into the queue and to GitHub. Returns `{ values, changed }`; `changed` are the ids of the fields that had some.
+ */
+export function withoutContacts(values) {
+  const cleaned = Object.fromEntries(TEXT_FIELDS.filter((id) => values[id]).map((id) => [id, withoutHiddenPersonalData(values[id])]));
+  return { values: { ...values, ...cleaned }, changed: Object.keys(cleaned).filter((id) => cleaned[id] !== values[id]) };
+}
+export const removedNote = (id) => `Contact data or a name was removed from “${labelOf(id)}”.`;
+
+/** Problems of the fields with short texts of their own form: contact data in them is not removed but refused. */
+export function contactProblems({ radio, level }) {
+  const entriesOf = (change) => [...(change?.added ?? []), ...(change?.removed ?? [])];
+  const texts = [
+    ...entriesOf(radio).map(({ channel }) => ({ field: "place-radio", text: channel })),
+    ...entriesOf(level).flatMap(({ system, value }) => [system, value].map((text) => ({ field: "pilot-level", text }))),
+  ];
+  return fieldsWithContact(texts).map((field) => ({ field, text: `“${labelOf(field)}” has contact data or a name. Give a contact in the fields for it.` }));
 }

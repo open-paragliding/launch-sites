@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { digestOf, isOrganisationIn } from "../src/organisation-contacts.mjs";
 import { landingErrors, launchErrors } from "../src/model.mjs";
-import { withoutPersonalData, withSourceHint } from "../src/personal-data.mjs";
+import { withoutPersonalData, withSourceHint } from "../site/contribute/personal-data.js";
 import * as ffvl from "../src/sources/ffvl.mjs";
 import * as hpgt from "../src/sources/hpgt.mjs";
 import * as pge from "../src/sources/pge.mjs";
@@ -139,6 +139,22 @@ test("contact data is found in unusual groupings and right after a word, other n
   ]) {
     assert.equal(withoutPersonalData(text), text);
   }
+});
+
+test("an international number is found, also with a zero in brackets; ranges of altitudes and times stay", () => {
+  const mustRemove = [
+    "+49 151 12345678", "0049 151/123-4567", "+43 (0)660 1234567", "+49 (0) 151 12345678", "0049(0)151/123-4567", "+33 ( 0 ) 6.01.02.03.04", "+49-(0)-151-12345678",
+    "+354.5551234", "+49.3012345", "+1 555 010 0123",
+  ];
+  const mustKeep = [
+    "+1200–1500 ft", "+1000–1200 metres", "+1200–1500 MSL", "+1200–1500–1800 m", "+1200 (0) – 1500 m", "+850 m", "+100 - 150 m",
+    "2026-08-15 – 2026-09-15", "00:00–12:00", "-22.3077, 166.458", "143.9875 – 145.5 MHz (0)",
+  ];
+  for (const number of mustRemove) {
+    assert.equal(withoutPersonalData(`Ask ${number}, please`), "Ask [phone removed], please", number);
+    assert.equal(withoutPersonalData(`Tel.${number}`), "Tel.[phone removed]", number);
+  }
+  for (const text of mustKeep) assert.equal(withoutPersonalData(`Here ${text}, about`), `Here ${text}, about`, text);
 });
 
 test("the published notes lead to the source record; a hidden name only without another note, once, never in an address", () => {
