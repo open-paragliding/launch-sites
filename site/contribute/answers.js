@@ -2,7 +2,7 @@
 // the English text, and the page shows it in its language.
 
 export const ANSWERS = {
-  error: "It could not be used because of an error on our side.",
+  error: "It could not be used because of an error on my side.",
   unreadable: "The data cannot be read. Load the page again and send it once more.",
   licence: "The text of the licence has changed. Load the page again and send it once more.",
   banned: "This account cannot send contributions.",
