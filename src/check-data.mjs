@@ -9,7 +9,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-import { CORRECTIONS_FOLDER, correctionsFileErrors } from "./corrections.mjs";
+import { CORRECTIONS_FOLDER, correctionsFileErrors, idsWithChangedTexts } from "./corrections.mjs";
 import { count, day, fieldErrors, filledText, isObject, matches, optional, text, timestamp, valueErrors } from "./fields.mjs";
 import { positionNotices } from "./merge.mjs";
 import { sourceOf } from "./model.mjs";
@@ -60,7 +60,13 @@ const KIND_LIMIT_FIELDS = {
   maxMovedOver1Km: count,
 };
 const hasNumbers = (value) => fieldErrors(value, { count, added: count, changed: count, removed: count }).length === 0;
-const IMPORT_FIELDS = { dataDate: timestamp, recordCount: count, launches: hasNumbers, landings: hasNumbers };
+const IMPORT_FIELDS = {
+  dataDate: timestamp,
+  recordCount: count,
+  launches: hasNumbers,
+  landings: hasNumbers,
+  changedTexts: optional((value) => Array.isArray(value) && value.length > 0 && value.every(text)),
+};
 const DATASET_FIELDS = {
   name: filledText,
   url: webAddress,
@@ -188,6 +194,18 @@ export async function checkCorrections(dir, keys) {
   return errors;
 }
 
+/**
+ * A correction may lose its text by an import, which then names the place in import.json. Any other difference comes from
+ * a change of our own, such as a cleaning rule, and would end the correction in silence.
+ */
+export function textHashErrors(sources) {
+  return sources.flatMap(({ originals, corrections, changedTexts }) =>
+    idsWithChangedTexts(originals, corrections)
+      .filter((id) => !changedTexts.includes(id))
+      .map((id) => `${id} has other texts than the \`textHash\` of its correction`),
+  );
+}
+
 const DECISION = { date: day, note: filledText };
 
 /** Checks matching/decisions.json. `keys` are the keys of the sources. A record that is missing is no error. */
@@ -231,6 +249,11 @@ async function main() {
   printResult("sets.json", minimumErrors(await readJson(path.join(root, "sets.json")), sources));
   if (process.exitCode) return;
   const input = await readSources(root);
+  const hashErrors = textHashErrors(input.sources);
+  printResult("textHash in corrections", hashErrors);
+  if (hashErrors.length > 0) {
+    console.error("When our own rules have changed the texts: node src/renew-text-hashes.mjs. Else read them again, see docs/contributing-data.md");
+  }
   const errors = decisionErrors(input.decisions, keys);
   printResult("matching/decisions.json", errors);
   // Only notices: an import can cause them.

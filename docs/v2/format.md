@@ -111,7 +111,7 @@ single pilot.
 
 ## Texts and languages
 
-`text` is always the original, as its author wrote it. `lang` is the language of it as a BCP 47 tag, such as `de` or
+`text` is always the original, as its author wrote it, without HTML tags. `lang` is the language of it as a BCP 47 tag, such as `de` or
 `pt-BR`; `und` means unknown or several, and can become a language later. A topic can have several entries, also in
 several languages. Each is a text of its own: two can say the same in two languages, or different things. So an app
 that shows only some of them keeps the others at hand, above all of `warnings` and `rules`. [Contacts](../contacts.md) says which contact data the texts have.

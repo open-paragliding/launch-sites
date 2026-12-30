@@ -121,5 +121,135 @@
     "rule": "importNotes",
     "note": "a bracket that holds more than the note stays",
     "site": { "texts": { "comments": ["(initialy imported from Greek Leonardo in 2012) No guests"] } }
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "tags go, their text stays",
+    "site": { "texts": { "rules": ["<b>SITE IS CLOSED</b> from June"] } },
+    "expected": { "texts": { "rules": ["SITE IS CLOSED from June"] } }
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "a line break stays one, and two stay two",
+    "site": { "texts": { "rules": ["One<br>two <br/>\nthree<br><br>four"] } },
+    "expected": { "texts": { "rules": ["One\ntwo\nthree\n\nfour"] } }
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "every point of a list has its line",
+    "site": { "texts": { "comments": ["<ul><b>Stats</b>\n<li>P2 </li><li>South</li>\n</ul>\n<b>More</b>"] } },
+    "expected": { "texts": { "comments": ["Stats\nP2\nSouth\nMore"] } }
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "a link keeps its address, once",
+    "site": { "texts": { "description": ["The <a href=\"https://example.org/a\">charter</a>, see <a target='_blank' href='https://example.org/'>https://example.org/</a>."] } },
+    "expected": { "texts": { "description": ["The charter (https://example.org/a), see https://example.org/."] } }
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "a text of tags alone is removed",
+    "site": { "texts": { "weather": ["<b> </b><br>"] } },
+    "expected": {}
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "entities become their signs, but a name stays",
+    "site": { "name": "Gr&#299;va", "texts": { "comments": ["SW &lt; 15km/h &#x2013; &quot;easy&quot;"] } },
+    "expected": { "name": "Gr&#299;va", "texts": { "comments": ["SW < 15km/h – \"easy\""] } }
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "a tag that was written with entities is text",
+    "site": { "texts": { "comments": ["write &lt;b&gt; for bold"] } },
+    "expected": { "texts": { "comments": ["write <b> for bold"] } }
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "a < that begins no tag stays",
+    "site": { "texts": { "weather": ["5 < wind <15 km/h, not > 20", "<<< see <Moock> <more info> =>"] } }
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "an entity that is no visible sign, or that nobody knows, stays",
+    "site": { "texts": { "comments": ["a&#7;b &#1114112; &nothing; R&D; ?a=1&b=2"] } }
+  },
+  {
+    "rule": "emptyAnswers",
+    "note": "only the words that say nothing are removed, in any case and with signs",
+    "site": { "texts": { "rules": ["N/A.", "Unknown", "Don't know.", "tba", "XXX", "empty", "Advanced"] } },
+    "expected": { "texts": { "rules": ["Advanced"] } }
+  },
+  {
+    "rule": "emptyAnswers",
+    "note": "outside the rules, that there is none says nothing",
+    "site": { "texts": { "weather": ["none", "no"], "comments": ["Nil"], "description": ["None!!!", "Easy"] } },
+    "expected": { "texts": { "description": ["Easy"] } }
+  },
+  {
+    "rule": "emptyAnswers",
+    "note": "in the rules it says that there are none",
+    "site": { "texts": { "rules": ["none", "No", "NO", "nil", "no rules", "Nonexistent"] } }
+  },
+  {
+    "rule": "emptyAnswers",
+    "note": "NO is the north-west",
+    "site": { "texts": { "weather": ["NO.", "NO"] } }
+  },
+  {
+    "rule": "emptyAnswers",
+    "note": "such a word in a text stays",
+    "site": { "texts": { "comments": ["No wind", "unknown to most", "Empty field", "Unofficial"] } }
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "only a valid tag is one: an attribute has a value",
+    "site": {"texts": {"weather": ["10 <U and wind > 20", "a <b or c> d", "<p 5 km/h>", "x <a or b> y"]}}
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "a tag between two signs leaves a space, but none before a full stop or in brackets",
+    "site": {"texts": {"comments": ["Fly<b>south</b><i>only</i>, not (<b>north</b>)<b>!</b>", "10000<br>12000 ft"]}},
+    "expected": {"texts": {"comments": ["Fly south only, not (north)!", "10000\n12000 ft"]}}
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "the label of a link can have tags",
+    "site": {"texts": {"access": ["<a href=\"https://example.org/x\"><b>The <i>map</i></b></a> of it", "<b><a href='https://example.org/y'><span>https://example.org/y</span></a></b>"]}},
+    "expected": {"texts": {"access": ["The map (https://example.org/x) of it", "https://example.org/y"]}}
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "the address is the attribute, not a word in another one",
+    "site": {"texts": {"access": ["<a title=\"see href=https://example.org/old\" href=\"https://example.org/new\">Map</a>"]}},
+    "expected": {"texts": {"access": ["Map (https://example.org/new)"]}}
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "a link that is not complete only loses its tags",
+    "site": {"texts": {"access": ["<a href=\"https://example.org/z\">open", "<a>one <a href='/x'>two</a>"]}},
+    "expected": {"texts": {"access": ["open", "one two"]}}
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "a name with tags stays",
+    "site": {"name": "<b>pilot</b>@example.org &#299;", "otherNames": [{"name": "A &amp; B"}]}
+  },
+  {
+    "rule": "htmlMarkup",
+    "note": "the address of a link ends at its own quote, without the white space around it",
+    "site": {"texts": {"access": ["<a href=\"https://example.org/l'alpe\">map</a> <a href=' https://example.org/b '>access</a>"]}},
+    "expected": {"texts": {"access": ["map (https://example.org/l'alpe) access (https://example.org/b)"]}}
+  },
+  {
+    "rule": "emptyAnswers",
+    "note": "signs without a meaning are removed",
+    "site": {"texts": {"comments": ["---", "?!", "…", "Easy"]}},
+    "expected": {"texts": {"comments": ["Easy"]}}
+  },
+  {
+    "rule": "emptyAnswers",
+    "note": "a warning or an arrow alone says something",
+    "site": {"texts": {"rules": ["⚠", "⚠️"], "weather": ["↗", "←→"]}}
   }
 ]

@@ -7,7 +7,7 @@
 | Import | once a week the records of a source are fetched and stored in `sources/<source>/sites/` | [`src/import.mjs`](../src/import.mjs) |
 | 1 Read | the stored records and their date are read | [`src/pipeline.mjs`](../src/pipeline.mjs) |
 | 2 Normalise | the adapter of the source turns its notation into the common fields and removes contact data of persons | [`src/sources/`](../src/sources/) |
-| 3 Clean | rules for all sources remove junk: texts that are only “null”, notes about an old import, impossible altitudes | [`src/clean.mjs`](../src/clean.mjs) |
+| 3 Clean | rules for all sources remove junk: HTML tags, texts that say nothing such as “n/a” or “null”, notes about an old import, impossible altitudes | [`src/clean.mjs`](../src/clean.mjs) |
 | 4 Correct | corrections of people are applied; they come after the rules and win | [`src/corrections.mjs`](../src/corrections.mjs) |
 | 5 Link and check | launches are linked with their landing places; a contact left in a text stops the build | [`src/pipeline.mjs`](../src/pipeline.mjs) |
 | 6 Deduplicate | records of the same place are grouped | [`src/match.mjs`](../src/match.mjs) |
@@ -87,7 +87,7 @@ are too far from their launch, `dropped.tsv` has the records that are neither.
 | Path | Content |
 |---|---|
 | `sources/<source>/source.json` | written by people: licence, attribution, rules of the import and its limits for launches and landing places |
-| `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import |
+| `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import, `changedTexts`: places whose texts are no longer those of a [correction](contributing-data.md#corrections) |
 | `sources/<source>/sites/` | the records with the values of the source, one file for each country or area; FFVL and OpenStreetMap without contact data of persons |
 | `sources/<source>/LICENSE.md` | licence of this data and our changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
@@ -118,7 +118,9 @@ too, else `check-build` fails. Pull requests compare it with the one on master, 
 it needs a format 3.
 
 `node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
-Sources with `"schedule": "weekly"` in `source.json` are imported every week.
+Sources with `"schedule": "weekly"` in `source.json` are imported every week. The pull request lists what a person
+should read: new and changed texts with words such as “closed”, from
+[`src/reading-list.mjs`](../src/reading-list.mjs), and the marks that ended with their text. It waits for nobody.
 
 ### Where it is published
 

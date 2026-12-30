@@ -1,11 +1,66 @@
 [
   {
+    "id": "pge:2611",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own text about the access says in translation: site closed after a landslide at the launch, do not fly there",
+    "date": "2026-12-30",
+    "textHash": "dfcc6d9c0c45"
+  },
+  {
+    "id": "pge:2723",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Not in use, not cleaned\"",
+    "date": "2026-12-30",
+    "textHash": "5702fe577dae"
+  },
+  {
+    "id": "pge:3009",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Landing CLOSED, and so, take off closed !\"",
+    "date": "2026-12-30",
+    "textHash": "8d24c9650853"
+  },
+  {
+    "id": "pge:4634",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"CLOSED by land owner's request!!\"",
+    "date": "2026-12-30",
+    "textHash": "4266a706a5d6"
+  },
+  {
     "id": "pge:4635",
     "field": "status",
     "was": null,
     "value": "restricted",
     "reason": "its own comment says that it is private property and to make contact before entering",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "a39f8846b492"
+  },
+  {
+    "id": "pge:6103",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"There is no longer acces to the ridge directly … as of this writing it has been closed\"",
+    "date": "2026-12-30",
+    "textHash": "5619bb695336"
+  },
+  {
+    "id": "pge:6115",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Site closed!\"",
+    "date": "2026-12-30",
+    "textHash": "3260639116df"
   },
   {
     "id": "pge:6118",
@@ -13,7 +68,89 @@
     "was": null,
     "value": "restricted",
     "reason": "its own text about the access says that a permission and a key are needed for the track",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "af89552aceac"
+  },
+  {
+    "id": "pge:6194",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"PG and HG currently 'banned' by site owner\"",
+    "date": "2026-12-30",
+    "textHash": "377bb582ae15"
+  },
+  {
+    "id": "pge:6635",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"AS OF 2025/07, SITE CLOSED PENDING NEGOTIATIONS WITH THE LANDOWNER\"",
+    "date": "2026-12-30",
+    "textHash": "3a2f7459f655"
+  },
+  {
+    "id": "pge:6689",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Closed\"",
+    "date": "2026-12-30",
+    "textHash": "24cd014bbf7b"
+  },
+  {
+    "id": "pge:6690",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"2019: CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "6e20e08ab95f"
+  },
+  {
+    "id": "pge:6829",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Old towing site and no longer authorized\"",
+    "date": "2026-12-30",
+    "textHash": "90268822a299"
+  },
+  {
+    "id": "pge:6903",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"2/17: flying was not allowed\"",
+    "date": "2026-12-30",
+    "textHash": "c0f1d8f74c1c"
+  },
+  {
+    "id": "pge:7067",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"presently closed due to problems with landowner!!\"",
+    "date": "2026-12-30",
+    "textHash": "5470d7838e08"
+  },
+  {
+    "id": "pge:7078",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"This site is closed to recreational free flight effective June 1st, 2021\"",
+    "date": "2026-12-30",
+    "textHash": "ef7841a31a6c"
+  },
+  {
+    "id": "pge:7193",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"Start/Flying this site, is now strictly prohibited!\"",
+    "date": "2026-12-30",
+    "textHash": "ab61ddeed393"
   },
   {
     "id": "pge:7202",
@@ -21,7 +158,17 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for the permission of the owner",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "be694668a62a"
+  },
+  {
+    "id": "pge:7268",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Closed due to nesting birds wildlife preservation\"",
+    "date": "2026-12-30",
+    "textHash": "59678fc14d01"
   },
   {
     "id": "pge:7342",
@@ -29,7 +176,178 @@
     "was": null,
     "value": "restricted",
     "reason": "its own comment says that the hill is private and asks for a permission to go up",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "8350e971842c"
+  },
+  {
+    "id": "pge:7434",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"This site was lost quite a few years ago now\"",
+    "date": "2026-12-30",
+    "textHash": "77e2057c0483"
+  },
+  {
+    "id": "pge:7560",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"CLOSED to all flying due to erosion!\"",
+    "date": "2026-12-30",
+    "textHash": "1658c3aa9538"
+  },
+  {
+    "id": "pge:8624",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own comment says \"Only Hanggliding\"",
+    "date": "2026-12-30",
+    "textHash": "f0c35edad9ea"
+  },
+  {
+    "id": "pge:8855",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own description says \"Hang gliding only. No paragliding\"",
+    "date": "2026-12-30",
+    "textHash": "49c059de4920"
+  },
+  {
+    "id": "pge:9082",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"Flying not permitted at any time\"",
+    "date": "2026-12-30",
+    "textHash": "7115b2abf630"
+  },
+  {
+    "id": "pge:9115",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Due to a conflict with the local farmer, the take off is currently closed\"",
+    "date": "2026-12-30",
+    "textHash": "55bf9e0d8914"
+  },
+  {
+    "id": "pge:9136",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own description says \"Hanggliding only !\"",
+    "date": "2026-12-30",
+    "textHash": "016b35ebdc6b"
+  },
+  {
+    "id": "pge:9292",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"This is a State Park and it is Not Legal to fly here\"",
+    "date": "2026-12-30",
+    "textHash": "3281d13e0738"
+  },
+  {
+    "id": "pge:9302",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own name says \"no PG\"",
+    "date": "2026-12-30",
+    "textHash": "735c528f3168"
+  },
+  {
+    "id": "pge:9303",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"Forbidden\"",
+    "date": "2026-12-30",
+    "textHash": "0114f13ca74d"
+  },
+  {
+    "id": "pge:9743",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Overgrown - abbandoned\"",
+    "date": "2026-12-30",
+    "textHash": "a755c13ae8fa"
+  },
+  {
+    "id": "pge:9755",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"SITE CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "5f07936130b7"
+  },
+  {
+    "id": "pge:9915",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own name says \"CLOSED!\"",
+    "date": "2026-12-30",
+    "textHash": "c009bf76fb28"
+  },
+  {
+    "id": "pge:9916",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Abdalajis now CLOSED!\"",
+    "date": "2026-12-30",
+    "textHash": "559f23aa9159"
+  },
+  {
+    "id": "pge:9917",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Abdalajis now CLOSED!\"",
+    "date": "2026-12-30",
+    "textHash": "ead668a30c2f"
+  },
+  {
+    "id": "pge:10104",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"Start/Flying this site, is now strictly prohibited!\"",
+    "date": "2026-12-30",
+    "textHash": "153ad6f22687"
+  },
+  {
+    "id": "pge:10129",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Fling no longer permitted\"",
+    "date": "2026-12-30",
+    "textHash": "65985ea78c7d"
+  },
+  {
+    "id": "pge:10171",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Closed\"",
+    "date": "2026-12-30",
+    "textHash": "f4fb7c5ed1f7"
   },
   {
     "id": "pge:10172",
@@ -40,12 +358,87 @@
     "date": "2026-12-29"
   },
   {
+    "id": "pge:10201",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own description says \"This site is temporary closed for PG pilots\"",
+    "date": "2026-12-30",
+    "textHash": "9ee5c3cc3505"
+  },
+  {
+    "id": "pge:10278",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"site closed by land owner !!!\"",
+    "date": "2026-12-30",
+    "textHash": "7267cacc1f05"
+  },
+  {
+    "id": "pge:10370",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"CLOSED UFN\"",
+    "date": "2026-12-30",
+    "textHash": "6a3446395484"
+  },
+  {
     "id": "pge:10466",
     "field": "status",
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for a permission before going up the hill, every day",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "893e5b64fcfc"
+  },
+  {
+    "id": "pge:10508",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"2/17: site was closed!!!\"",
+    "date": "2026-12-30",
+    "textHash": "9c6091f37650"
+  },
+  {
+    "id": "pge:10627",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"SITE IS CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "0ee8d24cd0e8"
+  },
+  {
+    "id": "pge:10688",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"closed area for flights for all types of aircraft\"",
+    "date": "2026-12-30",
+    "textHash": "0de19f3d8dab"
+  },
+  {
+    "id": "pge:10715",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"CLOSED at present, awaiting agreement with RAAF\"",
+    "date": "2026-12-30",
+    "textHash": "6198277ea067"
+  },
+  {
+    "id": "pge:10780",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"This site is TEMPORARILY CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "e9fecf66ebdd"
   },
   {
     "id": "pge:10960",
@@ -53,7 +446,64 @@
     "was": null,
     "value": "restricted",
     "reason": "its own comment asks for a permit of the park before flying",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "52846752b70e"
+  },
+  {
+    "id": "pge:11077",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own description says \"Aerotowing of hang gliders only\"",
+    "date": "2026-12-30",
+    "textHash": "da69bee23132"
+  },
+  {
+    "id": "pge:11108",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"NO LONGER IN USE (SEPTEMBER 14th 2011)\"",
+    "date": "2026-12-30",
+    "textHash": "33e3c3480d4e"
+  },
+  {
+    "id": "pge:11115",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"it is FORBIDDEN to fly here, as this site is very close to the airport\"",
+    "date": "2026-12-30",
+    "textHash": "996bdd7a920d"
+  },
+  {
+    "id": "pge:11212",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Abington sites are CLOSED until further notice\"",
+    "date": "2026-12-30",
+    "textHash": "8c58ffb80977"
+  },
+  {
+    "id": "pge:11259",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Real Site Closed\"",
+    "date": "2026-12-30",
+    "textHash": "2d91cba54a41"
+  },
+  {
+    "id": "pge:11299",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"SITE CLOSED DUE TO LANDOWNER ISSUES PLEASE DO NOT FLY HERE !\"",
+    "date": "2026-12-30",
+    "textHash": "be0dc885b2d2"
   },
   {
     "id": "pge:11348",
@@ -61,7 +511,43 @@
     "was": null,
     "value": "restricted",
     "reason": "its own description and comment ask for a permit",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "d23b95c5c137"
+  },
+  {
+    "id": "pge:11361",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"site INTERDIT (Prohibited)\"",
+    "date": "2026-12-30",
+    "textHash": "6bbcb6c02dba"
+  },
+  {
+    "id": "pge:11391",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"This is NOT A TAKEOFF. This is a practice slope and groundhandling area\"",
+    "date": "2026-12-30",
+    "textHash": "ead3bf294919"
+  },
+  {
+    "id": "pge:11431",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"FLIGHT FORBIDDEN\"",
+    "date": "2026-12-30",
+    "textHash": "7427af328c5f"
+  },
+  {
+    "id": "pge:11554",
+    "field": "name",
+    "was": "Gr&#299;va",
+    "value": "Grīva",
+    "reason": "the letter in the name is written as an HTML code",
+    "date": "2026-12-30"
   },
   {
     "id": "pge:11630",
@@ -69,7 +555,17 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask pilots to contact the owner before flying",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "7a5e08bdff58"
+  },
+  {
+    "id": "pge:11941",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"CLOSED due to vicinity of Aerodrome\"",
+    "date": "2026-12-30",
+    "textHash": "416a0b4c32d4"
   },
   {
     "id": "pge:12256",
@@ -77,7 +573,129 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules allow flying only with a permission",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "b9c03c409027"
+  },
+  {
+    "id": "pge:12309",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Flying is NOT allowed on this place !!\"",
+    "date": "2026-12-30",
+    "textHash": "0537745dab0b"
+  },
+  {
+    "id": "pge:12312",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"No takeoff here. Just for landing\"",
+    "date": "2026-12-30",
+    "textHash": "65e2f5f6aeb1"
+  },
+  {
+    "id": "pge:12321",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own comment says \"Paragliding not allowed !!!!!!\"",
+    "date": "2026-12-30",
+    "textHash": "069de65b08ce"
+  },
+  {
+    "id": "pge:12358",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own text about the access says \"This Site is currently CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "7ffecb232c93"
+  },
+  {
+    "id": "pge:12765",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Old towing site and no longer authorized\"",
+    "date": "2026-12-30",
+    "textHash": "33c5d666a295"
+  },
+  {
+    "id": "pge:12900",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"(CLOSED) THIS SITE HAS NOT BEEN FLOWN FOR YEARS\"",
+    "date": "2026-12-30",
+    "textHash": "46fd67f1303a"
+  },
+  {
+    "id": "pge:13384",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Flying no longer permitted!!\"",
+    "date": "2026-12-30",
+    "textHash": "f59560aefe9e"
+  },
+  {
+    "id": "pge:13475",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"the owner has since declined access. This site is now CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "b10e952838ab"
+  },
+  {
+    "id": "pge:13704",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own description says \"the local foreshore committee does not permit PGs to take off or land\"",
+    "date": "2026-12-30",
+    "textHash": "57f62941fa03"
+  },
+  {
+    "id": "pge:13895",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Flying is forbidden\"",
+    "date": "2026-12-30",
+    "textHash": "aba528702f71"
+  },
+  {
+    "id": "pge:13937",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"No flying allowed here !\"",
+    "date": "2026-12-30",
+    "textHash": "033cf107156d"
+  },
+  {
+    "id": "pge:14056",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"Illegal, TMA Airport\"",
+    "date": "2026-12-30",
+    "textHash": "9ef701a16f67"
+  },
+  {
+    "id": "pge:14137",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"extremely dangerous and should be considered closed\"",
+    "date": "2026-12-30",
+    "textHash": "6c1aac91ee63"
   },
   {
     "id": "pge:14870",
@@ -85,7 +703,8 @@
     "was": null,
     "value": "restricted",
     "reason": "its own comment says that the owner must be contacted before going there",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "364b1f6e5d87"
   },
   {
     "id": "pge:15054",
@@ -93,7 +712,17 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules and comment allow the use only with a permission",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "710f9152381f"
+  },
+  {
+    "id": "pge:15066",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"SITE CLOSED DUE TO LANDOWNER ISSUES PLEASE DO NOT FLY HERE !\"",
+    "date": "2026-12-30",
+    "textHash": "7b2bf1c68d53"
   },
   {
     "id": "pge:15164",
@@ -101,7 +730,62 @@
     "was": null,
     "value": "restricted",
     "reason": "its own comment says that the owner must be called before arriving",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "fe6a7427dfaa"
+  },
+  {
+    "id": "pge:15310",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "797da382d568"
+  },
+  {
+    "id": "pge:15477",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"site is CLOSED, as inside CTR of Aktio airport!!!\"",
+    "date": "2026-12-30",
+    "textHash": "1306b6b144f7"
+  },
+  {
+    "id": "pge:15517",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Area is presently C L O S E D !!!!\"",
+    "date": "2026-12-30",
+    "textHash": "3bb0ad7f5b16"
+  },
+  {
+    "id": "pge:15529",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"officially been closed by the City of Hamilton\"",
+    "date": "2026-12-30",
+    "textHash": "7d91b9179fa6"
+  },
+  {
+    "id": "pge:15536",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"it is absolutely forbidden to take off this site currently\"",
+    "date": "2026-12-30",
+    "textHash": "8dfa8f70c38e"
+  },
+  {
+    "id": "pge:15545",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"Mt Haleakala 6K Launch … closed at this time\"",
+    "date": "2026-12-30",
+    "textHash": "4ad80d40fbf9"
   },
   {
     "id": "pge:15912",
@@ -109,7 +793,138 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for an authorisation to fly",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "ce56482fbcbb"
+  },
+  {
+    "id": "pge:15939",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"SITE CLOSED - NO FLYING HERE ANYMORE\"",
+    "date": "2026-12-30",
+    "textHash": "73954ac29be4"
+  },
+  {
+    "id": "pge:15954",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own text about the access says \"You can't get in here, and you shouldn't try until its properly sorted out\"",
+    "date": "2026-12-30",
+    "textHash": "01f3cac62474"
+  },
+  {
+    "id": "pge:16058",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"This is Private land and there is no permission to fly here!\"",
+    "date": "2026-12-30",
+    "textHash": "bc76c88e769b"
+  },
+  {
+    "id": "pge:17124",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own comment says \"Hang gliding only\"",
+    "date": "2026-12-30",
+    "textHash": "d5a1c05e603b"
+  },
+  {
+    "id": "pge:17136",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"As of JULY 2015 flying here is no longer allowed until suitable arrangements are made with the local landowners\"",
+    "date": "2026-12-30",
+    "textHash": "82b9358b0e54"
+  },
+  {
+    "id": "pge:17407",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Take off from the park lands is forbidden\"",
+    "date": "2026-12-30",
+    "textHash": "534cd5014373"
+  },
+  {
+    "id": "pge:17694",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"SITE CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "dcd5bf9485cd"
+  },
+  {
+    "id": "pge:18292",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Jan 2023: still closed!\"",
+    "date": "2026-12-30",
+    "textHash": "a5cd363c7b61"
+  },
+  {
+    "id": "pge:18646",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"the huntsmen dont allow takeoffs\"",
+    "date": "2026-12-30",
+    "textHash": "6e242e94d94b"
+  },
+  {
+    "id": "pge:18651",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Abington sites are CLOSED until further notice\"",
+    "date": "2026-12-30",
+    "textHash": "8c58ffb80977"
+  },
+  {
+    "id": "pge:18699",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"flying no longer permitted!!\"",
+    "date": "2026-12-30",
+    "textHash": "318e9c1ccc3c"
+  },
+  {
+    "id": "pge:18706",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own description says \"Hanggliding only (absolutely no PG/ Tandems!)\"",
+    "date": "2026-12-30",
+    "textHash": "49292302019e"
+  },
+  {
+    "id": "pge:18831",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"THIS SITE IS CURRENTLY (SEPTEMBER 2018) CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "ace97d10ddc8"
+  },
+  {
+    "id": "pge:19101",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"Not legal!\"",
+    "date": "2026-12-30",
+    "textHash": "b1e00af88a3e"
   },
   {
     "id": "pge:19314",
@@ -117,7 +932,44 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for an approval of the civil aviation authority before flying",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "2e22c3305c98"
+  },
+  {
+    "id": "pge:19327",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"no take off\"",
+    "date": "2026-12-30",
+    "textHash": "e85cfbb9e5d8"
+  },
+  {
+    "id": "pge:19394",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"' flying from' (launching) here is NOT PERMITTED by law\"",
+    "date": "2026-12-30",
+    "textHash": "d822d7b212ee"
+  },
+  {
+    "id": "pge:19398",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"PERMANENTLY CLOSED, PRIVATE LAND. DO NOT FLY\"",
+    "date": "2026-12-30",
+    "textHash": "52c112221910"
+  },
+  {
+    "id": "pge:19417",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"Not allowed to fly by National park\"",
+    "date": "2026-12-30",
+    "textHash": "dbeb917b3539"
   },
   {
     "id": "pge:19622",
@@ -125,7 +977,26 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules say that it is a private site and ask for a permission",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "d565cb4333fd"
+  },
+  {
+    "id": "pge:19623",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"Site CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "95c679f7c14e"
+  },
+  {
+    "id": "pge:19627",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"no longer in use!!!\"",
+    "date": "2026-12-30",
+    "textHash": "6b920ff61850"
   },
   {
     "id": "pge:19737",
@@ -133,7 +1004,8 @@
     "was": null,
     "value": "restricted",
     "reason": "its own text about the access asks for the permission of the park ranger",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "46cbfe2439f0"
   },
   {
     "id": "pge:19816",
@@ -141,7 +1013,44 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for the permission of a flying school",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "5b76f539252a"
+  },
+  {
+    "id": "pge:20078",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Site has been abandoned!!\"",
+    "date": "2026-12-30",
+    "textHash": "d348858b2f78"
+  },
+  {
+    "id": "pge:21329",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own name says \"Groundhandling only\"",
+    "date": "2026-12-30",
+    "textHash": "dce5c9b14b20"
+  },
+  {
+    "id": "pge:21337",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Groundhandling only\"",
+    "date": "2026-12-30",
+    "textHash": "8742cfc39732"
+  },
+  {
+    "id": "pge:21456",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"No take off. Only for training on the ground\"",
+    "date": "2026-12-30",
+    "textHash": "ecc10c34e98b"
   },
   {
     "id": "pge:21572",
@@ -149,7 +1058,35 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for an approval of the civil aviation authority before flying",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "d4c232d5a45d"
+  },
+  {
+    "id": "pge:21611",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"Temporarily closed due to landowner disputes\"",
+    "date": "2026-12-30",
+    "textHash": "7262ee1a863c"
+  },
+  {
+    "id": "pge:21713",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"DO NOT FLY. PRIVAYE PROPERTY\"",
+    "date": "2026-12-30",
+    "textHash": "f3d6aea6e730"
+  },
+  {
+    "id": "pge:21857",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Kiting only, not for flying\"",
+    "date": "2026-12-30",
+    "textHash": "f27199353f5c"
   },
   {
     "id": "pge:21998",
@@ -157,7 +1094,26 @@
     "was": null,
     "value": "restricted",
     "reason": "its own description and text about the access say that it is private and that the site manager must be contacted before",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "723101fc018a"
+  },
+  {
+    "id": "pge:22183",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"owner doesn't want pg pilots around any longer\"",
+    "date": "2026-12-30",
+    "textHash": "0f254766917e"
+  },
+  {
+    "id": "pge:22186",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says in translation: only for inflating the glider on the ground",
+    "date": "2026-12-30",
+    "textHash": "41a7413d4fbe"
   },
   {
     "id": "pge:22272",
@@ -165,7 +1121,28 @@
     "was": null,
     "value": "restricted",
     "reason": "its own description asks for a permission, its rules for a clearance by the owner",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "523ff7b68653"
+  },
+  {
+    "id": "pge:22459",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Closed on landowner's request!\"",
+    "date": "2026-12-30",
+    "textHash": "79131be8a160"
+  },
+  {
+    "id": "pge:22687",
+    "field": "notFor",
+    "was": null,
+    "value": [
+      "paragliding"
+    ],
+    "reason": "its own description says \"Club-based aero-towing for hang gliding only\"",
+    "date": "2026-12-30",
+    "textHash": "70b3b072e153"
   },
   {
     "id": "pge:22755",
@@ -173,7 +1150,62 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for an approval of the civil aviation authority before flying",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "2c9d4af2d76b"
+  },
+  {
+    "id": "pge:22883",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own rules say \"FLYING SITE CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "5df2436a4182"
+  },
+  {
+    "id": "pge:22915",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says in translation: for now only for inflating the glider",
+    "date": "2026-12-30",
+    "textHash": "17da849bb5b5"
+  },
+  {
+    "id": "pge:22929",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own name says \"Groundhandling only\"",
+    "date": "2026-12-30",
+    "textHash": "dc783392efa4"
+  },
+  {
+    "id": "pge:22989",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"Ground handling only!\"",
+    "date": "2026-12-30",
+    "textHash": "94477a47768d"
+  },
+  {
+    "id": "pge:22990",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own comment says \"gnd handling / playing ONLY!\"",
+    "date": "2026-12-30",
+    "textHash": "91a5debb7051"
+  },
+  {
+    "id": "pge:23463",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Ground handling site massive grassy area no take off and flights\"",
+    "date": "2026-12-30",
+    "textHash": "43adf9f399a7"
   },
   {
     "id": "pge:23504",
@@ -181,7 +1213,8 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for an approval of the civil aviation authority before flying",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "ae448d7050e3"
   },
   {
     "id": "pge:23513",
@@ -189,7 +1222,8 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for an approval of the civil aviation authority before flying",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "8b1105b9424b"
   },
   {
     "id": "pge:23519",
@@ -197,7 +1231,8 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for an approval of the civil aviation authority before flying",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "7ff19396c055"
   },
   {
     "id": "pge:23523",
@@ -205,7 +1240,17 @@
     "was": null,
     "value": "restricted",
     "reason": "its own rules ask for an approval of the civil aviation authority before flying",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "5e06fdcd5edb"
+  },
+  {
+    "id": "pge:landing-10699",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"this landing is CLOSED and 2 new landings are described!\"",
+    "date": "2026-12-30",
+    "textHash": "268ba6869d26"
   },
   {
     "id": "pge:landing-11348",
@@ -213,6 +1258,169 @@
     "was": null,
     "value": "restricted",
     "reason": "its own description asks for a permit",
-    "date": "2026-12-29"
+    "date": "2026-12-29",
+    "textHash": "394300b3ea59"
+  },
+  {
+    "id": "pge:landing-15517",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Area is presently C L O S E D !!!!\"",
+    "date": "2026-12-30",
+    "textHash": "5855125da066"
+  },
+  {
+    "id": "pge:landing-16691",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"GRESSAN 'GREEN AREA' NOT USABLE (ATZ AOSTA, WAITING FOR NOTAM)\"",
+    "date": "2026-12-30",
+    "textHash": "a8dd490211f5"
+  },
+  {
+    "id": "pge:landing-17655",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"NOT AVAIABLE FROM 2022\"",
+    "date": "2026-12-30",
+    "textHash": "5c34ff82db77"
+  },
+  {
+    "id": "pge:landing-17694",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "371fc893176e"
+  },
+  {
+    "id": "pge:landing-18292",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Jan 2023: still closed!\"",
+    "date": "2026-12-30",
+    "textHash": "1abad4d6d829"
+  },
+  {
+    "id": "pge:landing-19327",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"no landing\"",
+    "date": "2026-12-30",
+    "textHash": "ae210a9437f5"
+  },
+  {
+    "id": "pge:landing-19517",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"LZ is no longer available, native reserve land\"",
+    "date": "2026-12-30",
+    "textHash": "1d5993103a61"
+  },
+  {
+    "id": "pge:landing-19607",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Please don't land in this field. The locals do not want pilots landing here\"",
+    "date": "2026-12-30",
+    "textHash": "449d24dd980b"
+  },
+  {
+    "id": "pge:landing-21452",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says in translation: landing forbidden in the fields",
+    "date": "2026-12-30",
+    "textHash": "649225d5f607"
+  },
+  {
+    "id": "pge:landing-3009",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Landing CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "34a62a409fbf"
+  },
+  {
+    "id": "pge:landing-6845",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"Beach landings are prohibited at the moment\"",
+    "date": "2026-12-30",
+    "textHash": "e22bc8ee1757"
+  },
+  {
+    "id": "pge:landing-7078",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"CLOSED\"",
+    "date": "2026-12-30",
+    "textHash": "371fc893176e"
+  },
+  {
+    "id": "pge:landing-7087",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"As of 2025 we have lost access to the LZ\"",
+    "date": "2026-12-30",
+    "textHash": "5115384ee8fd"
+  },
+  {
+    "id": "pge:landing-7981",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"LZ at gondola station is CLOSED!!!\"",
+    "date": "2026-12-30",
+    "textHash": "e0c858c2d65b"
+  },
+  {
+    "id": "pge:landing-8026",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"'Seewiese': deside 'Davoser See': CLOSED!!\"",
+    "date": "2026-12-30",
+    "textHash": "5c8bf5ba9600"
+  },
+  {
+    "id": "pge:landing-9162",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"2023: Landing at Puerto Naos is NOT allowed!!\"",
+    "date": "2026-12-30",
+    "textHash": "52954b663d81"
+  },
+  {
+    "id": "pge:landing-9759",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"'Seewiese': besides 'Davoser See': CLOSED!!\"",
+    "date": "2026-12-30",
+    "textHash": "13660f88d771"
+  },
+  {
+    "id": "pge:landing-9761",
+    "field": "status",
+    "was": null,
+    "value": "closed",
+    "reason": "its own description says \"LZ 'Seewiese' (beside lake): CLOSED!!\"",
+    "date": "2026-12-30",
+    "textHash": "d7782c9abebe"
   }
 ]

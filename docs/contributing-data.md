@@ -24,9 +24,16 @@ A correction holds while the source still has the value `was`, whatever the `lan
 also one that the [cleaning](data.md) has removed. When the source changes it, the source wins, and
 `/reports/corrections/outdated.tsv` lists the correction. Corrections count in all sets. Maintainers can add one
 without `issue`, in a pull request, when the source itself gives the value in a text or a name; `reason` then says
-where. A removal always needs an issue. A landing place that is gone also disappears from the launches that name it.
-For a launch or landing place with several `members`, each record needs its own correction; the page takes care of
-that.
+where. A removal always needs an issue.
+
+A correction that was read in a text can have a `textHash`, a hash of the name and the texts of the record. When the
+source changes one of them, the correction ends and `outdated.tsv` says to read the text again; the weekly import also
+lists new texts with words such as “closed”. After reading, `node src/renew-text-hashes.mjs pge:1` writes the hash of
+the present texts, for a new correction too. When our own rules change the texts, `npm run check` fails, and the same
+command without an id renews the hashes.
+
+A landing place that is gone also disappears from the launches that name it. For a launch or landing place with several
+`members`, each record needs its own correction; the page takes care of that.
 
 `level`, `surface`, `landings`, `parking`, `accessBy`, `amenities`, `radio` and `otherNames` are lists, and `value` is
 the whole new list; an empty one, `[]`, takes away what the source has. A contribution replaces `accessBy`, `surface` and

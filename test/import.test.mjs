@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { importSource } from "../src/import.mjs";
+import { readingList } from "../src/reading-list.mjs";
 import { formatJson, readSource, SOURCES_DIR } from "../src/source.mjs";
 import * as pge from "../src/sources/pge.mjs";
 import { DATASET, geoJson, LANDING, site, SOURCE } from "./sites.mjs";
@@ -88,6 +89,48 @@ test("a change within the limits is written with its date and counts", async (t)
   });
   assert.equal(files.get("dataset.json"), formatJson({ ...DATASET, generatedAt: dataDate }));
   assert.deepEqual(JSON.parse(files.get("sites/at.json")).map(({ id }) => id), ["9", "10", "12", "13"]);
+});
+
+test("the summary lists new and changed texts with words such as closed, without contacts, and holds nothing up", async (t) => {
+  const dir = await sourceDir(t);
+  const old = { flight_rules: "Closed since 2020", comments: "Fine" };
+  await importSites(dir, changedSites({ 9: old, 10: old }), 7);
+  const long = `${"a ".repeat(100)}`;
+  const sites = changedSites({
+    9: { ...old, going_there: "New road" },
+    10: { ...old, comments: `${long}terrain FERMÉ, call +43 660 0100100 or a@example.org ${long}`, weather: "La ferme, disclosed" },
+  });
+  const { outcome, summary } = await importSites(dir, [...sites, site("13", 47, 13, { name: "Hill (gesperrt)", landing: { ...LANDING, landing_description: "Prohibido" } })], 14);
+  assert.equal(outcome, "within-limits");
+  const lines = summary.split("\n").filter((line) => line.startsWith("- "));
+  assert.equal(lines.length, 3, lines.join("\n"));
+  assert.match(lines[0], /^- \[pge:10\]\(http:\/\/example\.org\/\?site=10\) comments: `…[a ]+terrain FERMÉ, call \[[a-z ,]*removed[^`]*…`$/u);
+  assert.match(lines[1], /^- \[pge:13\]\S+ name: `Hill \(gesperrt\)`$/u);
+  assert.match(lines[2], /^- \[pge:landing-13\]\S+ description: `Prohibido`$/u);
+  assert.doesNotMatch(summary, /0100100|a@example/u);
+
+  const many = Array.from({ length: 60 }, (_, index) => site(String(100 + index), 47, 13, { flight_rules: "Vietato" }));
+  assert.match((await importSites(dir, [...sites, ...many], 21)).summary, /\n- and 10 more\n/u);
+});
+
+const listOf = (url, text) => {
+  const launch = { id: "pge:1", links: [{ source: "pge", url }], texts: { rules: [{ source: "pge", lang: "und", text }] } };
+  return readingList({ launches: [], landings: [] }, { launches: [launch], landings: [] }, []);
+};
+
+test("an address that could end its link in the summary gives none", () => {
+  for (const url of ["https://example.org/)@invented", "https://example.org/@invented", "https://example.org/](x", "https://a@example.org/", "https://example.org/<b>"]) {
+    assert.match(listOf(url, "Closed"), /^- pge:1 rules: `Closed`$/mu, url);
+  }
+  assert.match(listOf("http://www.example.org/?site=1&a=b", "Closed"), /^- \[pge:1\]\(http:\/\/www\.example\.org\/\?site=1&a=b\) rules/mu);
+});
+
+test("a contact that only the joined white space of the summary shows, or in other signs, is removed", () => {
+  for (const text of ["Closed Call\n\n\n\n1234567", "Closed ＋４３\n\n\n\n\n６６０ ０１００１００"]) {
+    const list = listOf("https://example.org/", text);
+    assert.match(list, /Closed[^`]*removed/u);
+    assert.doesNotMatch(list, /1234567|660|６６０/u);
+  }
 });
 
 for (const [limit, sites, reason] of [

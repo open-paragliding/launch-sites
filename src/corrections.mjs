@@ -4,13 +4,17 @@
 // A correction holds while the source still has the value `was` (null: no value). When the source has changed it, the
 // source wins and the correction is reported as outdated. The value of the source is the one after the rules of
 // src/clean.mjs, which its own set shows. A correction never stops a build or an import.
+//
+// A correction that was read in the texts of the source has their hash in `textHash`, and it also ends when they change.
+// src/renew-text-hashes.mjs writes it.
 
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
 import { isLandingId } from "../site/contribute/form.js";
-import { count, day, fieldErrors, filledText, isObject, optional, text } from "./fields.mjs";
+import { count, day, fieldErrors, filledText, isObject, matches, optional, text } from "./fields.mjs";
 import { freeTexts, isTranslated, LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, withoutEmpty } from "./model.mjs";
 import { fieldsWithContact } from "../site/contribute/personal-data.js";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
@@ -37,8 +41,12 @@ const ENTRY = {
   value: (value) => value !== null,
   ...ORIGIN,
   issue: optional(isIssue),
+  textHash: optional(matches(/^[\da-f]{12}$/u)),
 };
 const REMOVAL = { id: text, gone: (value) => value === true, ...ORIGIN, issue: isIssue };
+
+/** The state of a correction in the reports whose `textHash` does not fit any more. */
+export const TEXT_CHANGED = "the text has changed, read it again";
 
 export const correctionsFile = (key) => `${CORRECTIONS_FOLDER}/${key}.json`;
 
@@ -57,6 +65,19 @@ export function withValue(site, field, value) {
 /** The language of a text can be told later, and that changes no text: a correction does not depend on it. */
 const withoutLanguage = (value, field) => (field.startsWith("texts.") && Array.isArray(value) ? value.map(({ lang, ...entry }) => entry) : value);
 const isSameValue = (a, b, field) => isDeepStrictEqual(withoutLanguage(a, field), withoutLanguage(b, field));
+
+/** A hash of what a person reads of a launch or landing place: its name and all texts. */
+export function textHashOf(site) {
+  const texts = TEXT_NAMES.map((name) => (site.texts?.[name] ?? []).map(({ text: content }) => content));
+  return createHash("sha256").update(JSON.stringify([site.name ?? null, texts])).digest("hex").slice(0, 12);
+}
+
+/** The ids of the launches and landing places whose texts are not those that a correction of them was read in. */
+export function idsWithChangedTexts({ launches, landings }, corrections) {
+  const sites = new Map([...launches, ...landings].map((site) => [site.id, site]));
+  const changed = corrections.filter(({ id, textHash }) => textHash && sites.has(id) && textHashOf(sites.get(id)) !== textHash);
+  return [...new Set(changed.map(({ id }) => id))];
+}
 
 /** The site with a corrected value; a sport is never in `sports` and in `notFor`, and the corrected one of them counts. */
 function corrected(site, field, value) {
@@ -120,6 +141,12 @@ export function correctionsFileErrors(content, key) {
     if (order === 0) errors.push(`correction ${index + 2} is for the same field of ${entry.id} as the one before`);
     if (order > 0) errors.push(`correction ${index + 2} is not in the order of the records and fields`);
   });
+  // import.json names only the record whose texts have changed, so its corrections have to end together.
+  const hashes = new Map();
+  for (const { id, textHash } of entries.filter((entry) => entry.textHash)) {
+    if ((hashes.get(id) ?? textHash) !== textHash) errors.push(`the corrections of ${id} have different values of textHash`);
+    hashes.set(id, textHash);
+  }
   return errors;
 }
 
@@ -149,7 +176,7 @@ export function applyCorrections({ launches, landings }, corrections, key) {
       report(isObject(correction) ? correction : {}, "the correction is not valid");
       continue;
     }
-    const { id, field, was, value, gone } = correction;
+    const { id, field, was, value, gone, textHash } = correction;
     if (!originals.has(id)) {
       report(correction, isLandingId(id) ? "the source no longer has this landing place" : "the source no longer has this launch");
       continue;
@@ -160,7 +187,9 @@ export function applyCorrections({ launches, landings }, corrections, key) {
       continue;
     }
     const now = valueOf(originals.get(id), field) ?? null;
-    if (isSameValue(now, was, field)) {
+    if (isSameValue(now, was, field) && textHash && textHashOf(originals.get(id)) !== textHash) {
+      report(correction, TEXT_CHANGED);
+    } else if (isSameValue(now, was, field)) {
       if (current.has(id)) current.set(id, corrected(current.get(id), field, value));
       applied += 1;
     } else {
