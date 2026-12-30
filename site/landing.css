@@ -351,7 +351,7 @@ p {
   }
 }
 
-.map-note {
+.licence-note {
   margin: 1.5rem auto 0;
   padding: 0 var(--edge);
   max-width: calc(52rem + 2 * var(--edge));
@@ -361,7 +361,7 @@ p {
 }
 
 @media (min-width: 48rem) {
-  .map-note {
+  .licence-note {
     text-align: center;
   }
 }

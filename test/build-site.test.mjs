@@ -99,7 +99,7 @@ const OSM = source("osm", ODBL, [...launches("osm", 3, "NO", 60), ...launches("o
 const withMembers = (sites) => sites.map((site) => ({ ...site, members: [site.id] }));
 const COMBINED = { ...OPEN, id: "both", kind: "combined", title: "Combined", launches: withMembers(OPEN.launches), landings: withMembers(OPEN.landings) };
 const text = (markup) => markup.replace(/<[^>]+>/gu, "").replace(/\s+/gu, " ").trim();
-const noteOf = (page) => page.match(/<p class="map-note">([^]*?)<\/p>/u)?.[1];
+const noteOf = (page) => page.match(/<p class="licence-note">([^]*?)<\/p>/u)?.[1];
 const cardOf = (page, id) => page.split('<li class="source').find((part) => part.includes(`>Source ${id}<`)).split("</li>")[0];
 
 test("the page takes numbers, licences, areas and files from the sets and shows a source outside the combined set on its own", () => {
@@ -148,11 +148,30 @@ test("each card has the credit to show and the files to keep, and the combined o
   assert.doesNotMatch(buildSite({ sets: [OPEN, { ...choice, launches: [] }, COMBINED] }).pages.get("index.html"), /Source choice/u);
 });
 
-test("the note under the map names the sources and the licence of the combined database only", () => {
+test("the short note on the licences is exact for no, one and two sources outside the combined database", () => {
   const note = (...sets) => noteOf(buildSite({ sets }).pages.get("index.html"));
-  assert.equal(text(note(OPEN, OSM, COMBINED)), "The map shows the combined database: Source open, CC BY 4.0.");
-  assert.match(note(OPEN, OSM, COMBINED), /<a href="https:\/\/example\.org\/by">CC BY 4\.0<\/a>/u);
-  assert.equal(note(OPEN, OSM), undefined);
+  const share = source("share", { id: "CC-BY-SA-4.0", name: "CC BY-SA 4.0", url: "https://example.org/by-sa" }, launches("share", 2, "FR"));
+
+  assert.equal(
+    text(note(OPEN, OSM, COMBINED)),
+    "The combined database is available under CC BY 4.0, Source osm launches under ODbL 1.0. Each source keeps its own licence: " +
+      "compatible ones are combined, the others are published separately. Every set comes with its licence and credits.",
+  );
+  assert.match(note(OPEN, OSM, COMBINED), /<a href="https:\/\/example\.org\/by">CC BY 4\.0<\/a>[^]*<a href="https:\/\/example\.org\/odbl">ODbL 1\.0<\/a>[^]*<a href="#data">its own licence<\/a>/u);
+  assert.equal(
+    text(note(OPEN, COMBINED)),
+    "The combined database is available under CC BY 4.0. Each source keeps its own licence: compatible ones are combined. " +
+      "Every set comes with its licence and credits.",
+  );
+  assert.match(
+    text(note(OPEN, OSM, share, COMBINED)),
+    /^The combined database is available under CC BY 4\.0, Source osm launches under ODbL 1\.0, Source share launches under CC BY-SA 4\.0\. /u,
+  );
+  // Two licences are a choice.
+  const choice = { ...source("choice", BY, launches("choice", 1, "FR")), licences: [BY, ODBL] };
+  assert.match(text(note(OPEN, choice, COMBINED)), /Source choice launches under CC BY 4\.0 or ODbL 1\.0\./u);
+  // The licence of a source outside the combined database is never given for the combined one.
+  assert.doesNotMatch(text(note(OPEN, OSM, COMBINED)).split(",")[0], /ODbL/u);
 });
 
 test("the static files are copied with their subfolders, the page finds all of them, and built files win", async (t) => {

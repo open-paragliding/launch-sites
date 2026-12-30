@@ -160,10 +160,28 @@ function mapSection() {
 </section>`;
 }
 
-/** Whose launches the map shows, and their licence. */
-function mapNote(entry, sources) {
-  return html`<p class="map-note">The map shows the combined database: ${listOf(membersOf(entry, sources).map((source) => source.title))},
-    ${licenceLinks(entry)}.</p>`;
+/**
+ * The short note on the licences. It names the licence of every combined set and of every source outside them, and
+ * says nothing else about which licence covers what.
+ */
+function licenceNote(combined, alone) {
+  const parts = [
+    ...combined.map((entry) => ({
+      subject: (first) => html`${first ? "The" : "the"} combined database${combined.length > 1 && html` <code>${entry.id}</code>`}`,
+      verb: "is",
+      entry,
+    })),
+    ...alone.map((entry) => ({ subject: () => html`${entry.title} launches`, verb: "are", entry })),
+  ];
+  if (parts.length === 0) return undefined;
+  return html`<p class="licence-note">${parts.map(({ subject, verb, entry }, index) =>
+    index === 0
+      ? html`${subject(true)} ${verb} available under ${licenceLinks(entry)}`
+      : html`, ${subject(false)} under ${licenceLinks(entry)}`,
+  )}.
+    Each source keeps <a href="#data">its own licence</a>: compatible ones are
+    combined${alone.length > 0 && ", the others are published separately"}.
+    Every set comes with its licence and credits.</p>`;
 }
 
 /** What to show when a set is used, and the files that say so. */
@@ -228,6 +246,7 @@ export function landingPage({ entries, sets, folders, hasMap = false }) {
     .filter((entry) => entry.kinds.length > 0);
   const combined = all.filter((entry) => entry.kind === "combined");
   const sources = all.filter((entry) => entry.kind === "source");
+  const alone = sources.filter((source) => !combined.some((set) => set.sources.includes(source.id)));
   const page = html`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -258,7 +277,7 @@ ${hero()}
 <main>
 
 ${hasMap && mapSection()}
-${hasMap && combined.length > 0 && mapNote(combined[0], sources)}
+${licenceNote(combined, alone)}
 
 <section id="data" class="band" aria-labelledby="data-title">
   <h2 id="data-title">One combined database, and each source on its own</h2>
