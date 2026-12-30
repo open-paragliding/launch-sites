@@ -125,6 +125,7 @@ function render() {
   byId("account-start").hidden = isReady;
   byId("sign-in").hidden = !isReady || Boolean(user);
   byId("signed-in").hidden = !user;
+  byId("account-public").hidden = Boolean(user);
   const inForm = Boolean(draft);
   const [title, text] = draft ? stateOfDraft() : [];
   byId("account-title").textContent = draft && !draft.isSent ? "Send it here" : "Your contributions";
