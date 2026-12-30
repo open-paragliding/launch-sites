@@ -6,8 +6,9 @@ Landing places are there too.
 
 - **[See the launches on the map](https://openlaunches.org/contribute/)**: find one by its name, with its wind, rules and
   landing places.
-- **[Take the data](https://openlaunches.org/)**: ready files in GeoJSON and
-  CSV, and small tiles for apps.
+- **[Use it in your app](https://openlaunches.org/#apps)**: the app reads small files by area straight from the site,
+  without a key.
+- **[Download the files](https://openlaunches.org/#data)**: everything in GeoJSON and CSV.
 - **[Add your launch](https://openlaunches.org/contribute/)**: is a launch missing or wrong?
   Put it on the map, so that all pilots and all apps can use it.
 

@@ -454,6 +454,43 @@ p {
   opacity: 0.8;
 }
 
+/* The part for apps */
+
+#apps {
+  padding-bottom: 0;
+}
+
+.how {
+  margin-top: 1.6rem;
+  max-width: 46rem;
+}
+
+.how summary {
+  width: fit-content;
+  padding: 0.6rem 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.how ol {
+  margin: 0.4rem 0 1.2rem;
+  padding-left: 1.4rem;
+}
+
+.how li + li {
+  margin-top: 0.6rem;
+}
+
+.how pre {
+  margin: 0.6rem 0 0;
+  padding: 1.1rem 1.3rem;
+  overflow-x: auto;
+  background: var(--card);
+  border-radius: 0.8rem;
+  line-height: 1.5;
+}
+
 .for-builders {
   margin-top: 2.2rem;
   max-width: 46rem;

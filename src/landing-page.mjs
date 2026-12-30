@@ -9,6 +9,9 @@ const DOCS_URL = `${REPOSITORY_URL}/blob/master/docs/${FORMAT}`;
 /** Where the site is published: the address people give to an agent. */
 const SITE_URL = "https://openlaunches.org/";
 
+/** The app that the database began with. */
+const APP_URL = "https://github.com/CloudbasePredictor/CloudbasePredictor";
+
 /** The group on Telegram, for questions and for the authors of apps. */
 const GROUP_URL = "https://t.me/launch_sites_pg";
 
@@ -133,7 +136,8 @@ function hero() {
     <p class="lead">${DESCRIPTION}</p>
     <p class="actions">
       <a class="button primary" href="contribute/">See the map</a>
-      <a class="button" href="#data">Take the data</a>
+      <a class="button" href="#apps">Use it in an app</a>
+      <a class="button" href="#data">Download the files</a>
       <a class="button" href="contribute/">Add a launch</a>
     </p>
   </div>
@@ -219,6 +223,44 @@ function sourceCard(entry, combined) {
   </li>`;
 }
 
+/** How an app takes the data from the site: the short way here, all of it in the documents. */
+function appsSection({ id, folder }) {
+  const code = `const base = "${SITE_URL}${folder}/";
+const get = async (path) => (await fetch(base + path)).json();
+
+// The map in view, in degrees
+const view = { south: 46, west: 7, north: 48, east: 11 };
+
+const manifest = await get("manifest.json");
+const tiles = manifest.launches.tiles.filter((tile) =>
+  tile.south <= view.north && tile.north >= view.south &&
+  tile.west <= view.east && tile.east >= view.west);
+
+const parts = await Promise.all(tiles.map((tile) => get(tile.path)));
+const launches = parts.flatMap((part) => part.launches);`;
+  return html`<section id="apps" class="band" aria-labelledby="apps-title">
+  <h2 id="apps-title">Connect your app directly</h2>
+  <p class="intro">Your app can read the launches straight from this site: free, without a key, also from a web page.
+    The world is cut into small files by area. An app loads those on its map, keeps them for use without network, and
+    later loads only what has changed. <a href="${APP_URL}">Cloudbase Predictor</a> loads its launches this way.</p>
+  <details class="how">
+    <summary>How it works</summary>
+    <ol>
+      <li><a href="index.json"><code>index.json</code></a> lists the sets with their licences and the time of the last change.</li>
+      <li><a href="${folder}/manifest.json"><code>${folder}/manifest.json</code></a> lists the small files of the set
+        <code>${id}</code>: the borders of each area, its address and a hash that changes only with the content.</li>
+      <li>Load the files that touch your map, each of 2 by 2 degrees. Keep them, and load one again only when its hash
+        is another one.</li>
+    </ol>
+    <p>In JavaScript:</p>
+    <pre tabindex="0"><code>${code}</code></pre>
+  </details>
+  <p class="for-builders"><a href="${DOCS_URL}/caching.md">Loading the data in an app</a> says how to store and update
+    it, the <a href="${DOCS_URL}/format.md">format description</a> explains the fields.<br>
+    Working with an agent? Tell it to use the data of <a href="${SITE_URL}">${SITE_URL}</a></p>
+</section>`;
+}
+
 /** What to show when a set is used, and where its files say so. */
 function creditRow(entry, sources) {
   const members = sources.filter((source) => entry.sources.includes(source.id));
@@ -282,6 +324,8 @@ ${hero()}
 ${hasMap && mapSection()}
 ${licenceNote(combined, alone)}
 
+${combined.length > 0 && appsSection(combined[0])}
+
 <section id="data" class="band" aria-labelledby="data-title">
   <h2 id="data-title">One combined database, and each source on its own</h2>
   <p class="intro">Sources whose licences fit together are combined into one database without duplicates. Every source
@@ -291,10 +335,6 @@ ${licenceNote(combined, alone)}
   <ul class="sources">
     ${sources.map((entry) => sourceCard(entry, combined))}
   </ul>
-  <p class="for-builders">For developers: <a href="index.json">index.json</a> lists every set with its licence,
-    attribution and files, the <a href="${DOCS_URL}/format.md">format description</a> explains the fields, and
-    <a href="${DOCS_URL}/caching.md">loading the data in an app</a> says how to store and update it.<br>
-    Building an app? Tell your agent to use the data of <a href="${SITE_URL}">${SITE_URL}</a></p>
 </section>
 
 <section id="share" class="band" aria-labelledby="share-title">
@@ -328,7 +368,7 @@ ${licenceNote(combined, alone)}
   <img class="foot-art" src="images/thermal.avif" width="1536" height="640" loading="lazy" alt="">
   <p><a href="${REPOSITORY_URL}">launch-sites</a> · <a href="index.json">index.json</a> ·
     <a href="contribute/">Map of the launches</a> · <a href="${GROUP_URL}">Telegram group</a> · made for
-    <a href="https://github.com/CloudbasePredictor/CloudbasePredictor">Cloudbase Predictor</a> and for the app you build</p>
+    <a href="${APP_URL}">Cloudbase Predictor</a> and for the app you build</p>
 </footer>
 </body>
 </html>
