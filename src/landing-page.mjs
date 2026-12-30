@@ -19,7 +19,7 @@ export const MAP_FILE = "launches.svg";
 const MAP_ZOOM = 9;
 /** What a narrow screen shows of the map. */
 const MAP_FOCUS = { west: -11, east: 31, south: 35, north: 60 };
-const DESCRIPTION = "Paragliding launches from the available open sources, combined in one place. Free for everyone to use.";
+const DESCRIPTION = "Paragliding launches from open sources, combined in one place. Free for everyone to use.";
 
 /** What the first picture shows, also the one for previews of links. */
 const HERO_TEXT = "A pilot runs down a mountain meadow towards the valley, the wing overhead.";
