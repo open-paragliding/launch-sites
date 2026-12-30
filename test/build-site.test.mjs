@@ -100,20 +100,21 @@ const withMembers = (sites) => sites.map((site) => ({ ...site, members: [site.id
 const COMBINED = { ...OPEN, id: "both", kind: "combined", title: "Combined", launches: withMembers(OPEN.launches), landings: withMembers(OPEN.landings) };
 const text = (markup) => markup.replace(/<[^>]+>/gu, "").replace(/\s+/gu, " ").trim();
 const noteOf = (page) => page.match(/<p class="licence-note">([^]*?)<\/p>/u)?.[1];
+const cardOf = (page, id) => page.split('<li class="source').find((part) => part.includes(`>Source ${id}<`)).split("</li>")[0];
 
 test("the page takes numbers, licences, areas and files from the sets and shows a source outside the combined set on its own", () => {
   const page = buildSite({ sets: [OPEN, OSM, COMBINED] }).pages.get("index.html");
 
-  const card = (id) => page.split('<li class="source').find((part) => part.includes(`>Source ${id}<`));
+  const card = (id) => cardOf(page, id);
   assert.match(card("open"), /<strong>1,234<\/strong> launches[^]*Switzerland[^]*CC BY 4\.0[^]*In the combined database <code>both<\/code>/u);
   assert.match(card("osm"), /<strong>5<\/strong> launches[^]*2 countries and territories[^]*ODbL 1\.0[^]*A set of its own/u);
-  const filesOf = (part) => [...part.matchAll(/href="(v\d+\/[^"]+)"/gu)].map(([, address]) => address);
+  const filesOf = (part) => [...part.matchAll(/href="(v\d+\/[^"]+\.(?:geojson|csv))"/gu)].map(([, address]) => address);
   const listed = (id, ...kinds) => kinds.flatMap((kind) => [`${FORMAT}/${id}/${kind}.geojson`, `${FORMAT}/${id}/${kind}.csv`]);
   assert.match(card("open"), /<strong>1<\/strong> landing place<[^]*<b>Launches<\/b>[^]*<b>Landing places<\/b>/u);
   assert.deepEqual(filesOf(card("open")), listed("open", "launches", "landings"));
   // A kind that a set does not have is not shown.
-  assert.deepEqual(filesOf(card("osm").split("</li>")[0]), listed("osm", "launches"));
-  assert.doesNotMatch(card("osm").split("</li>")[0], /anding place/u);
+  assert.deepEqual(filesOf(card("osm")), listed("osm", "launches"));
+  assert.doesNotMatch(card("osm"), /anding place/u);
   // The combined database names its own source only, and the first screen carries no numbers.
   const combinedCard = page.slice(page.indexOf('<article class="combined">'), page.indexOf("</article>"));
   assert.ok(combinedCard.includes("Source open") && !combinedCard.includes("Source osm"));
@@ -122,13 +123,30 @@ test("the page takes numbers, licences, areas and files from the sets and shows 
   // A program that opens the address finds the list of sets and the description of the format.
   assert.match(page, /<link rel="alternate" type="application\/json" href="index\.json"/u);
   assert.match(page, /href="[^"]+\/docs\/v\d+\/format\.md">format description</u);
-  // Every set is listed with its licence, the files that carry it, and what to show.
-  const credits = page.slice(page.indexOf('<ul class="credits">'), page.indexOf("</ul>", page.indexOf('<ul class="credits">')));
-  for (const id of ["both", "open", "osm"]) assert.ok(credits.includes(`${FORMAT}/${id}/LICENSE.txt`) && credits.includes(`${FORMAT}/${id}/NOTICE.txt`), id);
-  assert.ok(credits.includes(escapeAttribution(OSM)));
 });
 
-const escapeAttribution = (set) => set.sources[0].attribution.replace(/&/gu, "&amp;");
+test("each card has the credit to show and the files to keep, and the combined one has a line for each of its sources", () => {
+  const other = source("other", ODBL, launches("other", 1, "FR"));
+  const credited = (set, attribution) => ({ ...set, sources: [{ ...set.sources[0], attribution }] });
+  const [open, osm, two] = [credited(OPEN, "Credit of <open>"), credited(OSM, "Credit of osm"), credited(other, "Credit of other")];
+  // Two licences are a choice, and an empty set is not on the page.
+  const choice = { ...credited(source("choice", BY, launches("choice", 1, "FR")), "Credit of choice"), licences: [BY, ODBL] };
+  const both = { ...COMBINED, sources: [...open.sources, ...two.sources] };
+  const page = buildSite({ sets: [open, osm, two, choice, both] }).pages.get("index.html");
+  const creditOf = (part) => part.match(/<details class="credit">[^]*?<\/details>/u)[0];
+  const lines = (credit) => [...credit.matchAll(/<p>([^]*?)<\/p>/gu)].map(([, line]) => text(line));
+  const files = "Keep with the file: LICENSE.txt · NOTICE.txt";
+
+  assert.deepEqual(lines(creditOf(cardOf(page, "open"))), ["Credit of &lt;open&gt;", files]);
+  assert.deepEqual(lines(creditOf(cardOf(page, "osm"))), ["Credit of osm", files]);
+  assert.match(text(cardOf(page, "choice")), /Licence ?CC BY 4\.0 or ODbL 1\.0 .*Credit of choice/u);
+  const combined = creditOf(page.slice(page.indexOf('<article class="combined">')));
+  assert.deepEqual(lines(combined), ["Credit of &lt;open&gt;", "Credit of other", files]);
+  for (const file of ["LICENSE.txt", "NOTICE.txt"]) {
+    assert.ok(combined.includes(`href="${FORMAT}/both/${file}"`) && cardOf(page, "osm").includes(`href="${FORMAT}/osm/${file}"`), file);
+  }
+  assert.doesNotMatch(buildSite({ sets: [OPEN, { ...choice, launches: [] }, COMBINED] }).pages.get("index.html"), /Source choice/u);
+});
 
 test("the short note on the licences is exact for no, one and two sources outside the combined database", () => {
   const note = (...sets) => noteOf(buildSite({ sets }).pages.get("index.html"));
@@ -139,7 +157,7 @@ test("the short note on the licences is exact for no, one and two sources outsid
     "The combined database is available under CC BY 4.0, Source osm launches under ODbL 1.0. Each source keeps its own licence: " +
       "compatible ones are combined, the others are published separately. Every set comes with its licence and credits.",
   );
-  assert.match(note(OPEN, OSM, COMBINED), /<a href="https:\/\/example\.org\/by">CC BY 4\.0<\/a>[^]*<a href="https:\/\/example\.org\/odbl">ODbL 1\.0<\/a>[^]*<a href="#licences">its own licence<\/a>/u);
+  assert.match(note(OPEN, OSM, COMBINED), /<a href="https:\/\/example\.org\/by">CC BY 4\.0<\/a>[^]*<a href="https:\/\/example\.org\/odbl">ODbL 1\.0<\/a>[^]*<a href="#data">its own licence<\/a>/u);
   assert.equal(
     text(note(OPEN, COMBINED)),
     "The combined database is available under CC BY 4.0. Each source keeps its own licence: compatible ones are combined. " +
@@ -149,10 +167,9 @@ test("the short note on the licences is exact for no, one and two sources outsid
     text(note(OPEN, OSM, share, COMBINED)),
     /^The combined database is available under CC BY 4\.0, Source osm launches under ODbL 1\.0, Source share launches under CC BY-SA 4\.0\. /u,
   );
-  // Two licences are a choice, and an empty set is not on the page.
+  // Two licences are a choice.
   const choice = { ...source("choice", BY, launches("choice", 1, "FR")), licences: [BY, ODBL] };
   assert.match(text(note(OPEN, choice, COMBINED)), /Source choice launches under CC BY 4\.0 or ODbL 1\.0\./u);
-  assert.doesNotMatch(buildSite({ sets: [OPEN, { ...choice, launches: [] }, COMBINED] }).pages.get("index.html"), /Source choice/u);
   // The licence of a source outside the combined database is never given for the combined one.
   assert.doesNotMatch(text(note(OPEN, OSM, COMBINED)).split(",")[0], /ODbL/u);
 });

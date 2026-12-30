@@ -110,6 +110,9 @@ function describe(entry, set, files) {
 const listOf = (items, word = "and") =>
   items.map((item, index) => html`${index > 0 && (index === items.length - 1 ? ` ${word} ` : ", ")}${item}`);
 
+/** The sources of a combined set. */
+const membersOf = (entry, sources) => sources.filter((source) => entry.sources.includes(source.id));
+
 /** Several licences of one set are a choice of the recipient. */
 const licenceLinks = (entry) => listOf(entry.licences.map((licence) => html`<a href="${licence.url}">${licence.name}</a>`), "or");
 
@@ -176,13 +179,20 @@ function licenceNote(combined, alone) {
       ? html`${subject(true)} ${verb} available under ${licenceLinks(entry)}`
       : html`, ${subject(false)} under ${licenceLinks(entry)}`,
   )}.
-    Each source keeps <a href="#licences">its own licence</a>: compatible ones are
+    Each source keeps <a href="#data">its own licence</a>: compatible ones are
     combined${alone.length > 0 && ", the others are published separately"}.
     Every set comes with its licence and credits.</p>`;
 }
 
+/** What to show when a set is used, and the files that say so. */
+const creditDetails = (entry, attributions) => html`<details class="credit">
+      <summary>Credit to show<span class="unseen">: ${entry.title}</span></summary>
+      <div class="credit-text">${attributions.map((attribution) => html`<p>${attribution}</p>`)}</div>
+      <p>Keep with the file: <a href="${entry.folder}/LICENSE.txt">LICENSE.txt</a> · <a href="${entry.folder}/NOTICE.txt">NOTICE.txt</a></p>
+    </details>`;
+
 function combinedCard(entry, sources) {
-  const members = sources.filter((source) => entry.sources.includes(source.id));
+  const members = membersOf(entry, sources);
   return html`<article class="combined">
     <div class="combined-text">
       <p class="label">Combined database · <code>${entry.id}</code></p>
@@ -193,6 +203,7 @@ function combinedCard(entry, sources) {
       <p>${listOf(members.map((source) => source.title))} in one database under ${licenceLinks(entry)}.
         ${entry.merged > 0 && html`${plural(entry.merged, "launch that several sources know is", "launches that several sources know are")}
         merged, and every launch names its sources.`}</p>
+      ${creditDetails(entry, members.map((source) => source.attribution))}
       ${downloads(entry)}
       <p class="meta">Changed on <time datetime="${entry.generatedAt}">${day(entry.generatedAt)}</time></p>
     </div>
@@ -210,6 +221,7 @@ function sourceCard(entry, combined) {
       <div><dt>Licence</dt><dd>${licenceLinks(entry)}</dd></div>
       <div><dt>Data of</dt><dd><time datetime="${entry.dataDate}">${day(entry.dataDate)}</time></dd></div>
     </dl>
+    ${creditDetails(entry, [entry.attribution])}
     <p class="membership">${
       homes.length > 0
         ? html`In the combined database ${listOf(homes.map((set) => html`<code>${set.id}</code>`))}`
@@ -217,21 +229,6 @@ function sourceCard(entry, combined) {
     }</p>
     ${downloads(entry)}
   </li>`;
-}
-
-/** What to show when a set is used, and where its files say so. */
-function creditRow(entry, sources) {
-  const members = sources.filter((source) => entry.sources.includes(source.id));
-  return html`<li>
-      <h3>${entry.kind === "combined" ? html`Combined database <code>${entry.id}</code>` : entry.title}</h3>
-      <p>${licenceLinks(entry)} ·
-        <a href="${entry.folder}/LICENSE.txt">LICENSE.txt</a> · <a href="${entry.folder}/NOTICE.txt">NOTICE.txt</a></p>
-      ${
-        entry.kind === "combined"
-          ? html`<p class="credit">Show the credits of ${listOf(members.map((source) => source.title))}.</p>`
-          : html`<p class="credit">${entry.attribution}</p>`
-      }
-    </li>`;
 }
 
 /**
@@ -292,7 +289,7 @@ ${licenceNote(combined, alone)}
     ${sources.map((entry) => sourceCard(entry, combined))}
   </ul>
   <p class="for-builders">For developers: <a href="index.json">index.json</a> lists every set with its licence,
-    attribution and files, the <a href="${DOCS_URL}/format.md">format description</a> explains the fields, and
+    its files and the credit to show (<code>attribution</code>), the <a href="${DOCS_URL}/format.md">format description</a> explains the fields, and
     <a href="${DOCS_URL}/caching.md">loading the data in an app</a> says how to store and update it.<br>
     Building an app? Tell your agent to use the data of <a href="${SITE_URL}">${SITE_URL}</a></p>
 </section>
@@ -312,12 +309,8 @@ ${licenceNote(combined, alone)}
 
 <section id="licences" class="band" aria-labelledby="licences-title">
   <h2 id="licences-title">Licences and credits</h2>
-  <p class="intro">When you use a set, keep its licence and show the credits of its sources. Every set carries both in
-    its files: <code>LICENSE.txt</code> and <code>NOTICE.txt</code> in its folder, and the attribution in
-    <a href="index.json">index.json</a>.</p>
-  <ul class="credits">
-    ${[...combined, ...sources].map((entry) => creditRow(entry, sources))}
-  </ul>
+  <p class="intro">When you use a set, keep its licence and show the credit of its sources. Each card above has both,
+    and so has <a href="index.json">index.json</a>.</p>
   <p class="small-print">The scripts that build the files are under the MIT licence, the pictures of this page under
     CC0, the outlines of the map are from Natural Earth. All of it is in the
     <a href="${REPOSITORY_URL}">repository</a>.</p>
