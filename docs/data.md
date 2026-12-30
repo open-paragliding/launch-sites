@@ -7,7 +7,7 @@
 | Import | once a week the records of a source are fetched and stored in `sources/<source>/sites/` | [`src/import.mjs`](../src/import.mjs) |
 | 1 Read | the stored records and their date are read | [`src/pipeline.mjs`](../src/pipeline.mjs) |
 | 2 Normalise | the adapter of the source turns its notation into the common fields and removes contact data of persons | [`src/sources/`](../src/sources/) |
-| 3 Clean | rules for all sources remove junk: texts that are only “null”, notes about an old import, impossible altitudes | [`src/clean.mjs`](../src/clean.mjs) |
+| 3 Clean | rules for all sources remove junk: HTML tags, texts that say nothing such as “n/a” or “null”, notes about an old import, impossible altitudes | [`src/clean.mjs`](../src/clean.mjs) |
 | 4 Correct | corrections of people are applied; they come after the rules and win | [`src/corrections.mjs`](../src/corrections.mjs) |
 | 5 Link and check | launches are linked with their landing places; a contact left in a text stops the build | [`src/pipeline.mjs`](../src/pipeline.mjs) |
 | 6 Deduplicate | records of the same place are grouped | [`src/match.mjs`](../src/match.mjs) |

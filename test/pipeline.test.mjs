@@ -25,6 +25,22 @@ test("a contact that the removal misses stops the build; the message names the r
   });
 });
 
+test("a contact stops the build also when a tag has hidden it from the removal", async (t) => {
+  for (const comments of ["Info<b>+43 660</b><i> 0100100</i>please", "Info<b>００４３ ６６０</b>０１００１００please", "pilot<b>@</b>example.org"]) {
+    const root = await repository(t, { [PGE_FILE]: [site("1", 47, 11, { comments })] });
+    await assert.rejects(readSources(root), ({ message }) => {
+      assert.match(message, /Contact data is left in pge:1 texts\.comments\. See/u);
+      assert.doesNotMatch(message, /660|６６０|pilot/u);
+      return true;
+    });
+  }
+});
+
+test("two altitudes on two lines are no contact", async (t) => {
+  const root = await repository(t, { [PGE_FILE]: [site("1", 47, 11, { comments: "Elevations (ft) 10000<br>12000 ft" })] });
+  await readSources(root);
+});
+
 test("a contact stops the build also when only the cleaning report would show it", async (t) => {
   const comments = "initialy imported from International Leonardo\nCall ＋４３ ６６０ ０１００１００";
   const root = await repository(t, {
