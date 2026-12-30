@@ -375,3 +375,31 @@ test("many places nearby do not make the pull request too long", () => {
   assert.match(summary, /pge:29 .*\nand 580 more\n/u);
   assert.doesNotMatch(summary, /left out|pge:30 /u);
 });
+
+test("contacts are found as pilots write them in the languages of the page", () => {
+  const samples = {
+    phone: [
+      "Telefon: 0171 1234567", "Handy 0171/1234567", "Mobil: 0664 1234567", "Bitte Hans anrufen: 0664 123 45 67", "Nummer 0171-123 4567", "Vorher anrufen unter 08041/123456", "WhatsApp 0171 1234567",
+      "Téléphone 06 12 34 56 78", "portable : 0612345678", "appeler le 06.12.34.56.78", "Appelez Jean au 612 34 56 78",
+      "Telefono: 347 1234567", "cellulare 347 123 4567", "chiamare il 347 12 34 567", "Teléfono 612 34 56 78", "móvil: 612345678", "llamar al 612 345 678", "celular 300 123 4567",
+      "Telefone 912 345 678", "telemóvel: 912345678", "celular (11) 91234-5678", "ligar para 21 91234 5678", "Zap 11 91234-5678", "O dono: 21 91234-5678",
+      "тел. 8 916 123-45-67", "тел. 8 (916) 123-45-67", "Хозяин 8 916 123-45-67", "звонить Ивану 916 123 45 67", "моб. 067 123 45 67", "вайбер 916-123-45-67",
+    ],
+    messenger: ["Телеграм @ivanov", "телеграм: ivanov_79", "Signal: @hans.79", "vk.com/ivanov79", "t.me/ivanov79", "m.me/club.79"],
+    name: ["Herr Huber fragen", "Bei Frau Maria Huber melden", "Sig. Rossi, chiedere prima", "Señor García", "a Sra. Silva", "спросить у г-на Иванова"],
+  };
+  for (const [kind, texts] of Object.entries(samples)) {
+    for (const it of texts) assert.deepEqual(findContacts(it).contacts.map((contact) => contact.kind), [kind], it);
+  }
+});
+
+test("altitudes, days, frequencies, positions and places are no contacts in any language", () => {
+  const texts = [
+    "Startplatz auf 1250 m, Landeplatz 640 m.", "Der Hang ist mobil erreichbar, 1 200 000 m² Wiese.", "Vor dem Flug anrufen, Funk 143.9875 MHz.", "Nummer 7, gesperrt vom 01.02.2026 bis 31.07.2026.",
+    "Handy: 24.12.2026", "Telefonnetz nur oben, 47.66123, 11.52345", "Gelände Nummer 2023/2024", "Der Frauenberg und die Herrgottswand.",
+    "Appeler le club avant de voler, 1850 m, vent 15-20 km/h.", "Altitude 2 350 m, dénivelé 1 100 m, parking 45.91234, 6.81234.",
+    "Chiamare il club; quota 1.250 m, dislivello 800 m, 46.12345 N 11.12345 E.", "Llamar al club. Altura 2.100 m. Abierto 2024-2025.", "Santuário Nossa Senhora Aparecida, 1.100 m.", "Virgen Nuestra Señora Candelaria",
+    "Ligar antes para o clube, 145.500 MHz.", "Звонить в клуб. Высота 1 850 м, перепад 900 м.", "Старт 8 900 м от посёлка, 43.12345, 42.12345.", "номер стоянки 12, с 01.05.2026", "Signal ist gut, 3 Balken.",
+  ];
+  for (const it of texts) assert.deepEqual(findContacts(it).contacts, [], it);
+});

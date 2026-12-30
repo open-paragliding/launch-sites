@@ -7,6 +7,15 @@ import { fillText, labelOf, plainText, problemOf, readValues, replacedTexts, TEX
 const NAME_NOTE = "[name removed]";
 const SERVICES = "QQ|we-?chat|whats\\s?app|telegram|viber|skype|instagram";
 
+// The words for a telephone and for calling in the other languages of the page, and more names of services.
+const CALLS =
+  "telefon\\p{L}*|tel[eé]fono|handy|mobil|(?:ruf|handy|mobil|telefon)?nummer|anruf\\p{L}*|portable|appel\\p{L}+|cellulare|chiam\\p{L}+|m[oó]vil|celular|" +
+  "llam\\p{L}+|telem[oó]vel|fone|ligar|тел|телефон\\p{L}*|моб\\p{L}*|номер\\p{L}*|звон\\p{L}+|позвон\\p{L}+";
+const MORE_SERVICES = `${SERVICES}|signal|zap|ват?сап|вотсап|вацап|телеграм\\p{L}*|вайбер|скайп|инстаграм`;
+/** Neither a day, two years nor an altitude. */
+const NO_DATE = "(?!\\d{1,2}\\.\\d{1,2}\\.(?:19|20)\\d{2}|(?:19|20)\\d{2}\\D{1,3}(?:19|20)\\d{2})";
+const NUMBER_END = "(?!\\s?\\d|[.,]\\d|\\s?[mм](?!\\p{L}))";
+
 const PATTERNS = [
   // Messengers first, for they can hold a number or look like an address: invitations, and a name with @ after the service.
   [/https?:\/\/(?:t\.me|wa\.me|chat\.whatsapp\.com)\/(?:(?!\[[a-z-]+ removed)[^\s"<>)])+/giu, "[contact removed]"],
@@ -56,6 +65,22 @@ const PATTERNS = [
   // A first name and a surname in capitals, or both in capitals.
   [
     /(?<=\b(?:[Cc]ontacte|CONTACTE)[rzRZ]\s)(?!(?:LA|LE|LES|UN|UNE)\s)\p{Lu}(?:[\p{Ll}-]+|[\p{Lu}-]+)\s\p{Lu}{2}[\p{Lu}'’-]*(?!\p{Ll})/gu,
+    NAME_NOTE,
+  ],
+  // The same in the other languages of the page. Right after the word any grouping counts, else only spaces, "-" and "/".
+  [new RegExp(`(?<=(?<!\\p{L})(?:${CALLS}|${MORE_SERVICES})[\\s.:]{0,3})${NO_DATE}\\(?\\d(?:[\\s()./-]{0,3}\\d){6,11}${NUMBER_END}`, "giu"), "[phone removed]"],
+  [new RegExp(`(?<=(?<!\\p{L})(?:${CALLS})[^\\d\\n]{1,25}[\\s(])${NO_DATE}\\d(?:[\\s/-]?\\d){6,11}${NUMBER_END}`, "giu"), "[phone removed]"],
+  // Mobile numbers without a word: Russia, Brazil, then Germany and Austria.
+  [/(?<![\d.,+-])8[\s-]?\(?9\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?![\d-])/gu, "[phone removed]"],
+  [/(?<![\d.,])\(?[1-9]\d\)?\s9\d{4}[-\s]\d{4}(?!\d)/gu, "[phone removed]"],
+  [/(?<![\p{N}.,])0(?:1[5-7]\d|6[5-9]\d)[\s/-]{1,3}\d{3,4}(?:[\s-]?\d){3,4}(?!\d|[.,]\d)/gu, "[phone removed]"],
+  // A name after the service, with @ or with a digit or underscore; addresses without https.
+  [new RegExp(`(?<=(?<!\\p{L})(?:${MORE_SERVICES})\\s{0,3}:?\\s{0,3})@[\\p{L}\\p{N}_.-]{2,}[\\p{L}\\p{N}_]`, "giu"), "[contact removed]"],
+  [new RegExp(`(?<=(?<!\\p{L})(?:${MORE_SERVICES})\\s{0,3}:\\s{0,3})(?!https?:|www\\.)(?=[\\w.+-]*[\\d_])[\\w.+-]*\\w{4,}`, "giu"), "[contact removed]"],
+  [/(?<![\p{L}\p{N}/.@-])(?:www\.)?(?:t\.me|wa\.me|vk\.com|m\.me)\/[\w.+-]*\w/giu, "[contact removed]"],
+  // Our Lady is no person to ask.
+  [
+    /(?<!\p{L}|(?:Nossa|Nuestra|N\.)\s)(?:Herrn?|Frau|Sig\.(?:\s?ra)?|Signor[ae]?|Sra?\.|Señora?|Senhora?|г-(?:на?|ну|жа|жу|жой)|господин\p{Ll}?|госпож\p{Ll})[^\S\r\n]+\p{Lu}\p{Ll}[\p{L}'’-]*(?:[^\S\r\n]+\p{Lu}\p{Ll}[\p{L}'’-]*)?/gu,
     NAME_NOTE,
   ],
 ];
