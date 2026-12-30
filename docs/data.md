@@ -123,12 +123,12 @@ Sources with `"schedule": "weekly"` in `source.json` are imported every week.
 ### Where it is published
 
 The workflow [Publish](../.github/workflows/publish.yml) puts the same files on two hosts that do not depend on each
-other: GitHub Pages and Cloudflare, where <https://openlaunches.org/> leads. Do not enter the domain in the settings of
+other: GitHub Pages and the project `openlaunches` of Cloudflare Pages, where <https://openlaunches.org/> leads. Do not enter the domain in the settings of
 GitHub Pages: the address of GitHub would then only redirect to it and stop working together with it.
 
 The [environment](https://github.com/CloudbasePredictor/launch-sites/settings/environments) `cloudflare` allows only
 master and has two secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token of the account with the
-permission Workers Scripts Edit and no other.
+permission Cloudflare Pages Edit and no other, which cannot change domains or DNS.
 
 ### The snapshot for Cloudbase Predictor
 

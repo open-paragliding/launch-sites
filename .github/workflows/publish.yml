@@ -98,14 +98,20 @@ jobs:
         run: |
           mkdir site
           tar -xf artifact.tar -C site
-          cp _headers site/_headers
+          # Without a page 404.html Cloudflare answers a missing file with the first page and the status 200.
+          cp _headers 404.html site/
       - name: Publish
         working-directory: hosting
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: "false"
-        run: npx --yes wrangler@4.177.0 deploy
+        run: |
+          npm install --global --silent wrangler@4.177.0
+          if ! wrangler pages project list | grep -qw openlaunches; then
+            wrangler pages project create openlaunches --production-branch master
+          fi
+          wrangler pages deploy site --project-name openlaunches --branch master --commit-dirty=true
 
   # GitHub disables the schedule of a public repository after 60 days without activity.
   enable-schedules:
