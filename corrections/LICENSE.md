@@ -4,13 +4,18 @@ This file covers the data in this folder.
 
 CloudbasePredictor launch-sites contributors
 
-The corrections with an `issue` are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) or
-[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), at the choice of the recipient. Their
-contributors have agreed to the text in [CONTRIBUTING.md](../CONTRIBUTING.md#licence-of-your-contribution); `issue` leads
-to that consent.
+The corrections with an `issue` are licensed under each of these, at the choice of the recipient:
 
-The consent allows other free and open licences as well. On this ground the corrections that are applied in a published
-set are released there under the licence of that set, for example Licence Ouverte 2.0 in the set `ffvl`.
+- [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/);
+- [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/);
+- the licence under which the source publishes the data that they correct, now or later, as long as it is a free and open
+  licence. For `ffvl` that is [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) today.
+
+So a source can take the corrections of its data and publish them with it, under its own licence. Those that are applied in a
+published set are released there under the licence of that set.
+
+The contributors have agreed to the text in [CONTRIBUTING.md](../CONTRIBUTING.md#licence-of-your-contribution), which allows
+other free and open licences as well; `issue` leads to that consent.
 
 A correction without `issue` has a value that the source gives itself, in a text or a name. It stays under the licence of
 the source.
