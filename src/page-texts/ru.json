@@ -595,6 +595,8 @@
     "report a map issue": "сообщить об ошибке на карте",
     "This page is at two addresses:": "Страница доступна по двум адресам:",
     "and": "и",
-    "All sources that may be shared under CC BY-SA": "Все источники, допускающие распространение данных по CC BY-SA"
+    "All sources that may be shared under CC BY-SA": "Все источники, допускающие распространение данных по CC BY-SA",
+    "Switch to the dark theme": "Включить тёмную тему",
+    "Switch to the light theme": "Включить светлую тему"
   }
 }

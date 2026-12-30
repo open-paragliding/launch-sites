@@ -609,9 +609,12 @@ map.on("moveend", () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveStep, SAVE_DELAY_MS);
 });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+/** The markers take their colours from the styles, which change with the system and with the button (theme.js). */
+function paintMarkers() {
   for (const layer of layers) for (const marker of layer.markers) marker.setStyle(markerStyle(layer));
-});
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintMarkers);
+addEventListener("theme", paintMarkers);
 
 // --- The search ---
 

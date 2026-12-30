@@ -147,6 +147,7 @@ const numberOf = ({ pluralParts, count }, { kind, number }) => {
 function hero(say) {
   const { t } = say;
   return html`<header class="hero">
+  <button class="theme" type="button"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="sun">${t("Switch to the dark theme")}</span><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg><span class="moon">${t("Switch to the light theme")}</span></button>
   <picture class="hero-art">
     <source media="(prefers-color-scheme: dark)" srcset="images/hero-dusk.avif" type="image/avif">
     <img src="images/hero-day.avif" width="1296" height="864" fetchpriority="high"
@@ -175,8 +176,8 @@ function mapSection({ t, parts }) {
   return html`<section class="map" aria-label="${t("Map of the launches")}">
   <a class="map-link" href="contribute/" style="${style}"
     data-top="${MAP_VIEW.top}" data-bottom="${MAP_VIEW.bottom}" data-zoom="${MAP_ZOOM}">
-    <span class="map-frame"><img src="${MAP_FILE}" width="${MAP_VIEW.width}" height="${MAP_VIEW.height}" loading="lazy"
-      alt="${t("World map with a dot at every launch of the combined database.")}"></span>
+    <span class="map-frame"><picture><source media="(prefers-color-scheme: dark)" srcset="${MAP_FILE}#dark"><img src="${MAP_FILE}" width="${MAP_VIEW.width}" height="${MAP_VIEW.height}" loading="lazy"
+      alt="${t("World map with a dot at every launch of the combined database.")}"></picture></span>
     <span class="map-text">${parts("{link:Find a launch} on the map, or add one that is missing.", { link: strong })}</span>
   </a>
 </section>`;
@@ -346,6 +347,7 @@ export function landingPage({ entries, sets, folders, hasMap = false, language =
 <meta name="color-scheme" content="light dark">
 <link rel="alternate" type="application/json" href="index.json" title="${t("The sets with their licences, attributions and files")}">
 <link rel="stylesheet" href="landing.css">
+<script src="theme.js"></script>
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
 <script src="landing.js" defer></script>
 </head>
