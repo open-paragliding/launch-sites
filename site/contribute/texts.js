@@ -48,6 +48,15 @@ export function linkParts(text) {
   return [...parts, text.slice(end)].filter((part) => part !== "");
 }
 
+/**
+ * Whether somebody reads a text in `lang` rather than its translation into `into`: when the browser names that language, and not
+ * after the other one.
+ */
+export function readsOriginal(lang, into, languages) {
+  const place = (tag) => languages.findIndex((it) => isSameLanguage(it, tag));
+  return place(lang) >= 0 && (place(into) < 0 || place(lang) < place(into));
+}
+
 /** A published text with its source and language. `languageName` gives the name of a language. */
 export function publishedText({ source, lang, text }, languageName) {
   const isKnown = Boolean(lang) && lang !== UNKNOWN_LANGUAGE;
@@ -66,5 +75,26 @@ export function publishedText({ source, lang, text }, languageName) {
   const box = document.createElement("div");
   box.className = "published";
   box.append(origin, original);
+  return box;
+}
+
+/**
+ * A published text for reading: with a machine translation into the language of the page, that one is shown and the original is
+ * one tap away, or the other way round for those who read the original. The form shows and takes only originals, `publishedText`.
+ */
+export function readableText(entry, { language, languages, languageName }) {
+  const text = entry.machineTranslations?.[language];
+  if (!text) return publishedText(entry, languageName);
+  const mark = Object.assign(document.createElement("p"), { className: "machine", textContent: "Machine translation, can be wrong" });
+  const original = [publishedText(entry, languageName)];
+  const translation = [mark, publishedText({ source: entry.source, lang: language, text }, languageName)];
+  const isOriginalFirst = readsOriginal(entry.lang, language, languages);
+  const summary = document.createElement("summary");
+  summary.append(isOriginalFirst ? `Translation: ${languageName(language)}` : `Original: ${languageName(entry.lang)}`);
+  const other = document.createElement("details");
+  other.append(summary, ...(isOriginalFirst ? translation : original));
+  const box = document.createElement("div");
+  box.className = "translated";
+  box.append(...(isOriginalFirst ? original : translation), other);
   return box;
 }

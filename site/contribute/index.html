@@ -327,7 +327,16 @@
 <h3 id="account-title" tabindex="-1">Your contributions</h3>
 <p id="account-problem" class="problem" role="alert"></p>
 <p id="account-result" role="status"></p>
-<p id="account-public">Others see only a contributor number, for example “contributor 7”. How you sign in, your name and your e-mail address are not published.</p>
+<p id="account-public">Your sign-in data is not published.</p>
+<details>
+<summary>How your data is used</summary>
+<ul>
+<li><strong>Firebase, not public.</strong> This service of Google signs you in and takes your contributions. It stores your e-mail address, the name and the address of the picture of your Google or GitHub account, when you signed in, your IP address in a log, your number, your contributions until they are on GitHub, and for a while what became of them. Only the people who run this project can see it. Nothing goes there before you press “Sign in”.</li>
+<li><strong>GitHub, public.</strong> What you write in a contribution, and your number, for example “contributor 7”.</li>
+<li><strong>This browser.</strong> A form that you have not finished, for up to 30 days and without the contact, and your e-mail address until you open the link we send.</li>
+</ul>
+<p>“Delete my account” deletes the account at once and what the database has about you by the next day. Only a ban stays, and what is on GitHub.</p>
+</details>
 
 <div id="account-start">
 <p id="account-text">Sign in to see what became of a contribution that you have sent here.</p>
@@ -362,15 +371,6 @@
 <button type="button" id="delete-account">Delete my account</button>
 </div>
 </div>
-
-<details>
-<summary>What is stored</summary>
-<p>Firebase, a service of Google, does the signing in. It stores your e-mail address, the name and the address of the picture from your Google or GitHub account, and when you have signed in, and it logs your IP address. Nothing of it is loaded before you press “Sign in” or open the link of the e-mail. Until then your browser keeps the address.</p>
-<p>A form that you have not finished stays in this browser for up to 30 days, without the contact and without what is removed from the texts anyway. It is also what comes back when you open the link of the e-mail. It is deleted when you send or discard it. If you have the same form open in several tabs, each keeps its own.</p>
-<p>What you send waits in a database of Firebase together with the id of your account. Once it is an issue on GitHub or is refused, the database keeps only its title and what became of it, for a while, so you can see it here. It also keeps your number and how many contributions you have sent. You and the people who run this project can read this.</p>
-<p>On GitHub everybody can read the contribution and your number. Your name, your e-mail address and the id of your account do not get there, unless you write them into the contribution.</p>
-<p>“Delete my account” deletes the account and what is waiting at once, and the rest from the database after the end of the day. Only a ban stays. What is on GitHub stays there.</p>
-</details>
 </section>
 </div>
 </main>

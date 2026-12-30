@@ -11,7 +11,7 @@ import { isWithoutCountry } from "./no-country.js";
 import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts } from "./personal-data.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
-import { publishedText, topicName, topicsOf } from "./texts.js";
+import { publishedText, readableText, topicName, topicsOf } from "./texts.js";
 import { WIND_STATES, windControl, windLines, windRose, windText } from "./wind.js";
 
 const L = globalThis.L;
@@ -413,11 +413,11 @@ function linkedList(site, isLoaded) {
 /** All texts of some topics; a long one is folded, see `foldTexts`. */
 const topicTexts = (topics) =>
   topics.map(([topic, texts]) =>
-    make("section", { className: topic === "warnings" ? "topic note warnings" : "topic" }, make("h3", {}, topicName(topic)), ...texts.map((entry) => publishedText(entry, languageName))));
+    make("section", { className: topic === "warnings" ? "topic note warnings" : "topic" }, make("h3", {}, topicName(topic)), ...texts.map((entry) => readableText(entry, { language: PAGE_LANGUAGE, languages: navigator.languages, languageName }))));
 
-/** Gives each text that is longer than its fold a button that opens it. */
+/** Gives each text that is longer than its fold a button that opens it. One behind its translation is opened by a tap already. */
 function foldTexts(box) {
-  for (const text of box.querySelectorAll(".topic .published")) {
+  for (const text of box.querySelectorAll(".topic .published:not(details *)")) {
     text.classList.add("folded");
     if (text.scrollHeight <= text.clientHeight + 2) {
       text.classList.remove("folded");

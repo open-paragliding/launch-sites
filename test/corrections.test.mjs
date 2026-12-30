@@ -216,8 +216,20 @@ test("a mark holds while the name and the texts are those it was read in, whatev
   for (const site of [launch(rules("Open again")), launch({ ...rules("Closed"), name: "Other hill" }), launch()]) {
     const { launches, outdated } = apply(site);
     assert.deepEqual([launches[0].status, launches[0].elevation], [undefined, 950]);
-    assert.deepEqual(outdated.map(({ field, state }) => [field, state]), [["status", "the text has changed, read it again"]]);
+    assert.deepEqual(outdated.map(({ field, state }) => [field, state]), [["status", "no longer counts: the text has changed, read it again"]]);
   }
+});
+
+test("a mark that replaces a value of the source stays when the text changes, and is reported", () => {
+  const rules = (text, status = "open") => launch({ status, texts: { rules: [{ source: "ffvl", lang: "fr", text }] } });
+  const { issue, ...origin } = ORIGIN;
+  const mark = { id: "pge:1", field: "status", was: "open", value: "restricted", ...origin, textHash: textHashOf(rules("Interdit en mai")) };
+  const apply = (site) => applyCorrections({ launches: [site], landings: [] }, [mark], "pge");
+  const resultOf = ({ launches, applied, outdated }) => [launches[0].status, applied, outdated.map(({ state }) => state)];
+  assert.deepEqual(resultOf(apply(rules("Interdit en mai"))), ["restricted", 1, []]);
+  assert.deepEqual(resultOf(apply(rules("Interdit en juin"))), ["restricted", 1, ["still counts, but the text has changed: read it again"]]);
+  // The source itself has changed the value: it wins, as without a hash.
+  assert.deepEqual(resultOf(apply(rules("Interdit", "closed"))), ["closed", 0, ["the source has changed the value"]]);
 });
 
 test("the check tells a text that an import has changed from one that our own rules have changed; both can be renewed", async (t) => {
@@ -237,14 +249,15 @@ test("the check tells a text that an import has changed from one that our own ru
   assert.equal(await renewTextHashes(root), 1);
   assert.deepEqual(await errors(), []);
 
-  const { summary } = await importRules("Open again", 7);
-  assert.match(summary, /Marks that no longer count[^]*\[pge:1\]\(http:\/\/example\.org\/\?site=1\) status: closed/u);
+  const { reading } = await importRules("Open again", 7);
+  assert.match(reading, /\[pge:1\]\S+ status: no longer counts: the text has changed/u);
   assert.deepEqual(await errors(), []);
   const { sitesOf, text } = await build(t, root);
   assert.equal(sitesOf("pge")[0].properties.status, undefined);
-  assert.match(text("reports/corrections", "outdated.tsv"), /pge:1\tstatus\tthe text has changed, read it again/u);
-  // The next import does not list it again, and without an id nothing is renewed that nobody has read.
-  assert.doesNotMatch((await importRules("Open again, really", 14)).summary, /Marks that/u);
+  assert.match(text("reports/corrections", "outdated.tsv"), /pge:1\tstatus\tno longer counts: the text has changed, read it again/u);
+  // The next import lists it only when the text has changed once more; without an id nothing is renewed that nobody has read.
+  assert.match((await importRules("Open again, really", 14)).reading, /no longer counts/u);
+  assert.equal((await importRules("Open again, really", 28)).reading, "");
   assert.equal(await renewTextHashes(root), 0);
 
   assert.equal(await renewTextHashes(root, ["pge:1"]), 1);

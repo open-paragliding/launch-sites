@@ -12,7 +12,8 @@
 | 5 Link and check | launches are linked with their landing places; a contact left in a text stops the build | [`src/pipeline.mjs`](../src/pipeline.mjs) |
 | 6 Deduplicate | records of the same place are grouped | [`src/match.mjs`](../src/match.mjs) |
 | 7 Merge | each group becomes one launch or landing place | [`src/merge.mjs`](../src/merge.mjs) |
-| 8 Write | the files of the sets and the reports are written | [`src/build-site.mjs`](../src/build-site.mjs), [`src/formats/`](../src/formats/) |
+| 8 Translate | machine translations of French texts are added, see [below](#machine-translations) | [`src/translations.mjs`](../src/translations.mjs) |
+| 9 Write | the files of the sets and the reports are written | [`src/build-site.mjs`](../src/build-site.mjs), [`src/formats/`](../src/formats/) |
 
 The page for people at the root of the site is filled from the built sets by
 [`src/landing-page.mjs`](../src/landing-page.mjs), its map is drawn from the combined set by
@@ -82,6 +83,19 @@ The open cases are published in `/reports/combined-by-sa/`, in `launches/` and `
 the same place) and `conflicts.tsv` (values that differ a lot). `landings/unlinked.tsv` has the landing places that
 are too far from their launch, `dropped.tsv` has the records that are neither.
 
+## Machine translations
+
+A French text without an English one beside it gets a machine translation, in all sets but `osm`. It is made by one
+language model and checked by another; no person has checked it. The scripts translate nothing, they only keep the
+files in `translations/`, apart from the data of the sources. The id of a text is the start of its SHA-256, so a translation ends by itself when an import or a correction
+changes the text. That stops neither the import nor the build.
+
+```sh
+node src/update-translations.mjs missing <file>   # writes the texts without a translation: [{ id, lang, topic, text }]
+node src/update-translations.mjs add <file>       # takes translations, also better ones: [{ id, en }]
+node src/update-translations.mjs unused           # lists those whose text is gone; remove-unused removes them
+```
+
 ## Layout
 
 | Path | Content |
@@ -92,6 +106,7 @@ are too far from their launch, `dropped.tsv` has the records that are neither.
 | `sources/<source>/LICENSE.md` | licence of this data and our changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
 | `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contributed data](contributing-data.md) |
+| `translations/en/<source>.json` | our machine translations of the French texts of a source, by the ids of the texts, under [our licence](../translations/LICENSE.md) |
 | `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: the page of the contributions, styles, scripts and pictures |
 | `hosting/` | settings of the copy of the site on Cloudflare |
@@ -118,9 +133,9 @@ too, else `check-build` fails. Pull requests compare it with the one on master, 
 it needs a format 3.
 
 `node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
-Sources with `"schedule": "weekly"` in `source.json` are imported every week. The pull request lists what a person
-should read: new and changed texts with words such as “closed”, from
-[`src/reading-list.mjs`](../src/reading-list.mjs), and the marks that ended with their text. It waits for nobody.
+Sources with `"schedule": "weekly"` in `source.json` are imported every week. The import waits for nobody. What a person
+should read goes into an issue, see [Corrections](contributing-data.md#corrections); the list is made by
+[`src/reading-list.mjs`](../src/reading-list.mjs).
 
 ### Where it is published
 

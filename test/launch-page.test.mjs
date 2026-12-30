@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { addressOf, readAddress } from "../site/contribute/address.js";
-import { linkParts, topicName, topicsOf } from "../site/contribute/texts.js";
+import { linkParts, readsOriginal, topicName, topicsOf } from "../site/contribute/texts.js";
 
 test("an address keeps the map and the place, and the older form without a place stays valid", () => {
   const view = { zoom: 14, centre: [47.66341, -11.5] };
@@ -25,6 +25,11 @@ test("the warnings come first, the rules next, and a topic that nobody knows yet
   assert.deepEqual(others.map(([topic]) => topicName(topic)), ["Rules and permission", "Comments", "Night flying"]);
   assert.deepEqual(others[0][1].map(({ lang }) => lang), ["en-GB", "fr", "und"]);
   assert.deepEqual(topicsOf(undefined, "en"), [[], []]);
+});
+
+test("only somebody whose browser prefers the language of a text reads the original before its translation", () => {
+  const isFirst = (...languages) => readsOriginal("fr", "en", languages);
+  assert.deepEqual([isFirst("fr-CH", "en"), isFirst("de", "fr"), isFirst("en-GB", "fr"), isFirst("de"), isFirst()], [true, true, false, false, false]);
 });
 
 test("only http addresses in a text become links, without what stands around them", () => {

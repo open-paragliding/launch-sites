@@ -1,7 +1,8 @@
 name: Import
 
 # Asks the sources with the schedule "weekly" in their source.json for new data. A change becomes a pull request; within
-# the limits of the source it is merged and published, else it waits for a person and an issue is opened.
+# the limits of the source it is merged and published, else it waits for a person and an issue is opened. Changed texts
+# that a person should read get an issue in both cases.
 on:
   schedule:
     - cron: "17 1 * * 1"
@@ -61,6 +62,7 @@ jobs:
       pull-requests: write
       actions: write
       statuses: write
+      issues: write
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -83,14 +85,14 @@ jobs:
         id: import
         env:
           SOURCE: ${{ matrix.source }}
-        run: node src/import.mjs "$SOURCE" --summary "$RUNNER_TEMP/summary.md" || test "$?" -eq 3
+        run: node src/import.mjs "$SOURCE" --summary "$RUNNER_TEMP/summary.md" --reading "$RUNNER_TEMP/reading.md" || test "$?" -eq 3
       - name: Propose the change
         if: steps.import.outputs.outcome == 'within-limits' || steps.import.outputs.outcome == 'outside-limits'
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE: ${{ matrix.source }}
           OUTCOME: ${{ steps.import.outputs.outcome }}
-        run: node src/import-pull-request.mjs "$SOURCE" "$OUTCOME" "$RUNNER_TEMP/summary.md"
+        run: node src/import-pull-request.mjs "$SOURCE" "$OUTCOME" "$RUNNER_TEMP/summary.md" "$RUNNER_TEMP/reading.md"
 
   issues:
     name: Update the issues

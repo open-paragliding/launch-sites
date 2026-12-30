@@ -19,6 +19,7 @@ import { landingPage, MAP_FILE } from "./landing-page.mjs";
 import { positionNotices } from "./merge.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
 import { formatJson } from "./source.mjs";
+import { readTranslations, translateSets } from "./translations.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -112,10 +113,13 @@ async function main() {
   const [outputDir] = process.argv.slice(2);
   if (!outputDir) throw new Error("Usage: node src/build-site.mjs <output folder>");
   const input = await readSources(ROOT);
-  const sets = makeSets({ ...input, changedAt: (paths) => commitTime(ROOT, paths) });
+  const sets = translateSets(
+    makeSets({ ...input, changedAt: (paths) => commitTime(ROOT, paths) }),
+    await readTranslations(ROOT, input.sources),
+  );
   await copyStatic(path.join(ROOT, "site"), outputDir);
   await writeSite(outputDir, buildSite({ sets, sources: input.sources, sourceCommit: git(ROOT, "rev-parse", "HEAD") }));
-  for (const { id, report, ...set } of sets) {
+  for (const { id, report, translated = 0, ...set } of sets) {
     for (const kind of KINDS) {
       const { candidates, conflicts, vetoed } = report?.[kind] ?? {};
       const details = report
@@ -124,6 +128,7 @@ async function main() {
         : "";
       console.log(`${id}: ${set[kind].length} ${kind}${details}`);
     }
+    if (translated > 0) console.log(`${id}: ${translated} texts have a machine translation`);
     if (report) console.log(`${id}: ${report.dropped.length} records are neither`);
     for (const notice of positionNotices({ id, report })) console.warn(notice);
   }

@@ -1,6 +1,6 @@
 // Checks the folders of the sources: source.json, import.json, the fields of every site by the adapter of the source,
 // unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/,
-// the decisions about duplicates and the minimum numbers in sets.json; readSources stops at contact data in a text.
+// translations/, the decisions about duplicates and the minimum numbers in sets.json; readSources stops at contact data in a text.
 //
 // Usage: node src/check-data.mjs [<source folder> ...]     without a folder all in sources/
 
@@ -28,6 +28,7 @@ import {
   SOURCE_FILE,
   SOURCES_DIR,
 } from "./source.mjs";
+import { TRANSLATIONS_FOLDER, translationErrors } from "./translations.mjs";
 
 const MAX_PRINTED_ERRORS = 50;
 
@@ -194,9 +195,25 @@ export async function checkCorrections(dir, keys) {
   return errors;
 }
 
+/** Checks the machine translations. `keys` are the keys of the sources. */
+export async function checkTranslations(dir, keys) {
+  const errors = [];
+  for (const name of (await readdir(dir)).sort()) {
+    if (!keys.some((key) => name === `${key}.json`)) {
+      errors.push(`${name} is not of a source`);
+      continue;
+    }
+    const content = await readFile(path.join(dir, name), "utf8");
+    const translations = JSON.parse(content);
+    const found = [...translationErrors(translations), ...(formatJson(translations) === content ? [] : ["is not in the canonical formatting"])];
+    errors.push(...found.map((error) => `${name} ${error}`));
+  }
+  return errors;
+}
+
 /**
- * A correction may lose its text by an import, which then names the place in import.json. Any other difference comes from
- * a change of our own, such as a cleaning rule, and would end the correction in silence.
+ * An import may change the text of a correction, and then names the place in import.json. Any other difference comes from
+ * a change of our own, such as a cleaning rule: nobody would know that the text is to be read again, or a mark would end.
  */
 export function textHashErrors(sources) {
   return sources.flatMap(({ originals, corrections, changedTexts }) =>
@@ -246,6 +263,7 @@ async function main() {
   const root = path.join(SOURCES_DIR, "..");
   const keys = sources.map(({ key }) => key);
   printResult(CORRECTIONS_FOLDER, await checkCorrections(path.join(root, CORRECTIONS_FOLDER), keys));
+  printResult(TRANSLATIONS_FOLDER, await checkTranslations(path.join(root, TRANSLATIONS_FOLDER), keys));
   printResult("sets.json", minimumErrors(await readJson(path.join(root, "sets.json")), sources));
   if (process.exitCode) return;
   const input = await readSources(root);

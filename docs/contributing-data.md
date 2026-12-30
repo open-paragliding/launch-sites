@@ -27,10 +27,16 @@ without `issue`, in a pull request, when the source itself gives the value in a 
 where. A removal always needs an issue.
 
 A correction that was read in a text can have a `textHash`, a hash of the name and the texts of the record. When the
-source changes one of them, the correction ends and `outdated.tsv` says to read the text again; the weekly import also
-lists new texts with words such as “closed”. After reading, `node src/renew-text-hashes.mjs pge:1` writes the hash of
-the present texts, for a new correction too. When our own rules change the texts, `npm run check` fails, and the same
-command without an id renews the hashes.
+source changes one of them, a person has to read the text again, and `outdated.tsv` says so. Until then a correction
+that replaces a value of the source (`was` has one) still counts: without it a closed place would be open again. One
+that fills an empty field (`was` is `null`) no longer counts.
+
+The weekly import puts these corrections, and new texts with words such as “closed”, into the issue “Changed texts to
+check”, or into a comment on it while it is open, before the import is merged. When that fails, the pull request of the
+import is closed, and the next import brings the list again. Read the texts, correct the marks or write new hashes with
+`node src/renew-text-hashes.mjs pge:1`, and close the issue with the pull request (`Closes #…`); it does not close by
+itself. The command takes the present texts, also for a new correction. When our own rules change the texts, `npm run check`
+fails, and the same command without an id renews the hashes.
 
 A landing place that is gone also disappears from the launches that name it. For a launch or landing place with several
 `members`, each record needs its own correction; the page takes care of that.
