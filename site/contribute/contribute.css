@@ -27,6 +27,7 @@
   --new-place: #17313a;
   --landing: #3f7d2c;
   --parking: #1f5fa8;
+  --here: #1a73e8;
   --tiles: none;
   --radius: 0.6rem;
 }
@@ -49,6 +50,7 @@
     --new-place: #f1eadb;
     --landing: #93d17c;
     --parking: #8fc1ff;
+    --here: #5aa2ff;
     --tiles: brightness(0.62) contrast(1.1) saturate(0.7);
   }
 }
@@ -283,6 +285,12 @@ dd:has(> .wind-view) { grid-column: 1 / -1; }
   background: var(--card); color: var(--ink); border-color: var(--ink-soft); text-shadow: none;
 }
 .leaflet-bar a.leaflet-disabled { background: var(--paper); color: var(--ink-soft); }
+/* The button that centres the map on the person, below those for the zoom. */
+.here { display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 2px; background: var(--card); color: var(--ink); cursor: pointer; }
+.here:focus-visible { outline: 2px solid var(--accent); }
+.here svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.here .dot { fill: currentColor; stroke: none; }
+.here.busy { color: var(--accent); cursor: progress; }
 .leaflet-container .leaflet-control-layers-toggle { background-color: #f3ede0; border-radius: 4px; }
 /* On a phone the credits of the map take two lines: the switch and the scale stay above them. */
 @media (max-width: 40rem) { .leaflet-bottom.leaflet-left { bottom: 2.6rem; } }

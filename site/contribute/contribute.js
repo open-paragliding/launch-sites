@@ -107,6 +107,56 @@ for (const [part, title] of [["zoom-in", t("Zoom in")], ["zoom-out", t("Zoom out
   for (const name of ["title", "aria-label"]) if (button.hasAttribute(name)) button.setAttribute(name, title);
 }
 
+/** Centres the map on the person. The browser asks for its permission first, and only after a press of the button. */
+const hereButton = make("button", { type: "button", className: "here", title: t("Centre on my position") });
+hereButton.setAttribute("aria-label", hereButton.title);
+hereButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle class="dot" cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>';
+const HereControl = L.Control.extend({
+  options: { position: "topleft" },
+  onAdd() {
+    const bar = make("div", { className: "leaflet-bar" }, hereButton);
+    L.DomEvent.disableClickPropagation(bar);
+    return bar;
+  },
+});
+new HereControl().addTo(map);
+/** The position of the person on the map: a dot in the circle of its accuracy. */
+const hereGroup = L.layerGroup().addTo(map);
+/** What the map says about this position. It goes when the person moves the map. */
+let hereText = "";
+
+function sayHere(text) {
+  hereText = text;
+  showHint();
+}
+
+function showHere({ latitude, longitude, accuracy }) {
+  const place = L.latLng(latitude, longitude);
+  const color = cssColor("--here");
+  const circle = L.circle(place, { radius: accuracy, weight: 1, color, fillColor: color, fillOpacity: 0.15, interactive: false });
+  const dot = L.circleMarker(place, { radius: 6, weight: 2, color: "#fff", fillColor: color, fillOpacity: 1, interactive: false });
+  hereGroup.clearLayers().addLayer(circle).addLayer(dot);
+  // Near enough for a place, but never so near that the circle does not fit: a computer often knows only the town.
+  map.setView(place, Math.min(Math.max(map.getZoom(), PLACE_ZOOM), map.getBoundsZoom(place.toBounds(2 * accuracy))));
+  sayHere(t("Your position, accurate to about {distance}", { distance: distanceText(Math.max(accuracy, 1)) }));
+}
+
+hereButton.addEventListener("click", () => {
+  if (hereButton.classList.contains("busy")) return;
+  const end = (say) => (result) => {
+    hereButton.classList.remove("busy");
+    say(result);
+  };
+  const fail = ({ code }) => sayHere(code === 1
+    ? t("The browser does not give your position to this page. You can allow it in the settings of the browser.")
+    : t("Your position could not be found. Try again, or search for a name."));
+  hereButton.classList.add("busy");
+  sayHere(t("Looking for your position …"));
+  if (navigator.geolocation) navigator.geolocation.getCurrentPosition(end(({ coords }) => showHere(coords)), end(fail), { enableHighAccuracy: true, timeout: 20_000, maximumAge: 30_000 });
+  else end(fail)({});
+});
+map.on("dragstart", () => sayHere(""));
+
 /** The entries of LAYERS that are published, with `manifestUrl, tiles, loads, group, sites, markers`. */
 const layers = [];
 /** Whether places are missing on the map because a file could not be loaded. */
@@ -268,6 +318,7 @@ const kindsOf = (kinds) => (kinds.length > 1 ? "both" : kinds[0]);
 
 function showHint() {
   const lines = [];
+  if (hereText) lines.push(hereText);
   if (pick) lines.push(pick.hint);
   else if (picksLanding) lines.push(t("Tap the landing place"));
   else if (current && current.action !== "gone") lines.push({ launch: t("Drag the marker to move the launch"), landing: t("Drag the marker to move the landing place") }[current.kind]);
