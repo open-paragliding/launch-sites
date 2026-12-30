@@ -6,6 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { textKey } from "../site/contribute/form.js";
+import { checkTranslations } from "../src/check-data.mjs";
 import { buildFiles } from "../src/formats/v2.mjs";
 import { launchErrors } from "../src/model.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
@@ -18,7 +19,7 @@ const RULE = "Interdit par vent d'ouest.";
 const ENGLISH = "Forbidden in west wind.";
 const entry = (lang, text, source = "own") => ({ source, lang, text });
 const record = (id, lat, texts) => ({ id, place: "launch", lat, lon: 12, observed: "2026-08-15", texts, issue: Number(id) });
-const OWN_FILE = "sources/own/translations-en.json";
+const OWN_FILE = "translations/en/own.json";
 const FILES = {
   "sources/own/sites/12.json": [record("12", 48, { rules: [entry("fr", RULE)], description: [entry("fr", "Pré"), entry("en", "Meadow")], weather: [entry("fr", "S")], access: [entry("de", RULE)] })],
   "sources/own/sites/13.json": [record("13", 49, { warnings: [entry("fr", RULE)] })],
@@ -66,7 +67,14 @@ test("the file of the translations is checked, and the message does not repeat a
 
   const root = await repository(t, { [OWN_FILE]: { [textId(RULE)]: "Call +43 660 0100100" } });
   const { sources } = await readSources(root);
-  await assert.rejects(readTranslations(root, sources), ({ message }) => /own\/translations-en\.json .*contact data/u.test(message) && !message.includes("660"));
+  await assert.rejects(readTranslations(root, sources), ({ message }) => /translations\/en\/own\.json .*contact data/u.test(message) && !message.includes("660"));
+});
+
+test("the check finds a file of no source and a wrong translation", async (t) => {
+  const check = async (name, translations) => checkTranslations(path.join(await repository(t, { [`translations/en/${name}`]: translations }), "translations/en"), ["own"]);
+  assert.deepEqual(await check("own.json", { [textId(RULE)]: ENGLISH }), []);
+  assert.deepEqual(await check("other.json", {}), ["other.json is not of a source"]);
+  assert.match((await check("own.json", { [textId(RULE)]: "a " })).join(), /^own\.json .*white space/u);
 });
 
 test("a contact stays in a translation only when its original has it", () => {

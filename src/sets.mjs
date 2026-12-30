@@ -2,7 +2,7 @@
 // itself. sets.json holds the decisions of people, this file only follows them. src/pipeline.mjs fills the sets.
 
 import { correctionsFile } from "./corrections.mjs";
-import { TRANSLATIONS_FILE } from "./translations.mjs";
+import { translationsFile } from "./translations.mjs";
 
 /** The licences a source is offered under, the recipient's choice. */
 function grantedLicences(source, licences) {
@@ -31,13 +31,13 @@ function sourceEntry(source, licences, config) {
 }
 
 /** What decides about the launches and landing places of a source. */
-const inputsOf = (source) => [source.folder, correctionsFile(source.key)];
+const inputsOf = (source) => [source.folder, correctionsFile(source.key), translationsFile(source.key)];
 
 /**
  * What decides about the content of every set, beside the folders of its sources. A corrected text is of the source `own`,
  * and so is its translation.
  */
-const SHARED_INPUTS = ["sets.json", "src", `sources/own/${TRANSLATIONS_FILE}`];
+const SHARED_INPUTS = ["sets.json", "src", translationsFile("own")];
 
 function setOf({ id, kind, title, licences, sources, inputs, config, changedAt, ...rest }) {
   return {

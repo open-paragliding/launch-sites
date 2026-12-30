@@ -5,7 +5,7 @@
 //        node src/update-translations.mjs unused           lists the translations whose text is gone
 //        node src/update-translations.mjs remove-unused    removes them
 
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { cleanText } from "./model.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
 import { formatJson, readJson } from "./source.mjs";
-import { hasOtherContact, readTranslations, TRANSLATIONS_FILE, translationTextErrors, wantedTexts } from "./translations.mjs";
+import { hasOtherContact, readTranslations, TRANSLATIONS_FOLDER, translationsFile, translationTextErrors, wantedTexts } from "./translations.mjs";
 
 async function readAll(root) {
   const input = await readSources(root);
@@ -21,9 +21,10 @@ async function readAll(root) {
 }
 
 /** Writes the file of a source in the order of the ids. */
-async function write(root, { folder }, translations) {
+async function write(root, { key }, translations) {
   const sorted = Object.entries(translations).sort(([a], [b]) => (a < b ? -1 : 1));
-  await writeFile(path.join(root, folder, TRANSLATIONS_FILE), formatJson(Object.fromEntries(sorted)), "utf8");
+  await mkdir(path.join(root, TRANSLATIONS_FOLDER), { recursive: true });
+  await writeFile(path.join(root, translationsFile(key)), formatJson(Object.fromEntries(sorted)), "utf8");
 }
 
 export async function missingTranslations(root) {

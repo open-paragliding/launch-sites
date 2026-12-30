@@ -87,7 +87,7 @@ are too far from their launch, `dropped.tsv` has the records that are neither.
 
 A French text without an English one beside it gets a machine translation, in all sets but `osm`. It is made by one
 language model and checked by another; no person has checked it. The scripts translate nothing, they only keep the
-files. The id of a text is the start of its SHA-256, so a translation ends by itself when an import or a correction
+files in `translations/`, apart from the data of the sources. The id of a text is the start of its SHA-256, so a translation ends by itself when an import or a correction
 changes the text. That stops neither the import nor the build.
 
 ```sh
@@ -103,10 +103,10 @@ node src/update-translations.mjs unused           # lists those whose text is go
 | `sources/<source>/source.json` | written by people: licence, attribution, rules of the import and its limits for launches and landing places |
 | `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import, `changedTexts`: places whose texts are no longer those of a [correction](contributing-data.md#corrections) |
 | `sources/<source>/sites/` | the records with the values of the source, one file for each country or area; FFVL and OpenStreetMap without contact data of persons |
-| `sources/<source>/translations-en.json` | machine translations of its French texts into English, by the ids of the texts |
 | `sources/<source>/LICENSE.md` | licence of this data and our changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
 | `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contributed data](contributing-data.md) |
+| `translations/en/<source>.json` | our machine translations of the French texts of a source, by the ids of the texts, under [our licence](../translations/LICENSE.md) |
 | `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: the page of the contributions, styles, scripts and pictures |
 | `hosting/` | settings of the copy of the site on Cloudflare |

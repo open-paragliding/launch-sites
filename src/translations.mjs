@@ -1,6 +1,7 @@
-// Machine translations into English of the texts that exist only in French. They are kept by source, under its licence, in
-// sources/<source>/translations-en.json: one on a line, by the id of the published text, which is a hash of it. So a
-// translation ends by itself when its text changes. src/update-translations.mjs writes the files; nothing here translates.
+// Machine translations into English of the texts that exist only in French. They are ours and not the source's, so they are
+// apart from its data: translations/en/<source>.json has one on a line, by the id of the published text, which is a hash of
+// it. So a translation ends by itself when its text changes. src/update-translations.mjs writes the files; nothing here
+// translates.
 //
 // They are added to the finished sets, and nowhere before: contributions and corrections are compared with sets that have
 // none.
@@ -16,9 +17,10 @@ import { isOfOrganisation } from "./organisation-contacts.mjs";
 import { isMissing, readJson } from "./source.mjs";
 import { sha256 } from "./tiles.mjs";
 
-export const TRANSLATIONS_FILE = "translations-en.json";
 const FROM = "fr";
 const TO = "en";
+export const TRANSLATIONS_FOLDER = `translations/${TO}`;
+export const translationsFile = (key) => `${TRANSLATIONS_FOLDER}/${key}.json`;
 /** The sets that get no translations. */
 const UNTRANSLATED_SETS = ["osm"];
 /** Any tag, also those that no source has: "<15 km/h" is none. */
@@ -58,14 +60,14 @@ export function translationErrors(translations) {
 
 /** The translations of all sources, by the key of the source and the id of the text. */
 export async function readTranslations(root, sources) {
-  const read = async ({ key, folder }) => {
-    const file = path.join(root, folder, TRANSLATIONS_FILE);
+  const read = async ({ key }) => {
+    const file = path.join(root, translationsFile(key));
     const translations = await readJson(file).catch((error) => {
       if (isMissing(error)) return {};
       throw error;
     });
     const errors = translationErrors(translations);
-    if (errors.length > 0) throw new Error(`${folder}/${TRANSLATIONS_FILE} ${errors.slice(0, 20).join("; ")}`);
+    if (errors.length > 0) throw new Error(`${translationsFile(key)} ${errors.slice(0, 20).join("; ")}`);
     return [key, translations];
   };
   return new Map(await Promise.all(sources.map(read)));
