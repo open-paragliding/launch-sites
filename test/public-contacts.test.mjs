@@ -55,7 +55,7 @@ function rulesAfter(values, input = inputOf()) {
 }
 
 test("a contact in the published text that is corrected stays as it is written there, not in another form", () => {
-  const rules = `Please ask the club. ${CLUB}`;
+  const rules = `Please do not fly alone. Ask the club. ${CLUB}`;
   assert.deepEqual(rulesAfter(edit(rules)), { text: rules, notes: [] });
   const { text: other, notes } = rulesAfter(edit("Ask the club first: +43 (660) 123-4567 or Club@example.org"));
   assert.equal(other, "Ask the club first: [phone removed] or [e-mail removed]");
@@ -64,11 +64,11 @@ test("a contact in the published text that is corrected stays as it is written t
 
 test("a new contact, one of another text, source or place, and one beside a text that stays are removed", () => {
   for (const [rules, expected, entry] of [
-    [`${CLUB}, or Mrs Berger +43 660 7654321`, `${CLUB}, or [name removed] [phone removed]`],
-    [`${CLUB}, or ＋４３ ６６０ ７６５４３２１`, `${CLUB}, or [phone removed]`],
-    // Digits that follow a published contact could belong to it.
-    [`${CLUB}, ＋４３ ６６０ ７６５４３２１`, "Club: +43 660 1234567, [e-mail removed], [phone removed]"],
-    [`${CLUB}, clu.b@example.org`, `${CLUB}, [e-mail removed]`],
+    [`${CLUB}\nor Mrs Berger +43 660 7654321`, `${CLUB}\nor [name removed] [phone removed]`],
+    [`${CLUB}\nor clu.b@example.org`, `${CLUB}\nor [e-mail removed]`],
+    // In the same sentence, all go. The same where only the plain form of the text shows the new one.
+    [`${CLUB}, clu.b@example.org`, "Club: [phone removed], [e-mail removed], [e-mail removed]"],
+    [`${CLUB}\nor ＋４３ ６６０ ７６５４３２１`, "Club: [phone removed], [e-mail removed]\nor [phone removed]"],
     ["Tower: +43 660 5550001", "Tower: [phone removed]"],
     ["Mairie: +33 4 50 11 22 33", "Mairie: [phone removed]"],
     ["Club: +43 660 1234567", "Club: [phone removed]", null],
@@ -157,9 +157,9 @@ test("the longest contribution fits into an issue, with a sign to break up at ea
 });
 
 test("the page asks about each text that would lose something, not about a published contact", () => {
-  const values = { ...edit(`${CLUB}, Tel. +43 660 7654321`), basis: "Mrs Berger said it", "place-access": "By bus" };
+  const values = { ...edit(`${CLUB}\nTel. +43 660 7654321`), basis: "Mrs Berger said it", "place-access": "By bus" };
   assert.deepEqual(contactsIn(values, PGE.texts).map(({ id, cleaned, contacts }) => [id, cleaned, contacts.map((it) => it.text)]), [
-    ["place-rules", `${CLUB}, Tel. [phone removed]`, ["+43 660 7654321"]],
+    ["place-rules", `${CLUB}\nTel. [phone removed]`, ["+43 660 7654321"]],
     ["basis", "[name removed] said it", ["Mrs Berger"]],
   ]);
   assert.deepEqual(contactsIn(withoutContacts(values, PGE.texts).values, PGE.texts), []);
@@ -194,9 +194,12 @@ const cleanedFor = (published, rules) => {
 };
 
 test("another service or another kind is another contact, also with the same name or number", () => {
-  assert.equal(cleanedFor("Ask on Telegram: @hill_pilot", "Better ask on Telegram: @hill_pilot!"), "Better ask on Telegram: @hill_pilot!");
+  assert.equal(cleanedFor("Ask on Telegram: @hill_pilot", "New hut. Ask on Telegram: @hill_pilot"), "New hut. Ask on Telegram: @hill_pilot");
   for (const rules of ["Ask on telegram: hill_pilot", "Instagram: hill_pilot"]) assert.match(cleanedFor("Telegram: hill_pilot", rules), /: \[contact removed\]$/u);
   for (const rules of ["QQ:  1234567890", "QQ (1234567890)", "QQ号 1234567890"]) assert.doesNotMatch(cleanedFor("Phone 1234567890", rules), /\d/u);
+  // The line before says what it is.
+  assert.equal(cleanedFor("Telegram:\n@hill_pilot", "Instagram:\n@hill_pilot"), "Instagram:\n[contact removed]");
+  assert.equal(cleanedFor("Tel+49\n(0) 2079460123", "Tel+44\n(0) 2079460123"), "Tel+44\n(0) [phone removed]");
   assert.equal(cleanedFor("QQ: 12345678", "Call 12345678"), "Call [phone removed]");
   for (const number of ["055501234", "0555010012"]) assert.match(cleanedFor(`Tel. ${number}`, `QQ: ${number}`), /^QQ: \[(?:contact|phone) removed\]$/u);
 });
@@ -215,20 +218,20 @@ test("a name with @ after the name of a messenger is a contact, in a contributio
 });
 
 test("the page asks about all that the removal takes out, also when a digit of another script makes a new number", () => {
-  const values = edit("Ask +43 660 1234567４ after 5pm, or Call +43 660 1234567");
+  const values = edit("Ask +43 660 1234567４ after 5pm.\nCall +43 660 1234567.");
   const texts = { rules: [text("pge", "Call +43 660 1234567.")] };
   values["replaced-texts"] = `rules ${textKey(texts.rules[0])}`;
   assert.deepEqual(contactsIn(values, texts).map(({ contacts }) => contacts.map((it) => it.text)), [["+43 660 1234567"]]);
-  assert.equal(withoutContacts(values, texts).values["place-rules"], "Ask [phone removed]４ after 5pm, or Call +43 660 1234567");
+  assert.equal(withoutContacts(values, texts).values["place-rules"], "Ask [phone removed]４ after 5pm.\nCall +43 660 1234567.");
 });
 
 test("a published contact with other digits behind it can be another one", () => {
   for (const next of [". 2 km from the hut.", " 2–3 km away.", "\n2) Start here", "\n789 now", "\n78 90 now", ", 15 minutes on foot"]) {
     assert.match(cleanedFor("Call +49 30 123456.", `Call +49 30 123456${next}`), /^Call \[phone removed\]/u);
   }
-  assert.equal(cleanedFor("Call +49 30 123456, 12 km", "Please Call +49 30 123456, 12 km!"), "Please Call +49 30 123456, 12 km!");
-  assert.match(cleanedFor("Call +49 30 123456, 12 km", "Call +49 30 123456, 89 99"), /^Call \[phone removed\]/u);
-  for (const end of ["", ".", "!", ", or come", "\nor come"]) assert.equal(cleanedFor("Call +49 30 123456.", `Call +49 30 123456${end}`), `Call +49 30 123456${end}`);
+  const range = "Call +49 30 123456. 2 km from the hut.";
+  assert.equal(cleanedFor(range, `Closed! ${range} Come early.`), `Closed! ${range} Come early.`);
+  assert.match(cleanedFor(range, "Call +49 30 123456. 2 kg of food."), /^Call \[phone removed\]/u);
   // One that is only broken in two is one.
   assert.equal(withoutHiddenPersonalData("Call +43 660\n1234567 or come"), "Call [phone removed] or come");
   assert.equal(cleanedFor("Call +43 660\n1234567", "Call +43 660\n7654321"), "Call [phone removed]");
@@ -246,22 +249,41 @@ test("a contact that only holds a published one is another contact", () => {
     ["Phone 0123456789", "Phone 0123456789-42", "Phone [phone removed]-42"],
     // Characters of half width, which together become others.
     ["Call +436601234567", "ｹﾞｰﾄ +436607654321;+436601234567", "ｹﾞｰﾄ [phone removed];[phone removed]"],
-    ["Call ＋４３６６０１２３４５６７", "Now Call ＋４３６６０１２３４５６７", "Now Call ＋４３６６０１２３４５６７"],
+    // There is no exception in a plain form.
+    ["Call ＋４３６６０１２３４５６７", "Call ＋４３６６０１２３４５６７", "Call [phone removed]"],
+    ["Write to fly@example.org", "Write to ﬂy@example.org", "Write to [e-mail removed]"],
+    ["Tel+49 (0) 2079460123", "Tel+44 (0) 2079460123", "Tel+44 (0) [phone removed]"],
   ]) assert.equal(cleanedFor(published, rules), expected);
 });
 
-test("a published contact stays in the changed text only where nothing beside it has changed", () => {
+test("a published contact stays only in an unchanged sentence", () => {
   for (const [published, token] of [
     ["Please call +43 660 1234567 before", "+43 660 1234567"], ["Tel. 0123456789 before", "0123456789"], ["Write to hill@example.org before", "hill@example.org"],
     ["On Telegram: @hill_pilots before", "@hill_pilots"], ["On Instagram: hill_pilot before", "hill_pilot"], ["Ask by https://t.me/hill before", "https://t.me/hill"],
   ]) {
-    assert.equal(cleanedFor(published, `Closed on Monday. ${published} noon`), `Closed on Monday. ${published} noon`);
+    for (const rules of [`Closed on Monday. ${published}\nLand in the south.`, `Closed!\n  ${published}  \n`]) assert.equal(cleanedFor(published, rules), rules);
     const changes = ["a", "7", ".a", "-a", "'a", "+", "_", "@", "/", "é", "４"].flatMap((sign) => [`${sign}${token}`, `${token}${sign}`]);
-    for (const change of [...changes, `${token}\n78`, `${token} 78`, `or ${token}`, `QQ: ${token}`]) {
-      const rules = published.replace(token, () => change);
+    for (const rules of [`${published} noon`, ...[...changes, `${token}\n78`, `${token} 78`, `or ${token}`, `QQ: ${token}`].map((change) => published.replace(token, () => change))]) {
       // A pattern can miss what has become no contact at all: then nothing is found without the published text either.
       assert.equal(cleanedFor(published, rules), withoutHiddenPersonalData(rules), rules);
     }
+  }
+});
+
+test("when removing something changes a sentence, no contact stays that needs it", () => {
+  assert.equal(cleanedFor("Hut\nx@example.org\n0123456789", "Club\nx@example.org\n0123456789"), "Club\n[e-mail removed]\n[phone removed]");
+  assert.equal(cleanedFor("Call Mrs Berger 0123456789", "Call Mrs Berger 0123456789"), "Call [name removed] [phone removed]");
+});
+
+test("a private character of the writer is never read as a mark of the detection", () => {
+  const EMPTY = { "contact-name": "", "contact-phone": "", "contact-email": "", "contact-url": "" };
+  for (const note of ["[contact removed]\ue000", "［contact removed］\ue000", "[phone removed\ue000", "\ue000"]) {
+    const given = `${note} Call 0123456789 NO SUNDAYS. \ue001`;
+    const found = findContacts(given);
+    assert.deepEqual(found.contacts.map((it) => it.text), ["0123456789"]);
+    assert.deepEqual([found.text, found.cleaned], [given, given.replace("0123456789", "[phone removed]")]);
+    assert.equal(moveContacts(found, EMPTY).text, given.replace("0123456789", "[see contacts]"));
+    assert.equal(withoutPersonalData(given).replace(/[\ue000\ue001]/gu, " "), found.cleaned.replace(/[\ue000\ue001]/gu, " "));
   }
 });
 
@@ -271,7 +293,7 @@ test("for random texts the question is the removal, nothing is found after it, a
     "QQ (", "@hill_pilots", "@hill.pilots", "hill_pilot", "a.b@example.org", "max.", ".au", "－", "Mrs Berger", "ｹﾞｰﾄ", "é", "²", "or",
   ];
   const published = ["+43 660 1234567", "1234567", "a.b@example.org", "@hill_pilots"];
-  const known = contactsOf(["Tel. +43 660 1234567", "Tel. 1234567 or a.b@example.org", ", a.b@example.org", "Telegram: @hill_pilots"]);
+  const known = contactsOf(["+43 660 1234567", "Tel. +43 660 1234567", "Tel. 1234567", "a.b@example.org", "or a.b@example.org", "Telegram: @hill_pilots"]);
   let state = 7;
   const next = (count) => {
     state = (Math.imul(state, 1103515245) + 12345) >>> 0;
@@ -302,9 +324,13 @@ test("moving takes away only the contacts, and nothing between them", () => {
 
 test("a hostile correction of all long texts, with a published contact many times, is checked in a short time", () => {
   const topics = Object.entries(TEXT_TOPICS);
-  const entry = text("pge", "a@b.co a@b.co");
-  const input = inputOf({ ...PGE, texts: Object.fromEntries(topics.map(([, topic]) => [topic, [entry]])) });
-  for (const sent of ["a@b.co ".repeat(285) + "\u0669".repeat(4000), "a@b.co ".repeat(571), "a@b.co,".repeat(285) + ".".repeat(4000), "a@b.co ".repeat(285) + "\u3316".repeat(280)]) {
+  const dense = "\u0669@\u0669.co,".repeat(500);
+  for (const [published, sent] of [
+    ["a@b.co a@b.co", "a@b.co ".repeat(285) + "\u0669".repeat(4000)], ["a@b.co a@b.co", "a@b.co ".repeat(285) + "\u3316".repeat(280)], ["a@b.co a@b.co", "a@b.co,".repeat(285) + ".".repeat(4000)],
+    [dense, `${dense} evening`], ["a@b.co. ".repeat(498), `${"a@b.co. ".repeat(498)}open`], ["0123456789\n".repeat(360), `${"0123456789\n".repeat(360)}open`], ["a@b.co.", "a@b.co. ".repeat(499)],
+  ]) {
+    const entry = text("pge", published);
+    const input = inputOf({ ...PGE, texts: Object.fromEntries(topics.map(([, topic]) => [topic, [entry]])) });
     const values = {
       ...edit(sent.slice(0, 4000)), ...Object.fromEntries(topics.map(([id]) => [id, sent.slice(0, 4000)])),
       "replaced-texts": topics.map(([, topic]) => `${topic} ${textKey(entry)}`).join("; "),
@@ -312,10 +338,9 @@ test("a hostile correction of all long texts, with a published contact many time
     const start = performance.now();
     const { problems } = planEntry({ content: JSON.stringify(values), consent: CONSENT }, { input, now: NOW });
     const time = performance.now() - start;
-    assert.ok(time < 2000, `${sent.slice(0, 8)} ${time} ms`);
-    // All stay in the second one; the notes in the place of the others make the text too long.
-    if (sent === "a@b.co ".repeat(571)) assert.deepEqual(problems, []);
-    else assert.ok(problems.every((it) => it.includes("too long")));
+    assert.ok(time < 2000, `${sent.slice(0, 12)} ${time} ms`);
+    // The notes in the place of the contacts can make a text too long.
+    assert.ok(problems.every((it) => it.includes("too long")));
   }
 });
 

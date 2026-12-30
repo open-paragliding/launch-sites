@@ -3,7 +3,7 @@
 // contribute.js leaves the fields of the contact out, and what the check removes from texts is removed here too. A contact that
 // is published in the text that the person edits stays.
 
-import { ACTIONS, isChannel, isLandingId, isLevelValue, KINDS, readId } from "./form.js";
+import { ACTIONS, cleanValues, isChannel, isLandingId, isLevelValue, KINDS, readId } from "./form.js";
 import { hasHiddenPersonalData, withoutHiddenPersonalData } from "./personal-data.js";
 import { readPosition } from "./positions.js";
 
@@ -54,7 +54,9 @@ const STRICT_FIELDS = [
 const keptChanges = (changes, isPublicIn) =>
   Object.entries(changes).flatMap(([name, value]) => {
     const [, isPossible] = STRICT_FIELDS.find(([pattern]) => pattern.test(name)) ?? [];
-    if (value === "" || !isPossible) return [[name, withoutHiddenPersonalData(value, isPublicIn(name.replace(/^text /u, "")))]];
+    const id = name.replace(/^text /u, "");
+    // The same text as the page asks about and sends.
+    if (value === "" || !isPossible) return [[name, withoutHiddenPersonalData(cleanValues({ [id]: value })[id] ?? value, isPublicIn(id))]];
     // As the form reads it: spaces around it do not count.
     return isPossible(value.replace(/\s+/gu, " ").trim()) ? [[name, value]] : [];
   });
