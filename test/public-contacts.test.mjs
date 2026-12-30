@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { CONSENT, CONTACT_CONSENT, FIELDS, labelOf, TEXT_TOPICS, textKey } from "../site/contribute/form.js";
-import { contactsIn, findContacts, moveContacts, withoutContacts, withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
+import { contactsIn, contactsOf, findContacts, moveContacts, withoutContacts, withoutHiddenPersonalData, withoutPersonalData } from "../site/contribute/personal-data.js";
 import { planContribution, summaryOf } from "../src/contribution.mjs";
 import { correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
 import { issueBody as queueBody, planEntry } from "../src/queue-worker.mjs";
@@ -179,4 +179,56 @@ test("a contact is moved from a text to its fields as far as it fits, and never 
   assert.deepEqual(move(`Call ${phone}`, { "contact-phone": phone, "contact-name": "Club" }), ["Call [see contacts]", { "contact-phone": phone }]);
   assert.equal(move(`Call ${phone}`, { "contact-name": "Club" }), undefined);
   assert.equal(move("Write to fly@example"), undefined);
+});
+
+test("another service or another kind is another contact, also with the same name or number", () => {
+  const cleanedFor = (published, rules) => {
+    const entry = text("pge", published);
+    return withoutContacts(edit(rules, entry), { rules: [entry] }).values["place-rules"];
+  };
+  assert.equal(cleanedFor("Telegram: hill_pilot", "Ask on telegram: @hill_pilot"), "Ask on telegram: @hill_pilot");
+  assert.equal(cleanedFor("Telegram: hill_pilot", "Instagram: hill_pilot"), "Instagram: [contact removed]");
+  for (const number of ["055501234", "0555010012"]) assert.match(cleanedFor(`Tel. ${number}`, `QQ: ${number}`), /^QQ: \[(?:contact|phone) removed\]$/u);
+});
+
+test("a name with @ after the name of a messenger is a contact, in a contribution and in a source", () => {
+  for (const [given, found] of [["Telegram: @hill_pilots", "@hill_pilots"], ["Instagram @hillpilots.", "@hillpilots"]]) {
+    assert.deepEqual(findContacts(given).map(({ kind, text: it }) => [kind, it]), [["messenger", found]]);
+    assert.doesNotMatch(withoutPersonalData(given), /hill/u);
+  }
+  assert.deepEqual(findContacts("Meet @ the telegram office"), []);
+});
+
+test("the page asks about all that the removal takes out, also when a digit of another script makes a new number", () => {
+  const values = edit("Call +43 660 1234567４ after 5pm, or +43 660 1234567");
+  const texts = { rules: [text("pge", "Call +43 660 1234567.")] };
+  values["replaced-texts"] = `rules ${textKey(texts.rules[0])}`;
+  assert.deepEqual(contactsIn(values, texts).map(({ contacts }) => contacts.map((it) => it.text)), [["+43 660 1234567４"]]);
+  assert.equal(withoutContacts(values, texts).values["place-rules"], "Call [phone removed] after 5pm, or +43 660 1234567");
+});
+
+test("a number does not go on in the next sentence, line or part of a list", () => {
+  const known = contactsOf(["Call +43 660 1234567."]);
+  for (const next of [". 2 km from the hut.", ".\n2 km from the hut.", "\n10:00 to 12:00 only", ", 15 minutes on foot"]) {
+    assert.deepEqual(findContacts(`Call +43 660 1234567${next}`, known), []);
+    assert.equal(withoutHiddenPersonalData(`Call +43 660 7654321${next}`, known), `Call [phone removed]${next}`);
+  }
+  // But one that is only broken in two is one.
+  assert.equal(withoutHiddenPersonalData("Call +43 660\n1234567 or come"), "Call [phone removed] or come");
+});
+
+test("moving takes away only what says nothing between two parts of a contact", () => {
+  const EMPTY = { "contact-name": "", "contact-phone": "", "contact-email": "", "contact-url": "" };
+  const moved = (given) => moveContacts({ text: given, contacts: findContacts(given) }, EMPTY).text;
+  assert.equal(moved("Call 0612345678, not hill@example.org"), "Call [see contacts], not [see contacts]");
+  assert.equal(moved("Call 0612345678. Fly hill@example.org"), "Call [see contacts]. Fly [see contacts]");
+  for (const between of [" or ", ", ", " / ", ", E-mail: ", " and mail "]) assert.equal(moved(`Call 0612345678${between}hill@example.org.`), "Call [see contacts].");
+});
+
+test("many places nearby do not make the pull request too long", () => {
+  const near = Array.from({ length: 600 }, (_, index) => ({ site: { id: `pge:${index + 10}`, name: "n".repeat(100) }, distance: index / 3 }));
+  const summary = summaryOf({ issue: 12, kind: "launch", lines: ["pge:1: Hill"], places: [], near, notes: [] });
+  assert.ok(summary.length < 5_000);
+  assert.match(summary, /pge:29 .*\nand 580 more\n/u);
+  assert.doesNotMatch(summary, /left out|pge:30 /u);
 });

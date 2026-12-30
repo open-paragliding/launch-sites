@@ -1377,9 +1377,9 @@ function foundBox(found) {
   const reason = isContactGiven ? "Only one contact can be added at a time: send another one afterwards." : "It is not complete enough for the fields of a contact.";
   const title = make("p", { id: `found-title-${id}` }, make("strong", {}, `This looks like ${isName ? "the name of a person" : "a contact"}: ${things}`));
   const text =
-    "It is not published in this text and would be removed. " +
-    (current.action === "gone" ? "" : `Contacts go into “${labelOf("place-contact")}”, where pilots find them and they can be removed again. ${canMove ? "" : `${reason} `}`) +
-    "Is it something else? Then write it in other words, or leave it out.";
+    "It would be removed from this text. " +
+    (current.action === "gone" ? "" : `Contacts go into “${labelOf("place-contact")}”. ${canMove ? "" : `${reason} `}`) +
+    "If it is something else, write it in other words.";
   const box = make(
     "div", { className: "found", id: `found-${id}` }, title, make("p", {}, text),
     make("div", { className: "row" }, ...(canMove ? [actionButton("Move it to the contact", () => moveFound(id))] : []), actionButton("Leave it out", () => leaveOut(id))),
@@ -1408,11 +1408,8 @@ function moveFound(id) {
     updateFound();
     return;
   }
-  for (const [field, value] of Object.entries(moved.values)) {
-    if (byId(field).value.trim() === value) continue;
-    byId(field).value = value;
-    byId("contact-consent").checked = false;
-  }
+  for (const [field, value] of Object.entries(moved.values)) byId(field).value = value;
+  byId("contact-consent").checked = false;
   byId(id).value = moved.text;
   showContactBox();
   changed();

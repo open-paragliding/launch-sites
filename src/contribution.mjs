@@ -18,6 +18,8 @@ import { formatJson } from "./source.mjs";
 import * as own from "./sources/own.mjs";
 
 const NEAR_METRES = 300;
+/** So many of the places nearby are named in the pull request, the nearest first. */
+const MAX_NEAR = 20;
 const PLURALS = { launch: "launches", landing: "landing places" };
 const NO_ANSWER = "_No response_";
 const CONTACTS = "contacts";
@@ -435,9 +437,10 @@ function mapLinks({ lat, lon }) {
 
 function nearText(near, kind, intro = `Perhaps one of them is the same ${KINDS[kind]}`) {
   if (near.length === 0) return `No other published ${KINDS[kind]} is within ${NEAR_METRES} m.`;
-  const lines = near.map(
+  const lines = near.slice(0, MAX_NEAR).map(
     ({ site, set, distance }) => `${Math.round(distance)} m  ${site.id}  ${valueText(site.name)}${set ? `  (set ${set.id}: ${set.title})` : ""}`,
   );
+  if (near.length > MAX_NEAR) lines.push(`and ${near.length - MAX_NEAR} more`);
   return `**Other published ${PLURALS[kind]} within ${NEAR_METRES} m.** ${intro}.\n\n${displayText(lines)}`;
 }
 
