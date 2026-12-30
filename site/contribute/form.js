@@ -10,6 +10,12 @@ const TEMPLATE = "launch.yml";
 /** The statements are stored as they are here, in English, also when the page has shown them in another language too. */
 export const CONSENT = "I collected this data myself or have the right to share it. I license it under CC BY-SA 4.0 or ODbL 1.0, at the choice of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under other free and open licences.";
 export const CONSENT_LABEL = "Licence";
+/** The licences that the statement names. A translation names them in the same way. */
+export const LICENCES = { "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/", "ODbL 1.0": "https://opendatacommons.org/licenses/odbl/1-0/" };
+/** A text in parts: strings, and `{ text, url }` for the name of a licence. */
+export const licenceParts = (text) =>
+  text.split(new RegExp(`(${Object.keys(LICENCES).map((name) => name.replaceAll(".", "\\.")).join("|")})`, "u"))
+    .map((part) => (Object.hasOwn(LICENCES, part) ? { text: part, url: LICENCES[part] } : part));
 /** For the contact of a person, which is published as it is written. */
 export const CONTACT_CONSENT = "This is my own contact, or the person has agreed to its publication here.";
 /** Enough for a contact with a role of ORGANISATION_ROLES. */

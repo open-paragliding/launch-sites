@@ -3,7 +3,7 @@
 
 import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
-import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
 import { finder } from "./finder.js";
 import { LANGUAGE, parts, plural, t } from "./i18n.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "./languages.js";
@@ -1180,17 +1180,27 @@ const removedOf = (name) => (current.site?.[name] ?? []).filter((entry) => !kept
 
 /** A contact that is typed in needs a consent; a role alone is refused by the check. */
 const isContactNew = () => CONTACT_FIELDS.some((id) => byId(id).value.trim() !== "");
-/** A statement as a person agrees to it. It is stored in English: in another language the page shows both. */
-const statement = (english) =>
-  LANGUAGE === RECOMMENDED_LANGUAGE ? [english] : [
-    t(english),
-    make("span", { className: "original" }, t("This English text is stored and counts:"), " ", make("span", { lang: RECOMMENDED_LANGUAGE }, english)),
-  ];
+/**
+ * Shows a statement as a person agrees to it. It is stored in English, so in another language the English text is below the
+ * translation, one tap away.
+ */
+function showStatement(id, english) {
+  const box = byId(id);
+  // It is shown again after each change of the form: an open text stays open.
+  if (box.dataset.statement === english) return;
+  box.dataset.statement = english;
+  const withLinks = (text) => licenceParts(text).map((part) => (typeof part === "string" ? part : make("a", { href: part.url, target: "_blank", rel: "noopener" }, part.text)));
+  box.replaceChildren(...withLinks(t(english)));
+  if (LANGUAGE === RECOMMENDED_LANGUAGE) return;
+  byId(`${id}-english`).replaceChildren(
+    make("details", {}, make("summary", {}, t("The English text counts")), make("p", { lang: RECOMMENDED_LANGUAGE }, ...withLinks(english))),
+  );
+}
 const consentText = () => consentFor(byId("contact-role").value);
 
 function showContactBox() {
   byId("contact-box").hidden = !isContactNew();
-  byId("contact-consent-text").replaceChildren(...statement(consentText()));
+  showStatement("contact-consent-text", consentText());
 }
 
 /** The new level as the form sends it, also one that is not complete, so that the check can say it. */
@@ -2109,7 +2119,7 @@ form.addEventListener("submit", (event) => {
   const title = `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}`;
   const { url, omitted } = issueUrl(values, title);
   byId("open-issue").href = url;
-  byId("consent").replaceChildren(...statement(CONSENT));
+  showStatement("consent", CONSENT);
   byId("copy-result").textContent = "";
   byId("copy").onclick = () => copy(asText(values));
   byId("omitted").replaceChildren(

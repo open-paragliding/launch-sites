@@ -2,6 +2,7 @@
 
 import { readFile } from "node:fs/promises";
 
+import { LICENCES } from "../site/contribute/form.js";
 import { keysOfPage } from "./site-pages.mjs";
 
 const FOLDER = new URL("../site/contribute/", import.meta.url);
@@ -12,7 +13,7 @@ export const PAGE_FILES = ["contribute.js", "account.js", "finder.js", "texts.js
 export const SHARED_FILES = ["form.js", "positions.js", "personal-data.js", "answers.js"];
 /** Texts of the shared files that the page never shows: they are about what only GitHub or a program can write wrongly. */
 export const ENGLISH_ONLY = new Set([
-  "Licence", "landing place", "What to do", "Kind of place", "Other names to remove", "Published texts to replace", "Consent for the contact",
+  "Licence", "CC BY-SA 4.0", "ODbL 1.0", "landing place", "What to do", "Kind of place", "Other names to remove", "Published texts to replace", "Consent for the contact",
   "Kind of launch", "Good wind directions", "Possible wind directions", "Bad wind directions", "May anyone fly or land here",
   "Use the code of a language, for example: en", "Leave it as the page has filled it in, or empty.", "Use {words}.", "Use {words}, for example: S, SW",
   "Use add, correct or gone.", "Use launch or landing.", "Use an id such as pge:11216 or pge:landing-11216.", "A wind direction is both good and possible.",
@@ -182,6 +183,7 @@ export function translationErrors(language, texts, keys) {
     }
     for (const it of isPlural ? Object.values(value) : [value]) {
       if (namesIn(it) !== namesIn(text) || /[{}]/u.test(it.replace(/\{\w+(?::[^{}]+)?\}/gu, ""))) errors.push(`other names in braces: ${text}`);
+      for (const licence of Object.keys(LICENCES)) if (text.includes(licence) && !it.includes(licence)) errors.push(`does not name ${licence}: ${text}`);
       if (it.trim() !== it || it === "") errors.push(`is empty or has spaces around it: ${text}`);
     }
     // A button that a text names has the words of the button.

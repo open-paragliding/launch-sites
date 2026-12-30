@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import vm from "node:vm";
 
-import { problemOf } from "../site/contribute/form.js";
+import { CONSENT, CONTACT_CONSENT, licenceParts, LICENCES, ORGANISATION_CONSENT, problemOf } from "../site/contribute/form.js";
 import { translator } from "../site/contribute/i18n.js";
 import { buildSite } from "../src/build-site.mjs";
 import { languageErrors, readLanguages } from "../src/page-texts.mjs";
@@ -105,9 +105,29 @@ test("a page is translated between its tags and in the texts of its tags", () =>
   );
 });
 
+test("what a person agrees to is stored and sent in English on every page", async () => {
+  // The texts that are sent come from form.js, which knows no language; the translation is only shown.
+  for (const name of SHARED_FILES) assert.doesNotMatch(await readPageFile(name), /i18n\.js|navigator|document/u, name);
+  const [account, form] = await Promise.all(["account.js", "contribute.js"].map(readPageFile));
+  assert.match(account, /sendEntry\(queue, \{[^}]*\bconsent: CONSENT, values \}\)/u);
+  assert.match(form, /const consentText = \(\) => consentFor\(byId\("contact-role"\)\.value\);/u);
+  assert.match(form, /values\["contact-consent"\] = byId\("contact-consent"\)\.checked \? consentText\(\) : "";/u);
+  assert.equal(CONSENT, "I collected this data myself or have the right to share it. I license it under CC BY-SA 4.0 or ODbL 1.0, at the choice of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under other free and open licences.");
+});
+
+test("the names of the licences are links in the statement, and a translation without them is refused", () => {
+  const parts = licenceParts(CONSENT);
+  assert.deepEqual(parts.filter((part) => typeof part !== "string"), Object.entries(LICENCES).map(([text, url]) => ({ text, url })));
+  assert.equal(parts.map((part) => part.text ?? part).join(""), CONSENT);
+  for (const text of [CONTACT_CONSENT, ORGANISATION_CONSENT]) assert.deepEqual(licenceParts(text), [text]);
+  const check = (text) => translationErrors("de", { [CONSENT]: text }, [{ text: CONSENT, isPlural: false }]);
+  assert.deepEqual(check("Lizenz: CC BY-SA 4.0 oder ODbL 1.0."), []);
+  assert.deepEqual(check("Lizenz: CC-BY-SA 4.0 oder ODbL 1.0."), [`does not name CC BY-SA 4.0: ${CONSENT}`]);
+});
+
 /** A language in which every letter is another one: what stays Latin on a page is not translated. */
 async function strangeLanguage(forms) {
-  const strange = (text) => text.replace(/\{\w+:?|\p{L}/gu, (part) => (part.startsWith("{") ? part : "ж"));
+  const strange = (text) => text.replace(/\{\w+:?|CC BY-SA 4\.0|ODbL 1\.0|\p{L}/gu, (part) => (/^(?:\{|CC|ODbL)/u.test(part) ? part : "ж"));
   const texts = (await siteTexts()).map(({ text, isPlural }) => [text, isPlural ? Object.fromEntries(forms.map((form) => [form, strange(text)])) : strange(text)]);
   return { name: "Deutsch", texts: Object.fromEntries(texts) };
 }

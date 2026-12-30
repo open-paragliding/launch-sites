@@ -19,6 +19,7 @@ The site is written in English. Every other language is one file, `src/page-text
   behind the colon are a link: translate them, keep `{group:`.
 - A text with a number has the forms that the language needs: `one` and `other`, in Russian `one`, `few` and `many`.
 - A button that a text names in “…” has the same words there as on the button.
+- The names of the licences in the statement, “CC BY-SA 4.0” and “ODbL 1.0”, stay as they are: the page makes links of them.
 
 To add a language, or to change one, put the file there and run:
 
