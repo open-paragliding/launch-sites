@@ -131,6 +131,16 @@ p {
   top: 1rem;
 }
 
+/* Only for screen readers. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* The first screen */
 
 .hero {
@@ -556,7 +566,7 @@ p {
 }
 
 .source dl {
-  margin: 1rem 0 1.2rem;
+  margin: 1rem 0 0;
   border-top: 1.5px solid var(--rule);
 }
 
@@ -578,6 +588,36 @@ p {
 
 .source dd {
   margin: 0;
+}
+
+.credit {
+  margin-bottom: 1.2rem;
+  border-bottom: 1.5px solid var(--rule);
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.combined .credit {
+  margin-top: 1.2rem;
+  border-top: 1.5px solid var(--rule);
+}
+
+.credit summary {
+  padding: 0.75rem 0;
+  cursor: pointer;
+  outline-offset: 0;
+}
+
+.credit p {
+  margin-bottom: 0.7rem;
+}
+
+/* One click selects the whole text. */
+.credit-text {
+  font: 0.84rem/1.5 var(--mono);
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
 }
 
 .membership {
@@ -636,33 +676,6 @@ p {
 
 #licences {
   padding-top: 0;
-}
-
-.credits {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: 0 3rem;
-  margin: 2.2rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.credits li {
-  padding: 1.1rem 0 1.2rem;
-  border-top: 1.5px solid var(--rule);
-}
-
-.credits h3 {
-  font-size: 1.2rem;
-}
-
-.credits p {
-  margin-top: 0.35rem;
-}
-
-.credits .credit {
-  font: 0.84rem/1.5 var(--mono);
-  color: var(--ink-soft);
 }
 
 .small-print {
