@@ -130,3 +130,34 @@ export async function scriptTexts() {
   }
   return [...texts.values()];
 }
+
+const namesIn = (text) => [...text.matchAll(/\{\w+\}/gu)].map(([name]) => name).sort().join();
+
+/**
+ * What is wrong with the translations of a language: `texts` by their English text, as in its files. `keys` are the texts of the
+ * page, as scriptTexts gives them. A plural needs the forms that `language` has for whole numbers below a million.
+ */
+export function translationErrors(language, texts, keys) {
+  const known = new Map(keys.map((key) => [key.text, key]));
+  const errors = Object.keys(texts).filter((text) => !known.has(text)).map((text) => `not on the page: ${text}`);
+  const rules = new Intl.PluralRules(language);
+  const forms = [...new Set(Array.from({ length: 200 }, (_, count) => rules.select(count)))].sort();
+  for (const { text, isPlural } of keys) {
+    const value = Object.hasOwn(texts, text) ? texts[text] : undefined;
+    if (value === undefined || value === "") {
+      errors.push(`missing: ${text}`);
+      continue;
+    }
+    if (isPlural !== (typeof value === "object")) {
+      errors.push(`${isPlural ? "needs its plural forms" : "has no plural"}: ${text}`);
+      continue;
+    }
+    if (isPlural && Object.keys(value).sort().join() !== forms.join()) errors.push(`needs the forms ${forms.join(", ")}: ${text}`);
+    for (const it of isPlural ? Object.values(value) : [value]) if (namesIn(it) !== namesIn(text)) errors.push(`other names in braces: ${text}`);
+    // A button that a text names has the words of the button.
+    for (const [, name] of text.matchAll(/“([^”{}]+)”/gu)) {
+      if (typeof texts[name] === "string" && !isPlural && !value.includes(texts[name])) errors.push(`does not name “${texts[name]}”: ${text}`);
+    }
+  }
+  return errors;
+}

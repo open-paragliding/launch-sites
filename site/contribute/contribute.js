@@ -98,6 +98,11 @@ L.control.scale({ imperial: false }).addTo(map);
 /** On a small screen the list of the layers would cover the map. */
 const isSmall = matchMedia("(max-width: 59.99rem)").matches;
 const layerControl = L.control.layers({ [t("Relief")]: relief, [t("Streets")]: streets }, null, { collapsed: isSmall, position: "bottomleft" }).addTo(map);
+// Leaflet has its own titles in English only.
+for (const [part, title] of [["zoom-in", t("Zoom in")], ["zoom-out", t("Zoom out")], ["layers-toggle", t("Layers")]]) {
+  const button = map.getContainer().querySelector(`.leaflet-control-${part}`);
+  for (const name of ["title", "aria-label"]) if (button.hasAttribute(name)) button.setAttribute(name, title);
+}
 
 /** The entries of LAYERS that are published, with `manifestUrl, tiles, loads, group, sites, markers`. */
 const layers = [];
@@ -852,7 +857,8 @@ addEventListener("popstate", ({ state }) => {
 });
 
 /** The address of the open place, with the place in the middle of the map. */
-const linkOfPlace = () => new URL(addressOf({ ...opened, zoom: Math.max(map.getZoom(), PLACE_ZOOM) }), location.href.split("#")[0].split("?")[0]).href;
+/** Without the language of this page: the link opens in the one of the reader. */
+const linkOfPlace = () => new URL(addressOf({ ...opened, zoom: Math.max(map.getZoom(), PLACE_ZOOM) }), new URL("contribute/", ROOT)).href;
 // On a phone the link goes to another app at once.
 const canShare = isSmall && matchMedia("(pointer: coarse)").matches && typeof navigator.share === "function";
 if (canShare) byId("place-share").textContent = t("Share");
@@ -1595,6 +1601,10 @@ function keepDraft({ isPrepared = false } = {}) {
   if (!current?.state || current.isSent || !(current.isTouched || isPrepared)) return;
   const { action, kind, site, draftId, start, isOnGithub = false } = current;
   const changes = formChanges();
+  // Its page can have another language than the one that goes on with it.
+  for (const [id, isFilled] of [["text-language", filledTexts().length > 0], ["other-name-language", control("other-name").value.trim() !== ""]]) {
+    if (isFilled) changes[`text ${id}`] = control(id).value;
+  }
   const name = site ? nameOf(site) : control("site-name").value.trim() || positionText(formPlace());
   saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${t(ACTIONS[action](kind))}: ${name}`, isOnGithub, isWithoutContact: hasContact() || current.lacksContact, changes, isPublicIn: publicTests(changedValues(), site?.texts) });
   current.isTouched = false;
@@ -1618,6 +1628,10 @@ function leaveSent() {
 function applyDraft({ changes, isWithoutContact }) {
   const marks = Object.fromEntries(Object.entries(wind.get()).flatMap(([state, directions]) => directions.map((direction) => [direction, state])));
   const isRemoved = (name) => changes[name] === "";
+  const hasText = (...ids) => ids.some((id) => changes[`text ${id}`]);
+  // A draft of the time when the page was only in English does not say its language.
+  if (hasText(...Object.keys(TEXT_TOPICS))) control("text-language").value = RECOMMENDED_LANGUAGE;
+  if (hasText("other-name")) control("other-name-language").value = RECOMMENDED_LANGUAGE;
   for (const [name, value] of Object.entries(changes)) {
     const [, type, rest] = /^(\S+) (.+)$/su.exec(name) ?? [];
     if (type === "text") {

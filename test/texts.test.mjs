@@ -1,11 +1,16 @@
 // The texts of the page and their translations.
 
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import vm from "node:vm";
 
 import { problemOf } from "../site/contribute/form.js";
 import { translator } from "../site/contribute/i18n.js";
-import { ENGLISH_ONLY, literalsOf, markedTexts, PAGE_FILES, readPageFile, scriptTexts, SHARED_FILES, unmarkedTexts } from "./page-texts.mjs";
+import { PAGE_LANGUAGES } from "../src/page-languages.mjs";
+import { keysOfPage, pageErrors, sitePages, translatePage } from "../src/site-pages.mjs";
+import GERMAN from "./fixtures/texts/de.js";
+import { ENGLISH_ONLY, literalsOf, markedTexts, PAGE_FILES, readPageFile, scriptTexts, SHARED_FILES, translationErrors, unmarkedTexts } from "./page-texts.mjs";
 
 test("a text without a translation is shown in English, with its values", () => {
   for (const { t, plural } of [translator("en"), translator("de", {})]) {
@@ -54,4 +59,80 @@ test("a problem has its sentences for the page and the whole text in English", (
     sentences: [{ text: "“{label}” cannot be read.", values: undefined }, { text: "At most {max}.", values: { max: 9 } }],
     text: "“Altitude in metres” cannot be read. At most 9.",
   });
+});
+
+const readHtml = () => readFile(new URL("../site/contribute/index.html", import.meta.url), "utf8");
+
+test("every language of the page has all its texts and no other", async () => {
+  const [ofScripts, ofPage] = [await scriptTexts(), keysOfPage(await readHtml()).map((text) => ({ text, isPlural: false }))];
+  for (const language of Object.keys(PAGE_LANGUAGES)) {
+    const { default: scripts } = await import(`../site/contribute/texts/${language}.js`);
+    const { default: page } = await import(`../src/page-texts/${language}.mjs`);
+    // A text in both files has one translation, and a text of one file can name a button of the other.
+    assert.deepEqual(Object.keys(scripts).filter((text) => Object.hasOwn(page, text) && page[text] !== scripts[text]), [], language);
+    assert.deepEqual(translationErrors(language, scripts, ofScripts), [], language);
+    assert.deepEqual(translationErrors(language, page, ofPage), [], language);
+    assert.deepEqual(translationErrors(language, { ...scripts, ...page }, [...ofScripts, ...ofPage]), [], language);
+  }
+});
+
+test("the check of a language finds missing, unknown and wrong texts", () => {
+  const keys = [
+    { text: "Show all" }, { text: "{count} result", isPlural: true }, { text: "“{label}” cannot be read." }, { text: "Your form is still open. “Cancel” closes it." }, { text: "Cancel" },
+  ].map((key) => ({ isPlural: false, ...key, text: key.isPlural ? `${key.text}s` : key.text }));
+  assert.deepEqual(translationErrors("de", GERMAN, keys), []);
+  assert.deepEqual(translationErrors("de", { ...GERMAN, Cancel: "Schließen", "Show all": "", Old: "Alt" }, keys), [
+    "not on the page: Old", "missing: Show all", "does not name “Schließen”: Your form is still open. “Cancel” closes it.",
+  ]);
+  assert.deepEqual(translationErrors("de", { ...GERMAN, "“{label}” cannot be read.": "„{name}“ ist nicht lesbar." }, keys), ["other names in braces: “{label}” cannot be read."]);
+  assert.deepEqual(translationErrors("ru", GERMAN, keys), ["needs the forms few, many, one: {count} results"]);
+  assert.deepEqual(translationErrors("de", { ...GERMAN, "{count} results": "{count} Treffer" }, keys), ["needs its plural forms: {count} results"]);
+});
+
+test("a page is translated between its tags and in the texts of its tags", () => {
+  const html = '<meta name="viewport" content="width"><meta name="description" content="A &amp; b"><p>One <b translate="no">Brand <i>x</i></b> two.</p><input placeholder="Word" id="a"><br>&copy; 5';
+  assert.equal(
+    translatePage(html.replace("&copy; ", ""), (text) => `<${text}>`),
+    '<meta name="viewport" content="width"><meta name="description" content="&lt;A &amp; b>"><p>&lt;One> <b translate="no">Brand <i>x</i></b> &lt;two.></p><input placeholder="&lt;Word>" id="a"><br>5',
+  );
+});
+
+test("each language has a page of its own that names the others and leads to files that are there", async () => {
+  const html = await readHtml();
+  const languages = { de: "Deutsch", fr: "Français" };
+  const marked = Object.fromEntries(keysOfPage(html).map((text) => [text, `⟦${text}⟧`]));
+  const pages = sitePages(html, { languages, texts: { de: marked, fr: marked } });
+  const folder = new URL("../site/", import.meta.url);
+  const read = async (file) => pages.get(file) ?? (/^(?:index\.html|contribute\/texts\/\w+\.js)$/u.test(file) ? "" : readFile(new URL(file, folder), "utf8").catch(() => undefined));
+  assert.deepEqual(await pageErrors(read, languages), []);
+  const page = pages.get("de/contribute/index.html");
+  assert.match(page, /<html lang="de">[^]*<title>⟦Map of launches[^]*<span id="language-name" translate="no">Deutsch<\/span>/u);
+  assert.match(page, /<a href="\.\.\/\.\.\/" translate="no">Open Launches Database<\/a>/u);
+  assert.match(page, /href="\.\.\/\.\.\/contribute\/\?language=en" hreflang="en"/u);
+  assert.match(pages.get("sitemap.xml"), /<loc>https:\/\/openlaunches\.org\/fr\/contribute\/<\/loc>/u);
+  assert.throws(() => sitePages(html, { languages, texts: { de: marked, fr: {} } }), /no text in fr for: Map of launches/u);
+  pages.delete("fr/contribute/index.html");
+  assert.ok((await pageErrors(read, languages)).includes("fr/contribute/index.html is missing"));
+  // Without another language nobody sees anything of it.
+  assert.deepEqual([...sitePages(html, { languages: {}, texts: {} }).keys()], ["sitemap.xml"]);
+});
+
+test("an English address leads on to the language of the person", async () => {
+  const code = await readFile(new URL("../site/language.js", import.meta.url), "utf8");
+  const leadsTo = (address, { browser = ["en-US"], stored = null, lang = "en" } = {}) => {
+    const url = new URL(address, "https://example.org/sub/");
+    let target;
+    const location = { search: url.search, hash: url.hash, pathname: url.pathname, replace: (to) => (target = to) };
+    const document = { currentScript: { src: "https://example.org/sub/language.js", dataset: { languages: "de fr" } }, documentElement: { lang }, addEventListener() {} };
+    vm.runInNewContext(code, { URL, URLSearchParams, document, location, navigator: { languages: browser }, localStorage: { getItem: () => stored } });
+    return target;
+  };
+  assert.equal(leadsTo("contribute/?x=1#site=a", { browser: ["nl", "de-AT", "en"] }), "/sub/de/contribute/?x=1#site=a");
+  assert.equal(leadsTo("contribute/", { browser: ["de"], stored: "fr" }), "/sub/fr/contribute/");
+  assert.equal(leadsTo("contribute/", { browser: ["de"], stored: "en" }), undefined);
+  assert.equal(leadsTo("contribute/", { browser: ["en", "de"] }), undefined);
+  assert.equal(leadsTo("contribute/", { browser: ["nl"], stored: "xx" }), undefined);
+  assert.equal(leadsTo("contribute/?language=en", { browser: ["de"] }), undefined);
+  assert.equal(leadsTo("contribute/?mode=signIn&oobCode=1&lang=en", { browser: ["de"] }), undefined);
+  assert.equal(leadsTo("de/contribute/", { browser: ["fr"], lang: "de" }), undefined);
 });
