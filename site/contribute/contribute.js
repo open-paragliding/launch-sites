@@ -10,7 +10,7 @@ import { changedLists, entryLists, isSamePosition } from "./lists.js";
 import { isWithoutCountry } from "./no-country.js";
 import { contactProblems, removedNote, withoutContacts } from "./personal-data.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
-import { readIds, readNames, sameNamed, searchNames } from "./search.js";
+import { readIds, readNames, searchNames, tellApart } from "./search.js";
 import { publishedText, topicName, topicsOf } from "./texts.js";
 import { WIND_STATES, windControl, windLines, windRose, windText } from "./wind.js";
 
@@ -303,8 +303,6 @@ function show(id, title) {
 
 function showStart() {
   reset();
-  opened = null;
-  saveStep();
   map.closePopup();
   byId("start-title").textContent = "Choose a launch, a landing place or a new place";
   byId("start-intro").textContent = START_INTRO;
@@ -317,7 +315,7 @@ const START_INTRO = byId("start-intro").textContent;
 /** After a launch the person can add its landing place, as a contribution of its own. */
 function showLandingChoice() {
   leaveSent();
-  showStart();
+  goToStart();
   picksLanding = true;
   byId("start-title").textContent = "Where is the landing place?";
   byId("start-intro").textContent = "Tap it on the map, or tap a square if it is there already.";
@@ -329,7 +327,16 @@ function removeMarker() {
   placeMarker = null;
 }
 
+/** Renewed whenever the page shows something else. */
+let choice = {};
+/** Tells whoever waits for a file whether the page still shows what it was asked for. */
+function latest() {
+  const own = choice;
+  return () => choice === own;
+}
+
 function reset() {
+  choice = {};
   keepDraft();
   current = null;
   picksLanding = false;
@@ -379,7 +386,8 @@ const factList = (rows) => {
 
 const heightText = (from, to) => {
   const metres = Math.round(to.elevation - from.elevation);
-  if (!metres) return undefined;
+  if (Number.isNaN(metres)) return undefined;
+  if (metres === 0) return "same altitude";
   return `${Math.abs(metres)} m ${metres < 0 ? "lower" : "higher"}`;
 };
 
@@ -489,7 +497,8 @@ function showSite(site) {
   show("place", byId("place-title"));
   foldTexts(byId("place-details"));
   // The other end of a link can lie in a tile that the map has not needed yet.
-  if (kind === "landing" || !linkedSites(site).every(({ site: it }) => it)) loadAround(site).then(() => linked.isConnected && showLinked(true));
+  const isLatest = latest();
+  if (kind === "landing" || !linkedSites(site).every(({ site: it }) => it)) loadAround(site).then(() => isLatest() && showLinked(true));
 }
 
 function actionButton(text, onClick, className = "") {
@@ -501,18 +510,16 @@ function actionButton(text, onClick, className = "") {
 /** Shows a new place with what is close to it, the choice first that the person came for. */
 async function showPlace(place) {
   const kinds = picksLanding ? ["landing"] : ["launch", "landing"];
-  openStep({ ...place });
   reset();
   map.closePopup();
-  map.setView([place.lat, place.lon], Math.max(map.getZoom(), PLACE_ZOOM));
   placeMarker = dragMarker([place.lat, place.lon], kinds.length === 1 ? "pin landing" : "pin", "The new place", (moved) => {
     Object.assign(place, moved);
     byId("place-title").textContent = positionText(place);
   });
-  const marker = placeMarker;
+  const isLatest = latest();
   const update = async () => {
     const isChecked = await loadAround(place);
-    if (placeMarker !== marker || current) return;
+    if (!isLatest()) return;
     byId("place-details").replaceChildren(
       ...unfinishedHere({ place }),
       ...(isChecked ? [] : [uncheckedNotice()]),
@@ -522,7 +529,7 @@ async function showPlace(place) {
       ...kinds.map((kind) => actionButton(`Add a ${KINDS[kind]} here`, () => startForm("add", kind, { place }), "primary")),
     );
   };
-  marker.on("dragend", () => {
+  placeMarker.on("dragend", () => {
     opened = { lat: place.lat, lon: place.lon };
     saveStep();
     update();
@@ -559,7 +566,7 @@ map.on("click", ({ latlng }) => {
     return;
   }
   if (map.getZoom() < MIN_ZOOMS.launches) map.setView(latlng, map.getZoom() + 3);
-  else showPlace({ lat, lon });
+  else openPlace({ lat, lon });
 });
 map.on("moveend", () => {
   updateMap();
@@ -606,7 +613,7 @@ async function searchOptions(text) {
   const optionOf = (launch, more = []) => ({
     name: launch.name,
     detail: [launch.otherName, launch.country && countryNames.of(launch.country), ...more].filter(Boolean).join(" · "),
-    open: () => openById(launch.id, launch, { isCentred: true }),
+    open: () => openById(launch.id, launch),
   });
   const id = readId(text.trim());
   if (id) {
@@ -616,13 +623,19 @@ async function searchOptions(text) {
   // On a map of the whole world its middle says nothing about where the person looks.
   const middle = map.getZoom() >= MIN_ZOOMS.launches ? map.getCenter().wrap() : undefined;
   const found = searchNames(names, text, { distanceTo: middle && ((launch) => map.distance(middle, launch)) });
-  const alike = sameNamed(found);
-  return found.map((launch) => optionOf(launch, [middle ? distanceText(launch.distance) : alike.has(launch.id) && shortPosition(launch)]));
+  const distance = ({ distance: metres }) => (middle ? [distanceText(metres)] : []);
+  const details = tellApart(found, [
+    distance,
+    (launch) => [...distance(launch), shortPosition(launch)],
+    (launch) => [...distance(launch), positionText(launch)],
+    (launch) => [...distance(launch), positionText(launch), launch.id],
+  ]);
+  return found.map((launch) => optionOf(launch, details.get(launch.id)));
 }
 
 finder(
   { form: byId("go"), input: byId("go-position"), list: byId("go-list"), said: byId("go-said"), problem: byId("go-problem") },
-  { search: searchOptions, optionOfPosition: (place) => ({ name: positionText(place), detail: "Show this position", open: () => showPlace(place) }) },
+  { search: searchOptions, optionOfPosition: (place) => ({ name: positionText(place), detail: "Show this position", open: () => openPlace(place) }) },
 );
 
 // --- The address and the way back ---
@@ -631,40 +644,41 @@ const SAVE_DELAY_MS = 300;
 let saveTimer;
 /** What the address names: `{ id, lat, lon }` of a published place, only the position of a new one, or null at the start. */
 let opened = null;
+/** Whether the current entry of the history is that of a form; it is one more than that of its place. */
+let isFormStep = false;
 /** The number of the current entry in the history of this page. */
 let step = Number.isInteger(history.state?.step) ? history.state.step : 0;
-/** The address has the code of an e-mail until account.js has read it. */
+/** The address has the code of an e-mail until account.js has read it, and stays as it is so long. */
 function isEmailLink() {
   return new URLSearchParams(location.search).has("oobCode");
 }
 const stepOf = ({ id, lat, lon }) => ({ id, lat, lon });
 
-function currentAddress() {
+/** What the page shows, as the arguments for the history. */
+function currentStep() {
   const { lat, lng: lon } = map.getCenter().wrap();
-  return addressOf({ zoom: map.getZoom(), lat, lon, id: opened?.id });
+  const view = { zoom: map.getZoom(), lat, lon };
+  return [{ step, opened, isFormStep, view }, "", isEmailLink() ? undefined : addressOf({ ...view, id: opened?.id })];
 }
 
 /** Writes what the page shows into the current entry of the history. */
 function saveStep() {
   clearTimeout(saveTimer);
-  if (!isEmailLink()) history.replaceState({ step, opened }, "", currentAddress());
+  history.replaceState(...currentStep());
 }
 
-/** A place is opened: one entry more, so Back closes it. Of new places only the last one has an entry. */
-function openStep(next) {
-  if (isEmailLink()) {
-    opened = next;
-    return;
-  }
+/** The person opens a place or a form: one entry more, so Back closes it. Of new places only the last one has an entry. */
+function openStep(next, { isForm = false } = {}) {
   saveStep();
-  const isSameEntry = opened && opened.id === next.id;
+  const isSameEntry = isForm ? isFormStep : !isFormStep && opened && opened.id === next.id;
   opened = next;
+  isFormStep = isForm;
   if (isSameEntry) {
     saveStep();
     return;
   }
   step += 1;
-  history.pushState({ step, opened }, "", currentAddress());
+  history.pushState(...currentStep());
 }
 
 // Chromium loses the state of an entry that is written while the page is loaded again.
@@ -676,11 +690,25 @@ function openSite(site, { isCentred = false } = {}) {
   showSite(site);
 }
 
+function openPlace(place) {
+  openStep({ lat: place.lat, lon: place.lon });
+  map.setView([place.lat, place.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+  return showPlace(place);
+}
+
+/** The current entry becomes that of the start. */
+function goToStart() {
+  opened = null;
+  isFormStep = false;
+  saveStep();
+  showStart();
+}
+
 /** Closes the place or the form, as Back of the browser does; without an entry before it the page goes to its start. */
 function leave() {
   reset();
-  if (step > 0 && !isEmailLink()) history.back();
-  else showStart();
+  if (step > 0) history.back();
+  else goToStart();
 }
 byId("place-back").addEventListener("click", leave);
 
@@ -718,10 +746,16 @@ async function findSite(id, at) {
   }
 }
 
-/** Opens a place of which only the id and about where it is are known. */
-async function openById(id, at, { isCentred = false } = {}) {
-  openStep({ id, lat: at.lat, lon: at.lon });
-  const about = opened;
+function openById(id, { lat, lon }) {
+  openStep({ id, lat, lon });
+  return showById(id, { isCentred: true });
+}
+
+/**
+ * Shows a place of which only the id and, in `opened`, about where it is are known. `isCentred`: the map goes to it; when it
+ * is not given, only if the place is not on the map.
+ */
+async function showById(id, { isCentred } = {}) {
   reset();
   map.closePopup();
   byId("place-title").textContent = "Loading the place …";
@@ -729,31 +763,39 @@ async function openById(id, at, { isCentred = false } = {}) {
   byId("place-details").replaceChildren();
   byId("place-actions").replaceChildren();
   show("place", byId("place-title"));
-  const { site, isChecked } = await findSite(id, at);
-  // Something else is open by now.
-  if (opened !== about || current) return;
+  const isLatest = latest();
+  const { site, isChecked } = await findSite(id, opened);
+  if (!isLatest()) return;
+  if (!site && isChecked) {
+    goToStart();
+    notify(`This ${KINDS[kindOf({ id })]} is not in the data any more. The map shows where the link leads.`);
+    return;
+  }
   if (!site) {
-    showStart();
-    notify(isChecked ? `This ${KINDS[kindOf({ id })]} is not in the data any more. The map shows where the link leads.` : "The place could not be loaded. Reload the page to try again.");
+    // The address keeps the id, so loading the page again is another try.
+    byId("place-title").textContent = "The place could not be loaded";
+    byId("place-details").replaceChildren(make("p", { className: "problem" }, "Reload the page to try again."));
     return;
   }
   opened = stepOf(site);
-  // Whoever comes back to a place finds the map as it was.
-  if (isCentred || map.getZoom() < MIN_ZOOMS.launches || !map.getBounds().contains([site.lat, site.lon])) map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+  if (isCentred ?? (map.getZoom() < MIN_ZOOMS.launches || !map.getBounds().contains([site.lat, site.lon]))) {
+    map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+  }
   saveStep();
   showSite(site);
 }
 
-/** Shows what the current entry of the history names. */
-function enter() {
-  const { id } = readAddress(location.hash);
+/** Shows what the current entry of the history names, and writes nothing into it. A form comes back as its place, with the draft. */
+function restoreStep() {
+  const { state } = history;
+  const { view, id = state?.opened?.id } = readAddress(location.hash);
+  const known = state?.view ? { zoom: state.view.zoom, centre: [state.view.lat, state.view.lon] } : view;
+  if (known) map.setView(known.centre, known.zoom, { animate: false });
   const { lat, lng: lon } = map.getCenter().wrap();
-  opened = history.state?.opened ?? null;
-  if (id) {
-    const at = opened?.id === id ? opened : { lat, lon };
-    opened = { id, ...at };
-    openById(id, at);
-  } else if (opened && !opened.id) showPlace({ lat: opened.lat, lon: opened.lon });
+  opened = state?.opened ?? (id ? { id, lat, lon } : null);
+  isFormStep = Boolean(state?.isFormStep);
+  if (id) showById(id, { isCentred: state?.view ? false : undefined });
+  else if (opened) showPlace({ lat: opened.lat, lon: opened.lon });
   else showStart();
 }
 
@@ -768,12 +810,8 @@ addEventListener("popstate", ({ state }) => {
     return;
   }
   step = isTyped ? step + 1 : state.step;
-  const { view } = readAddress(location.hash);
-  if (isTyped) {
-    history.replaceState({ step }, "");
-    if (view) map.setView(view.centre, view.zoom);
-  }
-  enter();
+  if (isTyped) history.replaceState({ step }, "");
+  restoreStep();
 });
 
 /** The address of the open place, with the place in the middle of the map. */
@@ -844,11 +882,11 @@ function clearLists() {
   landingMarks.clearLayers();
 }
 
-/** Writes the position in a field in the plain way, when the field has one. */
-function showPlainPosition(input) {
-  const place = readTypedPosition(input.value);
-  if (place) input.value = positionText(place);
-}
+/** The position in a field in the plain way in which it is sent; a text without one stays. */
+const plainPosition = (text) => {
+  const place = readTypedPosition(text);
+  return place ? positionText(place) : text;
+};
 
 /** What is in the row of a new parking place, as it is checked; only a position is sent. */
 const parkingText = ({ input }) => cleanValues({ "place-parking": input.value })["place-parking"] ?? "";
@@ -899,7 +937,7 @@ function newParkingRow(text = "") {
   input.value = text;
   const row = { input, marker: null };
   input.addEventListener("change", () => {
-    showPlainPosition(input);
+    input.value = plainPosition(input.value);
     showParking(row);
     if (row.marker && pick?.row === row) pick.stop();
   });
@@ -1326,10 +1364,10 @@ const draftBoxes = () => [...form.querySelectorAll('input[type="checkbox"]:not(#
 /** What is in the form as texts by names, without anything of a contact and without published texts that are not changed. */
 function formState() {
   const parts = [
-    ...[...form.elements].filter(isPlainField).filter(({ id }) => !isTextUnchanged(id) && !isLanguageTold(id)).map(({ id, value }) => [`text ${id}`, value]),
+    ...[...form.elements].filter(isPlainField).filter(({ id }) => !isTextUnchanged(id) && !isLanguageTold(id)).map(({ id, value }) => [`text ${id}`, id === "position" ? plainPosition(value) : value]),
     ...draftBoxes().map((box) => [`box ${box.name} ${box.value}`, isTicked(box)]),
     ...Object.entries(wind.get()).flatMap(([state, directions]) => directions.map((direction) => [`wind ${direction}`, state])),
-    ...parkings.map((row, index) => (row.input ? [`parking ${index}`, row.input.value] : [`published-parking ${positionText(row.place)}`, "yes"])),
+    ...parkings.map((row, index) => (row.input ? [`parking ${index}`, plainPosition(row.input.value)] : [`published-parking ${positionText(row.place)}`, "yes"])),
     ...landingIds.map((id) => [`landing ${id}`, "yes"]),
     ...DRAFT_LISTS.flatMap((name) => kept[name].map((entry) => [`${name} ${KEPT_LISTS[name].keyOf(entry)}`, "yes"])),
     ...Object.entries(editedTexts).filter(([id]) => !isTextUnchanged(id)).map(([id, { key }]) => [`edited ${id}`, key]),
@@ -1422,12 +1460,16 @@ function applyDraft({ changes, isWithoutContact }) {
   if (isWithoutContact) byId("form-intro").append(" ", make("strong", {}, "The contact was not kept. Give or remove it once more."));
 }
 
-/** Opens the form of a draft again. Returns whether its place is there. */
+/**
+ * Opens the form of a draft again. Returns whether its place is there; undefined when the person has opened something else
+ * while it was loaded.
+ */
 async function continueDraft({ id: draftId, action, kind, site: id, place }) {
+  const isLatest = latest();
   // Also for a new place: the launches close to it tell the country.
   await loadAround(place);
+  if (!isLatest()) return undefined;
   if (!id) {
-    map.setView([place.lat, place.lon], Math.max(map.getZoom(), PLACE_ZOOM));
     openForm(action, kind, { place: { ...place } }, draftId);
     return true;
   }
@@ -1444,7 +1486,10 @@ function draftQuestion(draft, onDiscard) {
   problem.setAttribute("role", "alert");
   const proceed = actionButton("Continue", async () => {
     problem.textContent = "";
-    if (!(await continueDraft(draft))) problem.textContent = "This place could not be loaded, or it is no longer published. Try again later, or discard this.";
+    for (const button of [proceed, discard]) button.disabled = true;
+    const isFound = await continueDraft(draft);
+    for (const button of [proceed, discard]) button.disabled = false;
+    if (isFound === false) problem.textContent = "This place could not be loaded, or it is no longer published. Try again later, or discard this.";
   });
   const discard = actionButton("Discard", () => {
     endDraft(draft.id);
@@ -1484,6 +1529,7 @@ function startForm(action, kind, about) {
     openForm(action, kind, about);
     return;
   }
+  reset();
   byId("place-title").textContent = "Not finished yet";
   byId("place-details").replaceChildren(...draftQuestion(draft, () => startForm(action, kind, about)));
   byId("place-share").hidden = true;
@@ -1493,8 +1539,8 @@ function startForm(action, kind, about) {
 
 /** `from` is the id of the draft that this form goes on with. */
 function openForm(action, kind, { site, place }, from) {
-  // The form has a step of its own to go back to, also one that starts from a draft.
-  openStep(site ? stepOf(site) : { lat: place.lat, lon: place.lon });
+  choice = {};
+  openStep(site ? stepOf(site) : { lat: place.lat, lon: place.lon }, { isForm: true });
   const draftId = crypto.randomUUID();
   const draft = from && takeDraft(from, draftId);
   const target = site ?? { ...place, sports: ["paragliding"] };
@@ -1531,7 +1577,7 @@ function openForm(action, kind, { site, place }, from) {
   byId("near").replaceChildren();
   showProblems([]);
   if (action !== "gone") {
-    if (site) map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+    map.setView([target.lat, target.lon], Math.max(map.getZoom(), PLACE_ZOOM));
     placeMarker?.remove();
     placeMarker = dragMarker([target.lat, target.lon], kind === "landing" ? "pin landing" : "pin", `Position of the ${KINDS[kind]}`, (moved) => {
       control("position").value = positionText(moved);
@@ -1805,7 +1851,7 @@ control("place-status").addEventListener("change", ({ target }) => {
 });
 control("position").addEventListener("change", () => {
   // Written in another way, or as the link of a map, it is shown as it is sent.
-  showPlainPosition(control("position"));
+  control("position").value = plainPosition(control("position").value);
   const place = readPosition(control("position").value);
   if (!place) return;
   placeMarker?.setLatLng([place.lat, place.lon]);
@@ -1864,7 +1910,7 @@ byId("send").addEventListener("sent", () => {
  */
 byId("send").addEventListener("continue", async ({ detail: { draftId } }) => {
   const draft = readDrafts().find(({ id }) => id === draftId);
-  showStart();
+  goToStart();
   if (!draft || !(await continueDraft(draft))) return;
   current.isReminded = true;
   if (current.isFromDraft && !current.lacksContact) form.requestSubmit();
@@ -1877,7 +1923,7 @@ byId("open-issue").addEventListener("click", () => {
 });
 byId("another").addEventListener("click", () => {
   leaveSent();
-  showStart();
+  goToStart();
 });
 
 async function copy(text, result = byId("copy-result")) {
@@ -1919,8 +1965,6 @@ for (const [id, [name, texts]] of Object.entries(CHECKED_LISTS)) {
 // The link of an e-mail brings back its form when the person is signed in, see account.js.
 if (!isEmailLink()) showDrafts();
 control("observed").max = new Date().toLocaleDateString("sv");
-if (!isEmailLink()) {
-  if (!Number.isInteger(history.state?.step)) history.replaceState({ step }, "");
-  if (readAddress(location.hash).id || history.state.opened) enter();
-}
+if (!Number.isInteger(history.state?.step)) history.replaceState({ step }, "");
+if (!isEmailLink() && (readAddress(location.hash).id || history.state.opened)) restoreStep();
 updateMap();

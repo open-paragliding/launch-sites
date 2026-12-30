@@ -63,10 +63,19 @@ export function searchNames(launches, query, { distanceTo, limit = 20 } = {}) {
     .slice(0, limit);
 }
 
-/** The launches of a list that another one of the same name and country is in too: only their position tells them apart. */
-export function sameNamed(launches) {
-  const keyOf = ({ name, country }) => `${fold(name)} ${country}`;
-  const counts = new Map();
-  for (const launch of launches) counts.set(keyOf(launch), (counts.get(keyOf(launch)) ?? 0) + 1);
-  return new Set(launches.filter((launch) => counts.get(keyOf(launch)) > 1).map(({ id }) => id));
+/**
+ * What a list says about each launch beside its name, by the ids. `details` are functions that say more and more about a
+ * launch: those that look the same with one get the next.
+ */
+export function tellApart(launches, details) {
+  const said = new Map();
+  let alike = launches;
+  for (const detail of details) {
+    const groups = Map.groupBy(alike, (launch) => {
+      said.set(launch.id, detail(launch));
+      return JSON.stringify([fold(launch.name), launch.country, launch.otherName, said.get(launch.id)]);
+    });
+    alike = [...groups.values()].filter((group) => group.length > 1).flat();
+  }
+  return said;
 }

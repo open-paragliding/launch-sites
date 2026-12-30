@@ -36,6 +36,14 @@ test("only http addresses in a text become links, without what stands around the
   assert.equal(linkParts(text).map((part) => part.text ?? part).join(""), text);
 });
 
+test("a long text of a stranger takes no long time", () => {
+  const started = performance.now();
+  for (const text of [`https://${".".repeat(50_000)}x${")".repeat(50_000)}`, `https://x/${"(".repeat(50_000)}${")".repeat(50_000)}`, "https://x/).".repeat(20_000)]) {
+    assert.equal(linkParts(text).map((part) => part.text ?? part).join(""), text);
+  }
+  assert.ok(performance.now() - started < 2000);
+});
+
 test("the previews of the page name its address and a picture of the promised size", async () => {
   const page = await readFile(new URL("../site/contribute/index.html", import.meta.url), "utf8");
   assert.match(page, /<link rel="canonical" href="https:\/\/openlaunches\.org\/contribute\/">/u);

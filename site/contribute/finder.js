@@ -1,7 +1,7 @@
 // The field above the map that takes the name of a launch, its id or a position, with the results below it while one types.
 
 import { readId } from "./form.js";
-import { isLikePosition, positionProblem, readTypedPosition } from "./positions.js";
+import { isLikePosition, isNumberPair, positionProblem, readTypedPosition } from "./positions.js";
 import { fold, MIN_LETTERS } from "./search.js";
 
 const NOTHING_FOUND = "No launch has this name. Is it missing? Find its place on the map and tap it there to add it.";
@@ -16,6 +16,8 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
   let active = -1;
   /** The search for the text in the field. */
   let running = Promise.resolve();
+  /** The newest search; an answer to an older one is not shown. */
+  let newest = null;
 
   function say(text, isShown = false) {
     said.textContent = text;
@@ -38,6 +40,9 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
   }
 
   function close() {
+    // The person has left the search that still runs.
+    if (newest) say("");
+    newest = null;
     list.hidden = true;
     options = [];
     list.replaceChildren();
@@ -78,32 +83,30 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
   async function update() {
     const text = input.value;
     tellProblem("");
+    close();
     const place = readTypedPosition(text);
     if (place) {
       say("");
       show([optionOfPosition(place)]);
       return;
     }
-    if (fold(text).length < MIN_LETTERS || /^\s*(?:https?|geo):/iu.test(text)) {
-      close();
+    // Two numbers are no name, and what is wrong with them is said when the person has typed them.
+    if (fold(text).length < MIN_LETTERS || isNumberPair(text) || /^\s*(?:https?|geo):/iu.test(text)) {
       say("");
       return;
     }
-    if (options.length === 0) say("Searching …", true);
+    say("Searching …", true);
+    const own = {};
+    newest = own;
     const result = await search(text).catch(() => null);
     // The person has typed on, or has left the field.
-    if (input.value !== text) return;
-    if (document.activeElement !== input) {
-      close();
-      say("");
-      return;
-    }
+    if (newest !== own) return;
+    newest = null;
     if (result?.length > 0) {
       say(`${result.length} ${result.length === 1 ? "result" : "results"}`);
       show(result);
       return;
     }
-    close();
     // Half a position is no name that is missing.
     if (!result) say("The names of the launches could not be loaded. Try again.", true);
     else if (readId(text.trim())) say("No launch has this id.", true);

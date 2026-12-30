@@ -33,14 +33,14 @@ export function linkParts(text) {
   let end = 0;
   for (const { 0: found, index } of text.matchAll(/\bhttps?:\/\/[^\s<>"“”«»]+/giu)) {
     // What closes the sentence or the bracket around the address is not a part of it.
-    let address = found;
-    for (;;) {
-      const shorter = address.replace(/[.,;:!?'’*]+$/u, "");
-      const isOpen = shorter.endsWith(")") && shorter.split(")").length > shorter.split("(").length;
-      const next = isOpen || /[\]}]$/u.test(shorter) ? shorter.slice(0, -1) : shorter;
-      if (next === address) break;
-      address = next;
+    let length = found.length;
+    let surplus = found.split(")").length - found.split("(").length;
+    for (; length > 0; length -= 1) {
+      const last = found[length - 1];
+      if (last === ")" && surplus > 0) surplus -= 1;
+      else if (!".,;:!?'’*]}".includes(last)) break;
     }
+    const address = found.slice(0, length);
     if (!URL.canParse(address)) continue;
     parts.push(text.slice(end, index), { text: address, url: new URL(address).href });
     end = index + address.length;

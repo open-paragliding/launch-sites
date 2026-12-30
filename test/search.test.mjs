@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fold, readIds, readNames, sameNamed, searchNames } from "../site/contribute/search.js";
+import { fold, readIds, readNames, searchNames, tellApart } from "../site/contribute/search.js";
 
 const launches = (...rows) => readNames(["#launch-names\t1", "#columns\tid\tlatitude\tlongitude\tcountry\tname", ...rows.map((row) => row.join("\t")), ""].join("\n"), "id\tname\npge:1\tDer Säntis\n");
 const LAUNCHES = launches(
@@ -36,10 +36,15 @@ test("a launch is found by another name too, once, and says by which one", () =>
   assert.deepEqual([launch.id, launch.name, launch.otherName, others.length], ["pge:1", "Hoher Kasten", "Der Säntis", 0]);
 });
 
-test("of equal names the nearest comes first, and the list knows which ones are alike", () => {
+test("of equal names the nearest comes first, and what tells them apart is said", () => {
   assert.deepEqual(found("brauneck", { distanceTo: ({ lat }) => 100 - lat }), ["pge:20", "pge:2"]);
-  assert.deepEqual([...sameNamed(searchNames(LAUNCHES, "brauneck"))], ["pge:2", "pge:20"]);
-  assert.deepEqual([...sameNamed(searchNames(LAUNCHES, "grappa"))], []);
+  const digits = (count) => ({ lat }) => lat.toFixed(count);
+  const details = [() => "", digits(1), digits(3), ({ id }) => id];
+  const said = (...rows) => [...tellApart([...launches(...rows).values()], details).values()];
+  assert.deepEqual(said(["pge:1", 47.11, 9, "ch", "A"], ["pge:2", 47.11, 9, "ch", "B"], ["pge:3", 47.11, 9, "at", "A"]), ["", "", ""]);
+  assert.deepEqual(said(["pge:1", 47.11, 9, "ch", "A"], ["pge:2", 47.31, 9, "ch", "a"]), ["47.1", "47.3"]);
+  assert.deepEqual(said(["pge:1", 47.11, 9, "ch", "A"], ["pge:2", 47.12, 9, "ch", "A"], ["pge:3", 47.3, 9, "ch", "A"]), ["47.110", "47.120", "47.3"]);
+  assert.deepEqual(said(["pge:1", 47.11, 9, "ch", "A"], ["pge:2", 47.11, 9, "ch", "A"]), ["pge:1", "pge:2"]);
   assert.equal(found("a", { limit: 1 }).length, 0);
   assert.equal(found("gr", { limit: 2 }).length, 2);
 });
