@@ -52,6 +52,41 @@ function point(radius, degrees) {
 const wedge = (inner, outer, from, to) =>
   `M${point(inner, from)}L${point(outer, from)}A${outer} ${outer} 0 0 1 ${point(outer, to)}L${point(inner, to)}A${inner} ${inner} 0 0 0 ${point(inner, from)}Z`;
 
+const markOf = (wind, direction) => WIND_STATES.find((state) => wind?.[state]?.includes(direction)) ?? "none";
+
+/** Draws the eight directions into an empty svg. Returns their groups, and `paint` to give one of them a mark. */
+function drawRose(rose) {
+  const groups = {};
+  DIRECTIONS.forEach((direction, index) => {
+    const degrees = index * 45;
+    const group = svgElement("g", {}, rose);
+    svgElement("path", { class: "sector", d: wedge(37, 115, degrees - 21, degrees + 21) }, group);
+    // The wind blows from the rim to the launch in the middle.
+    svgElement("path", { class: "arrow", d: "M0 -59V-43M-6 -50L0 -43L6 -50", transform: `rotate(${degrees})` }, group);
+    const [x, y] = point(78, degrees).split(" ");
+    svgElement("path", { class: "glyph", transform: `translate(${x} ${y}) scale(1.4) translate(-8 -8)` }, group);
+    const [left, top] = point(102, degrees).split(" ");
+    svgElement("text", { x: left, y: top }, group).textContent = direction;
+    groups[direction] = group;
+  });
+  svgElement("circle", { class: "launch", r: 7 }, rose);
+  const paint = (direction, mark) => {
+    groups[direction].setAttribute("class", mark);
+    groups[direction].querySelector(".glyph").setAttribute("d", mark === "none" ? "" : SIGNS[mark]);
+  };
+  return { groups, paint };
+}
+
+/** The wind of a launch as a picture with its lines beside it; undefined for a wind without directions. */
+export function windRose(wind) {
+  const lines = windLines(wind);
+  if (!lines) return undefined;
+  const rose = svgElement("svg", { class: "rose", viewBox: "-120 -120 240 240", role: "img", "aria-label": windText(wind) });
+  const { paint } = drawRose(rose);
+  for (const direction of DIRECTIONS) paint(direction, markOf(wind, direction));
+  return make("div", { className: "wind-view" }, rose, lines);
+}
+
 /**
  * The control of the form: first a mark, then the directions. A finger only taps, so the page still scrolls when it starts
  * on the rose; the mouse can also draw across several directions. `onChange` is called when a mark has changed.
@@ -60,7 +95,7 @@ const wedge = (inner, outer, from, to) =>
  */
 export function windControl({ marks: chooser, rose, lines, rest, clear, said }, onChange) {
   const marks = Object.fromEntries(DIRECTIONS.map((direction) => [direction, "none"]));
-  const groups = {};
+  const { groups, paint } = drawRose(rose);
   /** The one direction that the Tab key reaches; the arrows go to the others. */
   let current = DIRECTIONS[0];
 
@@ -73,29 +108,20 @@ export function windControl({ marks: chooser, rose, lines, rest, clear, said }, 
   const chosenMark = () => chooser.querySelector("input:checked").value;
 
   DIRECTIONS.forEach((direction, index) => {
-    const degrees = index * 45;
-    const group = svgElement("g", { role: "button", "data-direction": direction }, rose);
-    svgElement("path", { class: "sector", d: wedge(37, 115, degrees - 21, degrees + 21) }, group);
-    // The wind blows from the rim to the launch in the middle.
-    svgElement("path", { class: "arrow", d: "M0 -59V-43M-6 -50L0 -43L6 -50", transform: `rotate(${degrees})` }, group);
-    const [x, y] = point(78, degrees).split(" ");
-    svgElement("path", { class: "glyph", transform: `translate(${x} ${y}) scale(1.4) translate(-8 -8)` }, group);
-    const [left, top] = point(102, degrees).split(" ");
-    svgElement("text", { x: left, y: top }, group).textContent = direction;
+    const [group, degrees] = [groups[direction], index * 45];
+    group.setAttribute("role", "button");
+    group.setAttribute("data-direction", direction);
     svgElement("path", { class: "focus", d: wedge(34.5, 118, degrees - 22.3, degrees + 22.3) }, group);
-    groups[direction] = group;
   });
-  svgElement("circle", { class: "launch", r: 7 }, rose);
 
   const get = () => Object.fromEntries(WIND_STATES.map((state) => [state, DIRECTIONS.filter((direction) => marks[direction] === state)]));
 
   function show() {
     for (const direction of DIRECTIONS) {
       const [group, mark] = [groups[direction], marks[direction]];
-      group.setAttribute("class", mark);
+      paint(direction, mark);
       group.setAttribute("aria-label", `${NAMES[direction]}: ${MARKS[mark]}`);
       group.setAttribute("tabindex", direction === current ? "0" : "-1");
-      group.querySelector(".glyph").setAttribute("d", mark === "none" ? "" : SIGNS[mark]);
     }
     lines.replaceChildren(windLines(get()) ?? "No direction is marked yet.");
   }
@@ -150,7 +176,7 @@ export function windControl({ marks: chooser, rose, lines, rest, clear, said }, 
   return {
     get,
     set(wind) {
-      for (const direction of DIRECTIONS) marks[direction] = WIND_STATES.find((state) => wind?.[state]?.includes(direction)) ?? "none";
+      for (const direction of DIRECTIONS) marks[direction] = markOf(wind, direction);
       current = DIRECTIONS[0];
       said.textContent = "";
       show();
