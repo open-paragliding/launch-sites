@@ -317,3 +317,11 @@ fieldset .entries button { margin-top: 0; }
 .entries:empty { display: none; }
 .entries button { min-height: 2.75rem; margin-top: 0.35rem; }
 button:disabled { opacity: 0.55; cursor: default; }
+
+/* Longer words of the other languages on a phone: a value keeps its room beside a label, and a distance goes below the name. */
+@media (max-width: 59.99rem) {
+  html:not([lang="en"]) dl { grid-template-columns: fit-content(calc(100% - 10.5rem)) minmax(0, 1fr); }
+  html:not([lang="en"]) .sites button { flex-wrap: wrap; row-gap: 0; }
+  html:not([lang="en"]) .sites button > :is(.name, span:first-child:not(.number)) { flex: 1 1 7rem; }
+  html:not([lang="en"]) .mark { gap: 0.2rem; padding-inline: 0; font-size: 0.85rem; }
+}
