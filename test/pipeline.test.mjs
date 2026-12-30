@@ -297,10 +297,11 @@ test("a value that the cleaning has removed is corrected from the page, and the 
 test("a combined set adds both countries where OpenStreetMap has two, and changes no country of a source", async (t) => {
   const root = await repository(t, {
     [PGE_FILE]: [site("1", 44.43, 33.71, { countryCode: "ru" }), site("2", 45.0, 35.27, { countryCode: "ua" }), site("3", 46.1, 32.9, { countryCode: "ua" }), site("4", 45.2, 36.8, { countryCode: "ru" })],
+    "sources/paraglidingearth/sites/fr.json": [site("5", 45.8327, 6.8652, { countryCode: "fr" }), site("6", 45.8333, 6.8641, { countryCode: "fr" })],
   });
   const sets = makeSets(await readSources(root));
   const countriesIn = (id) => sets.find((set) => set.id === id).launches.map(({ id, country, countries }) => [id, country, countries]);
   const [both, none] = [["RU", "UA"], undefined];
-  assert.deepEqual(countriesIn("all"), [["pge:1", "RU", both], ["pge:2", "UA", both], ["pge:3", "UA", none], ["pge:4", "RU", none]]);
-  assert.deepEqual(countriesIn("pge"), [["pge:1", "RU", none], ["pge:2", "UA", none], ["pge:3", "UA", none], ["pge:4", "RU", none]]);
+  assert.deepEqual(countriesIn("all"), [["pge:1", "RU", both], ["pge:2", "UA", both], ["pge:3", "UA", none], ["pge:4", "RU", none], ["pge:5", "FR", ["FR", "IT"]], ["pge:6", "FR", none]]);
+  assert.deepEqual(countriesIn("pge"), [["pge:1", "RU", none], ["pge:2", "UA", none], ["pge:3", "UA", none], ["pge:4", "RU", none], ["pge:5", "FR", none], ["pge:6", "FR", none]]);
 });
