@@ -24,16 +24,20 @@ const textsOf = (site) => [
 
 /** A short piece of the text around the first of the words, on one line and without contacts; undefined without a word. */
 function pieceOf(text) {
-  // The whole text first: a contact that is cut is not found.
-  const plain = withoutHiddenPersonalData(text.normalize("NFC")).replace(/\s+/gu, " ").replaceAll("`", "'");
+  // In this order: joined white space can make a contact visible, and one that is cut is not found.
+  const plain = withoutHiddenPersonalData(text.normalize("NFC").replace(/\s+/gu, " ")).replaceAll("`", "'");
   const found = WORD.exec(plain);
   if (!found) return undefined;
   const [start, end] = [Math.max(0, found.index - CONTEXT), found.index + found[0].length + CONTEXT];
   return `${start > 0 ? "…" : ""}${plain.slice(start, end)}${end < plain.length ? "…" : ""}`;
 }
 
+/** An address with other signs could end the link and mention somebody, so it is left out. src/check-data.mjs checks the ids. */
+const PLAIN_ADDRESS = /^https?:\/\/[\w.-]+(?:[/?#][\w./?=&#%+~:-]*)?$/u;
+
 function linkOf({ id, links }) {
-  return links?.[0] ? `[${id}](${links[0].url})` : id;
+  const url = links?.[0]?.url ?? "";
+  return PLAIN_ADDRESS.test(url) ? `[${id}](${url})` : id;
 }
 
 function section(title, lines) {

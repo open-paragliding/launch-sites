@@ -4,7 +4,7 @@
 //
 // Without an id it renews those that a change of our own rules has made wrong. The ones that an import has ended stay as
 // they are: their texts have to be read again. With ids it takes the present texts of these places for all their
-// corrections without an issue, also for new ones; so read the texts before.
+// corrections without an issue, also for new ones; so read the texts before. All hashes of a record are written together.
 
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -24,7 +24,7 @@ export async function renewTextHashes(root, ids = []) {
   let renewed = 0;
   for (const { key, folder, originals, corrections, changedTexts } of sources) {
     const chosen = ids.length > 0 ? ids : idsWithChangedTexts(originals, corrections).filter((id) => !changedTexts.includes(id));
-    const isChosen = ({ id, issue, gone, textHash }) => chosen.includes(id) && !issue && !gone && (textHash || ids.length > 0);
+    const isChosen = ({ id, issue, gone, textHash }) => chosen.includes(id) && (textHash || (ids.length > 0 && !issue && !gone));
     const changed = corrections.map((entry) => (isChosen(entry) ? { ...entry, textHash: textHashOf(sites.get(entry.id)) } : entry));
     const count = changed.filter(({ textHash }, index) => textHash !== corrections[index].textHash).length;
     if (count > 0) await writeFile(path.join(root, correctionsFile(key)), formatJson(changed), "utf8");

@@ -8,12 +8,12 @@ import { FORMAT } from "../site/contribute/form.js";
 import { buildSite, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
 import { checkCorrections, checkData, decisionErrors, textHashErrors } from "../src/check-data.mjs";
-import { applyCorrections, readCorrections, textHashOf } from "../src/corrections.mjs";
+import { applyCorrections, correctionsFileErrors, readCorrections, textHashOf } from "../src/corrections.mjs";
 import { importSource } from "../src/import.mjs";
 import { launchErrors } from "../src/model.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
 import { renewTextHashes } from "../src/renew-text-hashes.mjs";
-import { readJson } from "../src/source.mjs";
+import { formatJson, readJson } from "../src/source.mjs";
 import * as own from "../src/sources/own.mjs";
 import * as pge from "../src/sources/pge.mjs";
 import { geoJson, LANDING, repository, site } from "./sites.mjs";
@@ -251,4 +251,19 @@ test("the check tells a text that an import has changed from one that our own ru
   const file = path.join(root, "sources/paraglidingearth/import.json");
   assert.ok(!Object.hasOwn(await readJson(file), "changedTexts"));
   assert.equal((await build(t, root)).sitesOf("pge")[0].properties.status, "closed");
+});
+
+test("all hashes of a record are equal, and are renewed together", async (t) => {
+  const { issue, ...origin } = ORIGIN;
+  const status = { id: "pge:1", field: "status", was: null, value: "closed" };
+  const notFor = { id: "pge:1", field: "notFor", was: null, value: ["hanggliding"] };
+  const hash = textHashOf((await readSources(await repository(t))).sources[0].originals.launches[0]);
+  // One of the two is right already, and one is of a person.
+  const entries = [{ ...notFor, ...origin, textHash: hash }, { ...status, ...ORIGIN, textHash: "0".repeat(12) }];
+  assert.deepEqual(correctionsFileErrors(formatJson(entries), "pge"), ["the corrections of pge:1 have different values of textHash"]);
+  const root = await repository(t, { "corrections/pge.json": entries });
+  assert.equal(await renewTextHashes(root), 1);
+  const renewed = await readCorrections(root, "pge");
+  assert.deepEqual(renewed.map(({ textHash }) => textHash), [hash, hash]);
+  assert.deepEqual(correctionsFileErrors(formatJson(renewed), "pge"), []);
 });

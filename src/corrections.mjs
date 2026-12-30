@@ -141,6 +141,12 @@ export function correctionsFileErrors(content, key) {
     if (order === 0) errors.push(`correction ${index + 2} is for the same field of ${entry.id} as the one before`);
     if (order > 0) errors.push(`correction ${index + 2} is not in the order of the records and fields`);
   });
+  // import.json names only the record whose texts have changed, so its corrections have to end together.
+  const hashes = new Map();
+  for (const { id, textHash } of entries.filter((entry) => entry.textHash)) {
+    if ((hashes.get(id) ?? textHash) !== textHash) errors.push(`the corrections of ${id} have different values of textHash`);
+    hashes.set(id, textHash);
+  }
   return errors;
 }
 
