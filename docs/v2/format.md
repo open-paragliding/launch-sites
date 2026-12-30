@@ -3,8 +3,8 @@
 The launches and landing places of every set, in the same form for all sources. How an app loads and stores them is in
 [Loading the data in an app](caching.md).
 
-**Format 2 is not final yet.** Until it is declared final here, anything in it can change at the same address. From
-then on the rules in [What can change](#what-can-change) hold.
+**Format 2 is final.** It can still grow, but nothing an app relies on changes at the same address:
+[What can change](#what-can-change) has the rules.
 
 [`contract.json`](contract.json) has the files, fields, types and values as data; every build is checked against it.
 
@@ -49,7 +49,7 @@ missing when its value is unknown.
 |---|---|
 | `id` | `<source>:<id in the source>`, such as `pge:11216`; `hpgt:<site>-<lat>-<lon>` for a further launch of a site. After the colon only letters, digits, `_`, `.` and `-` |
 | `name` | as people have written it, in no stated language |
-| `otherNames` | further names of the place: `{ source, name }`, and `lang` when the language is known. In the combined set those of the members that differ from `name` in more than case, accents and punctuation |
+| `otherNames` | further names of the place: `{ source, name }`, and `lang` when the language is known. In the combined set those of the members that differ from `name` in more than case, accents and punctuation; one with a `lang` is there whatever its spelling |
 | `lat`, `lon` | position in degrees, WGS 84 |
 | `elevation` | metres above sea level |
 | `heightDifference` | launches: metres from the launch down to the landing place or the foot of the slope, a whole number, as the source says it. We do not compute it |
@@ -111,8 +111,9 @@ single pilot.
 ## Texts and languages
 
 `text` is always the original, as its author wrote it. `lang` is the language of it as a BCP 47 tag, such as `de` or
-`pt-BR`; `und` means unknown or several, and can become a language later. The entries of a topic are different texts,
-not translations of each other. [Contacts](../contacts.md) says which contact data the texts have.
+`pt-BR`; `und` means unknown or several, and can become a language later. A topic can have several entries, also in
+several languages. Each is a text of its own: two can say the same in two languages, or different things. So an app
+that shows only some of them keeps the others at hand, above all of `warnings` and `rules`. [Contacts](../contacts.md) says which contact data the texts have.
 
 An entry can have `machineTranslations`, texts by the tags of their languages. **None are published yet.** English is
 planned first; other languages can follow without notice.

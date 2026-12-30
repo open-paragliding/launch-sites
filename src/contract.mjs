@@ -185,7 +185,6 @@ export function compareContracts(before, after) {
     for (const column of names) if (!known.includes(column)) add(file.kind === "csv", `${name}: the column ${column} is new`);
   };
   if (before.format !== after.format) add(false, "the number of the format is another one");
-  if (before.final !== after.final) add(after.final, `the format is ${after.final ? "final now" : "no longer final"}`);
   compareNamed(before.files, after.files, "", compareFiles);
   return found;
 }
@@ -208,9 +207,7 @@ async function main() {
   for (const { text, isAllowed } of differences) console.log(`${isAllowed ? "allowed" : "breaks apps"}: ${text}`);
   const broken = differences.filter(({ isAllowed }) => !isAllowed).length;
   console.log(`${differences.length} differences from ${revision}, ${broken} of them break apps.`);
-  if (broken === 0) return undefined;
-  if (before.final) process.exitCode = 1;
-  else console.log("The format is not final yet, so they are only listed.");
+  if (broken > 0) process.exitCode = 1;
   return undefined;
 }
 

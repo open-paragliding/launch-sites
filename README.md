@@ -50,7 +50,7 @@ The numbers are those of December 2026. A set never changes its licence.
 
 ## For developers
 
-- [The format](docs/v2/format.md): all files and fields. It is not final yet and can still change.
+- [The format](docs/v2/format.md): all files and fields. It is final: new optional fields can come, the rest stays.
 - [Loading the data in an app](docs/v2/caching.md): only the tiles in view, kept for use without network.
 - [`index.json`](https://cloudbasepredictor.github.io/launch-sites/index.json): the list of the sets with their files.
 

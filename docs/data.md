@@ -113,8 +113,8 @@ npm run check-contract  # compares the contract of the format with the one on or
 The same data gives the same bytes.
 
 [`docs/v2/contract.json`](v2/contract.json) is the promise of the format. It is kept by hand: a new field or value goes in there
-too, else `check-build` fails. Pull requests compare it with the one on master. While that says `"final": false`,
-differences are only listed; from `true` on a change that breaks apps fails.
+too, else `check-build` fails. Pull requests compare it with the one on master, and a change that breaks apps fails:
+it needs a format 3.
 
 `node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
 Sources with `"schedule": "weekly"` in `source.json` are imported every week.
