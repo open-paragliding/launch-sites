@@ -9,7 +9,7 @@ The corrections with an `issue` are licensed under each of these, at the choice 
 - [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/);
 - [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/);
 - the licence under which the source publishes the data that they correct, now or later, as long as it is a free and open
-  licence. For `ffvl` that is [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) today.
+  licence.
 
 So a source can take the corrections of its data and publish them with it, under its own licence. Those that are applied in a
 published set are released there under the licence of that set.

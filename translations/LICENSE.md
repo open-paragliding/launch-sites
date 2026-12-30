@@ -9,9 +9,8 @@ are rights of ours in them, they are licensed under each of these, at the choice
 
 - [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/);
 - [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/);
-- the licence under which the source publishes the texts that they translate. For `ffvl` that is
-  [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) today. If the source publishes these texts
-  under another licence later, the translations are available under that one too.
+- the licence under which the source publishes the texts that they translate, now or later, as long as it is a free and open
+  licence.
 
 So a source can take the translations of its texts and publish them with its own data, under its own licence. Those in a
 published set are released there under the licence of that set.
