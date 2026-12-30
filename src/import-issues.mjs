@@ -50,7 +50,8 @@ function problemsOf({ source, lastImport }, { pulls, isUnpublished, now }) {
 /** `sources` is the result of `listSources`, `runId` the run of the import workflow. Returns what was done, as texts. */
 export async function updateIssues({ api, sources, runId, now = new Date() }) {
   const pulls = await listAll(api, "pulls?state=open");
-  const issues = await listAll(api, "issues?state=open");
+  // Not the one with the texts to read, whatever its title is by now: only people close it.
+  const issues = (await listAll(api, "issues?state=open")).filter(({ body }) => !body?.startsWith(READING_MARKER));
   const jobs = await listAll(api, `actions/runs/${runId}/jobs?filter=all`, "jobs");
   const isPublished = await isMasterPublished(api);
   const done = [];

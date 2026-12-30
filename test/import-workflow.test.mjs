@@ -198,6 +198,8 @@ test("one issue per source is opened, kept and closed", async () => {
   assert.equal((await run(fresh, { issues: [waiting] }))[0][1].state, "closed");
   // An issue of somebody else with the same title stays.
   assert.deepEqual(await run(fresh, { issues: [{ ...issue, user: { login: "somebody" } }] }), []);
+  // The one with the texts to read stays too, also when somebody has given it this title.
+  assert.deepEqual(await run(fresh, { issues: [{ ...issue, body: "<!-- texts to read -->\nAn import has brought texts" }] }), []);
 });
 
 const BOT = { login: "github-actions[bot]" };

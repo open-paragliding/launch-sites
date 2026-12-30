@@ -113,7 +113,7 @@ test("the list for people has new and changed texts with words such as closed, w
   const many = Array.from({ length: 60 }, (_, index) => site(String(100 + index), 47, 13, { flight_rules: "Vietato" }));
   const { reading: long60 } = await importSites(dir, [...sites, ...many], 21);
   assert.equal(long60.match(/`Vietato`/gu).length, 50);
-  assert.match(long60, /\n- Also: pge:150, pge:151, [^]*pge:158, pge:159$/u);
+  assert.match(long60, /\n- Also: \[pge:150\]\(http:\/\/www\.paraglidingearth\.com\/\?site=150\), \[pge:151\][^]*, \[pge:159\]\([^)]*\)$/u);
 });
 
 const listOf = (text, key = "pge", url = "https://example.org/") => {
@@ -126,6 +126,8 @@ test("a link comes from the number of the record, never from an address in the d
   assert.match(listOf("Closed", "pge", url), /\n- \[pge:1\]\(http:\/\/www\.paraglidingearth\.com\/\?site=1\) rules: `Closed`$/u);
   assert.match(listOf("Closed", "ffvl", url), /\n- \[ffvl:1\]\(https:\/\/federation\.ffvl\.fr\/terrain\/1\) rules: `Closed`$/u);
   assert.match(listOf("Closed", "hpgt", url), /\n- hpgt:1 rules: `Closed`$/u);
+  const node = { launches: [{ id: "osm:n12", name: "Closed" }], landings: [] };
+  assert.match(readingList({ launches: [], landings: [] }, node, [], "osm"), /\n- \[osm:n12\]\(https:\/\/www\.openstreetmap\.org\/node\/12\) name: `Closed`$/u);
 });
 
 test("the list has the state of a correction as the reports have it, and only when this import has changed something", () => {
@@ -138,6 +140,10 @@ test("the list has the state of a correction as the reports have it, and only wh
   assert.equal(stateOf(old, changed), "still counts, but the text has changed: read it again");
   assert.equal(stateOf(changed, changed), undefined);
   assert.match(stateOf(changed, sitesOf("Chasse", "open")), /^still counts/u);
+  // Words that move from one field to another are a change too.
+  const named = (name, texts) => ({ launches: [{ ...old.launches[0], name, texts }], landings: [] });
+  const rules = [{ source: "ffvl", lang: "fr", text: "May" }];
+  assert.match(stateOf(named("Hill,rules,May", {}), named("Hill", { rules })), /^still counts/u);
   // The text and the status at once: the correction is not applied.
   assert.equal(stateOf(old, sitesOf("Chasse en juin", "closed")), "the source has changed the value");
   assert.equal(stateOf(old, { launches: [], landings: [] }), "the source no longer has this launch");

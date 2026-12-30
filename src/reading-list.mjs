@@ -40,8 +40,11 @@ const PAGES = {
   pge: (number) => `http://www.paraglidingearth.com/?site=${number}`,
   ffvl: (number) => `https://federation.ffvl.fr/terrain/${number}`,
 };
+const OSM_TYPES = { n: "node", w: "way", r: "relation" };
 
 function linkOf(id) {
+  const [, type, element] = /^osm:([nwr])(\d+)$/u.exec(id) ?? [];
+  if (type) return `[${id}](https://www.openstreetmap.org/${OSM_TYPES[type]}/${element})`;
   const [, key, number] = /^(\w+):(?:landing-)?(\d+)$/u.exec(id) ?? [];
   return Object.hasOwn(PAGES, key ?? "") ? `[${id}](${PAGES[key](number)})` : id;
 }
@@ -51,7 +54,7 @@ function section(title, entries) {
   if (entries.length === 0) return [];
   const others = [...new Set(entries.slice(MAX_LISTED).map(({ id }) => id))];
   const lines = entries.slice(0, MAX_LISTED).map(({ id, text }) => `- ${linkOf(id)} ${text}`);
-  for (let at = 0; at < others.length; at += IDS_PER_LINE) lines.push(`- Also: ${others.slice(at, at + IDS_PER_LINE).join(", ")}`);
+  for (let at = 0; at < others.length; at += IDS_PER_LINE) lines.push(`- Also: ${others.slice(at, at + IDS_PER_LINE).map(linkOf).join(", ")}`);
   return ["", `**${title}**`, "", ...lines];
 }
 
@@ -61,15 +64,15 @@ function section(title, entries) {
  */
 export function readingList(before, after, corrections, key) {
   const [old, current] = [before, after].map(({ launches, landings }) => new Map([...launches, ...landings].map((site) => [site.id, site])));
-  const isChanged = (id) => String(textsOf(old.get(id))) !== String(textsOf(current.get(id)));
+  const isChanged = (id) => JSON.stringify(textsOf(old.get(id))) !== JSON.stringify(textsOf(current.get(id)));
   // One from before comes again only when its text has changed once more.
   const [known, outdated] = [before, after].map((sites) => applyCorrections(sites, corrections, key).outdated);
   const nameOf = ({ id, field, state }) => [id, field, state].join();
   const names = new Set(known.map(nameOf));
   const marks = outdated.filter((it) => !names.has(nameOf(it)) || (it.isTextChange && isChanged(it.id)));
   const pieces = [...current.values()].flatMap((site) => {
-    const texts = new Set(textsOf(old.get(site.id)).map(String));
-    const added = textsOf(site).filter((entry) => !texts.has(String(entry)));
+    const texts = new Set(textsOf(old.get(site.id)).map((entry) => JSON.stringify(entry)));
+    const added = textsOf(site).filter((entry) => !texts.has(JSON.stringify(entry)));
     return added.map(([field, text]) => ({ id: site.id, field, piece: pieceOf(text) })).filter(({ piece }) => piece);
   });
   return [
