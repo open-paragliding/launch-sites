@@ -123,6 +123,9 @@ It writes batches with `[{ "id", "lang", "topic", "text", "translation" }]`. Rea
 - In an open pull request write one comment with a list: the id, what is wrong, and a better text. The author corrects the answers and delivers again.
 - For a merged file open a pull request, `Correct de 3`, that changes these entries in the file itself. `npm run check` has to pass.
 
+**Read so far:** all texts in `translations/de/{ffvl,pge}.json` and `translations/fr/pge.json`, on 2026-12-31. GPT-6.3 Astra has translated them, and
+Claude Opus 5.6 has read each one against its original.
+
 ## Glossaries
 
 One for each language that is translated into: [English](glossary-en.md), [German](glossary-de.md), [French](glossary-fr.md),
