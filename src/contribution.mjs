@@ -9,7 +9,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { ANSWERS } from "../site/contribute/answers.js";
 import { countryAt, countryFor, partOf } from "../site/contribute/borders.js";
-import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, isSameLanguage, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, readValues, replacedTexts, RULES_PROBLEM, TEXT_TOPICS, textKey, UNKNOWN_LANGUAGE, visibleText } from "../site/contribute/form.js";
+import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, isSameLanguage, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, readValues, replacedTexts, RULES_PROBLEM, SAME_LANDING_METRES, TEXT_TOPICS, textKey, UNKNOWN_LANGUAGE, visibleText } from "../site/contribute/form.js";
 import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, placeHashOf, valueOf, withValue } from "./corrections.mjs";
 import { markedBy, seenBy } from "./languages.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
@@ -60,7 +60,7 @@ const TEXT_SOURCES = {
  *
  * `textsOf` gives the published texts of the place that a contribution corrects.
  *
- * @returns `{ contribution, problems, notes }`; `problems` and `notes` are texts without anything from the issue
+ * @returns `{ contribution, problems, notes }`; `problems` and `notes` are texts without any words from the issue
  */
 export function readIssue(body, now = new Date(), textsOf = () => undefined) {
   const labels = [...FIELDS.map(({ label }) => label), CONSENT_LABEL];
@@ -130,13 +130,50 @@ function countryOnMap(position) {
   }
 }
 
+/**
+ * What becomes of the positions of new landing places, `points`, that come with a launch. `ids` are the landing places to name, in
+ * the same order; `sites` those that are new, as published, and `files` their records. Where one that the launch can name, of
+ * `known`, is so close that it is the same, that one is named and nothing new is made; `notes` say so.
+ */
+function newLandings(points, { known, issue, observed, sources }) {
+  const [ids, sites, notes, files] = [[], [], [], new Map()];
+  const isSame = (point) => (landing) => distanceOf(point, landing) <= SAME_LANDING_METRES;
+  for (const point of points) {
+    const at = `${point.lat}, ${point.lon}`;
+    const near = sources.flatMap(({ landings }) => landings).filter(isSame(point)).sort((a, b) => distanceOf(point, a) - distanceOf(point, b));
+    const [ready] = placesWith(known, near.map(({ id }) => id)).filter(Boolean);
+    const twin = ready ? undefined : sites.find(isSame(point));
+    if (ready) notes.push(`A published landing place, ${ready.id}, is within ${SAME_LANDING_METRES} m of ${at}. It is linked, and no new one is made.`);
+    if (twin) notes.push(`Two of the new landing places are within ${SAME_LANDING_METRES} m of each other. They are one, and ${at} is left out.`);
+    if (ready || twin) {
+      ids.push((ready ?? twin).id);
+      continue;
+    }
+    const record = own.recordOf({ id: `${issue}-${sites.length + 1}`, place: "landing", country: countryFor(countryOnMap(point)), ...point, observed, issue });
+    const errors = own.checkRecord(record);
+    if (errors.length > 0) throw new Error(`The record is not valid: ${errors.join("; ")}`);
+    const [site] = own.landingsOf(record);
+    files.set(`sources/${own.folder}/sites/${own.fileOf(record)}`, formatJson([record]));
+    sites.push(site);
+    ids.push(site.id);
+  }
+  return { ids, sites, notes, files };
+}
+/** The new landing places for the pull request, with their distance from the launch. */
+const madeLandings = ({ sites }, launch, sets) =>
+  sites.map((site) => ({ site, distance: distanceOf(launch, site), isAtBorder: Boolean(countryOnMap(site).choices), near: nearPlaces(sets, "landing", site) }));
+const withNew = ({ sites }) => (sites.length === 0 ? "" : ` with ${sites.length} new landing ${sites.length === 1 ? "place" : "places"}`);
+
 function addPlace({ contribution, issue, sources, sets }) {
   const { kind, fields, observed, language } = contribution;
   const { description, warnings, access, rules, otherNames, contacts, radio, level, position, wind, parking, landings: chosen, country, ...rest } = fields;
   const texts = withoutEmpty(Object.fromEntries(Object.entries({ warnings, description, access, rules }).map(([name, text]) => [name, [textEntry(text, language)].filter(Boolean)])));
-  const landings = placesWith(landingsFor(sets), chosen?.added ?? []);
-  if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
-  const landingRecords = landings.map((landing) => nearestRecord(landing, position, sources));
+  const known = landingsFor(sets);
+  const ready = placesWith(known, chosen?.added ?? []);
+  if (ready.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
+  const made = newLandings(chosen?.points ?? [], { known, issue, observed, sources });
+  const landings = placesWith([...known, ...made.sites], [...(chosen?.added ?? []), ...made.ids]);
+  const landingRecords = landings.map((landing) => nearestRecord(landing, position, [...sources, { landings: made.sites }]));
   if (landingRecords.some((landing) => isFar(position, landing))) return { problems: [FAR_LANDING_PROBLEM.text] };
   const record = own.recordOf(
     withoutEmpty({
@@ -160,12 +197,14 @@ function addPlace({ contribution, issue, sources, sets }) {
   const errors = own.checkRecord(record);
   if (errors.length > 0) throw new Error(`The record is not valid: ${errors.join("; ")}`);
   return {
-    files: new Map([[`sources/${own.folder}/sites/${own.fileOf(record)}`, formatJson([record])]]),
-    title: `Add a ${KINDS[kind]} from issue ${issue}`,
+    files: new Map([[`sources/${own.folder}/sites/${own.fileOf(record)}`, formatJson([record])], ...made.files]),
+    notes: made.notes,
+    title: `Add a ${KINDS[kind]}${withNew(made)} from issue ${issue}`,
     lines: Object.entries({ ...record, ...(record.contacts && { contacts: CONTACT_LINE }), reason: contribution.basis }).map(
       ([name, value]) => `${name}: ${valueText(value)}`,
     ),
-    places: [["Position", record], ...furtherPlaces(record.parking, landings)],
+    places: [["Position", record], ...furtherPlaces(record.parking, landings.filter((landing) => !made.sites.includes(landing)), position)],
+    made: madeLandings(made, position, sets),
     near: nearPlaces(sets, kind, record),
   };
 }
@@ -200,6 +239,8 @@ export function publishedTexts({ sources, languages = new Map() }, sets, contrib
 }
 const UNKNOWN_LANDING =
   `“${labelOf("place-landings")}” has an id that is not one of a published landing place in the same set as the launch.`;
+const NO_NEW_LANDING =
+  `“${labelOf("place-landings")}” can have no new landing place for a launch of OpenStreetMap: its data is kept apart. Add the landing place as a contribution of its own.`;
 /** The id of the record of a source in a published place. */
 const idIn = (place, key) => [place.id, ...(place.members ?? [])].find((id) => sourceOf({ id }) === key);
 
@@ -290,10 +331,10 @@ function landingLists({ added, removed }, { known, members, sources, position })
   return { lists: changedLists("landings", change, members, { isSame: (a, b) => isSame(a.id, b.id), receiverOf: ({ id }) => receivers.get(id) }) };
 }
 
-/** The parking and landing places for the links to the maps. */
-const furtherPlaces = (parking = [], landings = []) => [
+/** The parking and landing places for the links to the maps, the latter with their distance from the launch. */
+const furtherPlaces = (parking = [], landings = [], launch) => [
   ...parking.map((place) => ["Parking", place]),
-  ...landings.map((place) => ["Landing place", place]),
+  ...landings.map((place) => [`Landing place, ${Math.round(distanceOf(launch, place))} m from the launch`, place]),
 ];
 
 /** The published places of a kind close to a position, without the one that has the id. */
@@ -388,14 +429,20 @@ function changePlace({ contribution, issue, sources, languages = new Map(), sets
   }
   if (lacksRules(fields, place)) return { problems: [RULES_PROBLEM.text] };
   const known = landingsFor(sets, place);
-  const landings = placesWith(known, fields.landings?.added ?? []);
-  if (landings.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
+  const ready = placesWith(known, fields.landings?.added ?? []);
+  if (ready.includes(undefined)) return { problems: [UNKNOWN_LANDING] };
+  const points = fields.landings?.points ?? [];
+  // Its set has no records of our own, so the link would show nowhere.
+  if (points.length > 0 && !place.members) return { problems: [NO_NEW_LANDING] };
+  const made = newLandings(points, { known, issue, observed, sources });
+  const added = [...(fields.landings?.added ?? []), ...made.ids];
+  const withMade = { known: [...known, ...made.sites], members, sources: [...sources, { landings: made.sites }], position: fields.position };
   if (fields.parking && isClash(fields.parking, isSamePosition)) return clashProblem("place-parking");
   for (const [name, id] of Object.entries({ radio: "place-radio", level: "pilot-level" })) {
     if (fields[name] && isClash(fields[name], (a, b) => LIST_KEYS[name](a) === LIST_KEYS[name](b))) return clashProblem(id);
   }
   const shortLists = (name, added) => fields[name] && entryLists(name, { added, removed: fields[name].removed }, members);
-  const named = fields.landings && landingLists(fields.landings, { known, members, sources, position: fields.position });
+  const named = fields.landings && landingLists({ added, removed: fields.landings.removed }, withMade);
   if (named?.problems) return named;
   const lists = {
     parking: fields.parking && parkingLists(fields.parking, place, members),
@@ -461,10 +508,14 @@ function changePlace({ contribution, issue, sources, languages = new Map(), sets
     result.places = [["Old position", place], ["New position", moved]];
     result.near = nearPlaces(sets, kind, moved, place.id);
   }
-  result.places.push(...furtherPlaces(fields.parking?.added, landings));
+  const launch = { ...place, ...fields.position };
+  const landings = placesWith(known, added).filter(Boolean);
+  result.places.push(...furtherPlaces(fields.parking?.added, landings, launch));
+  result.made = madeLandings(made, launch, sets);
+  result.notes.push(...made.notes);
   lines.push("", `reason: ${valueText(basis)}`, `observed: ${observed}`);
-  for (const [name, text] of [...ownFiles(), ...correctionFiles(changes, sources)]) files.set(name, text);
-  return { ...result, files, title: `Correct a ${KINDS[kind]} from issue ${issue}`, lines };
+  for (const [name, text] of [...ownFiles(), ...made.files, ...correctionFiles(changes, sources)]) files.set(name, text);
+  return { ...result, files, title: `Correct a ${KINDS[kind]}${withNew(made)} from issue ${issue}`, lines };
 }
 
 /** A value of the common model as one readable text. */
@@ -502,6 +553,11 @@ function nearText(near, kind, intro = `Perhaps one of them is the same ${KINDS[k
   return `**Other published ${PLURALS[kind]} within ${NEAR_METRES} m.** ${intro}.\n\n${displayText(lines)}`;
 }
 
+function madeText({ site, distance, isAtBorder, near }) {
+  const country = `country ${valueText(site.country)}${isAtBorder ? " by the map, but a border is so close that another one is possible" : ""}`;
+  return `**New landing place ${site.id}**, ${site.lat}, ${site.lon}, ${Math.round(distance)} m from the launch, ${country}: ${mapLinks(site)}\n\n${nearText(near, "landing")}`;
+}
+
 /** GitHub takes 65,536 characters. */
 const MAX_SUMMARY_LENGTH = 65_000;
 const SHORTENED_NOTE = "**Not everything is shown here.** Where a line says that characters are left out, read the whole text in the changed file before you approve.";
@@ -521,12 +577,13 @@ export function summaryOf(plan) {
   return summary;
 }
 
-function summaryWith({ issue, kind, places, near, nearIntro, notes }, lines) {
+function summaryWith({ issue, kind, places, near, nearIntro, made = [], notes }, lines) {
   const parts = [
     `Closes #${issue}`,
     displayText(lines),
     places.map(([label, place]) => `- ${label}: ${mapLinks(place)}`).join("\n"),
     ...(near ? [nearText(near, kind, nearIntro)] : []),
+    ...made.map(madeText),
     ...notes,
     "An edit of the issue replaces this branch and takes back every approval. If the branch has conflicts, run the last run " +
       "of the workflow “Contribution” for this issue again.",

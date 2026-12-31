@@ -99,6 +99,15 @@ async function run(github, { now = NOW, queue: used = queue, check = async (entr
   return lines.join("\n");
 }
 
+test("new landing places of a launch come through the queue as they were sent", async () => {
+  const github = repository();
+  const values = { ...ADD, "place-landings": "48.51, 12.25; 48.52, 12.26" };
+  await put("anna", { values });
+  await run(github);
+  const { fields } = readIssue(github.issues[0].body, NOW).contribution;
+  assert.deepEqual(fields.landings, { added: [], removed: [], points: [{ lat: 48.51, lon: 12.25 }, { lat: 48.52, lon: 12.26 }] });
+});
+
 test("an entry becomes an issue, then a pull request, and is deleted at last", async () => {
   const github = repository();
   const path = await put("anna");

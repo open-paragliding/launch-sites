@@ -6,6 +6,8 @@ is in [Contacts](contacts.md#have-your-contact-or-name-removed).
 
 - `sources/own/sites/<issue>.json`: a new launch (`"place": "launch"`) or landing place (`"place": "landing"`), in the
   fields of format 2 with `observed` (date) and `issue`. The number of the issue is its id.
+- `sources/own/sites/<issue>-<n>.json`: a new landing place that came with a launch, as a point: the first is `<issue>-1`,
+  published as `own:landing-<issue>-1`.
 - `corrections/<source>.json`: corrections of a source, in the fields of format 2. `position` stands for `lat` and
   `lon`.
 
@@ -80,13 +82,20 @@ both; the landing places of OpenStreetMap are in no combined set, so only its ow
 landing place that people have added no longer exists, `outdated.tsv` lists it, and so does the pull request of the
 next import.
 
+The positions in “Landing places of this launch” are new landing places. The pull request has their records and the launch that names them, or
+nothing: one that is more than 20 km away stops all. The map decides about the country, without a question; where a border is
+within 3 km the pull request says so. Up to 50 m from a published landing place, which the build would join with it, a new one is that one:
+it is linked, no record is made, and the pull request says so. A launch of OpenStreetMap gets none: its set has no records of
+ours. An edit of the issue can give the points other numbers, but only until the merge.
+
 Where OpenStreetMap has a place, a person can add their own, for the sets that OpenStreetMap is not in. It comes from what the
 person knows: the form is empty and names no place of OpenStreetMap, and from the ring to the sent form the map does not show
 the places of OpenStreetMap, so nobody can trace them. A ring that starts within 10 m of one could pass its position
 on, so it is locked until the person moves it at least 10 m away, types a position or uses “My position”. Seen from far away,
 where a pixel is more than that, it has to be three pixels: a new size of the page shifts the map by one or two. After that they
-can also move it back. Both places stay on the map, as nothing compares the two sets. The pull request still lists the
-launches of OpenStreetMap close by; there the same place is no reason to refuse it.
+can also move it back. The ring for a new landing place of a launch does the same, also in a correction, where the places of
+OpenStreetMap are hidden as soon as the form asks for a tap on the map. Both places stay on the map, as nothing compares the
+two sets. The pull request still lists the launches of OpenStreetMap close by; there the same place is no reason to refuse it.
 
 The pull request of a contribution is open only while its issue is open and valid. After five for one issue start the
 next one: `gh workflow run contribution.yml -R open-paragliding/launch-sites -f issue=12`.

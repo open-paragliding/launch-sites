@@ -1,23 +1,27 @@
 // The way of a contribution: what is pressed before the sign-in, which page of the form comes next, which of the steps it belongs
 // to, and what the account shows. Nothing here touches the page. Tests: test/steps.test.mjs.
 //
-// A part is `list`, `check` or `send`, the name of a topic of changes.js, or BASICS, the first questions about a new place.
+// A part is `list`, `check` or `send`, the name of a topic of changes.js, BASICS, the first questions about a new place, or RING, the
+// ring on the map for a new landing place of the launch.
 
 import { topicsFor } from "./changes.js";
 import { ACTIONS, isLandingId, KINDS, readId } from "./form.js";
 
 export const BASICS = "basics";
+export const RING = "landing-point";
+/** What follows the first questions about a new launch. */
+const AFTER_FIRST = { [BASICS]: "wind", wind: "place-landings" };
 const BASIC_TOPICS = ["site-name", "sports"];
 
 /** The topics that a part asks for. */
-export const topicsIn = (part) => (part === BASICS ? BASIC_TOPICS : ["list", "check", "send"].includes(part) ? [] : [part]);
+export const topicsIn = (part) => (part === BASICS ? BASIC_TOPICS : ["list", "check", "send", RING].includes(part) ? [] : [part]);
 
 /** The first part of a form. Whoever reports that a place is gone has nothing to choose from the list. */
 export const firstPart = (action) => ({ add: BASICS, correct: "list", gone: "check" })[action];
 
 /** The part after a press of the main button; undefined when that goes back to where the part was opened. `isFirst`: it was not opened from the list. */
 export function nextPart({ part, isFirst }, kind) {
-  if (isFirst) return part === BASICS && kind === "launch" ? "wind" : "list";
+  if (isFirst) return (kind === "launch" && AFTER_FIRST[part]) || "list";
   return { list: "check", check: "send" }[part];
 }
 

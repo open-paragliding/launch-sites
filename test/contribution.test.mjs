@@ -9,17 +9,18 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, levelText, ORGANISATION_CONSENT, otherNameKey, readValues, textKey } from "../site/contribute/form.js";
+import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, levelText, ORGANISATION_CONSENT, otherNameKey, readValues, SAME_LANDING_METRES, textKey } from "../site/contribute/form.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "../site/contribute/languages.js";
 import { entryLists } from "../site/contribute/lists.js";
 import { contactProblems, withoutContacts } from "../site/contribute/personal-data.js";
 import { planContribution } from "../src/contribution.mjs";
 import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution, withdrawContribution } from "../src/contribution-pull-request.mjs";
 import { applyCorrections, correctionErrors, correctionsFileErrors, placeHashOf } from "../src/corrections.mjs";
+import { LANDING_LIMITS } from "../src/match.mjs";
 import { mergeSites } from "../src/merge.mjs";
 import { launchErrors } from "../src/model.mjs";
 import { makeSets } from "../src/pipeline.mjs";
-import { checkRecord, landingsOf, normalize } from "../src/sources/own.mjs";
+import { checkRecord, landingsOf, normalize, recordOfSite } from "../src/sources/own.mjs";
 import { issueBody } from "./sites.mjs";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
@@ -863,7 +864,7 @@ test("a new launch has a winch, warnings, parking places and a published landing
   assert.deepEqual(notes, ["Contact data or a name was removed from “Warnings”."]);
   assert.deepEqual(record.parking, [{ lat: 48.501, lon: 12.251 }, { lat: 48.502, lon: 12.252 }]);
   assert.deepEqual(record.landings, [{ id: "pge:landing-2" }]);
-  assert.match(summary, /- Parking: .+mlat=48\.501000.+\n- Parking: .+\n- Landing place: .+mlat=48\.600000/u);
+  assert.match(summary, /- Parking: .+mlat=48\.501000.+\n- Parking: .+\n- Landing place, 11120 m from the launch: .+mlat=48\.600000/u);
 
   const place = { ...ADD, "place-kind": "landing", ...DETAILS, "launch-type": undefined };
   const [landingRecord] = JSON.parse(plan(place).files.get("sources/own/sites/12.json"));
@@ -885,6 +886,93 @@ test("a new launch has a winch, warnings, parking places and a published landing
     [{ "place-landings": "pge:landing-1" }, /at most 20 km/u],
   ];
   for (const [values, expected] of wrong) assert.match(plan({ ...ADD, ...values }, { input }).problems.join(), expected);
+});
+
+const ownFile = (id) => `sources/own/sites/${id}.json`;
+const recordIn = ({ files, problems }, id) => {
+  assert.deepEqual(problems, []);
+  return JSON.parse(files.get(ownFile(id)))[0];
+};
+const landingsIn = (result, file) => JSON.parse(result.files.get(file)).find(({ field }) => field === "landings").value.map(({ id }) => id);
+/** `metres` north of a latitude. */
+const north = (lat, metres) => Number((lat + metres / 111_195).toFixed(6));
+
+test("a record of a landing place that came with a launch is read and written with its own number", () => {
+  const record = { id: "12-2", place: "landing", lat: 48.51, lon: 12.25, observed: "2026-08-15", issue: 12 };
+  for (const it of [record, { ...record, id: "12-1" }, { ...record, id: "12" }]) {
+    assert.deepEqual(checkRecord(it), []);
+    assert.deepEqual(recordOfSite(landingsOf(it)[0]), it);
+  }
+  assert.equal(landingsOf(record)[0].id, "own:landing-12-2");
+  for (const id of ["13-1", "12-0", "12-", "12-1-1", "12-x"]) assert.match(checkRecord({ ...record, id }).join(), /not the number of its issue/u, id);
+  assert.match(checkRecord({ ...record, place: "launch", name: "Hill" }).join(), /not the number of its issue/u);
+  assert.equal(SAME_LANDING_METRES, LANDING_LIMITS.touching);
+});
+
+test("a new launch brings new landing places with it, beside a published one", () => {
+  const sites = { launches: PGE.launches, landings: [...PGE.landings, landing("pge:2", { lat: 48.6, lon: 12.25 })] };
+  const input = inputOf({ ...sites, originals: sites });
+  const result = plan({ ...ADD, "place-landings": "48.51, 12.25; pge:landing-2; 48.52, 12.26" }, { input });
+  assert.deepEqual([...result.files.keys()], ["12", "12-1", "12-2"].map(ownFile));
+  assert.deepEqual(recordIn(result, "12").landings.map(({ id }) => id), ["pge:landing-2", "own:landing-12-1", "own:landing-12-2"]);
+  assert.deepEqual(recordIn(result, "12-1"), { id: "12-1", place: "landing", lat: 48.51, lon: 12.25, country: "DE", observed: "2026-08-15", issue: 12 });
+  assert.deepEqual([recordIn(result, "12-2").lat, result.title, result.notes], [48.52, "Add a launch with 2 new landing places from issue 12", []]);
+  assert.match(result.summary, /\*\*New landing place own:landing-12-1\*\*, 48\.51, 12\.25, 1112 m from the launch, country DE: .+mlat=48\.510000/u);
+  assert.match(plan({ ...ADD, "place-landings": "48.5025, 12.25" }).summary, /56 m {2}osm:landing-n9 {2}Field {2}\(set osm: osm\)/u, "one of OpenStreetMap is another one, and is listed");
+
+  // The launch names them in the set, until one is gone.
+  const added = { launches: [normalize(recordIn(result, "12"))], landings: ["12-1", "12-2"].flatMap((id) => landingsOf(recordIn(result, id))) };
+  const next = { ...input, sources: [...input.sources, source("own", "CC-BY-SA-4.0", added)] };
+  const { launches } = makeSets(next).find(({ id }) => id === "combined-by-sa");
+  assert.deepEqual(launches.find(({ id }) => id === "own:12").landings.map(({ id }) => id), ["pge:landing-2", "own:landing-12-1", "own:landing-12-2"]);
+  const about = { "place-kind": "landing", "place-id": "own:landing-12-1" };
+  const moved = planContribution({ body: issueBody({ ...CORRECT, ...about, position: INSIDE, "contact-role": "club", "contact-phone": "+43 660 0100100", "contact-consent": ORGANISATION_CONSENT }), issue: 14, input: next, now: NOW });
+  const { country, contacts, issue } = recordIn(moved, "12-1");
+  assert.deepEqual([country, contacts[0].role, issue], ["CH", "club", 12]);
+  const gone = planContribution({ body: issueBody({ ...GONE, ...about }), issue: 15, input: next, now: NOW });
+  assert.deepEqual(correctionsOf(gone)["corrections/own.json"].map(({ id }) => id), ["own:landing-12-1"]);
+});
+
+test("a correction brings a new landing place with it", () => {
+  const result = plan({ ...CORRECT, "place-id": "pge:1", "place-landings": "47.05, 11" });
+  assert.equal(result.title, "Correct a launch with 1 new landing place from issue 12");
+  assert.deepEqual([...result.files.keys()], [ownFile("12-1"), "corrections/pge.json"]);
+  assert.deepEqual(landingsIn(result, "corrections/pge.json"), ["pge:landing-1", "own:landing-12-1"]);
+  assert.match(result.summary, /own:landing-12-1\*\*, 47\.05, 11, 5560 m from the launch/u);
+
+  const moved = { ...CORRECT, "place-id": "pge:1", position: "47.2, 11" };
+  assert.match(plan({ ...moved, "place-landings": "47.35, 11" }).summary, /47\.35, 11, 16679 m from the launch/u, "from the new position");
+  for (const values of [{ ...moved, "place-landings": "47.01, 11" }, { ...CORRECT, "place-id": "pge:1", "place-landings": "47.19, 11" }, { ...ADD, "place-landings": "48.51, 12.25; 48.7, 12.25" }]) {
+    const { problems, files } = plan(values);
+    assert.match(problems.join(), /at most 20 km/u);
+    assert.equal(files, undefined);
+  }
+  assert.match(plan({ ...CORRECT, "place-id": "osm:n5", "place-landings": "48.51, 12.25" }).problems.join(), /no new landing place for a launch of OpenStreetMap/u);
+  assert.match(plan({ ...CORRECT, "place-id": "pge:1", "place-landings": "remove 47.02, 11" }).problems.join(), /cannot be read/u);
+});
+
+test("a new landing place where one is already is that one", () => {
+  // The joined place has records of two sources: the nearest one counts.
+  const at = (metres) => plan({ ...ADD, position: "47.03, 11", "place-landings": `${north(47.02, metres)}, 11` });
+  const same = at(49);
+  assert.deepEqual([...same.files.keys()], [ownFile("12")]);
+  assert.match(recordIn(same, "12").landings[0].id, /^(?:pge|ffvl):landing-/u);
+  assert.match(same.notes.join(), /^A published landing place, \S+, is within 50 m of 47\.020441, 11\. It is linked/u);
+  assert.ok(same.summary.includes(same.notes[0]));
+  assert.deepEqual([recordIn(at(51), "12").landings, at(51).notes], [[{ id: "own:landing-12-1" }], []]);
+
+  const twins = plan({ ...ADD, "place-landings": `48.51, 12.25; ${north(48.51, 49)}, 12.25; ${north(48.51, 60)}, 12.25` });
+  assert.deepEqual(recordIn(twins, "12").landings, [{ id: "own:landing-12-1" }, { id: "own:landing-12-2" }]);
+  assert.match(twins.notes.join(), /^Two of the new landing places are within 50 m/u);
+
+  const removed = plan({ ...CORRECT, "place-id": "pge:1", "place-landings": "remove pge:landing-1; 47.0201, 11" });
+  assert.match(removed.problems.join(), /names the same entry to add and to remove/u);
+});
+
+test("a new landing place gets its own country, and the pull request says where a border is close", () => {
+  const { summary, ...result } = plan({ ...ADD, position: "47.65, 12.18", "place-landings": "47.583, 12.18" });
+  assert.deepEqual([recordIn(result, "12").country, recordIn(result, "12-1").country], ["DE", "AT"]);
+  assert.match(summary, /country AT by the map, but a border is so close that another one is possible/u);
 });
 
 test("a correction of one field leaves the lists of several parking and landing places as they are", () => {

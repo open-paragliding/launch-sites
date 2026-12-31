@@ -54,6 +54,12 @@ test("a draft keeps the same contacts as the page, also with spaces or invisible
   }
 });
 
+test("a draft keeps the new landing places of a launch", () => {
+  const changes = { "landing 47.123456, 11.2": "yes", "landing pge:landing-1": "" };
+  correct("a", changes);
+  assert.deepEqual(readDrafts()[0].changes, changes);
+});
+
 test("what the check refuses in a short field is not kept", () => {
   correct("a", { "text radio-channel": "Mr Smith 1", "text level-value": "Mr Smith", "text level-name": "Mr Smith", "wind N": "good" });
   assert.deepEqual(readDrafts()[0].changes, { "wind N": "good" });

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { askOfLink, BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, readPressed, sendState, stepsOf, topicsIn, wayBack } from "../site/contribute/steps.js";
+import { askOfLink, BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, readPressed, RING, sendState, stepsOf, topicsIn, wayBack } from "../site/contribute/steps.js";
 
 /** The parts that a person sees who only presses the main button. */
 function wayOf(action, kind) {
@@ -18,7 +18,7 @@ function wayOf(action, kind) {
 }
 
 test("each action has its way to the end", () => {
-  assert.deepEqual(wayOf("add", "launch"), [BASICS, "wind", "list", "check", "send"]);
+  assert.deepEqual(wayOf("add", "launch"), [BASICS, "wind", "place-landings", "list", "check", "send"]);
   assert.deepEqual(wayOf("add", "landing"), [BASICS, "list", "check", "send"]);
   assert.deepEqual(wayOf("correct", "launch"), ["list", "check", "send"]);
   assert.deepEqual(wayOf("gone", "launch"), ["check", "send"]);
@@ -28,6 +28,8 @@ test("a topic opened from the list leads back to it", () => {
   assert.equal(nextPart({ part: "wind", isFirst: false }, "launch"), undefined);
   assert.deepEqual(topicsIn("wind"), ["wind"]);
   assert.deepEqual(topicsIn("check"), []);
+  assert.equal(nextPart({ part: "place-landings", isFirst: false }, "launch"), undefined);
+  assert.deepEqual(topicsIn(RING), [], "the ring is left by Back, and takes back nothing");
 });
 
 test("the steps show what is done, also when a topic is open and when it is sent", () => {

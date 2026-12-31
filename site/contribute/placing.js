@@ -58,8 +58,9 @@ export function keepMiddle(map) {
 /**
  * @param positionText gives a position as text
  * @param personText says where the person is, for a place below the ring
- * @param lookAround gives for a place and the kinds a promise of `{ content, said, near, isChecked }`: the elements to show, the
- * same in a sentence, the kinds of which something is close, and whether all could be looked at
+ * @param lookAround gives for a place and the kinds a promise of `{ content, said, near, isSame, isChecked }`: the elements to show, the
+ * same in a sentence, the kinds of which something is close, whether that is so close that the button takes it, and whether all
+ * could be looked at
  * @param onUnlock is called when the person has chosen a place for a ring that was locked
  * @param onAdd is called with the kind, the place and what was asked for
  */
@@ -75,6 +76,8 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
   let isComplete = false;
   /** The kinds of which something is close, as far as that is shown. */
   let nearKinds = [];
+  /** Whether the button takes a place that is there already. */
+  let isSame = false;
   /** The last tap: `{ latlng, time }`. */
   let tapped = null;
   let timer;
@@ -103,9 +106,9 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
       const isNear = nearKinds.includes(kind);
       setText(button, {
         launch: isNear ? t("Another launch here") : t("Launch here"),
-        landing: isNear ? t("Another landing place here") : t("Landing place here"),
+        landing: isSame ? t("Choose this landing place") : isNear ? t("Another landing place here") : t("Landing place here"),
       }[kind]);
-      button.classList.toggle("primary", kind === asked.kinds[0] && !isNear);
+      button.classList.toggle("primary", kind === asked.kinds[0] && (isSame || !isNear));
     }
   }
 
@@ -138,6 +141,7 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
   function forget() {
     lookedAt = "";
     nearKinds = [];
+    isSame = false;
     byId("placing-near").replaceChildren(t("Looking for launches and landing places close to it …"));
     byId("placing-said").textContent = "";
     showButtons();
@@ -151,11 +155,13 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
     const looked = place();
     const text = positionText(looked);
     if (!isClose() || asked.lockedAt || (text === lookedAt && isComplete)) return;
-    const { content, said, near, isChecked } = await lookAround(looked, about.kinds);
+    const found = await lookAround(looked, about.kinds);
     if (asked !== about || positionText(place()) !== text) return;
+    const { content, said } = found;
     lookedAt = text;
-    isComplete = isChecked;
-    nearKinds = near;
+    isComplete = found.isChecked;
+    nearKinds = found.near;
+    isSame = Boolean(found.isSame);
     byId("placing-near").replaceChildren(...content);
     setText(byId("placing-said"), said);
     showButtons();
