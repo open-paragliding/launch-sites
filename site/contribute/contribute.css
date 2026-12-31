@@ -75,7 +75,7 @@ header:has(#language) h1 { grid-column: 1 / -1; }
 #language ul { position: absolute; z-index: 1100; top: 100%; right: 0; margin: 0; padding: 0.35rem 0; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--card); list-style: none; }
 #language li a { display: block; padding: 0.5rem 1rem; text-decoration: none; }
 #language li a:hover { text-decoration: underline; }
-footer { color: var(--ink-soft); font-size: 0.85rem; }
+footer { color: var(--ink-soft); font-size: 0.85rem; overflow-wrap: anywhere; }
 footer p { margin: 0 0 0.25rem; }
 :focus-visible { outline: 3px solid var(--marker); outline-offset: 2px; }
 
@@ -98,8 +98,12 @@ footer p { margin: 0 0 0.25rem; }
 #here.busy { cursor: progress; }
 #here.busy svg { opacity: 0.45; }
 #here span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.placing #here { bottom: 3.4rem; width: auto; gap: 0.4rem; padding: 0.4rem 1rem 0.4rem 0.7rem; }
-.placing #here span { position: static; width: auto; height: auto; clip-path: none; }
+.placing #here { bottom: 3.4rem; }
+/* With very large letters the words would cover the ring. */
+@media (min-width: 20rem) {
+  .placing #here { width: auto; gap: 0.4rem; padding: 0.4rem 1rem 0.4rem 0.7rem; }
+  .placing #here span { position: static; width: auto; height: auto; clip-path: none; }
+}
 /* The map that has the keys gets a quiet frame, not one that looks like a mistake. */
 #map:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 /* The ring in the middle of the map: the map moves below it. */
@@ -205,13 +209,14 @@ dd { margin: 0; overflow-wrap: anywhere; }
 #go-list .add > span:first-child { color: var(--accent); }
 #go-list .add > span:first-child::before { content: "+ "; content: "+ " / ""; }
 
+#start > .hint { margin: 0 0 1rem; }
+
 /* The question where a new place is. */
-#placing { position: relative; }
-#placing-title { padding-right: 6.5rem; }
 /* Beside the title, so the buttons below are only those that add. */
-#placing-cancel { position: absolute; top: -0.55rem; right: 0; padding: 0 0.25rem; border: 0; border-radius: 0.3rem; color: var(--accent); font-weight: 400; text-decoration: underline; }
+#placing-cancel { float: right; margin: -0.55rem 0 0 0.75rem; padding: 0 0.25rem; border: 0; border-radius: 0.3rem; color: var(--accent); font-weight: 400; text-decoration: underline; }
 #placing-me { padding: 0.45rem 0.7rem; border-left: 4px solid var(--here); background: var(--card); }
 #placing-me:empty { display: none; }
+#placing p { text-wrap: pretty; }
 #placing-actions { margin-bottom: 0; }
 #placing[data-far] :is(.add, #placing-intro, #placing-position, #placing-near), #placing:not([data-far]) :is(.zoom, #placing-far) { display: none; }
 .placing #contributions { display: none; }
@@ -221,7 +226,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .placing { display: flex; flex-direction: column; height: 100vh; height: 100svh; }
   .placing #map-box { flex: 1; min-height: 0; }
   .placing #map { height: 100%; min-height: 0; }
-  .placing #panel { flex: none; height: 50vh; height: min(50svh, 24rem); padding-block: 0.75rem 0; overflow-y: auto; border-top: 1px solid var(--rule); }
+  .placing #panel { flex: none; height: 50vh; height: min(24rem, max(50svh, min(60svh, 20rem))); padding-block: 0.75rem 0; overflow-y: auto; border-top: 1px solid var(--rule); }
   .placing #placing { display: flex; flex-direction: column; min-height: 100%; }
   .placing #placing-actions { position: sticky; bottom: 0; margin-top: auto; padding-block: 0.6rem; background: var(--paper); border-top: 1px solid var(--rule); }
   .placing :is(#map-hint, #placing-position, #placing-intro span) { display: none; }
@@ -231,6 +236,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
   #placing-near .sites button { min-height: 2.75rem; padding-block: 0.15rem; }
   #placing-near .sites button > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
+
+/* There the switch would cover the zoom. */
+@media (max-width: 59.99rem) and (max-height: 28rem) { .placing .leaflet-control-layers { display: none; } }
 
 /* A launch or a landing place to look at. */
 #place-nav { align-items: center; }

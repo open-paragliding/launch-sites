@@ -310,7 +310,9 @@ function showHint() {
     if (isLoading) lines.push(HINTS.loading[kindsOf(shown)]);
     else if (isIncomplete) lines.push(`${HINTS.incomplete[kindsOf(shown)]} ${t("Move the map or reload the page to try again.")}`);
   }
-  byId("map-hint").textContent = lines.join("\n");
+  // It is read aloud when it is written, so only when it is another one.
+  const text = lines.join("\n");
+  if (byId("map-hint").textContent !== text) byId("map-hint").textContent = text;
 }
 
 async function updateMap() {
