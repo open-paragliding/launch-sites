@@ -9,7 +9,8 @@
     "only": "\"combined\": only in the combined sets",
     "ref": "the type of that name",
     "columns": "in this order; an empty cell is a missing value",
-    "separator": "between the values of a cell, else a space"
+    "separator": "between the values of a cell, else a space",
+    "kind": "\"signature\": 64 bytes, added after the build when the site is published"
   },
   "types": {
     "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*:[A-Za-z0-9_.-]+$"},
@@ -562,6 +563,8 @@
       ]
     },
     "licence": {"address": "v2/{set}/LICENSE.txt", "kind": "text"},
-    "notice": {"address": "v2/{set}/NOTICE.txt", "kind": "text"}
+    "notice": {"address": "v2/{set}/NOTICE.txt", "kind": "text"},
+    "manifestSignature": {"address": "v2/{set}/manifest.json.sig", "kind": "signature"},
+    "indexSignature": {"address": "index.json.sig", "kind": "signature"}
   }
 }

@@ -6,3 +6,6 @@
 # one that stood in both would get both values.
 /*.tsv
   Content-Type: text/plain; charset=utf-8
+# The signatures are bytes, and nothing on the way may change them.
+/*.sig
+  Content-Type: application/octet-stream

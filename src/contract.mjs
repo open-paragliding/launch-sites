@@ -131,8 +131,8 @@ export async function siteErrors(dir, contract) {
       if (entry.only && !isCombined) continue;
       const pattern = addressPattern(entry.address, id);
       const matching = names.filter((name) => pattern.test(name));
-      // Without a place there is no tile.
-      if (matching.length === 0 && !entry.address.includes("{lat}")) reportFor(folder)(entry.address, "is missing");
+      // Without a place there is no tile, and the signatures come after the build: src/signatures.mjs checks them.
+      if (matching.length === 0 && !entry.address.includes("{lat}") && entry.kind !== "signature") reportFor(folder)(entry.address, "is missing");
       for (const name of matching) {
         unknown.delete(name);
         await check(entry, name, isCombined);

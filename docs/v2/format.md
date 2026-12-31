@@ -13,6 +13,7 @@ The launches and landing places of every set, in the same form for all sources. 
 - [Wind and status](#wind-and-status)
 - [Texts and languages](#texts-and-languages)
 - [How to read the files](#how-to-read-the-files)
+- [Who published the files](#who-published-the-files)
 - [What can change](#what-can-change)
 
 ## Files
@@ -33,6 +34,7 @@ attributions and files; the [README](../../README.md#the-sets) says what is in t
 | `launches.geojson`, `launches.csv` | all launches in one file; the CSV has the main fields without the texts |
 | `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places |
 | `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and what was changed |
+| `manifest.json.sig` | signature of `manifest.json`, see [Who published the files](#who-published-the-files); `/index.json.sig` is that of `index.json` |
 
 `generatedAt` in the manifest is the time of the last commit that changed the set, `dataDate` of a source is the age of
 its data.
@@ -147,6 +149,117 @@ A reader:
 - shows texts as plain text, never as HTML;
 - may choose one of several `licences`: they are alternatives;
 - finds CSV columns by their names in the first line; the file is UTF-8 without a byte-order mark.
+
+## Who published the files
+
+With the signatures an app or a person can check that files are from this project, whatever address they came from. Somebody
+who takes over a lost domain can put other data there, but cannot sign it.
+
+A signature is Ed25519, 64 raw bytes, over the exact bytes of the file, after gzip is undone. The manifest has the
+`sha256` of all data files of its set, so its signature covers them too. `LICENSE.txt` and `NOTICE.txt` are not in the
+manifest; it has the licences and attributions itself.
+
+There are two public keys, and a signature by either of them is right. The first one is in use, the second one is a spare.
+
+[`keys/working.pem`](../../keys/working.pem):
+
+```text
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAO475iolHazDYUb6oIqd5yo4XnenKw2ZPzQdD1ADeDEs=
+-----END PUBLIC KEY-----
+```
+
+[`keys/spare.pem`](../../keys/spare.pem):
+
+```text
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAp3YMEB8K6hcoctFSjxZPMbMvrIrfx1NRFlyRk3/OuoA=
+-----END PUBLIC KEY-----
+```
+
+**Build both keys into your app.** Take them from the repository on GitHub, never from the site, also not from the copy of
+this page there: who can change the data there can change the keys too. A library that wants the raw key takes the last
+32 bytes of the decoded Base64 text.
+
+### In an app
+
+1. Load `manifest.json` and `manifest.json.sig`. Check the signature over the bytes as they came, before you parse them.
+2. `schemaVersion` in the manifest must be `2`, and `set` the set that you asked for. Else somebody has put another signed
+   manifest there.
+3. If `generatedAt` is older than in your stored manifest, this is an old copy. Keep yours. In the published files
+   `generatedAt` never goes back.
+4. Compare each data file with its `sha256` in the manifest, as in [Loading the data in an app](caching.md#step-by-step).
+
+`index.json` is checked in the same way. You can skip that if you only take `generatedAt` and the address of the manifest
+from it.
+
+```js
+const SITE = "https://openlaunches.org/";
+// The text between BEGIN and END of both keys.
+const PUBLIC_KEYS = [
+  "MCowBQYDK2VwAyEAO475iolHazDYUb6oIqd5yo4XnenKw2ZPzQdD1ADeDEs=",
+  "MCowBQYDK2VwAyEAp3YMEB8K6hcoctFSjxZPMbMvrIrfx1NRFlyRk3/OuoA=",
+];
+
+async function isSigned(bytes, signature) {
+  for (const text of PUBLIC_KEYS) {
+    const spki = Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
+    const key = await crypto.subtle.importKey("spki", spki, "Ed25519", false, ["verify"]);
+    if (await crypto.subtle.verify("Ed25519", key, signature, bytes)) return true;
+  }
+  return false;
+}
+
+/** The new manifest, or the stored one when the new one is not right. Throws when one cannot be loaded: keep the stored one. */
+async function loadManifest(set, stored) {
+  const load = async (file) => {
+    const response = await fetch(`${SITE}v2/${set}/${file}`);
+    if (!response.ok) throw new Error(`${file}: ${response.status}`);
+    return response.arrayBuffer();
+  };
+  const [bytes, signature] = await Promise.all([load("manifest.json"), load("manifest.json.sig")]);
+  if (!(await isSigned(bytes, signature))) return stored;
+  const manifest = JSON.parse(new TextDecoder().decode(bytes));
+  if (manifest.schemaVersion !== 2 || manifest.set !== set) return stored;
+  if (stored && Date.parse(manifest.generatedAt) < Date.parse(stored.generatedAt)) return stored;
+  return manifest;
+}
+```
+
+### By hand
+
+With OpenSSL 3, a copy of the repository and the files `manifest.json`, `manifest.json.sig` and `launches.geojson` of a set.
+The first line must say `Signature Verified Successfully`, the second one must show the `path` of the file:
+
+```sh
+openssl pkeyutl -verify -pubin -inkey keys/working.pem -rawin -in manifest.json -sigfile manifest.json.sig
+grep -B 2 "$(sha256sum < launches.geojson | cut -c 1-64)" manifest.json
+```
+
+If the first line fails, try `keys/spare.pem`. Look at `set` and `generatedAt` in the manifest too.
+
+With Node.js, one command checks all files in a folder. The folder has the whole site, or some files of one set with their
+manifest and its signature. The exit code is 0 only when all of them are right. It names the files that are not signed:
+
+```sh
+node src/signatures.mjs verify <folder>
+```
+
+### When the check fails
+
+Do not use the new files, and keep what you have stored. Just after a publication the manifest and its signature can be of
+different versions for some minutes, so load both again later, as
+[Loading the data in an app](caching.md#when-a-file-does-not-match-its-hash) says for a wrong hash. If it still fails, load
+them from the [other host](#files). If it fails there too for more than a day, write to me in the
+[Telegram group](https://t.me/launch_sites_pg).
+
+### What a signature does not show
+
+- **That the data is new.** A site that was taken over can go on serving an old signed version. You see that only by its
+  dates, `generatedAt` and `dataDate`.
+- **That the repository is safe.** The private key is a secret of the same GitHub repository. Somebody who takes that over
+  can sign too.
+- **That the pages are from me.** The pages of the site, `llms.txt`, the documents and the reports are not signed.
 
 ## What can change
 
