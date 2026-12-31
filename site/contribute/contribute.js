@@ -609,6 +609,8 @@ function signInFirst(ask, open, name = ask.name) {
   openStep({ id, lat, lon, name: ask.name, isLanding, isAnew }, { isForm: true, ask: { ...ask, hasSignIn: Boolean(asked?.hasSignIn) } });
   reset();
   map.closePopup();
+  // Where the ring for a new place starts is not yet a place.
+  if (lat !== undefined && !ask.isRing) markPlace(ask, ask.kind, name);
   byId("task-title").textContent = ask.part === "wind" ? `${t("Edit wind")}${name ? `: ${name}` : ""}` : titleOf(ask, name);
   byId("task-back").hidden = false;
   byId("steps").hidden = !asked.hasSignIn;
@@ -772,6 +774,15 @@ function dragMarker(latlng, className, title, onMove, sign = "") {
   });
   marker.on("dragend", changed);
   return marker;
+}
+
+/** The ring around the place that the page is about, as in the form, where it can be moved; with its name if it has one. */
+function markPlace({ lat, lon }, kind, name) {
+  removeMarker();
+  const icon = L.divIcon({ className: kind === "landing" ? "pin landing" : "pin", iconSize: [28, 28] });
+  placeMarker = L.marker([lat, lon], { icon, interactive: false, keyboard: false, alt: name ?? "", zIndexOffset: 1000 }).addTo(map);
+  if (name) L.popup({ closeButton: false, autoPan: false, offset: [0, -6], className: "name" }).setLatLng([lat, lon]).setContent(make("span", {}, name)).openOn(map);
+  else map.closePopup();
 }
 
 /** What is special about a landing place; the data can have kinds that this page does not know. */
@@ -956,7 +967,7 @@ function showSite(site) {
     actionButton(t("It is gone"), () => startForm("gone", kind, { site }), "quiet"),
     actionButton(isOfOsm(site) ? t("Correct the OpenStreetMap entry") : t("Correct"), () => correct(), "main"),
   );
-  L.popup({ closeButton: false, autoPan: false }).setLatLng([site.lat, site.lon]).setContent(make("span", {}, nameOf(site))).openOn(map);
+  markPlace(site, kind, nameOf(site));
   show("place", byId("place-title"));
   // The small map of a phone keeps the place in view, with its name above it.
   if (!map.getBounds().pad(-0.15).contains([site.lat, site.lon])) map.panTo([site.lat, site.lon], { animate: false });
@@ -2432,8 +2443,9 @@ function openForm(action, kind, { site, place, name, isLanding }, from, form) {
   byId("form").dataset.action = action;
   byId("form").dataset.kind = kind;
   byId("status-label").textContent = STATUS_QUESTIONS[kind];
-  if (action !== "gone") {
-    map.setView([lat, lon], Math.max(map.getZoom(), PLACE_ZOOM));
+  map.setView([lat, lon], Math.max(map.getZoom(), PLACE_ZOOM));
+  if (action === "gone") markPlace(target, kind);
+  else {
     placeMarker = dragMarker([lat, lon], kind === "landing" ? "pin landing" : "pin", { launch: t("Position of the launch"), landing: t("Position of the landing place") }[kind], (moved) => {
       control("position").value = positionText(moved);
     });
@@ -2838,7 +2850,7 @@ const noticeNow = () => (current.lacksContact && !hasContact() ? t("The contact 
 /** A marker moves only while the form asks where it is: elsewhere a change would go unseen. */
 function updateDragging() {
   const { part } = current;
-  placeMarker?.dragging[isPlacedIn("position", part) ? "enable" : "disable"]();
+  placeMarker?.dragging?.[isPlacedIn("position", part) ? "enable" : "disable"]();
   for (const { marker, input } of parkings) if (input) marker?.dragging[isPlacedIn("place-parking", part) ? "enable" : "disable"]();
 }
 
