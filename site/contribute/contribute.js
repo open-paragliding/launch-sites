@@ -209,10 +209,11 @@ async function loadTile(layer, tile) {
       launchesOf.get(id).set(site.id, site);
     }
     const marker = new Marker([site.lat, site.lon], { ...markerStyle(layer), bubblingMouseEvents: false });
-    marker.on("click contextmenu", ({ latlng }) => {
+    const open = ({ latlng }) => {
       if (current) tapMap(latlng, site);
       else openSite(site);
-    });
+    };
+    marker.on("click", open).on("contextmenu", open);
     marker.addTo(layer.group);
     layer.markers.push(marker);
   }
@@ -1673,7 +1674,7 @@ function keepDraft({ isPrepared = false } = {}) {
     if (isFilled) changes[`text ${id}`] = control(id).value;
   }
   // It was searched, not typed into the form, so it is no change there.
-  if (current.name && !("text site-name" in changes)) changes["text site-name"] = current.name;
+  if (current.name) for (const id of ["site-name"]) changes[`text ${id}`] ??= current.name;
   const name = site ? nameOf(site) : control("site-name").value.trim() || positionText(formPlace());
   saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${t(ACTIONS[action](kind))}: ${name}`, isOnGithub, isWithoutContact: hasContact() || current.lacksContact, changes, isPublicIn: publicTests(changedValues(), site?.texts) });
   current.isTouched = false;

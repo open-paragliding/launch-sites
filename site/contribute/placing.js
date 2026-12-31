@@ -105,8 +105,8 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
   // The map also changes its size when only the page around it changes.
   new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true })).observe(map.getContainer());
 
-  function buttonFor(className, onClick) {
-    const button = Object.assign(document.createElement("button"), { type: "button", className });
+  function buttonFor(properties, onClick) {
+    const button = Object.assign(document.createElement("button"), { type: "button", ...properties });
     button.addEventListener("click", onClick);
     return button;
   }
@@ -118,8 +118,8 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
     hint: () => (isClose() ? t("Move the map until the ring is on the place") : t("Zoom in to the new place")),
     start({ name, isLanding = false }) {
       const kinds = isLanding ? ["landing"] : ["launch", "landing"];
-      const buttons = Object.fromEntries(kinds.map((kind) => [kind, buttonFor("add", () => onAdd(kind, place(), { name, isLanding }))]));
-      const zoom = buttonFor("zoom primary", () => map.setZoom(Math.min(map.getZoom() + 3, ADD_ZOOM)));
+      const buttons = Object.fromEntries(kinds.map((kind) => [kind, buttonFor({ className: "add" }, () => onAdd(kind, place(), { name, isLanding }))]));
+      const zoom = buttonFor({ className: "zoom primary" }, () => map.setZoom(Math.min(map.getZoom() + 3, ADD_ZOOM)));
       zoom.textContent = t("Zoom in");
       asked = { kinds, buttons };
       lookedAt = "";
