@@ -19,7 +19,7 @@ The English words among the German ones are conditions for you, never a part of 
 - must not, may not as a ban → darf nicht; not “muss nicht”, which allows it. may not as a possibility → möglicherweise nicht
 - site conventionné → Gelände mit Nutzungsvereinbarung; non conventionné → ohne Nutzungsvereinbarung
 - French licence, licencié (FFVL) → Verbandslizenz, Mitglied mit Verbandslizenz: the membership with insurance; not “Pilotenschein”
-- Ratings keep their names: P2, H3, CP, Club Pilot, brevet de pilote, brevet de pilote confirmé, niveau bleu, and Novice or Advanced as ratings; not “A-Schein”, “B-Schein”
+- Ratings keep their names: P2, H3, CP, Club Pilot, brevet de pilote, brevet de pilote confirmé, niveau vert, niveau bleu, and Novice or Advanced as ratings; not “A-Schein”, “B-Schein”
 
 ## Launch
 
