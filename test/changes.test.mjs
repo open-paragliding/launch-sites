@@ -18,8 +18,8 @@ test("each field of the form belongs to one topic, and each topic has its place 
 
 test("an entry of a draft belongs to a topic", () => {
   assert.deepEqual(
-    ["text altitude", "box surface grass", "parking 0", "wind N", "landing pge:landing-1", "language place-description", "text observed"].map(topicOfEntry),
-    ["altitude", "place-surface", "place-parking", "wind", "place-landings", "place-description", undefined],
+    ["text altitude", "box surface grass", "parking 0", "wind N", "landing pge:landing-1", "landing 47.1, 11.2", "language place-description", "text observed"].map(topicOfEntry),
+    ["altitude", "place-surface", "place-parking", "wind", "place-landings", "place-landings", "place-description", undefined],
   );
 });
 

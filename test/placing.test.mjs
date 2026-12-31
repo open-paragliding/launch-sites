@@ -127,13 +127,15 @@ function fakePage(t, asked = {}) {
   map.middle = { lat: 47, lng: 11 };
   // Loading ends when the test says so.
   const loads = [];
+  /** What is close to the ring. */
+  const found = { near: [], isSame: false };
   const added = [];
   const here = element();
   const person = personOnMap({ map, button: here }, { distanceText: metres, colorOf: () => "", minZoom: () => 15, onArrive: () => placing.unlock(), onChange() {} });
   const placing = placer(map, {
     positionText: ({ lat, lon }) => `${lat}, ${lon}`,
     personText: () => "",
-    lookAround: () => new Promise((resolve) => loads.push(() => resolve({ content: [], said: "", near: [], isChecked: true }))),
+    lookAround: () => new Promise((resolve) => loads.push(() => resolve({ content: [], said: "", isChecked: true, ...found }))),
     onUnlock: () => added.push("unlocked"),
     onAdd: (kind, place, given) => { person.goOn(); added.push([kind, place, given]); placing.end(); },
   });
@@ -143,7 +145,7 @@ function fakePage(t, asked = {}) {
     loads.splice(0).forEach((end) => end());
     await new Promise(setImmediate);
   };
-  return { map, section: elements.placing, launch, landing, here, placing, load, loads, added, answer: (...at) => fakes.answer(...at) };
+  return { found, map, section: elements.placing, launch, landing, here, placing, load, loads, added, answer: (...at) => fakes.answer(...at) };
 }
 
 test("a press adds the place below the ring at once, and a position that comes later does not move the map", (t) => {
@@ -167,6 +169,24 @@ test("a second press of the button for the position counts while the first is st
 });
 
 const north = (map, metres) => ({ lat: map.middle.lat + metres / 111_000, lng: map.middle.lng });
+
+test("the button takes a landing place that is there already, until the map moves on", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { found, map, load, placing } = fakePage(t);
+  placing.start({ isLanding: true });
+  const [button] = document.getElementById("placing-actions").children;
+  const textAt = async (what) => {
+    Object.assign(found, what);
+    map.setMiddle(north(map, 100));
+    assert.equal(button.textContent, "Landing place here", "not known yet");
+    t.mock.timers.tick(300);
+    await load();
+    return button.textContent;
+  };
+  assert.equal(await textAt({ near: ["landing"] }), "Another landing place here");
+  assert.equal(await textAt({ near: ["landing"], isSame: true }), "Choose this landing place");
+  assert.equal(await textAt({ near: [], isSame: false }), "Landing place here");
+});
 
 test("a locked ring is unlocked where it rests at least ten metres and three pixels away, and stays so", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });

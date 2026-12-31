@@ -122,7 +122,7 @@ body:
     id: place-landings
     attributes:
       label: Landing places of this launch
-      description: "Only for a launch: the id of a published landing place at most 20 km away. For `correct`, `remove` before it takes one away. Put a semicolon between two: `pge:landing-1; remove pge:landing-2`. The others stay."
+      description: "Only for a launch: the id of a published landing place at most 20 km away, or for a new one its position, in latitude and longitude. For `correct`, `remove` before it takes one away. Put a semicolon between two: `pge:landing-1; 47.12345, 11.12345; remove pge:landing-2`. The others stay."
   - type: input
     id: place-status
     attributes:

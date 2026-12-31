@@ -120,6 +120,8 @@ export const RADIO_USES = { club: "Club", air: "Pilots in the air", rescue: "Res
 export const LEVELS = { ippi: ["1", "2", "3", "4", "5"], parapro: ["PP1", "PP2", "PP3", "PP4", "PP5"] };
 /** Less than the limit of src/pipeline.mjs: the records of a joined place are apart, and the map measures a little differently. */
 export const MAX_LANDING_METRES = 20_000;
+/** Closer to a landing place than this a new one is the same: `touching` in LANDING_LIMITS of src/match.mjs. */
+export const SAME_LANDING_METRES = 50;
 export const FAR_LANDING_PROBLEM = problemOf(
   "place-landings",
   ["A landing place can be at most {kilometres} km from its launch.", { kilometres: MAX_LANDING_METRES / 1000 }],
@@ -303,6 +305,13 @@ const readRemovedKeys = (text) =>
 
 export const readId = (text) => (/^[a-z][a-z0-9]{0,15}:[\w.-]{1,60}$/u.test(text) ? text : undefined);
 
+/** The changes of the landing places as `{ added, removed, points }`: ids, and the positions of new landing places. */
+function readLandings(text) {
+  const entries = readEntries(text, (entry, isRemoved) => (isLandingId(entry) ? readId(entry) : isRemoved ? undefined : readPosition(entry)));
+  const isId = (entry) => typeof entry === "string";
+  return entries && { added: entries.added.filter(isId), removed: entries.removed, points: entries.added.filter((entry) => !isId(entry)) };
+}
+
 function readAltitude(text) {
   const metres = /^-?\d{1,4}$/u.test(text) ? Number(text) + 0 : NaN;
   return metres >= -430 && metres <= 8900 ? metres : undefined;
@@ -376,8 +385,8 @@ export function readValues(values, now = new Date(), published = {}) {
     parking: read("place-parking", (text) => readEntries(text, readPosition), `${POSITION_HINT}.`, ENTRIES_HINT),
     landings: read(
       "place-landings",
-      (text) => readEntries(text, (entry) => (isLandingId(entry) ? readId(entry) : undefined)),
-      "Use ids of landing places, for example: pge:landing-11216.",
+      readLandings,
+      "Use ids of landing places, or the positions of new ones, for example: pge:landing-11216; 47.12345, 11.12345",
       ENTRIES_HINT,
     ),
     status: read("place-status", (text) => (Object.hasOwn(STATUSES, text) ? text : undefined), "Use open, restricted or closed."),

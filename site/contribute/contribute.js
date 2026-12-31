@@ -6,7 +6,7 @@ import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
 import { countryAt, partOf } from "./borders.js";
 import { changedTopics, placeAfter, topicOfEntry, topicOfField, topicsFor, withoutTopic } from "./changes.js";
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
-import { ACCESS_WAYS, ACTIONS, AMENITIES, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, FAR_LANDING_PROBLEM, FIELDS, FORMAT, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textOfKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, FAR_LANDING_PROBLEM, FIELDS, FORMAT, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, SAME_LANDING_METRES, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textOfKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
 import { finder } from "./finder.js";
 import { personOnMap } from "./here.js";
 import { LANGUAGE, parts, plural, t } from "./i18n.js";
@@ -15,7 +15,7 @@ import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts
 import { ADD_ZOOM, keepMiddle, ON_METRES, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
-import { askOfLink, BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, stepsOf, topicsIn, wayBack } from "./steps.js";
+import { askOfLink, BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, RING, stepsOf, topicsIn, wayBack } from "./steps.js";
 import { publishedText, topicName, topicsOf, translatedText, translationOf } from "./texts.js";
 import { translationLoader } from "./translations.js";
 import { WIND_STATES, windChanges, windControl, windRose, windText } from "./wind.js";
@@ -130,12 +130,17 @@ const person = personOnMap({ map, button: byId("here") }, {
 const placing = placer(map, {
   positionText,
   personText: (place) => person.textAt(place),
-  lookAround,
+  lookAround: (place, kinds) => (current ? lookAroundPoint(place) : lookAround(place, kinds)),
   onUnlock() {
+    if (current) return;
     opened = { ...opened, isLocked: false };
     saveStep();
   },
   onAdd(kind, place, asked) {
+    if (current) {
+      setPoint(place);
+      return;
+    }
     // Neither a late position nor a draft that is still loaded comes in between.
     person.goOn();
     choice = {};
@@ -227,8 +232,9 @@ async function loadTile(layer, tile) {
       launchesOf.get(id).set(site.id, site);
     }
     const marker = new Marker([site.lat, site.lon], { ...markerStyle(layer), bubblingMouseEvents: false });
-    marker.on("click", ({ latlng }) => {
-      if (current) tapMap(latlng, site);
+    marker.on("click", ({ latlng, originalEvent }) => {
+      if (current && placing.isOn()) placing.tap(latlng, originalEvent);
+      else if (current) tapMap(latlng, site);
       else openSite(site);
     });
     marker.on("contextmenu", () => {
@@ -248,7 +254,7 @@ function raiseLaunches() {
 
 /** A person sets a new place from what they know, not from OpenStreetMap: until it is sent, the map is without its places. */
 function showOsm() {
-  const isHidden = placing.isOn() || current?.action === "add";
+  const isHidden = placing.isOn() || current?.action === "add" || landingIds.some(isPoint);
   for (const { id, group, markers } of layers) {
     if (id === "osm" && isHidden) group.removeLayer(markers);
     else if (!group.hasLayer(markers)) group.addLayer(markers);
@@ -295,10 +301,10 @@ function sitesNear(kind, { lat, lon }, limit = Infinity) {
     .sort((a, b) => a.distance - b.distance);
 }
 
-function siteList(entries) {
+function siteList(entries, onChoose = (site) => openSite(site, { isCentred: true })) {
   return entries.map(({ site, distance }) => {
     const button = make("button", { type: "button" }, make("span", {}, listedName(site)), make("span", { className: "distance" }, distanceText(distance)));
-    button.addEventListener("click", () => openSite(site, { isCentred: true }));
+    button.addEventListener("click", () => onChoose(site));
     return make("li", {}, button);
   });
 }
@@ -378,6 +384,7 @@ async function updateMap() {
 /**
  * What the form is about: `{ action, kind, site, initial, state, … }`, and where the person is in it: `part` and `isFirst` as
  * in steps.js, `depth`, how many entries of the history the form has before this one, and `key`, which names the form there.
+ * `ring` is for the part RING: `{ lat, lon, isLocked, entry }`, where it starts and which entry of `landingIds` it moves, if any.
  */
 let current = null;
 /** What a tap on the map means while the form is open: `{ hint, onTap(place, site) }`; `site` is what was tapped, if any. */
@@ -391,6 +398,7 @@ function show(id, title) {
   byId("task").hidden = !isTask;
   document.body.dataset.view = id;
   document.body.toggleAttribute("data-map", MAP_PARTS.includes(current?.part));
+  document.body.toggleAttribute("data-form-ring", current?.part === RING);
   byId("contributions").hidden = isTask;
   // While a form is open, the map is for its places.
   byId("here").hidden = isTask;
@@ -424,8 +432,11 @@ function showStart() {
 function showPlacing(at) {
   reset();
   map.closePopup();
+  showRing(opened, at);
+}
+function showRing(asks, at) {
   if (at) map.setMiddle(L.latLng(at), Math.max(map.getZoom(), ADD_ZOOM));
-  placing.start(opened);
+  placing.start(asks);
   showHint();
   show("placing", byId("placing-title"));
   // On a phone the map and the question fill the screen together.
@@ -438,7 +449,7 @@ function showPlacing(at) {
 const isOnOsm = (place) => Object.keys(LISTS).some((kind) => sitesNear(kind, place, ON_METRES).some(({ site }) => isOfOsm(site)));
 
 /**
- * The person adds a place, perhaps one that they have searched, or the landing place of the launch before. Without `at` the ring
+ * The person adds a place, perhaps one that they have searched, or a landing place beside one of OpenStreetMap. Without `at` the ring
  * starts in the middle of the map.
  */
 function startPlacing({ name = "", isLanding = false, at, isLocked = !at && (Boolean(opened?.isLocked) || isOnOsm(currentView())) } = {}) {
@@ -699,6 +710,7 @@ const LANDING_KINDS = { emergency: t("For emergencies"), top: t("Top landing, at
 /** What is known about a landing place beside its name, in a few words. */
 const LANDING_LIMITS = { top: t("top landing"), emergency: t("for emergencies"), closed: t("closed"), restricted: t("restricted") };
 function landingName(site) {
+  if (site.isNew) return t("New landing place");
   const limits = [site.kind, site.status].filter((value) => value && value !== "open").map((value) => LANDING_LIMITS[value] ?? value);
   return limits.length > 0 ? `${nameOf(site)} (${limits.join(", ")})` : nameOf(site);
 }
@@ -733,7 +745,7 @@ const heightText = (from, to) => {
 /** The landing places of a launch, or the launches of a landing place: `{ id, site, isMain }`; `site` is missing until it is loaded. */
 const linkedSites = (site) =>
   kindOf(site) === "launch"
-    ? (site.landings ?? []).map(({ id, main }) => ({ id, site: loadedLanding(id), isMain: main }))
+    ? (site.landings ?? []).map(({ id, main }) => ({ id, site: landingOf(id), isMain: main }))
     : launchesTo(site).map((launch) => ({ id: launch.id, site: launch }));
 
 /** A button for each linked place, which opens it on the map. */
@@ -1051,8 +1063,8 @@ function currentView() {
 /** What the page shows, as the arguments for the history. */
 function currentStep() {
   const view = currentView();
-  const { action, kind, key, part, isFirst, depth, hasSignIn } = current ?? {};
-  return [{ step, opened, isFormStep, ask: asked ?? undefined, form: current ? { action, kind, key, part, isFirst, depth, hasSignIn } : undefined, view }, "", isEmailLink() ? undefined : addressOf({ ...view, id: opened?.id })];
+  const { action, kind, key, part, isFirst, depth, hasSignIn, ring } = current ?? {};
+  return [{ step, opened, isFormStep, ask: asked ?? undefined, form: current ? { action, kind, key, part, isFirst, depth, hasSignIn, ring } : undefined, view }, "", isEmailLink() ? undefined : addressOf({ ...view, id: opened?.id })];
 }
 
 /** Writes what the page shows into the current entry of the history. */
@@ -1258,7 +1270,7 @@ addEventListener("popstate", ({ state }) => {
   if (isWithinForm) {
     const { part } = current;
     leavePart();
-    Object.assign(current, { part: state.form.part, isFirst: state.form.isFirst, depth: state.form.depth });
+    Object.assign(current, { part: state.form.part, isFirst: state.form.isFirst, depth: state.form.depth, ring: state.form.ring });
     showPart(part);
     return;
   }
@@ -1386,10 +1398,17 @@ function goBackTo(element) {
 
 /** The rows of the parking places: `{ item, marker }`, a published one also with `place`, a new one with `input`. */
 let parkings = [];
-/** The ids of the landing places of the launch. An id stays also when its landing place could not be loaded. */
+/**
+ * The landing places of the launch: the ids of published ones, and the positions of new ones, as they are sent. An id stays also when
+ * its landing place could not be loaded.
+ */
 let landingIds = [];
+const isPoint = (entry) => !isLandingId(entry);
 const landingMarks = L.layerGroup().addTo(map);
 const NEAR_STEP = 5;
+/** The map first shows so much around the launch, and the landing places there: farther out nobody could tap the spot of a new one. */
+const CLOSE_METRES = 5000;
+const AROUND_METRES = 1500;
 /** How many landing places there are to choose from; 0 while the choice is closed. */
 let nearCount = 0;
 
@@ -1499,7 +1518,10 @@ byId("parking-add").addEventListener("click", addParking);
 
 /** A launch of OpenStreetMap can name only landing places from there, and the others only the others: the sets are apart. */
 const isInSetOfLaunch = (site) => isOfOsm(site) === Boolean(current.site && isOfOsm(current.site));
-const loadedLanding = (id) => layers.map(({ sites }) => sites.get(id)).find(Boolean);
+/** The landing place of an entry of `landingIds`; undefined while a published one is not loaded. */
+const landingOf = (entry) => (isPoint(entry) ? { id: entry, ...readPosition(entry), isNew: true } : layers.map(({ sites }) => sites.get(entry)).find(Boolean));
+/** A launch of OpenStreetMap gets no new landing places: they are in another set. */
+const canHavePoints = () => !(current.site && isOfOsm(current.site));
 const distanceToForm = (site) => map.distance(formPlace(), site);
 
 function closeChoice() {
@@ -1521,23 +1543,81 @@ function openChoice() {
   pick?.stop?.();
   nearCount = NEAR_STEP;
   setPick({
-    hint: t("Tap the landing place"),
+    hint: canHavePoints() ? t("Tap the landing place, or the spot where it is") : t("Tap the landing place"),
     onTap(place, site) {
+      if (!site && canHavePoints()) openRing({ ...place, isLocked: isOnOsm(place) });
       if (!site || kindOf(site) !== "landing" || landingIds.includes(site.id)) return;
       if (!isInSetOfLaunch(site)) byId("map-hint").textContent = t("This one cannot be chosen here: the data of OpenStreetMap is kept apart");
       else if (distanceToForm(site) > MAX_LANDING_METRES) byId("map-hint").textContent = problemText(FAR_LANDING_PROBLEM);
       else chooseLanding(site);
     },
   });
-  showLandings({ isFitted: true });
+  showLandings({ reach: CLOSE_METRES });
 }
 byId("landing-choose").addEventListener("click", () => (nearCount > 0 ? closeChoice() : openChoice()));
 byId("landing-more").addEventListener("click", async () => {
   const before = nearCount;
   nearCount += NEAR_STEP;
-  await showLandings({ isFitted: true });
+  await showLandings({ reach: MAX_LANDING_METRES });
   byId("landing-near").children[before]?.querySelector("button").focus();
 });
+
+/** The ring for a new landing place, or to move the one of `entry`; from the launch it is locked, so nobody sends that by mistake. */
+function openRing(ring) {
+  openPart(RING, false, ring);
+}
+byId("landing-point").addEventListener("click", () => openRing({ ...formPlace(), isLocked: true }));
+
+/** The published landing place that is where a new one would be: the check would take it too, see src/contribution.mjs. */
+const landingAt = (place) => withoutOsm(sitesNear("landing", place, SAME_LANDING_METRES))[0]?.site;
+
+/** What the ring says about the landing places close to it. */
+async function lookAroundPoint(place) {
+  const isChecked = await loadAround(place);
+  const found = sitesNear("landing", place, NEAR_METRES);
+  const near = withoutOsm(found);
+  const hasOsm = near.length < found.length;
+  const problem = distanceToForm(place) > MAX_LANDING_METRES ? problemText(FAR_LANDING_PROBLEM) : "";
+  const text = near.length > 0 ? NEAR_QUESTIONS.landing : isChecked && !hasOsm ? t("No landing place is known within {metres} m.", { metres: NEAR_METRES }) : "";
+  return {
+    content: [
+      ...(problem ? [make("p", { className: "problem" }, problem)] : []),
+      ...(isChecked ? [] : [uncheckedNotice()]),
+      ...(text ? [make("p", {}, text)] : []),
+      ...(near.length > 0 ? [make("ul", { className: "sites" }, ...siteList(near, ({ id }) => endRing(id)))] : []),
+      ...(hasOsm ? [make("p", {}, HIDDEN_OSM)] : []),
+    ],
+    said: [problem, isChecked ? "" : UNCHECKED, text, hasOsm ? HIDDEN_OSM : ""].filter(Boolean).join(" "),
+    near: near.length > 0 ? ["landing"] : [],
+    isSame: Boolean(landingAt(place)),
+    isChecked,
+  };
+}
+
+/** The person has said that the landing place is below the ring. */
+function setPoint(place) {
+  if (distanceToForm(place) > MAX_LANDING_METRES) {
+    notify(problemText(FAR_LANDING_PROBLEM));
+    return;
+  }
+  const twin = landingIds.find((entry) => isPoint(entry) && entry !== current.ring.entry && map.distance(landingOf(entry), place) <= SAME_LANDING_METRES);
+  endRing(landingAt(place)?.id ?? twin ?? positionText(place));
+}
+
+/** The ring gives its place to the list: a new entry, or the one that was moved. One that is there already is not added again. */
+function endRing(next) {
+  // The history goes back a little later, and the button could be pressed twice.
+  if (!placing.isOn()) return;
+  placing.end();
+  const { entry } = current.ring;
+  const others = landingIds.filter((it) => it !== entry);
+  if (others.includes(next)) {
+    landingIds = others;
+    notify(t("This landing place is in the list already."));
+  } else landingIds = landingIds.includes(entry) ? landingIds.map((it) => (it === entry ? next : it)) : [...others, next];
+  changed();
+  history.back();
+}
 
 function noLandingText(isChosen) {
   const kilometres = MAX_LANDING_METRES / 1000;
@@ -1546,38 +1626,51 @@ function noLandingText(isChosen) {
     : t("No published landing place is within {kilometres} km.", { kilometres });
 }
 
-/** Shows the chosen landing places, and while the choice is open the nearest others, in the list and on the map. */
-async function showLandings({ isFitted = false } = {}) {
+/**
+ * Shows the chosen landing places, and while the choice is open the nearest others, in the list and on the map. With `reach` the map
+ * goes to them, to the others only up to so many metres from the launch.
+ */
+async function showLandings({ reach } = {}) {
   const about = current;
   if (about?.kind !== "launch" || about.action === "gone") return;
   const isOpen = nearCount > 0;
   byId("landing-choice").hidden = !isOpen;
   byId("landing-choose").setAttribute("aria-expanded", String(isOpen));
   if (isOpen && byId("landing-near").children.length === 0) byId("landing-state").textContent = t("Looking for landing places …");
-  const isChecked = !isOpen && landingIds.every(loadedLanding) ? true : await loadAround(formPlace());
+  byId("landing-new").hidden = !canHavePoints();
+  showOsm();
+  const isChecked = !isOpen && landingIds.every(landingOf) ? true : await loadAround(formPlace());
   if (current !== about) return;
 
   const place = formPlace();
   byId("landing-choose").textContent = nearCount > 0 ? t("Close the list") : landingIds.length > 0 ? t("Add another landing place") : t("Choose a landing place");
+  // Without a landing place there is nothing else to see here; only what could not be loaded asks to open the list again.
+  byId("landing-choose").hidden = isOpen && landingIds.length === 0 && isChecked;
   landingMarks.clearLayers();
   const lineColor = cssColor("--landing");
   byId("landing-list").replaceChildren(...landingIds.map((id) => {
-    const site = loadedLanding(id);
+    const site = landingOf(id);
     const name = site ? landingName(site) : id;
-    if (site) {
+    // What is being moved is below the ring.
+    if (site && !(about.part === RING && about.ring.entry === id)) {
       L.polyline([[place.lat, place.lon], [site.lat, site.lon]], { color: lineColor, weight: 3, interactive: false }).addTo(landingMarks);
       const icon = L.divIcon({ className: "pin landing", iconSize: [28, 28] });
       L.marker([site.lat, site.lon], { icon, interactive: false, keyboard: false, alt: name }).addTo(landingMarks);
     }
     const removal = actionButton(t("Remove"), () => {
       landingIds = landingIds.filter((it) => it !== id);
+      if (landingIds.length === 0) openChoice();
       changed();
-      byId("landing-choose").focus();
+      byId(landingIds.length === 0 ? "task-title" : "landing-choose").focus({ preventScroll: true });
     });
-    removal.setAttribute("aria-label", t("Remove {name}", { name }));
+    // Several new ones have the same name.
+    const fullName = site?.isNew ? `${name}, ${id}` : name;
+    removal.setAttribute("aria-label", t("Remove {name}", { name: fullName }));
+    const move = site?.isNew && actionButton(t("Move"), () => openRing({ lat: site.lat, lon: site.lon, entry: id }));
+    if (move) move.setAttribute("aria-label", t("Move {name}", { name: fullName }));
     const distance = site && make("span", { className: "distance" }, `, ${distanceText(distanceToForm(site))}`);
     const isMain = about.site?.landings?.some((entry) => entry.id === id && entry.main);
-    return make("li", {}, make("div", { className: "row" }, make("span", {}, name, isMain ? ` ${t("(main)")}` : "", distance ?? ""), removal));
+    return make("li", {}, make("div", { className: "row" }, make("span", {}, name, isMain ? ` ${t("(main)")}` : "", distance ?? ""), move || "", removal));
   }));
 
   const near = nearCount > 0 ? sitesNear("landing", place, MAX_LANDING_METRES).filter(({ site }) => isInSetOfLaunch(site) && !landingIds.includes(site.id)) : [];
@@ -1599,10 +1692,14 @@ async function showLandings({ isFitted = false } = {}) {
     near.length > 0 ? t("Tap the landing place here or on the map.") : noLandingText(landingIds.length > 0),
     isChecked ? "" : `${HINTS.incomplete.landings} ${t("Close the list and open it to try again.")}`,
   ].filter(Boolean).join(" ");
-  if (isFitted && shown.length > 0) {
+  // The person can have gone on to the ring while the files were loaded.
+  if (reach && about.part === "place-landings") {
+    const seen = [...landingIds.map(landingOf).filter(Boolean), ...shown.filter(({ distance }) => distance <= reach).map(({ site }) => site)];
+    const bounds = L.latLng(place).toBounds(2 * AROUND_METRES);
+    for (const { lat, lon } of seen) bounds.extend([lat, lon]);
     // On a wide screen the list of the layers is open at the left.
     const paddingTopLeft = [isSmall ? 30 : 280, 30];
-    map.fitBounds([[place.lat, place.lon], ...shown.map(({ site }) => [site.lat, site.lon])], { paddingTopLeft, paddingBottomRight: [30, 30], maxZoom: map.getZoom() });
+    map.fitBounds(bounds, { paddingTopLeft, paddingBottomRight: [30, 30], maxZoom: map.getZoom() });
   }
 }
 
@@ -2115,7 +2212,7 @@ function applyDraft({ changes }) {
       if (box) box.checked = value !== "";
     } else if (type === "wind" && (value === "" || WIND_STATES.includes(value))) marks[rest] = value;
     else if (type === "parking" && value !== "") newParkingRow(value);
-    else if (type === "landing" && value !== "" && isLandingId(rest) && !landingIds.includes(rest)) landingIds.push(rest);
+    else if (type === "landing" && value !== "" && (isLandingId(rest) || readPosition(rest)) && !landingIds.includes(rest)) landingIds.push(rest);
     else if (type === "edited" && value !== "" && Object.hasOwn(TEXT_TOPICS, rest)) {
       const entry = textOfKey(publishedTexts(rest, current.site), value);
       editedTexts[rest] = { key: entry ? textKey(entry) : value, entry };
@@ -2356,16 +2453,10 @@ function showNear(...content) {
   byId("near").replaceChildren(...content);
 }
 
-/** What can follow: after a new launch its landing place, and what else is close to the place. */
+/** What can follow: what else is close to the place. */
 async function showNext(about, values) {
   byId("send-next").hidden = true;
   byId("send-near").replaceChildren();
-  if (about.action === "add" && about.kind === "launch" && !values["place-landings"]) {
-    byId("send-near").replaceChildren(
-      make("p", {}, t("Do you know its landing place? It is a contribution of its own:")),
-      actionButton(t("Add its landing place"), () => addNext({ isLanding: true })),
-    );
-  }
   if (about.action !== "gone") {
     const here = readPosition(values.position ?? "") ?? about.start;
     const others = ["launch", "landing"].flatMap((kind) => sitesNear(kind, here, MORE_METRES)).filter(({ site }) => site.id !== about.site?.id)
@@ -2429,7 +2520,7 @@ function problemsNow() {
   const add = (problem) => problems.push({ field: problem.field, text: problemText(problem) });
   if (current.action === "correct" && lacksRules(fields, current.site)) add(RULES_PROBLEM);
   const isFarLanding = (id) => {
-    const site = landingIdsOf(current.site).includes(id) ? undefined : loadedLanding(id);
+    const site = landingIdsOf(current.site).includes(id) ? undefined : landingOf(id);
     return site && distanceToForm(site) > MAX_LANDING_METRES;
   };
   const wrongParking = parkings.find((row) => row.input && parkingText(row) && !readPosition(parkingText(row)));
@@ -2487,11 +2578,12 @@ function showProblems(problems) {
 
 // --- The parts of the form: the list, one topic at a time, the check ---
 
-/** The name of a landing place with its distance from the launch: others close to it can have the same name. */
+/** The name of a landing place with its distance from the launch, and where a new one is: others close to it can have the same name. */
 function landingText(id, launch) {
-  const site = loadedLanding(id);
+  const site = landingOf(id);
   if (!site) return id;
-  return launch.lat === undefined ? landingName(site) : `${landingName(site)}, ${distanceText(map.distance(launch, site))}`;
+  const text = launch.lat === undefined ? landingName(site) : `${landingName(site)}, ${distanceText(map.distance(launch, site))}`;
+  return site.isNew ? `${text} (${id})` : text;
 }
 
 /** Each topic in the words of the form: its name, its value as text, and how that is shown. The free texts have `rowOfText`. */
@@ -2617,7 +2709,7 @@ const isRequired = (id) => id === "observed" || current.action !== "add";
 
 /** What the open part shows of the form as it is now, and what the bar below it says. */
 function showRows() {
-  const { action, part } = current;
+  const { action, kind, part, isFirst } = current;
   for (const id of ["form-notice", "send-notice"]) byId(id).textContent = noticeNow();
   const rows = action === "gone" ? [] : rowsNow();
   const count = rows.filter(({ isChanged }) => isChanged).length;
@@ -2646,7 +2738,10 @@ function showRows() {
     : action === "add" ? nothing : count > 0 ? plural(count, "{count} change", "{count} changes") : t("Nothing is changed yet.");
   if (byId("form-count").textContent !== text) byId("form-count").textContent = text;
   byId("cancel").hidden = part !== "list" && current.depth > 0;
-  byId("undo").hidden = current.isFirst || !row?.isChanged || !canUndo(topic);
+  // In the first way the landing place is the one question that is most often left out.
+  const canSkip = isFirst && part === "place-landings" && landingIds.length === 0;
+  byId("next").textContent = canSkip ? t("Skip") : isFirst ? (nextPart(current, kind) === "wind" ? t("Next: the wind") : t("Next")) : { list: t("Check"), check: t("Next") }[part] ?? t("Done");
+  byId("undo").hidden = isFirst || !row?.isChanged || !canUndo(topic);
   byId("next").hidden = part === "list" && action === "correct" && count === 0;
 }
 
@@ -2678,12 +2773,18 @@ function showPart(from) {
   if (current.part === "send" && !prepare()) current.part = "check";
   // A form that comes back from the history may have no choice of a country any more, or not know it yet.
   if (current.part === "country" && !countryField()) current.part = "list";
-  const { action, kind, part, isFirst } = current;
+  const { action, part, isFirst } = current;
   updateDragging();
+  if (part === RING) {
+    const { lat, lon, isLocked } = current.ring;
+    showLandings();
+    showRing({ isLanding: true, isLocked }, { lat, lon });
+    return;
+  }
   today();
   const topics = topicsIn(part);
   const isTopic = topics.length > 0;
-  if (isTopic && part !== BASICS) byId("task-title").textContent = topicLabel(part);
+  if (isTopic && part !== BASICS) byId("task-title").textContent = part === "place-landings" ? t("Where do you land?") : topicLabel(part);
   byId("task-back").hidden = false;
   showSteps(current);
   byId("steps").hidden = isTopic && !isFirst;
@@ -2703,10 +2804,13 @@ function showPart(from) {
   byId("near").hidden = !(action === "gone" ? ["check"] : [BASICS, "check"]).includes(part);
   byId("send-close").hidden = action !== "add";
   byId("change-title").textContent = action === "gone" ? "" : action === "add" ? t("What you add") : t("What you change");
-  byId("next").textContent = isFirst ? (nextPart(current, kind) === "wind" ? t("Next: the wind") : t("Next")) : { list: t("Check"), check: t("Next") }[part] ?? t("Done");
   showRows();
   show(part === "send" ? "send" : "form", byId("task-title"));
   if (placeMarker && MAP_PARTS.includes(part)) map.panTo(placeMarker.getLatLng(), { animate: false });
+  if (part === "place-landings") {
+    if (landingIds.length === 0) openChoice();
+    else showLandings({ reach: CLOSE_METRES });
+  }
   const row = !isTopic && from && form.querySelector(`[data-row="${from}"]`);
   if (row) {
     row.focus({ preventScroll: true });
@@ -2718,11 +2822,11 @@ function showPart(from) {
 }
 
 /** Opens a part of the form: one entry more in the history, so Back closes it. */
-function openPart(part, isFirst = false) {
+function openPart(part, isFirst = false, ring) {
   byId("notice").replaceChildren();
   leavePart();
   saveStep();
-  Object.assign(current, { part, isFirst, depth: current.depth + 1 });
+  Object.assign(current, { part, isFirst, depth: current.depth + 1, ring });
   step += 1;
   history.pushState(...currentStep());
   showPart();
@@ -2730,6 +2834,7 @@ function openPart(part, isFirst = false) {
 
 /** A part is left, perhaps by Back: what cannot be used or changes nothing is as it was published. */
 function leavePart() {
+  placing.end();
   pick?.stop?.();
   closeChoice();
   showProblems([]);
@@ -2867,13 +2972,12 @@ function onSent() {
 }
 byId("another").addEventListener("click", goToStart);
 /** One more contribution, of its own. */
-function addNext(place) {
+byId("add-more").addEventListener("click", () => {
   goToStart();
-  startPlacing(place);
-}
-byId("add-more").addEventListener("click", () => addNext());
+  startPlacing();
+});
 byId("add-place").addEventListener("click", () => startPlacing());
-byId("placing-cancel").addEventListener("click", leave);
+byId("placing-cancel").addEventListener("click", () => (current ? history.back() : leave()));
 
 async function copy(text, result) {
   try {

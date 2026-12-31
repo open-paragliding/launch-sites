@@ -18,7 +18,7 @@ export const ENGLISH_ONLY = new Set([
   "Use the code of a language, for example: en", "Leave it as the page has filled it in, or empty.", "Use {words}.", "Use {words}, for example: S, SW",
   "Use add, correct or gone.", "Use launch or landing.", "Use an id such as pge:11216 or pge:landing-11216.", "A wind direction is both good and possible.",
   "A wind direction is both bad and good or possible.", "Choose at least one wind direction, or write {none} in all three fields for the wind to clear it.",
-  "Use the code of two letters, for example: AT", "Use hill, winch or both.", "Use ids of landing places, for example: pge:landing-11216.",
+  "Use the code of two letters, for example: AT", "Use hill, winch or both.", "Use ids of landing places, or the positions of new ones, for example: pge:landing-11216; 47.12345, 11.12345",
   "Use open, restricted or closed.", "Use yes or no.", "Leave “{label}” empty for a new place.", "Leave its text as it is.",
   "Nothing can be removed from “{label}” of a new place.", "Leave “{label}” empty for a place that is missing.", "“Kind of place” and “Id” do not fit together.",
   "Leave “{label}” empty for a landing place.", "Leave “{label}” empty for a place that is gone.", "removed, see the source record]",

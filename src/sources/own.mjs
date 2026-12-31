@@ -1,6 +1,6 @@
 // Launches and landing places that people have contributed here, already in the common model; `place` says which of the
-// two a record is. A record has the number of its issue as id: issues are counted up, no number comes twice, and two open
-// pull requests never write the same file.
+// two a record is. A record has the number of its issue as id, and the new landing places that came with a launch have
+// `<issue>-1`, `<issue>-2`: issues are counted up, no number comes twice, and two open pull requests never write the same file.
 
 import { isLandingId } from "../../site/contribute/form.js";
 import { count, day, isObject } from "../fields.mjs";
@@ -32,8 +32,9 @@ export function recordOf(values) {
 
 /** The record of a launch or landing place that `normalize` or `landingsOf` has made. */
 export function recordOfSite({ id, updated, ...site }) {
-  const issue = id.match(/\d+$/u)[0];
-  return recordOf({ ...site, place: isLandingId(id) ? "landing" : "launch", id: issue, observed: updated, issue: Number(issue) });
+  const isLanding = isLandingId(id);
+  const own = id.slice(`${key}:${isLanding ? "landing-" : ""}`.length);
+  return recordOf({ ...site, place: isLanding ? "landing" : "launch", id: own, observed: updated, issue: Number.parseInt(own, 10) });
 }
 
 export function fileOf({ id }) {
@@ -49,7 +50,10 @@ export function checkRecord(record) {
   if (unknown.length > 0) return [`has unknown fields: ${unknown.join(", ")}`];
   const errors = [];
   if (Object.keys(record).join() !== Object.keys(recordOf(record)).join()) errors.push("has its fields in another order");
-  if (!count(record.issue) || record.id !== String(record.issue)) errors.push("has an id that is not the number of its issue");
+  const [issue, ...further] = String(record.id).split(/-(?=[1-9]\d*$)/u);
+  if (!count(record.issue) || issue !== String(record.issue) || (further.length > 0 && record.place !== "landing")) {
+    errors.push("has an id that is not the number of its issue");
+  }
   if (!day(record.observed)) errors.push("has an invalid observed");
   if (!PLACES.includes(record.place)) return [...errors, "has an invalid place"];
   if (record.texts !== undefined && !isObject(record.texts)) return [...errors, "has invalid texts"];
