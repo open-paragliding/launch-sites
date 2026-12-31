@@ -15,6 +15,8 @@ What happens then:
 - A launch and its landing place are two contributions. After a new launch the page offers to add its landing place.
   A landing place that is published already is chosen in the form of the launch; a new one can be chosen once it is published.
 - A pull request is made from the issue. A person looks at it and merges it; then the issue is closed.
+- A place of OpenStreetMap is kept apart from the other data. Choose it on the map and press “Describe this launch yourself”
+  to add your own description of it: set the place yourself and write what you know, without copying from OpenStreetMap.
 - How you know it is needed for a correction and for a report that a place is gone.
 - Write in the language you know best and choose it in the form; English reaches the most pilots. A new
   text is added to the published ones and replaces none. To change a published text, press “Edit this text”; when its
