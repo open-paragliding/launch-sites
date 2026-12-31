@@ -401,10 +401,12 @@ let shownAt = -Infinity;
 let pressed = { timeStamp: -Infinity };
 byId("panel").addEventListener("click", (event) => {
   const { timeStamp, clientX, clientY } = pressed;
-  pressed = event;
+  const isNear = Math.hypot(event.clientX - clientX, event.clientY - clientY) <= DOUBLE_PRESS_PIXELS;
   // A press of a key has no detail: the focus has moved away from the button.
-  if (event.detail === 0 || shownAt < timeStamp || event.timeStamp - timeStamp > DOUBLE_PRESS_MS) return;
-  if (Math.hypot(event.clientX - clientX, event.clientY - clientY) > DOUBLE_PRESS_PIXELS) return;
+  if (event.detail === 0 || shownAt < timeStamp || event.timeStamp - timeStamp > DOUBLE_PRESS_MS || !isNear) {
+    pressed = event;
+    return;
+  }
   event.preventDefault();
   event.stopPropagation();
 }, { capture: true });
