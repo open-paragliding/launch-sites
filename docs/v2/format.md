@@ -17,7 +17,7 @@ The launches and landing places of every set, in the same form for all sources. 
 ## Files
 
 The base address is <https://openlaunches.org/>. The same files are at
-<https://cloudbasepredictor.github.io/launch-sites/>, on another host: use that address when the first one does not answer.
+<https://open-paragliding.github.io/launch-sites/>, on another host: use that address when the first one does not answer.
 [`index.json`](https://openlaunches.org/index.json) there lists the sets with their licences,
 attributions and files; the [README](../../README.md#the-sets) says what is in them. In an app take the addresses from
 `index.json` and the manifests, and follow redirects: files can move. A `path` is relative to the file that names it, as in

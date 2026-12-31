@@ -1,21 +1,21 @@
 {
   "key": "own",
   "name": "launch-sites contributors",
-  "url": "https://github.com/CloudbasePredictor/launch-sites",
+  "url": "https://github.com/open-paragliding/launch-sites",
   "since": "2026-12-28",
   "grants": [
     {
       "licence": "CC-BY-SA-4.0",
       "scope": "all",
       "basis": "consent of each contributor in the issue form",
-      "evidence": "https://github.com/CloudbasePredictor/launch-sites/blob/master/CONTRIBUTING.md",
+      "evidence": "https://github.com/open-paragliding/launch-sites/blob/master/CONTRIBUTING.md",
       "since": "2026-12-28"
     },
     {
       "licence": "ODbL-1.0",
       "scope": "all",
       "basis": "consent of each contributor in the issue form",
-      "evidence": "https://github.com/CloudbasePredictor/launch-sites/blob/master/CONTRIBUTING.md",
+      "evidence": "https://github.com/open-paragliding/launch-sites/blob/master/CONTRIBUTING.md",
       "since": "2026-12-28"
     }
   ],

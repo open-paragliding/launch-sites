@@ -18,7 +18,7 @@ const READING_MARKER = "<!-- texts to read -->";
 const READING_TITLE = "Changed texts to check";
 const READING_INTRO =
   "An import has brought texts that a person should read. Correct the marks or renew their hashes in a pull request that " +
-  "closes this issue: [how](https://github.com/CloudbasePredictor/launch-sites/blob/master/docs/contributing-data.md#corrections). " +
+  "closes this issue: [how](https://github.com/open-paragliding/launch-sites/blob/master/docs/contributing-data.md#corrections). " +
   "It does not close by itself.";
 /** GitHub takes 65,536 signs. */
 const MAX_BODY = 60_000;

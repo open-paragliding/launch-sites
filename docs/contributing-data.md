@@ -91,7 +91,7 @@ from OpenStreetMap. The pull request still lists the launches of OpenStreetMap c
 to refuse it.
 
 The pull request of a contribution is open only while its issue is open and valid. After five for one issue start the
-next one: `gh workflow run contribution.yml -R CloudbasePredictor/launch-sites -f issue=12`.
+next one: `gh workflow run contribution.yml -R open-paragliding/launch-sites -f issue=12`.
 
 ## The queue of the page
 
@@ -115,8 +115,8 @@ For maintainers:
   [entries](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/data/~2Fqueue),
   [contributors](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/data/~2Fpeople).
   The id of a contributor is the id of the account.
-- **Take the queue now:** `gh workflow run queue.yml -R CloudbasePredictor/launch-sites`
-- **Ban contributor 7:** `gh workflow run queue.yml -R CloudbasePredictor/launch-sites -f step=ban -f contributor=7`.
+- **Take the queue now:** `gh workflow run queue.yml -R open-paragliding/launch-sites`
+- **Ban contributor 7:** `gh workflow run queue.yml -R open-paragliding/launch-sites -f step=ban -f contributor=7`.
   The next run refuses what waits; what is taken already goes on, so close its pull requests and issues by hand. The
   number is in the title of the issue, and in the log of the queue when an entry could not be checked. Without a
   number, open or add the document with the id of the account under contributors and set its field `banned` to `true`.
@@ -125,13 +125,13 @@ For maintainers:
   delete it and sign in anew.
 - **Take the ban back:** the same command with `step=unban`; enable the account again.
 - **Publish the rules:** after a change of `firestore.rules` is merged, paste the
-  [file](https://raw.githubusercontent.com/CloudbasePredictor/launch-sites/master/firestore.rules) into the
+  [file](https://raw.githubusercontent.com/open-paragliding/launch-sites/master/firestore.rules) into the
   [editor](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/security/rules) and press
   Publish.
 - **Change the key:** add a key of type JSON to the [service
   account](https://console.cloud.google.com/iam-admin/serviceaccounts?project=open-launches) `queue-worker`, put the
   text of the file into the secret `FIRESTORE_KEY` of the
-  [environment](https://github.com/CloudbasePredictor/launch-sites/settings/environments) `contributions`, start the
+  [environment](https://github.com/open-paragliding/launch-sites/settings/environments) `contributions`, start the
   queue, then delete the old key and the file. The account has the role Cloud Datastore User and no other.
 
 The rules are tested in the emulator of Firestore, which needs Java 25:

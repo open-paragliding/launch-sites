@@ -9,7 +9,7 @@ import { translator } from "../site/contribute/i18n.js";
 
 export const SITE_URL = "https://openlaunches.org/";
 /** The same files on another host. */
-export const SECOND_URL = "https://cloudbasepredictor.github.io/launch-sites/";
+export const SECOND_URL = "https://open-paragliding.github.io/launch-sites/";
 /** The pages by their address in English. */
 export const LANDING = "";
 export const CONTRIBUTE = "contribute/";

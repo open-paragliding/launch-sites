@@ -196,7 +196,7 @@ The workflow [Publish](../.github/workflows/publish.yml) puts the same files on 
 other: GitHub Pages and the project `openlaunches` of Cloudflare Pages, where <https://openlaunches.org/> leads. Do not enter the domain in the settings of
 GitHub Pages: the address of GitHub would then only redirect to it and stop working together with it.
 
-The [environment](https://github.com/CloudbasePredictor/launch-sites/settings/environments) `cloudflare` allows only
+The [environment](https://github.com/open-paragliding/launch-sites/settings/environments) `cloudflare` allows only
 master and has two secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token of the account with the
 permission Cloudflare Pages Edit and no other, which cannot change domains or DNS.
 
@@ -228,7 +228,7 @@ Do this when the private key is lost or somebody else may have it. Apps have bot
 one at once.
 
 1. Put the spare private key into the secret `SIGNING_KEY` of the environment
-   [`signing`](https://github.com/CloudbasePredictor/launch-sites/settings/environments), in place of the old one.
+   [`signing`](https://github.com/open-paragliding/launch-sites/settings/environments), in place of the old one.
 2. Start the workflow Publish by hand on master. From now on the spare key signs, and nothing else has to change in a hurry.
 3. Make a new pair, and keep its private key away from GitHub. It is the next spare:
 

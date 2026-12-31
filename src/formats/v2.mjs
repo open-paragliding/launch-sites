@@ -114,7 +114,7 @@ function noticeText(set, languages) {
   if (languages.length > 0) {
     common.push(
       `Translations of the texts are in files of their own, in the folder ${TRANSLATIONS} beside this set, by`,
-      "launch-sites contributors: https://github.com/CloudbasePredictor/launch-sites/tree/master/translations",
+      "launch-sites contributors: https://github.com/open-paragliding/launch-sites/tree/master/translations",
       "They are not from the sources. Those in `machineTranslations` are made by a machine, and no person has checked them.",
     );
     if (set.kind === "combined") common.push(`In ${ARCHIVE_FILE} the English ones are in the texts, released under the licence of the set.`);
@@ -122,7 +122,7 @@ function noticeText(set, languages) {
   if (set.corrected > 0) {
     common.push(
       "Some values are corrected, and some launches and landing places that are gone are left out, by",
-      "launch-sites contributors: https://github.com/CloudbasePredictor/launch-sites/tree/master/corrections",
+      "launch-sites contributors: https://github.com/open-paragliding/launch-sites/tree/master/corrections",
       "In this set the corrections are released under the licence of the set.",
     );
   }

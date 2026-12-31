@@ -8,7 +8,7 @@ Add a launch or a landing place that is missing, correct one, or report that one
 - On the page, signed in with Google, GitHub or a link by e-mail. It waits in a queue and then becomes an issue on GitHub
   that shows your contributor number. The page shows what became of it. You can send five a day.
 - With a GitHub account, as an issue that the page fills in. The
-  [form](https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml) can also be filled in by hand.
+  [form](https://github.com/open-paragliding/launch-sites/issues/new?template=launch.yml) can also be filled in by hand.
 
 What happens then:
 

@@ -18,7 +18,7 @@ const readText = (file) => readFile(path.join(ROOT, file), "utf8");
 
 const WORKFLOW = await readText(".github/workflows/publish.yml");
 /** A fork that does not sign takes my keys out of the documentation, so nothing about them can be tested there. */
-const PROJECT = "CloudbasePredictor/launch-sites";
+const PROJECT = "open-paragliding/launch-sites";
 const NOT_SIGNED = /^ {2}SIGN_DATA: "?false"?$/mu.test(WORKFLOW) && "signing is turned off";
 
 /** Keys that live only as long as the test: the private one as PEM, the public one as a key and as PEM. */
