@@ -7,8 +7,9 @@
 // in this browser with the address, and forgotten as soon as the address is confirmed or given up.
 
 /**
- * `{ email, draftId }` for a link to sign in, as before. While an address waits for its confirmation also `password`, and
- * `mailed`, the time of the last e-mail. The form itself is only in drafts.js.
+ * `{ email, draftId }` for a link to sign in. While an address waits for its confirmation also `password`, `mailed`, the time of
+ * the last e-mail, and `tried`, that of the last one of which nobody knows whether it was sent. `draftId` is the one record of
+ * the draft for which somebody signs in: it stays when the address goes. The form itself is only in drafts.js.
  */
 const STORED = "launch-sites-sign-in";
 /** Between two e-mails. Firebase has a limit of its own. */
@@ -40,10 +41,16 @@ export function store(value) {
   }
 }
 
+/** Forgets the address and its password, not the draft. */
+export function forgetAddress() {
+  const { draftId } = readStored();
+  store(draftId ? { draftId } : null);
+}
+
 /** Whether an e-mail was sent lately and its address was not confirmed when the page was left. */
 export function isToResume() {
-  const { password, mailed } = readStored();
-  return Boolean(password) && Date.now() - mailed < RESUME_MS;
+  const { password, mailed, tried } = readStored();
+  return Boolean(password) && Date.now() - (mailed ?? tried) < RESUME_MS;
 }
 
 const isSameAddress = (a, b) => a?.toLowerCase() === b?.toLowerCase();
@@ -62,9 +69,9 @@ async function lacksConfirmation(user) {
 }
 
 /**
- * The way by e-mail for `auth`, with the functions of Firebase in `sdk`. `onChange({ user, isWaiting, isConfirmed, draftId })` is
- * called when somebody is signed in or out, and when the address is confirmed: then `isConfirmed` is true once, with the
- * draft for which it was asked. An account that is waiting can send nothing.
+ * The way by e-mail for `auth`, with the functions of Firebase in `sdk`. `onChange({ user, isWaiting, isConfirmed })` is
+ * called when somebody is signed in or out, and when the address is confirmed: then `isConfirmed` is true once. An account that
+ * is waiting can send nothing.
  */
 export function openEmailWay({ sdk, auth, onChange, page = document }) {
   let state = { user: null, isWaiting: false };
@@ -83,10 +90,10 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
     state = { user, isWaiting };
     const isSameUser = before.user?.uid === user?.uid;
     if (isSameUser && before.isWaiting === isWaiting) return;
-    const { password, email, draftId } = readStored();
+    const { password, email } = readStored();
     const isConfirmed = Boolean(user) && !isWaiting && ((isSameUser && before.isWaiting) || (Boolean(password) && isSameAddress(email, user.email)));
-    if (isConfirmed) store(null);
-    onChange({ user, isWaiting, isConfirmed, draftId: isConfirmed ? draftId : undefined });
+    if (isConfirmed) forgetAddress();
+    onChange({ user, isWaiting, isConfirmed });
     watch();
   }
   /** Reads who is signed in and whether the address is confirmed, one after the other. */
@@ -131,13 +138,19 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
     const left = pauseLeft();
     if (left > 0) return left;
     const { user } = state;
+    const { tried } = readStored();
     isMailing = true;
+    // Before it is sent: the answer can be lost, or the page closed.
+    store({ ...readStored(), email: user.email, tried: Date.now() });
     try {
       await sdk.sendEmailVerification(user);
+    } catch (error) {
+      if (error.code !== "auth/network-request-failed") store({ ...readStored(), tried });
+      throw error;
     } finally {
       isMailing = false;
     }
-    store({ ...readStored(), email: user.email, mailed: Date.now() });
+    store({ ...readStored(), mailed: Date.now(), tried: undefined });
     watch();
     return 0;
   }
@@ -155,9 +168,9 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
 
   /**
    * Makes the account and sends the e-mail. Returns false when the address has an account whose password is not here: only a
-   * link to sign in leads into it.
+   * link to sign in leads into it. Without a `draftId` the draft stays the one that is stored.
    */
-  async function begin(email, draftId) {
+  async function begin(email, draftId = readStored().draftId) {
     isMailing = true;
     try {
       return await makeAccount(email, draftId);
@@ -176,11 +189,11 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
     } catch (error) {
       if (error.code === "auth/network-request-failed") throw error;
       if (error.code !== "auth/email-already-in-use") {
-        store(stored.email ? stored : null);
+        store(stored);
         throw error;
       }
       if (!isKnown || !(await signInAgain(email, password))) {
-        store(isKnown || !stored.email ? null : stored);
+        store(isKnown ? { draftId } : { ...stored, draftId });
         return false;
       }
     }
@@ -204,7 +217,7 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
       if (password && (await signInAgain(user.email, password))) await sdk.deleteUser(auth.currentUser);
       else await sdk.signOut(auth);
     }
-    store(null);
+    forgetAddress();
     await settle();
     return user.email;
   }
@@ -221,9 +234,10 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
     get isMailing() {
       return isMailing;
     },
-    /** Whether an e-mail has been sent to the address that waits, as far as this browser knows. */
-    get isMailed() {
-      return readStored().mailed !== undefined;
+    /** What this browser knows of the e-mail to the address that waits: `sent`, `unsure` or `none`. */
+    get mail() {
+      const { mailed, tried } = readStored();
+      return mailed ? "sent" : tried ? "unsure" : "none";
     },
     begin,
     look,

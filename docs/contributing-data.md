@@ -120,6 +120,10 @@ Firebase [sends](https://firebase.google.com/docs/auth/limits) 1000 of these e-m
 already, whose password is not in this browser, gets a link to sign in instead, to be opened in the same browser; of these
 Firebase sends only 5 a day.
 
+Whoever types the address of somebody else stays signed in to that account if the owner opens the link in an e-mail that they
+did not ask for. That browser then sees, withdraws and sends contributions as the owner, and can delete the account; if the
+owner reports it, delete the account in the list of accounts below.
+
 For maintainers:
 
 - **The e-mails:** the name of the sender is set under [Email address

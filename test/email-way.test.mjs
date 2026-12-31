@@ -122,7 +122,7 @@ async function pass(ms) {
 test("a new address gets an account that waits, one e-mail, and is signed in when it is confirmed", async () => {
   const { way, changes, calls } = firebase.open();
   assert.equal(await way.begin(ADDRESS, "draft-1"), true);
-  assert.deepEqual([way.isWaiting, way.isMailed, way.isMailing, firebase.mails], [true, true, false, [ADDRESS]]);
+  assert.deepEqual([way.isWaiting, way.mail, way.isMailing, firebase.mails], [true, "sent", false, [ADDRESS]]);
   assert.ok(readStored().password.length >= 32);
   await pass(LOOK_EVERY_MS);
   assert.deepEqual([calls.reload, way.isWaiting], [1, true]);
@@ -130,11 +130,11 @@ test("a new address gets an account that waits, one e-mail, and is signed in whe
   firebase.confirm();
   await pass(LOOK_EVERY_MS);
   assert.deepEqual(changes, [
-    { email: ADDRESS, isWaiting: true, isConfirmed: false, draftId: undefined },
-    { email: ADDRESS, isWaiting: false, isConfirmed: true, draftId: "draft-1" },
+    { email: ADDRESS, isWaiting: true, isConfirmed: false },
+    { email: ADDRESS, isWaiting: false, isConfirmed: true },
   ]);
   assert.equal((await way.user.getIdTokenResult()).claims.email_verified, true, "the rules read the token");
-  assert.equal(stored.size, 0, "the password is forgotten");
+  assert.deepEqual(readStored(), { draftId: "draft-1" }, "the address and the password are forgotten");
   await pass(10 * LOOK_EVERY_MS);
   assert.equal(calls.reload, 2, "nothing is asked any more");
 });
@@ -164,7 +164,7 @@ test("a page that is loaded anew goes on with the account, also when the address
     await way.settle();
     firebase.find(ADDRESS).isVerified = isVerified;
     assert.equal(await way.look(), !isVerified);
-    assert.equal(changes.at(-1).draftId, isVerified ? "draft-1" : undefined);
+    assert.deepEqual([changes.at(-1).isConfirmed, readStored().draftId], [isVerified, "draft-1"]);
   }
   assert.equal(isToResume(), false);
   store({ email: ADDRESS, password: "x", mailed: Date.now() - 25 * 60 * 60 * 1000 });
@@ -187,7 +187,26 @@ test("an address with an account whose password is not here is left as it is, fo
   stored.clear();
   const { way, changes } = firebase.open();
   assert.equal(await way.begin(ADDRESS.toUpperCase(), "draft-1"), false);
-  assert.deepEqual([way.isWaiting, changes, stored.size, firebase.mails.length], [false, [], 0, 1]);
+  assert.deepEqual([way.isWaiting, changes, readStored(), firebase.mails.length], [false, [], { draftId: "draft-1" }, 1]);
+});
+
+test("a second try after the page was loaded anew keeps the draft, for a new address and for one with an account", async () => {
+  firebase.faults.create = "network-request-failed";
+  await assert.rejects(firebase.open().way.begin(ADDRESS, "draft-1"));
+  delete firebase.faults.create;
+  const { way } = firebase.open();
+  await way.begin(ADDRESS);
+  assert.equal(readStored().draftId, "draft-1");
+  assert.equal(await way.giveUp(), ADDRESS);
+  await way.begin("anna@example.com");
+  firebase.confirm("anna@example.com");
+  await way.look();
+  assert.deepEqual(readStored(), { draftId: "draft-1" });
+
+  // A link was asked for, and it is too old.
+  store({ email: "anna@example.com", draftId: "draft-2" });
+  assert.equal(await firebase.open().way.begin("anna@example.com"), false);
+  assert.deepEqual(readStored(), { email: "anna@example.com", draftId: "draft-2" });
 });
 
 test("this browser gets back into the account that it has begun, by the same address", async () => {
@@ -203,7 +222,7 @@ test("this browser gets back into the account that it has begun, by the same add
   await way.settle();
   firebase.confirm();
   assert.equal(await way.begin(ADDRESS), true);
-  assert.deepEqual([way.isWaiting, stored.size], [false, 0]);
+  assert.deepEqual([way.isWaiting, readStored()], [false, { draftId: "draft-2" }]);
 });
 
 test("a lost answer does not lock the person out", async () => {
@@ -253,7 +272,7 @@ test("one more e-mail is sent after a pause; one that could not be sent needs no
   const { way } = firebase.open();
   firebase.faults.mail = "quota-exceeded";
   await assert.rejects(way.begin(ADDRESS), { code: "auth/quota-exceeded" });
-  assert.deepEqual([way.isWaiting, way.isMailed, way.isMailing], [true, false, false]);
+  assert.deepEqual([way.isWaiting, way.mail, way.isMailing, isToResume()], [true, "none", false, false]);
   delete firebase.faults.mail;
   assert.equal(await way.sendMail(), 0);
   await pass(20_000);
@@ -263,10 +282,23 @@ test("one more e-mail is sent after a pause; one that could not be sent needs no
   assert.equal(firebase.mails.length, 2);
 });
 
+test("an e-mail whose answer is lost may have been sent, and the page goes on with it", async () => {
+  const { way } = firebase.open();
+  firebase.faults.mail = "network-request-failed";
+  await assert.rejects(way.begin(ADDRESS), { code: "auth/network-request-failed" });
+  assert.deepEqual([way.mail, isToResume()], ["unsure", true]);
+  firebase.faults.mail = "too-many-requests";
+  await assert.rejects(way.sendMail(), { code: "auth/too-many-requests" });
+  assert.equal(way.mail, "unsure");
+  delete firebase.faults.mail;
+  assert.equal(await way.sendMail(), 0);
+  assert.equal(way.mail, "sent");
+});
+
 test("an address that is refused leaves nothing behind", async () => {
   const { way } = firebase.open();
   await assert.rejects(way.begin("anna@example"), { code: "auth/invalid-email" });
-  assert.equal(stored.size, 0);
+  assert.deepEqual(readStored(), {});
   store({ email: "old@example.org", draftId: "draft-1" });
   firebase.faults.create = "too-many-requests";
   await assert.rejects(way.begin(ADDRESS), { code: "auth/too-many-requests" });
@@ -278,7 +310,7 @@ test("accounts that came by a link, Google or GitHub do not wait", async () => {
     const { way, signIn, changes, calls } = firebase.open();
     signIn({ uid: provider, email: ADDRESS, isVerified }, provider);
     await way.settle();
-    assert.deepEqual(changes, [{ email: ADDRESS, isWaiting: false, isConfirmed: false, draftId: undefined }], provider);
+    assert.deepEqual(changes, [{ email: ADDRESS, isWaiting: false, isConfirmed: false }], provider);
     assert.equal(calls.reload, 0);
   }
 });
