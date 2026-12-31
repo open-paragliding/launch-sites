@@ -13,6 +13,7 @@ import { SECOND_URL, SITE_URL } from "./site-pages.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const LLMS_FILE = "llms.txt";
 const FILES_URL = `${REPOSITORY_URL}/blob/master/`;
+const RAW_URL = `${REPOSITORY_URL.replace("https://github.com/", "https://raw.githubusercontent.com/")}/master/`;
 /**
  * The documents by their path in the repository, with that on the site. Markdown is called .txt there: GitHub Pages sends .md as
  * text/markdown, which some browsers download instead of showing it, and takes no other header.
@@ -106,6 +107,13 @@ ${alone.map((entry) => `- [${entry.title}, launches.geojson](${SITE_URL}${entry.
 - [The format](${SITE_URL}${FORMAT}/format.txt): all files and fields, how to read them, and what can change. A missing value is unknown, never "none" or "open".
 - [Loading the data in an app](${SITE_URL}${FORMAT}/caching.txt): tiles, updates, use without network
 - [contract.json](${SITE_URL}${FORMAT}/contract.json): files, fields, types and values as data
+
+## Check that the files are genuine
+
+\`index.json\` and the \`manifest.json\` of every set are signed with Ed25519, each in a file \`<name>.sig\` beside it: 64 raw bytes over the exact bytes of the file. The manifest has the SHA-256 of all data files of its set. If you write an app that stores or updates the data, build the check in; for a single look at the data it is not needed.
+
+- Public keys: [working.pem](${RAW_URL}keys/working.pem) and [spare.pem](${RAW_URL}keys/spare.pem). Build both into the app and accept a signature by either. Take them from GitHub, never from this site: who can change the data here could change the keys too.
+- [Who published the files](${SITE_URL}${FORMAT}/format.txt#who-published-the-files): the steps, an example in JavaScript, the check with OpenSSL, and what a signature does not show. It is a section of the format.
 
 ## The repository
 

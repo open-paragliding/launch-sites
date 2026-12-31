@@ -2,6 +2,7 @@
 // the tile, unique ids, the name index against the one rebuilt from the tiles, the other names, the fields of the
 // launches and landing places, the links between them and the licences of the sources. Then every file against the
 // contract of the format, src/contract.mjs, the pages in each language with their links, and llms.txt with the documents.
+// At last a copy is signed with a throwaway key and checked as at the publication.
 //
 // Usage: node src/check-build.mjs <folder of the site>
 
@@ -18,6 +19,7 @@ import { llmsErrors } from "./llms.mjs";
 import { landingErrors, launchErrors, sourceOf } from "./model.mjs";
 import { offeredLanguages } from "./page-texts.mjs";
 import { pageErrors } from "./site-pages.mjs";
+import { rehearseSigning } from "./signatures.mjs";
 import { isMissing } from "./source.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -199,6 +201,7 @@ async function main() {
   const readIn = (folder) => (file) => readFile(path.join(folder, file), "utf8").catch(() => undefined);
   errors.push(...(await pageErrors(readIn(dir), Object.keys(await offeredLanguages()))));
   errors.push(...(await llmsErrors(readIn(dir), readIn(ROOT))));
+  if (errors.length === 0) errors.push(...(await rehearseSigning(dir)).map((error) => `Signing: ${error}`));
   for (const line of lines) console.log(line);
   if (errors.length > 0) {
     console.error(`${dir} has ${errors.length} errors:`);

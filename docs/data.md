@@ -136,6 +136,7 @@ node src/update-translations.mjs compare [<file>] # lists those with other numbe
 | `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: the page of the contributions, styles, scripts and pictures |
 | `hosting/` | settings of the copy of the site on Cloudflare |
+| `keys/` | the two public keys for the signatures of the published data |
 | `src/map/` | outlines of the land for the map of the page, from Natural Earth |
 
 A new source needs a folder, an adapter and an entry in `sets.json`.
@@ -148,7 +149,7 @@ Node 20.12 or later, no packages, no network.
 npm test             # tests of the scripts
 npm run check        # of the data: fields, coordinates, ids, files, order, formatting, contacts left in texts
 npm run build        # the site to publish, into build/site/
-npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers, contract of the format
+npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers, contract of the format, and the signing with a throwaway key
 npm run check-contract  # compares the contract of the format with the one on origin/master
 ```
 
@@ -178,6 +179,48 @@ GitHub Pages: the address of GitHub would then only redirect to it and stop work
 The [environment](https://github.com/CloudbasePredictor/launch-sites/settings/environments) `cloudflare` allows only
 master and has two secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token of the account with the
 permission Cloudflare Pages Edit and no other, which cannot change domains or DNS.
+
+Between the build and the publication the job “Sign the data” signs `index.json` and the manifests with
+[`src/signatures.mjs`](../src/signatures.mjs) and checks the result;
+[Who published the files](v2/format.md#who-published-the-files) says what for. Its environment `signing` allows only master and has
+one secret, `SIGNING_KEY`: an Ed25519 private key as PEM (PKCS 8, without a password). No approval by a person is set
+there, because the weekly import publishes by itself. Do not make `SIGNING_KEY` a secret of the whole repository: every
+workflow could read it then. Without a key that belongs to one of the two in `keys/` nothing is published.
+
+Do not run an old publication again to take a change back: its `generatedAt` is older, and apps refuse it. Revert the
+change in a new commit.
+
+#### Signatures in a fork
+
+A fork cannot sign with my keys. It has two ways:
+
+- **Without signatures:** set `SIGN_DATA` at the top of [`publish.yml`](../.github/workflows/publish.yml) to `"false"`. No other
+  change is needed to publish on GitHub Pages. A pull request to this project must not have that line: its checks
+  fail. Then take [Who published the files](v2/format.md#who-published-the-files) out of the format page, with the links to it, and
+  the section about it out of `src/llms.mjs`: the keys there are mine.
+- **With own keys:** make two pairs as in step 3 below. Put the public keys into `keys/working.pem` and `keys/spare.pem` and into
+  the format page, also into its example, and change the address of the repository in `src/landing-page.mjs`. Make the environment `signing`, allow only master there, and put the private key of
+  the first pair into its secret `SIGNING_KEY`.
+
+#### Change to the spare key
+
+Do this when the private key is lost or somebody else may have it. Apps have both public keys, so they accept the spare
+one at once.
+
+1. Put the spare private key into the secret `SIGNING_KEY` of the environment
+   [`signing`](https://github.com/CloudbasePredictor/launch-sites/settings/environments), in place of the old one.
+2. Start the workflow Publish by hand on master. From now on the spare key signs, and nothing else has to change in a hurry.
+3. Make a new pair, and keep its private key away from GitHub. It is the next spare:
+
+   ```sh
+   openssl genpkey -algorithm ed25519 -out spare-private.pem
+   openssl pkey -in spare-private.pem -pubout -out spare.pem
+   ```
+
+4. In a pull request, move `keys/spare.pem` to `keys/working.pem`, put the new public key into `keys/spare.pem`, and change both keys in
+   [Format 2](v2/format.md#who-published-the-files) too, also in its example.
+5. Tell the developers of the apps to build in the two keys of now. An app that still has the old key accepts what a thief
+   signs with it, until it is updated.
 
 ### The snapshot for Cloudbase Predictor
 
