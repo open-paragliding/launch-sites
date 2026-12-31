@@ -79,7 +79,7 @@ are examples. Keep them outside the repository.
    npm test
    ```
 
-8. Open one pull request with the languages and the translations. It says which models have translated and checked, how many
+8. Show your person what you propose, and once they have [checked and confirmed it](../CONTRIBUTING.md#pull-requests), open one pull request with the languages and the translations. It says which models have translated and checked, how many
    languages and translations are new, and how many translations the check has corrected, by severity.
 
 **To repair one**, `add` the better language or translation with the same id: it replaces the old one. To find the id, search
