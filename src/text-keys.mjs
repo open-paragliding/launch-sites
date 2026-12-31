@@ -7,7 +7,7 @@ import { keysOfPage } from "./site-pages.mjs";
 
 const FOLDER = new URL("../site/contribute/", import.meta.url);
 /** The files that show texts, each marked by t, parts or plural of i18n.js. */
-export const PAGE_FILES = ["contribute.js", "account.js", "finder.js", "texts.js", "wind.js"];
+export const PAGE_FILES = ["contribute.js", "account.js", "finder.js", "here.js", "placing.js", "texts.js", "wind.js"];
 
 /** The files that the page shares with the scripts. They are English: all their texts are translated where the page shows them. */
 export const SHARED_FILES = ["form.js", "positions.js", "personal-data.js", "answers.js"];
