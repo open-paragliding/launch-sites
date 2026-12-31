@@ -294,6 +294,7 @@
     "Each source keeps {licence:its own licence}: compatible ones are combined.": "Cada fuente conserva {licence:su propia licencia}. Las fuentes con licencias compatibles se combinan.",
     "Every set comes with its licence and credits.": "Cada conjunto de datos incluye su licencia y sus créditos.",
     "Credit to show": "Créditos que debes mostrar",
+    "This line is enough, on a page or in an app with the address as a link. It leads to {sources:all sources with their licences}.": "Basta con esta línea; en una página o una aplicación, con la dirección como enlace. Lleva a {sources:todas las fuentes con sus licencias}.",
     "Keep with the file: {files}": "Guarda junto al archivo: {files}",
     "Combined database": "Base de datos conjunta",
     "{count} launches, each one once": {

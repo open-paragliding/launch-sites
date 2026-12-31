@@ -134,5 +134,6 @@ pull request of its own. Say in it where pilots use the word.
 
 ## Licence of what you add
 
-With the pull request you license your translations and glossaries under CC BY-SA 4.0, ODbL 1.0 or the free and open licence of
-the source, at the choice of the recipient. See the [licence of the translations](../../translations/LICENSE.md). The originals stay under the licence of their source.
+With the pull request you license your translations under the licence of the texts that they translate, as the
+[licence of the translations](../../translations/LICENSE.md) says, and your glossaries under CC BY-SA 4.0 or ODbL 1.0, at the choice of
+the recipient.

@@ -294,6 +294,7 @@
     "Each source keeps {licence:its own licence}: compatible ones are combined.": "Für jede Quelle gilt {licence:ihre eigene Lizenz}. Daten mit kompatiblen Lizenzen werden zusammengeführt.",
     "Every set comes with its licence and credits.": "Zu jedem Datensatz gehören die Lizenz und die Quellenangaben.",
     "Credit to show": "Erforderliche Quellenangabe",
+    "This line is enough, on a page or in an app with the address as a link. It leads to {sources:all sources with their licences}.": "Diese Zeile genügt, auf einer Seite oder in einer App mit der Adresse als Link. Er führt zu {sources:allen Quellen mit ihren Lizenzen}.",
     "Keep with the file: {files}": "Bei Weitergabe beilegen: {files}",
     "Combined database": "Gemeinsame Datenbank",
     "{count} launches, each one once": {

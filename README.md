@@ -75,7 +75,9 @@ To work on the data or the scripts:
 ## Licence
 
 - Data: each source and each set has its own licence, see [LICENSE-DATA.md](LICENSE-DATA.md). When you use a set, keep its
-  licence and name all its sources; the texts for that are in its `NOTICE.txt` and in `index.json`.
+  licence and show a credit. For the combined database one line is enough, with the address as a link; it leads to the list of all sources:
+  `Open Launches Database, https://openlaunches.org/#sources, CC BY-SA 4.0`. If you change the data, say so.
+  The credit of a single source is `attribution` in `index.json`. What was changed here is in the `NOTICE.txt` of each set.
 - Scripts: [MIT](LICENSE).
 - Pictures of the page: [CC0 1.0](site/images/LICENSE.md). The outlines of its map are from
   [Natural Earth](https://www.naturalearthdata.com/), public domain; the dots are the launches of `combined-by-sa`.

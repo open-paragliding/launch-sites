@@ -126,7 +126,7 @@ test("the page takes numbers, licences, areas and files from the sets and shows 
   assert.match(page, /href="[^"]+\/docs\/v\d+\/format\.md">format description</u);
 });
 
-test("each card has the credit to show and the files to keep, and the combined one has a line for each of its sources", () => {
+test("each card has the credit to show and the files to keep, and the combined one a line that leads to all its sources", () => {
   const other = source("other", ODBL, launches("other", 1, "FR"));
   const credited = (set, attribution) => ({ ...set, sources: [{ ...set.sources[0], attribution }] });
   const [open, osm, two] = [credited(OPEN, "Credit of <open>"), credited(OSM, "Credit of osm"), credited(other, "Credit of other")];
@@ -142,7 +142,9 @@ test("each card has the credit to show and the files to keep, and the combined o
   assert.deepEqual(lines(creditOf(cardOf(page, "osm"))), ["Credit of osm", files]);
   assert.match(text(cardOf(page, "choice")), /Licence ?CC BY 4\.0 or ODbL 1\.0 .*Credit of choice/u);
   const combined = creditOf(page.slice(page.indexOf('<article class="combined">')));
-  assert.deepEqual(lines(combined), ["Credit of &lt;open&gt;", "Credit of other", files]);
+  const note = "This line is enough, on a page or in an app with the address as a link. It leads to all sources with their licences.";
+  assert.deepEqual(lines(combined), ["Open Launches Database, https://openlaunches.org/#sources, CC BY 4.0", note, files]);
+  assert.ok(combined.includes('href="#sources"') && page.includes('id="sources"'));
   for (const file of ["LICENSE.txt", "NOTICE.txt"]) {
     assert.ok(combined.includes(`href="${FORMAT}/both/${file}"`) && cardOf(page, "osm").includes(`href="${FORMAT}/osm/${file}"`), file);
   }

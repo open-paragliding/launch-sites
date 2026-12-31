@@ -224,9 +224,9 @@ inside and take a language when somebody needs it.
 
 ### Licence of the translations
 
-A file has translations of the texts of one source. The translations are under CC BY-SA 4.0, ODbL 1.0 or the licence of that
-source, as you choose; what they translate stays under the licence of the source, so name it. The archive is under the licence of
-its set.
+A file has translations of the texts of one source. They have the licence of these texts, so name the source; those of
+ParaglidingEarth are under CC BY-SA 3.0 or 4.0, as you choose. `LICENSE.txt` in `translations/` names the licence of each source. The archive is
+under the licence of its set.
 
 ## How to read the files
 
