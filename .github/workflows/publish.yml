@@ -1,7 +1,7 @@
 name: Publish
 
-# Builds the site from master and publishes the same files on GitHub Pages and on Cloudflare. The two do not depend on
-# each other. If a step fails, the published site stays as it is.
+# Builds the site from master, signs its data and publishes the same files on GitHub Pages and on Cloudflare. The two do
+# not depend on each other. If a step fails, the published site stays as it is.
 on:
   push:
     branches:
@@ -21,9 +21,9 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Both publishing jobs use the name from here, so that one of them can be run again alone.
+    # The next jobs use the names from here and from the signing, so that one of them can be run again alone.
     outputs:
-      artifact: github-pages-${{ github.run_attempt }}
+      artifact: unsigned-site-${{ github.run_attempt }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -44,16 +44,56 @@ jobs:
         run: npm run build
       - name: Check the built files
         run: npm run check-build
-      # One name per attempt: deploy-pages refuses to choose between two artifacts with the same name.
       - name: Upload the site
         uses: actions/upload-pages-artifact@v5
         with:
-          name: github-pages-${{ github.run_attempt }}
+          name: unsigned-site-${{ github.run_attempt }}
           path: build/site
+
+  sign:
+    name: Sign the data
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # It has the private key and allows only master. Only the step “Sign” gets the key, and it runs nothing but one script.
+    environment: signing
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Download the site
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: ${{ runner.temp }}/unsigned
+      - name: Unpack the site
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          tar -xf "$RUNNER_TEMP/unsigned/artifact.tar" -C "$RUNNER_TEMP/site"
+      - name: Sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: node src/signatures.mjs sign "$RUNNER_TEMP/site"
+      - name: Check the signatures
+        run: node src/signatures.mjs verify "$RUNNER_TEMP/site"
+      # One name per attempt: deploy-pages refuses to choose between two artifacts with the same name.
+      - name: Upload the signed site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/site
 
   deploy:
     name: Publish on GitHub Pages
-    needs: build
+    needs: sign
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -67,11 +107,11 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v5
         with:
-          artifact_name: ${{ needs.build.outputs.artifact }}
+          artifact_name: ${{ needs.sign.outputs.artifact }}
 
   cloudflare:
     name: Publish on Cloudflare
-    needs: build
+    needs: sign
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # It has the token and allows only master, so no workflow on another branch can read it.
@@ -91,7 +131,7 @@ jobs:
       - name: Download the site
         uses: actions/download-artifact@v8
         with:
-          name: ${{ needs.build.outputs.artifact }}
+          name: ${{ needs.sign.outputs.artifact }}
           path: hosting
       - name: Unpack the site
         working-directory: hosting

@@ -26,7 +26,8 @@ instead in step 4.
 
 1. Load `index.json` from <https://openlaunches.org/index.json>. Take the entry of your set,
    such as `combined-by-sa`, by its `id`. Its `formats.v2` is the address of the manifest, relative to `index.json`.
-2. Is `generatedAt` the same as in your stored manifest? Then nothing has changed. Otherwise load the manifest.
+2. Is `generatedAt` the same as in your stored manifest? Then nothing has changed. Otherwise load the manifest. To be sure
+   that it is from this project, check its signature: [Who published the files](format.md#who-published-the-files).
 3. In the manifest, `launches.tiles` and `landings.tiles` list the tiles that exist, each with its borders `south`,
    `west`, `north` and `east`. Take those that touch the map in view. An area without a tile has no places.
 4. For each of them compare `sha256` with that of your stored copy. Load the tile only if it differs or you have none.
@@ -40,7 +41,7 @@ instead in step 4.
 index = load("index.json")
 entry = index.sets where id = "combined-by-sa"
 if entry.generatedAt != stored.manifest.generatedAt:
-    manifest = load(entry.formats.v2)
+    manifest = load(entry.formats.v2), with its signature checked
     for tile in stored.tiles: delete it if manifest does not list its path
     stored.manifest = manifest
 
@@ -66,7 +67,7 @@ can be some minutes behind.
 
 The site has just been published, and you have the old manifest with a new tile or the other way round. Keep your
 stored copy, load the manifest again after some minutes, and compare again. Do not store a file with a wrong hash, and
-do not ask in a loop.
+do not ask in a loop. The same holds for a manifest that does not match its signature.
 
 ## Why not `ETag` or `Last-Modified`
 
