@@ -237,7 +237,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
 #placing-me:empty { display: none; }
 #placing p { text-wrap: pretty; }
 #placing-actions { margin-bottom: 0; }
-#placing #find { padding: 0; }
+#placing #find { padding: 0 0 0.75rem; }
 #place-details .own { margin-bottom: 1rem; }
 #placing[data-far] :is(#placing-actions .add, #placing-intro, #placing-position, #placing-near), #placing:not([data-far]) :is(.zoom, #placing-far, #placing-own, #find), #placing:not([data-anew]) #placing-own, #placing[data-anew] #placing-far { display: none; }
 #placing[data-locked] :is(#placing-actions .add, #placing-intro, #placing-position, #placing-near), #placing:not([data-locked]) #placing-point { display: none; }

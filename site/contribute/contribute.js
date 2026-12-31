@@ -30,8 +30,8 @@ const ROOT = new URL("../", import.meta.url);
 /** The parts of the sets on the map: `kind` is the list in the manifest and in a tile. Those with one `entry` share a switch. */
 const LAYERS = [
   { id: "combined-by-sa", kind: "launches", entry: "launches", title: t("Launches"), color: "--launch" },
-  { id: "osm", kind: "launches", entry: "osm", title: t("Places of OpenStreetMap"), color: "--launch-osm" },
   { id: "combined-by-sa", kind: "landings", entry: "landings", title: t("Landing places"), color: "--landing" },
+  { id: "osm", kind: "launches", entry: "osm", title: t("Places of OpenStreetMap"), color: "--launch-osm" },
   { id: "osm", kind: "landings", entry: "osm", title: t("Places of OpenStreetMap"), color: "--landing" },
 ];
 /** The set whose names are searched. */
