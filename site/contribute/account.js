@@ -187,7 +187,7 @@ function renderMail(state) {
     : !isSent ? t("No e-mail has been sent to {email} yet.", { email })
     : `${isLink || mail === "sent" ? t("An e-mail is on its way to {email}.", { email }) : t("It is not certain that the e-mail to {email} was sent.", { email })} ${subject}`;
   byId("confirm-open").textContent = isLink ? t("Open the link in it, in this browser.") : t("Open the link in it, on any device.");
-  byId("confirm-how").textContent = t("This page may stay open: it notices it and goes on by itself.");
+  byId("confirm-how").textContent = t("Do not close this page: when you have opened the link, it goes on here by itself.");
   byId("confirm-title").textContent = isSent || isMailing ? t("Open your e-mail") : t("The e-mail is not sent yet");
   byId("confirm-way").hidden = byId("confirm-spam").hidden = !isSent && !isMailing;
   byId("confirm-waiting").hidden = isMailing;
@@ -363,6 +363,8 @@ function showPerson({ user, isWaiting, isConfirmed }) {
   if (isDone) {
     endCheck();
     setTrouble("");
+    // It was about signing in, which can have been done in another tab.
+    report("");
   }
   if (isConfirmed) showProblem("");
   render();
@@ -443,18 +445,18 @@ async function signInWith(provider) {
 
 const askNow = () => asking?.ask ?? draft?.ask;
 
+const linkBack = (ask) => `${location.origin}${location.pathname}${ask ? `?${linkOf(ask)}` : ""}`;
 /** Only for an address that has an account already. Opened in another browser, the link knows from its address what was pressed. */
-function sendLink(email) {
-  const ask = askNow();
-  return emailWay.sendLink(email, `${location.origin}${location.pathname}${ask ? `?${linkOf(ask)}` : ""}`);
-}
+const sendLink = (email) => emailWay.sendLink(email, linkBack(askNow()));
+/** Leads from the page of Firebase to the place that the person has chosen. Where a new place is only this page knows. */
+const wayBack = () => (askNow()?.id ? linkBack(askNow()) : undefined);
 
 const SECONDS = new Intl.NumberFormat(LANGUAGE, { style: "unit", unit: "second", unitDisplay: "long" });
 const sentText = (left) => (left > 0 ? t("An e-mail has just been sent. You can get another one in {time}.", { time: SECONDS.format(Math.ceil(left / 1000)) }) : t("The e-mail is sent."));
 
 async function beginWithEmail(email) {
   try {
-    const left = (await emailWay.begin(email, askNow())) ? 0 : await sendLink(email);
+    const left = (await emailWay.begin(email, askNow(), wayBack())) ? 0 : await sendLink(email);
     if (left > 0) report(sentText(left));
   } catch (error) {
     if (error.code !== "auth/invalid-email") throw error;
@@ -523,7 +525,7 @@ byId("confirm-look").addEventListener("click", () =>
 );
 byId("confirm-again").addEventListener("click", () =>
   run(async () => {
-    report(sentText(stateNow() === "link" ? await sendLink(linkOnWay()) : await emailWay.sendMail()));
+    report(sentText(stateNow() === "link" ? await sendLink(linkOnWay()) : await emailWay.sendMail(wayBack())));
   }),
 );
 byId("confirm-other").addEventListener("click", () =>

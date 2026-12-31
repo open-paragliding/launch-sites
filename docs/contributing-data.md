@@ -158,8 +158,8 @@ most ten in a run, so that its reads and writes stay below half of what Firestor
 day. [firestore.rules](../firestore.rules) decides what an account may do.
 
 Whoever signs in by e-mail confirms the address. The page makes an account with a random password and asks Firebase for the
-e-mail; the link in it can be opened on any device, and the page, which can stay open, notices it, see
-[`email-way.js`](../site/contribute/email-way.js). The rules refuse the account until then. Without a card at the project
+e-mail; the link in it can be opened on any device, and the page, which stays open, notices it, see
+[`email-way.js`](../site/contribute/email-way.js). The page of Firebase that the link opens has a button back to a published place. The rules refuse the account until then. Without a card at the project
 Firebase [sends](https://firebase.google.com/docs/auth/limits) 1000 of these e-mails a day. An address that has an account
 already, whose password is not in this browser, gets a link to sign in instead; another browser asks for the address once
 more. Of these links Firebase sends only 5 a day for the whole project. After an e-mail of either kind the next one of that kind

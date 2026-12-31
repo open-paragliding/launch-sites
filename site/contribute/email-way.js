@@ -146,8 +146,11 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
   /** How long the person has to wait for one more e-mail after the one of this time, in milliseconds. A clock that was wrong does not count. */
   const pauseLeft = (mailed = 0) => (mailed > Date.now() ? 0 : Math.max(0, mailed + PAUSE_MS - Date.now()));
 
-  /** Sends the e-mail unless one has just been sent. Returns how long to wait for one more, 0 when it is sent. */
-  async function sendMail() {
+  /**
+   * Sends the e-mail unless one has just been sent. Returns how long to wait for one more, 0 when it is sent. With `url` the page
+   * of Firebase that the link in it opens has a button that leads there; without it that page leads nowhere.
+   */
+  async function sendMail(url) {
     const left = pauseLeft(readStored().mailed);
     if (left > 0) return left;
     const { user } = state;
@@ -156,7 +159,7 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
     // Before it is sent: the answer can be lost, or the page closed.
     store({ ...readStored(), email: user.email, tried: Date.now() });
     try {
-      await sdk.sendEmailVerification(user);
+      await sdk.sendEmailVerification(user, url && { url });
     } catch (error) {
       if (error.code !== "auth/network-request-failed") store({ ...readStored(), tried });
       throw error;
@@ -197,17 +200,17 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
 
   /**
    * Makes the account and sends the e-mail. Returns false when the address has an account whose password is not here: only a
-   * link to sign in leads into it. Without `ask` the one that is stored stays.
+   * link to sign in leads into it. Without `ask` the one that is stored stays. `url` is as in `sendMail`.
    */
-  async function begin(email, ask = readStored().ask) {
+  async function begin(email, ask = readStored().ask, url) {
     isMailing = true;
     try {
-      return await makeAccount(email, ask);
+      return await makeAccount(email, ask, url);
     } finally {
       isMailing = false;
     }
   }
-  async function makeAccount(email, ask) {
+  async function makeAccount(email, ask, url) {
     const stored = readStored();
     const isKnown = Boolean(stored.password) && isSameAddress(stored.email, email);
     const password = isKnown ? stored.password : randomPassword();
@@ -227,7 +230,7 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
       }
     }
     await settle();
-    if (state.isWaiting) await sendMail();
+    if (state.isWaiting) await sendMail(url);
     return true;
   }
 
