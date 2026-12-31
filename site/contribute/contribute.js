@@ -281,10 +281,15 @@ map.on("overlayadd overlayremove", () => {
  * Loads the launches and landing places of an area, or only those of some kinds, with those of OpenStreetMap or without. Returns
  * whether all of them are there; a file that fails is tried again the next time.
  */
-async function loadArea({ south, west, north, east }, hasOsm, kinds = ["launches", "landings"]) {
-  const hasOwn = await catalog;
-  const hasCatalog = (!hasOsm || (await loadOsm().then(() => true, () => false))) && hasOwn;
-  const loads = layers.filter(({ id, kind }) => (hasOsm || id !== "osm") && kinds.includes(kind)).flatMap((layer) =>
+async function loadArea(area, hasOsm, kinds = ["launches", "landings"]) {
+  const hasCatalog = await catalog;
+  const load = (isOsm) => loadTiles(area, layers.filter(({ id, kind }) => (id === "osm") === isOsm && kinds.includes(kind)));
+  // Our own places do not wait for the list of the others.
+  const loads = [load(false), !hasOsm || loadOsm().then(() => load(true), () => false)];
+  return (await Promise.all(loads)).every(Boolean) && hasCatalog;
+}
+async function loadTiles({ south, west, north, east }, from) {
+  const loads = from.flatMap((layer) =>
     layer.tiles
       .filter((tile) => tile.south <= north && tile.north >= south && tile.west <= east && tile.east >= west)
       .map((tile) => {
@@ -301,7 +306,7 @@ async function loadArea({ south, west, north, east }, hasOsm, kinds = ["launches
         return layer.loads.get(tile.path);
       }),
   );
-  return (await Promise.all(loads)).every(Boolean) && hasCatalog;
+  return (await Promise.all(loads)).every(Boolean);
 }
 
 /** The loaded launches or landing places with their distance from a place, the nearest first; also those of a hidden layer. */
@@ -476,8 +481,25 @@ function showRing(asks, at) {
   map.getContainer().focus({ preventScroll: true });
 }
 
+/** Where the last open place of OpenStreetMap is: the page that is loaded anew has its files no more, but the map is still there. */
+const LAST_OSM = "launch-sites-last-osm";
+function rememberOsm({ lat, lon }) {
+  try {
+    sessionStorage.setItem(LAST_OSM, JSON.stringify({ lat, lon }));
+  } catch {
+    // Then only this page knows it.
+  }
+}
+function isOnLastOsm(place) {
+  try {
+    const last = JSON.parse(sessionStorage.getItem(LAST_OSM));
+    return Boolean(last) && map.distance(place, last) <= ON_METRES;
+  } catch {
+    return false;
+  }
+}
 /** The position of a place of OpenStreetMap must not get into a contribution unnoticed. Who was never shown one here has not looked at it. */
-const isOnOsm = (place) => Object.keys(LISTS).some((kind) => sitesNear(kind, place, ON_METRES).some(({ site }) => isOfOsm(site)));
+const isOnOsm = (place) => isOnLastOsm(place) || Object.keys(LISTS).some((kind) => sitesNear(kind, place, ON_METRES).some(({ site }) => isOfOsm(site)));
 
 /** The place of OpenStreetMap that is open or in the middle of the map. */
 const osmPlaceHere = () => (opened?.id && isOfOsm(opened) ? opened : isOnOsm(currentView()) ? currentView() : undefined);
@@ -669,7 +691,8 @@ async function lookAround(place, kinds) {
   const hasOsm = found.some(([, sites]) => listed(sites).some(({ site }) => isOfOsm(site)));
   const metres = NEAR_METRES;
   const nothing = kinds.length > 1 ? t("No launch or landing place is known within {metres} m.", { metres }) : t("No landing place is known within {metres} m.", { metres });
-  const isFree = isChecked && lists.length === 0 && !hasOsm;
+  // Who comes from a place of OpenStreetMap knows of one, and is not told how close it is.
+  const isFree = isChecked && lists.length === 0 && !hasOsm && !opened?.isAnew;
   return {
     content: [
       ...unfinishedHere({ place }, byId("placing-title")),
@@ -864,6 +887,7 @@ function foldTexts(box) {
 /** Shows a launch or a landing place: first what forbids or warns, then the main facts, the texts, and all else. */
 function showSite(site) {
   reset();
+  if (isOfOsm(site)) rememberOsm(site);
   const kind = kindOf(site);
   const country = site.country && countryNames.of(site.country);
   const [warnings, others] = topicsOf(site.texts, PAGE_LANGUAGE);
