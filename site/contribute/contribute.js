@@ -133,6 +133,7 @@ const placing = placer(map, {
   lookAround,
   onUnlock() {
     opened = { ...opened, isLocked: false };
+    saveStep();
   },
   onPress() {
     // Neither a late position nor a draft that is still loaded comes in between.

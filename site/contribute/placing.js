@@ -9,6 +9,8 @@ export const ADD_ZOOM = 15;
 const KEY_STEPS = { usual: 80, exact: 16 };
 /** The question looks for what is close to the ring when the map has rested so long. */
 const REST_MS = 300;
+/** A move of the person is at least so long; the shortest drag has three pixels, counted along both sides. */
+const MOVED_PIXELS = 2;
 const DOUBLE_TAP_MS = 300;
 /** With a bad connection the form opens after this time without what is close. */
 const WAIT_MS = 10_000;
@@ -74,8 +76,9 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
   let waitsFor = null;
   /** The last tap: `{ latlng, time }`. */
   let tapped = null;
-  /** The map is dragged, with one finger. */
   let isDragged = false;
+  /** The middle of the map before the person began to move it for a locked ring. */
+  let movedFrom = null;
   let timer;
 
   const isClose = () => map.getZoom() >= ADD_ZOOM;
@@ -120,6 +123,20 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
     aim();
     onUnlock();
   }
+
+  /** The end of a zoom that is still running would undo what the person does now. */
+  function endZoom() {
+    if (asked) map._onZoomTransitionEnd();
+  }
+
+  /** The wheel starts its zoom a little later, and that can still undo a move: what counts is where the map rests. */
+  function rest() {
+    if (isDragged) return;
+    if (movedFrom && map.project(movedFrom).distanceTo(map.project(map.getCenter())) >= MOVED_PIXELS) unlock();
+    movedFrom = null;
+    look();
+  }
+  const beginMove = () => (movedFrom ??= map.getCenter());
 
   function tellPerson() {
     if (asked) setText(byId("placing-me"), personText(place()));
@@ -171,18 +188,26 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
     showButtons();
   }
 
-  map.on("movestart", giveUp);
-  map.on("dragstart", () => (isDragged = true));
-  // The drag ends when a second finger comes: it zooms.
-  map.getContainer().addEventListener("touchstart", ({ touches }) => {
-    if (touches.length > 1) isDragged = false;
-  }, { capture: true, passive: true });
-  map.on("dragend", () => {
-    if (isDragged) unlock();
+  map.on("movestart", () => {
+    clearTimeout(timer);
+    giveUp();
   });
+  // Before Leaflet looks at the press: it does not drag a map that zooms.
+  map.getContainer().addEventListener("pointerdown", endZoom, { capture: true, passive: true });
+  map.on("dragstart", () => {
+    isDragged = true;
+    beginMove();
+  });
+  map.on("dragend", () => (isDragged = false));
+  // With a second finger the person zooms.
+  map.getContainer().addEventListener("touchstart", ({ touches }) => {
+    if (touches.length > 1) movedFrom = null;
+  }, { capture: true, passive: true });
   map.on("keydown", ({ originalEvent: { key, target, altKey, ctrlKey, metaKey } }) => {
     // In the list of the layers and with these keys the arrows do not move the map.
-    if (/^Arrow/u.test(key) && target === map.getContainer() && !altKey && !ctrlKey && !metaKey) unlock();
+    if (!/^Arrow/u.test(key) || target !== map.getContainer() || altKey || ctrlKey || metaKey) return;
+    endZoom();
+    beginMove();
   });
   // A set place that is less than a pixel away does not move the map.
   for (const event of ["move", "moveend"]) {
@@ -199,7 +224,7 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
   map.on("zoomend", aim);
   map.on("moveend", () => {
     clearTimeout(timer);
-    if (asked) timer = setTimeout(look, REST_MS);
+    if (asked) timer = setTimeout(rest, REST_MS);
   });
   // The map also changes its size when only the page around it changes.
   new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true })).observe(map.getContainer());
@@ -224,6 +249,7 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
       zoom.textContent = t("Zoom in");
       asked = { kinds, buttons, isLocked };
       tapped = null;
+      movedFrom = null;
       byId("placing-title").textContent = isLanding ? t("Where is the landing place?") : name ? t("Where is “{name}”?", { name }) : t("Where is the new place?");
       byId("placing-position").textContent = positionText(place());
       byId("placing-actions").replaceChildren(...Object.values(buttons), zoom);
@@ -248,7 +274,7 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
       // Not every browser counts the taps of a finger.
       if (detail > 1 || timeStamp - tapped?.time < DOUBLE_TAP_MS) return;
       tapped = { latlng, time: timeStamp };
-      unlock();
+      beginMove();
       if (isClose()) map.panTo(latlng);
       else map.setView(latlng, Math.min(map.getZoom() + 3, ADD_ZOOM));
     },

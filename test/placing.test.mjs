@@ -95,7 +95,13 @@ function fakePage(t, asked = {}) {
     on: (name, listener) => listeners.push([name, listener]),
     fire: (event, value) => listeners.forEach(([name, listener]) => name === event && listener(value)),
     getContainer: () => container, getZoom: () => 15, getBoundsZoom: () => 18, distance: () => 0,
-    getCenter: () => ({ wrap: () => map.middle }),
+    zoomEnds: 0,
+    _onZoomTransitionEnd: () => (map.zoomEnds += 1),
+    getCenter() {
+      const { middle } = map;
+      return { ...middle, wrap: () => middle };
+    },
+    project: ({ lat, lng }) => ({ lat, lng, distanceTo: (to) => Math.hypot(lat - to.lat, lng - to.lng) * 1e5 }),
     setMiddle(middle) {
       for (const event of ["movestart", "move", "moveend"]) {
         if (event === "move") map.middle = middle;
@@ -168,7 +174,7 @@ test("a second press of the button for the position counts while the first is st
 });
 
 /** What a person does with the map, as Leaflet tells it, and the zooming that is no choice of a place. */
-const move = (map, from = map.middle) => map.setMiddle({ lat: from.lat + 0.00001, lng: from.lng });
+const move = (map) => map.setMiddle({ lat: map.middle.lat + 0.001, lng: map.middle.lng });
 const key = (map, changes) => map.fire("keydown", { originalEvent: { key: "ArrowUp", target: map.getContainer(), ...changes } });
 
 test("a locked ring is not unlocked by zooming, whatever that does to the middle", async (t) => {
@@ -201,7 +207,10 @@ test("a locked ring is unlocked by a drag, a tap, an arrow key and the position 
       map.fire("dragend");
     },
     tap: ({ placing }) => placing.tap({ lat: 47.1, lng: 11 }, { detail: 1, timeStamp: 5 }),
-    key: ({ map }) => key(map),
+    key({ map }) {
+      key(map);
+      move(map);
+    },
     here({ here, answer }) {
       here.click();
       answer(46, 8);
@@ -210,12 +219,42 @@ test("a locked ring is unlocked by a drag, a tap, an arrow key and the position 
   for (const [name, choose] of Object.entries(ways)) {
     const page = fakePage(t, { isLocked: true });
     choose(page);
+    t.mock.timers.tick(300);
     assert.equal(page.section.attributes["data-locked"], false, name);
     const { lat, lng: lon } = page.map.middle;
     page.launch.click();
     await page.load();
     assert.deepEqual(page.added, ["unlocked", ["launch", { lat, lon }, NOTHING_ASKED]], name);
   }
+});
+
+test("a move that a running zoom undoes does not unlock the ring, the next one does", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { map, section, placing } = fakePage(t, { isLocked: true });
+  const start = map.middle;
+  placing.tap({ lat: 47.1, lng: 11 }, { detail: 1, timeStamp: 1000 });
+  t.mock.timers.tick(200);
+  map.fire("movestart");
+  t.mock.timers.tick(250);
+  map.setMiddle(start);
+  t.mock.timers.tick(300);
+  assert.equal(section.attributes["data-locked"], true, "tap");
+  // The wheel zooms while the map is dragged, and the person holds it.
+  map.fire("dragstart");
+  move(map);
+  t.mock.timers.tick(1000);
+  assert.equal(section.attributes["data-locked"], true, "not before the drag has ended");
+  map.setMiddle(start);
+  map.fire("dragend");
+  map.fire("moveend");
+  t.mock.timers.tick(300);
+  assert.equal(section.attributes["data-locked"], true, "drag");
+  map.getContainer().dispatch("pointerdown");
+  key(map);
+  assert.equal(map.zoomEnds, 2, "a press and an arrow key end the zoom that runs");
+  move(map);
+  t.mock.timers.tick(300);
+  assert.equal(section.attributes["data-locked"], false);
 });
 
 test("a position that comes after the person has gone on does not unlock the ring", (t) => {
