@@ -195,7 +195,7 @@ change in a new commit.
 A fork cannot sign with my keys. It has two ways:
 
 - **Without signatures:** set `SIGN_DATA` at the top of [`publish.yml`](../.github/workflows/publish.yml) to `"false"`. No other
-  change is needed to publish. Then take [Who published the files](v2/format.md#who-published-the-files) out of the format
+  change is needed to publish on GitHub Pages. A pull request to this project must not have that line: its checks fail. Then take [Who published the files](v2/format.md#who-published-the-files) out of the format
   page, with the links to it: the keys there are mine.
 - **With own keys:** make two pairs as in step 3 below. Put the public keys into `keys/working.pem` and `keys/spare.pem` and into
   the format page, also into its example. Make the environment `signing`, allow only master there, and put the private key of

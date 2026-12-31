@@ -17,6 +17,7 @@ const readText = (file) => readFile(path.join(ROOT, file), "utf8");
 
 const WORKFLOW = await readText(".github/workflows/publish.yml");
 /** A fork that does not sign takes my keys out of the documentation, so nothing about them can be tested there. */
+const PROJECT = "CloudbasePredictor/launch-sites";
 const NOT_SIGNED = /^ {2}SIGN_DATA: "?false"?$/mu.test(WORKFLOW) && "signing is turned off";
 
 /** Keys that live only as long as the test: the private one as PEM, the public one as a key and as PEM. */
@@ -304,12 +305,19 @@ test("only the exact value false turns signing off, and the log says so", async 
   assert.match(WORKFLOW, /\nenv:\n {2}SIGN_DATA: /u);
   const script = stepOf("See whether to sign").split("run: |\n")[1];
   const output = path.join(await temporaryFolder(t), "output");
-  const run = async (value) => {
+  const run = async (value, repository = "someone/launch-sites") => {
     await writeFile(output, "");
-    const env = { PATH: process.env.PATH, GITHUB_OUTPUT: output, ...(value !== undefined && { SIGN_DATA: value }) };
+    const env = { PATH: process.env.PATH, GITHUB_OUTPUT: output, GITHUB_REPOSITORY: repository, ...(value !== undefined && { SIGN_DATA: value }) };
     const log = execFileSync("bash", ["-e", "-c", script], { env, encoding: "utf8" });
     return [await readFile(output, "utf8"), log];
   };
   assert.deepEqual(await run("false"), ["off=true\n", "::warning::SIGN_DATA is false: the files are published without signatures.\n"]);
   for (const value of ["true", "", undefined, "False", "FALSE", "flase", " false", "0", "no"]) assert.deepEqual(await run(value), ["", ""], String(value));
+  await assert.rejects(run("false", PROJECT), /this project publishes nothing without signatures/u);
+  assert.deepEqual(await run("true", PROJECT), ["", ""]);
+});
+
+// GitHub names the repository that a pull request is for, also when it comes from a fork.
+test("this project signs", { skip: process.env.GITHUB_REPOSITORY !== PROJECT && "only in its checks on GitHub" }, () => {
+  assert.match(WORKFLOW, /^ {2}SIGN_DATA: "true"$/mu);
 });
