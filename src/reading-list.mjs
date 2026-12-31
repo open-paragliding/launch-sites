@@ -1,5 +1,6 @@
 // What a person should read after an import: new and changed names and texts with words such as "closed", and the corrections
-// that the import has made doubtful. It only points there: the words set no `status`. src/import-issues.mjs puts it into an
+// that the import has made doubtful, or that count again. It only points there: the words set no `status`.
+// src/import-issues.mjs puts it into an
 // issue.
 
 import { withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
@@ -60,16 +61,20 @@ function section(title, entries) {
 
 /**
  * Markdown, empty when there is nothing to read. `before` and `after` are `{ launches, landings }` before the corrections
- * of the source with this key.
+ * of the source with this key, `corrections` those before the import removes the ones that the source has taken over.
  */
 export function readingList(before, after, corrections, key) {
   const [old, current] = [before, after].map(({ launches, landings }) => new Map([...launches, ...landings].map((site) => [site.id, site])));
-  const isChanged = (id) => JSON.stringify(textsOf(old.get(id))) !== JSON.stringify(textsOf(current.get(id)));
-  // One from before comes again only when its text has changed once more.
+  // One from before comes again only when its text has changed once more: it has another hash then.
   const [known, outdated] = [before, after].map((sites) => applyCorrections(sites, corrections, key).outdated);
-  const nameOf = ({ id, field, state }) => [id, field, state].join();
+  const nameOf = ({ id, field, state, hash }) => [id, field, state, hash].join();
   const names = new Set(known.map(nameOf));
-  const marks = outdated.filter((it) => !names.has(nameOf(it)) || (it.isTextChange && isChanged(it.id)));
+  const placeOf = ({ id, field }) => [id, field].join();
+  const doubtful = new Set(outdated.map(placeOf));
+  const again = known
+    .filter((it) => !it.isCounting && !doubtful.has(placeOf(it)))
+    .map((it) => ({ ...it, state: "counts again, because the source has again what the correction was made for" }));
+  const marks = [...outdated.filter((it) => !it.isTaken && !names.has(nameOf(it))), ...again];
   const pieces = [...current.values()].flatMap((site) => {
     const texts = new Set(textsOf(old.get(site.id)).map((entry) => JSON.stringify(entry)));
     const added = textsOf(site).filter((entry) => !texts.has(JSON.stringify(entry)));

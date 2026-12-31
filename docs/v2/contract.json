@@ -37,6 +37,7 @@
       "type": "object",
       "fields": {
         "source": {"always": true, "type": "string"},
+        "sources": {"type": "list", "of": {"type": "string"}},
         "lang": {"always": true, "type": "string"},
         "text": {"always": true, "type": "string"},
         "machineTranslations": {"type": "map", "of": {"type": "string"}}

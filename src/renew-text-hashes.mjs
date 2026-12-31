@@ -1,17 +1,18 @@
-// Writes the hashes of the texts that corrections were read in, `textHash` in corrections/<key>.json.
+// Writes the hashes of the texts that corrections were read in, and of the records that were removed: `textHash` in
+// corrections/<key>.json.
 //
 // Usage: node src/renew-text-hashes.mjs [<id> ...]
 //
 // Without an id it renews those that a change of our own rules has made wrong. Those whose text an import has changed stay
 // as they are: somebody has to read it again. With ids it takes the present texts of these places for all their
-// corrections without an issue, also for new ones; so read the texts before. All hashes of a record are written together.
+// corrections without an issue and for a removal, also for new ones; so read the texts before. All hashes of a record are written together.
 
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { correctionsFile, idsWithChangedTexts, textHashOf } from "./corrections.mjs";
+import { correctionHashOf, correctionsFile, idsWithChangedTexts } from "./corrections.mjs";
 import { readSources } from "./pipeline.mjs";
 import { formatJson, IMPORT_FILE, readJson } from "./source.mjs";
 
@@ -24,8 +25,8 @@ export async function renewTextHashes(root, ids = []) {
   let renewed = 0;
   for (const { key, folder, originals, corrections, changedTexts } of sources) {
     const chosen = ids.length > 0 ? ids : idsWithChangedTexts(originals, corrections).filter((id) => !changedTexts.includes(id));
-    const isChosen = ({ id, issue, gone, textHash }) => chosen.includes(id) && (textHash || (ids.length > 0 && !issue && !gone));
-    const changed = corrections.map((entry) => (isChosen(entry) ? { ...entry, textHash: textHashOf(sites.get(entry.id)) } : entry));
+    const isChosen = ({ id, issue, gone, textHash }) => chosen.includes(id) && (textHash || (ids.length > 0 && (gone || !issue)));
+    const changed = corrections.map((entry) => (isChosen(entry) ? { ...entry, textHash: correctionHashOf(entry, sites.get(entry.id)) } : entry));
     const count = changed.filter(({ textHash }, index) => textHash !== corrections[index].textHash).length;
     if (count > 0) await writeFile(path.join(root, correctionsFile(key)), formatJson(changed), "utf8");
     renewed += count;

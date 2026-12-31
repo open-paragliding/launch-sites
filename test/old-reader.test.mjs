@@ -88,6 +88,7 @@ test("an old reader survives new fields, new values of open lists and new topics
     const [hill] = set.launches;
     Object.assign(hill, { slope: { degrees: 30 }, sports: [...hill.sports, "speedflying"], surface: ["moss"] });
     hill.texts.history = [{ source: "test", lang: "en", text: "First flown in 1986.", mood: "proud" }];
+    hill.texts.rules[0].sources = ["test", "other"];
     hill.texts.rules[0].machineTranslations = { en: "Only with a permission." };
     set.landings[0].kind = "water";
   }

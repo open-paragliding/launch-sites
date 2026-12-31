@@ -8,9 +8,10 @@ import { isDeepStrictEqual } from "node:util";
 
 import { ANSWERS } from "../site/contribute/answers.js";
 import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, isSameLanguage, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, readValues, replacedTexts, RULES_PROBLEM, TEXT_TOPICS, textKey, UNKNOWN_LANGUAGE, visibleText } from "../site/contribute/form.js";
-import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, valueOf, withValue } from "./corrections.mjs";
-import { seenBy } from "./languages.mjs";
+import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, placeHashOf, valueOf, withValue } from "./corrections.mjs";
+import { markedBy, seenBy } from "./languages.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
+import { groupTexts } from "./merge.mjs";
 import { sourceOf, withoutEmpty } from "./model.mjs";
 import { changedLists, entryLists, isSamePosition, LIST_KEYS } from "../site/contribute/lists.js";
 import { isWithoutCountry } from "../site/contribute/no-country.js";
@@ -218,14 +219,19 @@ function contactLists({ added, removed }, members) {
 
 /**
  * The lists of the texts of a topic: each record that has the edited text gets the new one in its place, so that it is one
- * text again in the joined place, and all others stay. A text that replaces none goes into a record without this topic, if
+ * text again in the joined place, and all others stay. The same text of another source is that text too: the place shows
+ * it once. A text that replaces none goes into a record without this topic, if
  * there is one: there it does not depend on a text of the source. The same text is not added twice, in whatever language.
  */
 function textLists(topic, text, { language, replaced }, members, languages) {
   const lists = new Map(members.map((member) => [member.id, valueOf(member, CORRECTION_FIELDS[topic]) ?? []]));
   // The person decides by the language on the page, which can be a mark, but only a language that somebody tells is kept.
-  const asSeen = seenBy(replaced[topic], languages);
-  const old = [...lists.values()].flat().filter((entry) => replacedTexts([asSeen(entry)], { lang: language, key: replaced[topic] }).length > 0);
+  const key = replaced[topic];
+  const named = seenBy(key, languages);
+  const asSeen = (entry) => (textKey(named(entry)) === key ? named(entry) : markedBy(languages)(entry));
+  const shown = new Map([...lists.values()].flat().map((entry) => [asSeen(entry), entry]));
+  const edited = groupTexts([...shown.keys()]).filter((group) => group.some((entry) => textKey(entry) === key)).flat();
+  const old = edited.filter((entry) => replacedTexts([entry], { lang: language, key: textKey(entry) }).length > 0).map((entry) => shown.get(entry));
   // The published tag of the same language can say more, such as pt-BR.
   const lang = old.find((entry) => language && isSameLanguage(entry.lang, language))?.lang ?? language;
   // Only the language of a published text is told: it stays the text of its source.
@@ -341,7 +347,7 @@ function changePlace({ contribution, issue, sources, languages = new Map(), sets
   if (action === "gone") {
     // Nobody can choose the place any more to have its contact removed, so that goes now.
     const changes = members.flatMap(({ id: member }) => [
-      { entry: { id: member, gone: true, ...origin }, isNeeded: true },
+      { entry: { id: member, gone: true, ...origin, textHash: placeHashOf(originalOf(member)) }, isNeeded: true },
       { entry: { id: member, field: CONTACTS }, isNeeded: false },
     ]);
     for (const site of members.filter(isOwn).map((member) => storedOf(member.id)).filter(({ contacts }) => contacts)) {

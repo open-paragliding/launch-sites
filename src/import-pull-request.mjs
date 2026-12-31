@@ -12,6 +12,7 @@ import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
+import { CORRECTIONS_FOLDER } from "./corrections.mjs";
 import { importBranch, repositoryApi } from "./github.mjs";
 import { reportReading } from "./import-issues.mjs";
 import { readSources } from "./pipeline.mjs";
@@ -47,7 +48,8 @@ export async function proposeImport({ api, git = runGit, wait = sleep, key, fold
   if (!["within-limits", "outside-limits"].includes(outcome)) throw new Error(`Nothing to propose after ${outcome}`);
   const branch = importBranch(key, now);
   const title = `Update the data of ${name}`;
-  const sha = await pushBranch(git, { branch, paths: [`sources/${folder}`], message: title });
+  // The import removes the corrections that the source has taken over, perhaps with their file: so the whole folder.
+  const sha = await pushBranch(git, { branch, paths: [`sources/${folder}`, CORRECTIONS_FOLDER], message: title });
   const pull = await api("POST", "pulls", { title, head: branch, base: BASE_BRANCH, body: reading ? `${summary}\n${READING_NOTE}\n` : summary });
   if (reading) {
     try {

@@ -72,7 +72,7 @@ missing when its value is unknown.
 | `amenities` | what is there: `water` (of any kind, for example for ballast, not known to be drinkable), `drinkingWater`, `toilet`, `shelter`, `food`, `windsock`. What is missing is unknown |
 | `radio` | channels: `{ source, channel }`, and `use` when it is known: `club`, `air` (pilots in the air) or `rescue`. `channel` is a text as pilots write it, such as `143.9875 MHz` or `UHF CB 20` |
 | `contacts` | whom to ask or to tell before flying, also the club that looks after the place: `{ source, role, name, phone, email, url, note }`, of which at least one besides `source` and `role` is there. `role` is `club`, `owner`, `caretaker`, `school`, `airfield` or `authority`; `note` is a contact in the words of the person who gave it. See [Contacts](../contacts.md) |
-| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ source, lang, text }`; see [Texts and languages](#texts-and-languages) |
+| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ source, lang, text }`, in the combined set also with `sources`; see [Texts and languages](#texts-and-languages) |
 | `links` | pages of the place: `{ source, url }` |
 | `updated` | date of the last change in the source, for FFVL only after 20 October 2026, when it changed all its records at once; for a place contributed here the day of the observation; for a joined place the date of one of its sources, not of all values |
 | `members` | combined set: the records this launch or landing place is made of |
@@ -116,6 +116,11 @@ single pilot.
 found by a machine, because the source does not tell it: it can be wrong. A topic can have several entries, also in
 several languages. Each is a text of its own: two can say the same in two languages, or different things. So an app
 that shows only some of them keeps the others at hand, above all of `warnings` and `rules`. [Contacts](../contacts.md) says which contact data the texts have.
+
+In the combined set an entry can have `sources`: all sources that have this same text in the topic, as a list of at least
+two. The first one is `source`, whose spelling `text` is. Only white space and the Unicode form can differ in the others.
+When one source tells the language and another does not, `lang` is the known one. The same words in two known languages
+are two entries. Without `sources` the text is only from `source`.
 
 An entry can have `machineTranslations`, texts by the tags of their languages. Today these are English ones of texts in
 any other known language, where the same source has no English text in that topic; other languages can follow without

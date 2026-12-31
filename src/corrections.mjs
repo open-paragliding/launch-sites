@@ -8,15 +8,21 @@
 // A correction that was read in the texts of the source has their hash in `textHash`. When they change, it is reported,
 // and one that fills an empty field ends. One that replaces a value stays until a person has read the texts: without it
 // a place would be open again, though nobody knows that it is. src/renew-text-hashes.mjs writes the hash.
+//
+// The `textHash` of a removal is made of more, see `placeHashOf`. When the source changes the record afterwards, the place
+// stays hidden and is reported: the source can have opened it again, or given its number to another place.
+//
+// src/import.mjs removes the corrections whose value the source has taken over. Else they would count again, without a word,
+// when the source returns to the old value.
 
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
 import { isLandingId } from "../site/contribute/form.js";
 import { count, day, fieldErrors, filledText, isObject, matches, optional, text } from "./fields.mjs";
-import { freeTexts, isTranslated, LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, withoutEmpty } from "./model.mjs";
+import { freeTexts, hasAdditions, LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, withoutEmpty, wordsOf } from "./model.mjs";
 import { contactsOf, fieldsWithContact } from "../site/contribute/personal-data.js";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
 
@@ -34,6 +40,7 @@ const REMOVABLE = ["otherNames", "level", "surface", "landings", "parking", "acc
 export const isEmptyList = (value) => Array.isArray(value) && value.length === 0;
 const isIssue = (value) => count(value) && value > 0;
 const ORIGIN = { reason: filledText, date: day };
+const HASH = { textHash: optional(matches(/^[\da-f]{12}$/u)) };
 /** Without an issue it is a value that the source gives itself, in a text or a name; `reason` says where. */
 const ENTRY = {
   id: text,
@@ -42,9 +49,9 @@ const ENTRY = {
   value: (value) => value !== null,
   ...ORIGIN,
   issue: optional(isIssue),
-  textHash: optional(matches(/^[\da-f]{12}$/u)),
+  ...HASH,
 };
-const REMOVAL = { id: text, gone: (value) => value === true, ...ORIGIN, issue: isIssue };
+const REMOVAL = { id: text, gone: (value) => value === true, ...ORIGIN, issue: isIssue, ...HASH };
 
 export const correctionsFile = (key) => `${CORRECTIONS_FOLDER}/${key}.json`;
 
@@ -64,16 +71,37 @@ export function withValue(site, field, value) {
 const withoutLanguage = (value, field) => (field.startsWith("texts.") && Array.isArray(value) ? value.map(({ lang, ...entry }) => entry) : value);
 const isSameValue = (a, b, field) => isDeepStrictEqual(withoutLanguage(a, field), withoutLanguage(b, field));
 
-/** A hash of what a person reads of a launch or landing place: its name and all texts. */
-export function textHashOf(site) {
-  const texts = TEXT_NAMES.map((name) => (site.texts?.[name] ?? []).map(({ text: content }) => content));
-  return createHash("sha256").update(JSON.stringify([site.name ?? null, texts])).digest("hex").slice(0, 12);
+/**
+ * Whether the source has the corrected value `value` now. It names itself in the entries of a list and not the one who has
+ * given them here, and of texts only the words count. A correction that removes a value is taken over when there is none.
+ */
+function isTakenOver(now, value, field) {
+  if (typeof value === "object" && Object.keys(value).length === 0) return now === null;
+  const withoutSource = (entry) => (isObject(entry) ? { ...entry, source: undefined } : entry);
+  const bare = (entry) => (field.startsWith("texts.") ? wordsOf(entry.text) : withoutSource(entry));
+  const [a, b] = [now, value].map((it) => (Array.isArray(it) ? it.map(bare) : it));
+  return isDeepStrictEqual(a, b);
 }
 
-/** The ids of the launches and landing places whose texts are not those that a correction of them was read in. */
+const hashOf = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 12);
+const readableOf = (site) => [site.name ?? null, TEXT_NAMES.map((name) => (site.texts?.[name] ?? []).map(({ text: content }) => content))];
+
+/** A hash of what a person reads of a launch or landing place: its name and all texts. */
+export const textHashOf = (site) => hashOf(readableOf(site));
+
+/**
+ * A hash of what tells whether a removed place is still the one that is gone: its name, texts, status and position. Other
+ * fields say nothing about that, and `updated` can change in all records of a source at once.
+ */
+export const placeHashOf = (site) => hashOf([...readableOf(site), site.status ?? null, site.lat, site.lon]);
+
+/** The `textHash` that a correction has when it was made with the present record. */
+export const correctionHashOf = ({ gone }, site) => (gone ? placeHashOf(site) : textHashOf(site));
+
+/** The ids of the launches and landing places that are not what a correction with a `textHash` was made with. */
 export function idsWithChangedTexts({ launches, landings }, corrections) {
   const sites = new Map([...launches, ...landings].map((site) => [site.id, site]));
-  const changed = corrections.filter(({ id, textHash }) => textHash && sites.has(id) && textHashOf(sites.get(id)) !== textHash);
+  const changed = corrections.filter(({ id, gone, textHash }) => textHash && sites.has(id) && correctionHashOf({ gone }, sites.get(id)) !== textHash);
   return [...new Set(changed.map(({ id }) => id))];
 }
 
@@ -99,7 +127,7 @@ export function correctionErrors(entry, key) {
   if (field === "contacts" && (entry.issue === undefined || entry.was !== null)) {
     errors.push("is a contact without an issue or with the one before");
   }
-  if (field.startsWith("texts.") && [entry.was, value].some(isTranslated)) errors.push("has a machine translation");
+  if (field.startsWith("texts.") && [entry.was, value].some(hasAdditions)) errors.push("has a machine translation or a list of sources");
   const isLanding = isLandingId(entry.id);
   if (isLanding && !LANDING_FIELDS.includes(field)) return [...errors, `has a field that landing places do not have: ${field}`];
   const place = { id: entry.id, lat: 0, lon: 0 };
@@ -142,9 +170,9 @@ export function correctionsFileErrors(content, key) {
     if (order === 0) errors.push(`correction ${index + 2} is for the same field of ${entry.id} as the one before`);
     if (order > 0) errors.push(`correction ${index + 2} is not in the order of the records and fields`);
   });
-  // import.json names only the record whose texts have changed, so its corrections have to end together.
+  // import.json names only the record whose texts have changed, so its corrections have to end together. The hash of a removal is another one.
   const hashes = new Map();
-  for (const { id, textHash } of entries.filter((entry) => entry.textHash)) {
+  for (const { id, textHash } of entries.filter((entry) => entry.textHash && !entry.gone)) {
     if ((hashes.get(id) ?? textHash) !== textHash) errors.push(`the corrections of ${id} have different values of textHash`);
     hashes.set(id, textHash);
   }
@@ -161,10 +189,26 @@ export async function readCorrections(root, key) {
   }
 }
 
+/** Writes the corrections of a source; without one there is no file. */
+export async function writeCorrections(root, key, entries) {
+  const file = path.join(root, correctionsFile(key));
+  if (entries.length === 0) await rm(file);
+  else await writeFile(file, formatJson(entries), "utf8");
+}
+
+/** The corrections of a source as `{ kept, taken }`: `taken` are those whose value the source has now. */
+export function splitTaken(sites, corrections, key) {
+  const nameOf = ({ id, field }) => `${id} ${field}`;
+  const names = new Set(applyCorrections(sites, corrections, key).outdated.filter(({ isTaken }) => isTaken).map(nameOf));
+  const isTaken = (entry) => names.has(nameOf(entry));
+  return { kept: corrections.filter((entry) => !isTaken(entry)), taken: corrections.filter(isTaken) };
+}
+
 /**
  * Applies the corrections of a source to its launches and landing places. Returns
  * `{ launches, landings, applied, outdated }`: the number of corrections that count, and those that do not or whose text
- * has changed, as `{ id, field, state, issue, reason }`, the latter with `isTextChange`.
+ * has changed, as `{ id, field, state, issue, reason }`. The latter have `isTextChange` and `hash`, that of the present
+ * record, and those of them that still count `isCounting`. `isTaken` says that the source has the corrected value.
  */
 export function applyCorrections({ launches, landings }, corrections, key) {
   const originals = new Map([...launches, ...landings].map((site) => [site.id, site]));
@@ -182,20 +226,26 @@ export function applyCorrections({ launches, landings }, corrections, key) {
       report(correction, isLandingId(id) ? "the source no longer has this landing place" : "the source no longer has this launch");
       continue;
     }
+    const hash = correctionHashOf(correction, originals.get(id));
     if (gone) {
+      if (textHash && hash !== textHash) {
+        const state = "the place stays hidden, but the source has changed it: check whether it is still gone";
+        report(correction, state, { isTextChange: true, isCounting: true, hash });
+      }
       current.delete(id);
       applied += 1;
       continue;
     }
     const now = valueOf(originals.get(id), field) ?? null;
     if (!isSameValue(now, was, field)) {
-      report(correction, isSameValue(now, value, field) ? "the source has the corrected value now" : "the source has changed the value");
+      const isTaken = isTakenOver(now, value, field);
+      report(correction, isTaken ? "the source has the corrected value now" : "the source has changed the value", { isTaken });
       continue;
     }
-    if (textHash && textHashOf(originals.get(id)) !== textHash) {
+    if (textHash && hash !== textHash) {
       const ends = was === null;
       const state = ends ? "no longer counts: the text has changed, read it again" : "still counts, but the text has changed: read it again";
-      report(correction, state, { isTextChange: true });
+      report(correction, state, { isTextChange: true, isCounting: !ends, hash });
       if (ends) continue;
     }
     if (current.has(id)) current.set(id, corrected(current.get(id), field, value));

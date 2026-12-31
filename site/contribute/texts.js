@@ -58,8 +58,8 @@ export function readsOriginal(lang, into, languages) {
   return place(lang) >= 0 && (place(into) < 0 || place(lang) < place(into));
 }
 
-/** A published text with its source and language. `languageName` gives the name of a language. */
-export function publishedText({ source, lang, text }, languageName) {
+/** A published text with its sources and language. `languageName` gives the name of a language. */
+export function publishedText({ source, sources = [source], lang, text }, languageName) {
   const isKnown = Boolean(lang) && lang !== UNKNOWN_LANGUAGE;
   const original = document.createElement("span");
   original.dir = "auto";
@@ -72,7 +72,7 @@ export function publishedText({ source, lang, text }, languageName) {
   }));
   const origin = document.createElement("span");
   origin.className = "origin";
-  origin.append(`${source}${isKnown ? `, ${languageName(lang)}` : ""}: `);
+  origin.append(`${sources.join(", ")}${isKnown ? `, ${languageName(lang)}` : ""}: `);
   const box = document.createElement("div");
   box.className = "published";
   box.append(origin, original);
@@ -98,7 +98,7 @@ export function readableText(entry, { language, languages, languageName }) {
   if (!into) return publishedText(entry, languageName);
   const mark = Object.assign(document.createElement("p"), { className: "machine", textContent: t("Machine translation, can be wrong") });
   const original = [publishedText(entry, languageName)];
-  const translation = [mark, publishedText({ source: entry.source, lang: into, text: entry.machineTranslations[into] }, languageName)];
+  const translation = [mark, publishedText({ source: entry.source, sources: entry.sources, lang: into, text: entry.machineTranslations[into] }, languageName)];
   const isOriginalFirst = readsOriginal(entry.lang, into, languages);
   const summary = document.createElement("summary");
   summary.append(isOriginalFirst ? t("Translation: {language}", { language: languageName(into) }) : t("Original: {language}", { language: languageName(entry.lang) }));

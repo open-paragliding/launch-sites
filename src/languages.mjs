@@ -22,9 +22,12 @@ const isUnknown = ({ lang }) => lang === UNKNOWN_LANGUAGE;
 /** `languages` is what readTextFiles gives. A text belongs to the source in its entry: a correction can bring one of `own`. */
 const markOf = (languages, { source, text }) => languages.get(source)?.[textId(text)];
 
+/** Gives a function for a text: with its marked language, when nobody tells one. */
+export const markedBy = (languages) => (entry) => (isUnknown(entry) ? { ...entry, lang: markOf(languages, entry) ?? entry.lang } : entry);
+
 /** The launches or landing places with the marked languages. */
 export function applyLanguages(sites, languages) {
-  const marked = (entry) => (isUnknown(entry) ? { ...entry, lang: markOf(languages, entry) ?? entry.lang } : entry);
+  const marked = markedBy(languages);
   return sites.map((site) => {
     if (!site.texts) return site;
     return { ...site, texts: Object.fromEntries(Object.entries(site.texts).map(([topic, entries]) => [topic, entries.map(marked)])) };

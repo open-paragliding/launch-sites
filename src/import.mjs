@@ -1,5 +1,6 @@
 // Imports a source: downloads its answer, checks it, compares it with the stored sites and writes sites/ and
-// import.json, for ParaglidingEarth also the date in dataset.json.
+// import.json, for ParaglidingEarth also the date in dataset.json. It removes the corrections that the source has taken
+// over from corrections/<key>.json.
 //
 // Usage: node src/import.mjs <key> [--from <file with a raw answer>] [--summary <file for a Markdown summary>]
 //          [--reading <file for the list of what a person should read>]
@@ -25,7 +26,7 @@ import { pathToFileURL } from "node:url";
 
 import { recordErrors, sourceErrors } from "./check-data.mjs";
 import { cleanSites } from "./clean.mjs";
-import { idsWithChangedTexts, readCorrections } from "./corrections.mjs";
+import { idsWithChangedTexts, readCorrections, splitTaken, writeCorrections } from "./corrections.mjs";
 import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges, otherReasons } from "./limits.mjs";
 import { readingList } from "./reading-list.mjs";
 import {
@@ -42,6 +43,8 @@ import {
   SOURCE_FILE,
   SOURCES_DIR,
 } from "./source.mjs";
+import { missingLanguages } from "./update-languages.mjs";
+import { missingTranslations } from "./update-translations.mjs";
 
 const USER_AGENT = "CloudbasePredictor/launch-sites (+https://github.com/CloudbasePredictor/launch-sites)";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -96,13 +99,36 @@ function siteFiles(records, adapter) {
   return new Map(sorted);
 }
 
-function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons }) {
-  const row = (label, ids) => {
-    // Without the key of the source: all ids are of this one.
+/** The ids of the texts of all sources that wait for a language and for a translation. A failure stops no import. */
+async function waitingTexts(root) {
+  try {
+    const lists = { languages: await missingLanguages(root), translations: await missingTranslations(root) };
+    return Object.fromEntries(Object.entries(lists).map(([name, texts]) => [name, texts.map(({ id }) => id)]));
+  } catch {
+    return undefined;
+  }
+}
+
+/** Says how many texts wait after the import, and how many of them did not before. */
+function waitingText(before, after) {
+  if (!before || !after) return "The texts without a language or a translation could not be counted.";
+  const countOf = (name) => `${after[name].length}, ${after[name].filter((id) => !before[name].includes(id)).length} of them new`;
+  return `Texts of all sources without a known language: ${countOf("languages")}\n\nTexts of all sources without their translation: ${countOf("translations")}`;
+}
+
+function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons, taken, waiting }) {
+  // Without the key of the source: all ids are of this one.
+  const listOf = (ids) => {
     const listed = ids.slice(0, MAX_LISTED_IDS).map((id) => id.slice(id.indexOf(":") + 1));
-    const more = ids.length > MAX_LISTED_IDS ? ` and ${ids.length - MAX_LISTED_IDS} more` : "";
-    return `| ${label} | ${ids.length} | ${listed.join(", ")}${more} |`;
+    return `${listed.join(", ")}${ids.length > MAX_LISTED_IDS ? ` and ${ids.length - MAX_LISTED_IDS} more` : ""}`;
   };
+  const row = (label, ids) => `| ${label} | ${ids.length} | ${listOf(ids)} |`;
+  const more = [
+    ...(taken.length > 0
+      ? [`Corrections removed, because the source has their value now: ${taken.length} (${listOf(taken.map(({ id, field }) => `${id} ${field}`))})`]
+      : []),
+    ...(waiting ? [waiting] : []),
+  ];
   const verdict =
     reasons.length === 0
       ? "The changes are within the limits of `source.json`."
@@ -124,7 +150,7 @@ ${verdict}
 
 ${tables.join("\n")}
 Records with other changes, which touch none of them: ${others.length}
-`;
+${more.map((text) => `\n${text}\n`).join("")}`;
 }
 
 async function writeImport(dir, { files, stored, lastImport, dataset }) {
@@ -139,11 +165,12 @@ async function writeImport(dir, { files, stored, lastImport, dataset }) {
 
 /**
  * Imports the source in the folder `dir`. `answer` is a raw answer that was saved before, as `{ raw, date }`; without
- * it the source is asked, unless it is paused. `corrections` are those of the source: import.json names the places whose
- * texts are no longer those that a correction was read in, for src/check-data.mjs. Returns
- * `{ outcome, reasons, summary, reading }`, for an unreachable source `{ outcome, error }`.
+ * it the source is asked, unless it is paused. `root` is the repository, for its corrections and the numbers of the texts
+ * that wait; without it there are none. import.json names the places whose texts are no longer those that a correction was
+ * read in, for src/check-data.mjs. Returns `{ outcome, reasons, summary, reading }`, for an unreachable source
+ * `{ outcome, error }`.
  */
-export async function importSource({ dir, adapter, answer, corrections = [], fetch = globalThis.fetch, now = new Date() }) {
+export async function importSource({ root, dir, adapter, answer, fetch = globalThis.fetch, now = new Date() }) {
   if (!isImported(adapter)) throw new Error(`${adapter.key} is written by people: it cannot be imported`);
   const source = await readJson(path.join(dir, SOURCE_FILE));
   const errors = sourceErrors(source, adapter);
@@ -161,6 +188,7 @@ export async function importSource({ dir, adapter, answer, corrections = [], fet
   const storedAge = previousImport ? date - Date.parse(previousImport.dataDate) : Infinity;
   if (storedAge < 0) throw new Error("The answer is older than the stored data");
 
+  // A correction that the source has taken over can wait for the next change: it does nothing until then.
   const isSame = files.size === stored.size && [...files].every(([name, text]) => stored.get(name) === text);
   if (isSame && storedAge <= (source.limits.staleAfterDays / 2) * DAY_MS) {
     return { outcome: "no-change", reasons: [], summary: `${source.name} has no changes.\n` };
@@ -184,14 +212,18 @@ export async function importSource({ dir, adapter, answer, corrections = [], fet
     removed: removed.length,
   });
   const [cleanBefore, cleanAfter] = [before, after].map(cleanSites);
-  const changedTexts = idsWithChangedTexts(cleanAfter, corrections);
+  const corrections = root ? await readCorrections(root, adapter.key) : [];
+  const { kept, taken } = splitTaken(cleanAfter, corrections, adapter.key);
+  const changedTexts = idsWithChangedTexts(cleanAfter, kept);
   const lastImport = {
     dataDate,
     recordCount: records.length,
     ...Object.fromEntries(Object.entries(comparisons).map(([kind, comparison]) => [kind, numbersOf(comparison)])),
     ...(changedTexts.length > 0 && { changedTexts }),
   };
+  const waitingBefore = root && (await waitingTexts(root));
   await writeImport(dir, { files, stored, lastImport, dataset: await readJsonIfExists(path.join(dir, DATASET_FILE)) });
+  if (taken.length > 0) await writeCorrections(root, adapter.key, kept);
   return {
     outcome: reasons.length === 0 ? "within-limits" : "outside-limits",
     reasons,
@@ -202,6 +234,8 @@ export async function importSource({ dir, adapter, answer, corrections = [], fet
       comparisons,
       others,
       reasons,
+      taken,
+      waiting: root && waitingText(waitingBefore, await waitingTexts(root)),
     }),
     reading: readingList(cleanBefore, cleanAfter, corrections, adapter.key),
   };
@@ -217,8 +251,8 @@ async function main() {
   // The answer is as old as its file.
   const answer = values.from && { raw: await readFile(values.from, "utf8"), date: (await stat(values.from)).mtime };
 
-  const corrections = await readCorrections(path.join(SOURCES_DIR, ".."), adapter.key);
-  const { outcome, summary, reading = "", error } = await importSource({ dir: path.join(SOURCES_DIR, adapter.folder), adapter, answer, corrections });
+  const root = path.join(SOURCES_DIR, "..");
+  const { outcome, summary, reading = "", error } = await importSource({ root, dir: path.join(SOURCES_DIR, adapter.folder), adapter, answer });
   console.log(`${adapter.key}: ${outcome}`);
   if (error) {
     console.error(`The source gave no answer: ${[error.message, error.cause?.message].filter(Boolean).join(", ")}`);
