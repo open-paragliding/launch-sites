@@ -9,6 +9,7 @@ import { isDeepStrictEqual } from "node:util";
 import { ANSWERS } from "../site/contribute/answers.js";
 import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, isSameLanguage, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, readValues, replacedTexts, RULES_PROBLEM, TEXT_TOPICS, textKey, UNKNOWN_LANGUAGE, visibleText } from "../site/contribute/form.js";
 import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, valueOf, withValue } from "./corrections.mjs";
+import { withoutMark } from "./languages.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
 import { sourceOf, withoutEmpty } from "./model.mjs";
 import { changedLists, entryLists, isSamePosition, LIST_KEYS } from "../site/contribute/lists.js";
@@ -85,7 +86,23 @@ export function readIssue(body, now = new Date(), textsOf = () => undefined) {
   if (!["x", "X"].some((mark) => found.get(CONSENT_LABEL) === `- [${mark}] ${CONSENT}`)) {
     wrong.push(`Tick the box below “${CONSENT_LABEL}” and leave its text as it is. Without this consent the data cannot be used.`);
   }
-  return { contribution, problems: wrong, notes: wrong.length > 0 ? [] : cleanContribution(contribution, textsOf(contribution)) };
+  if (wrong.length > 0) return { contribution, problems: wrong, notes: [] };
+  const published = textsOf(contribution);
+  contribution.replaced = presentKeys(contribution.replaced, published);
+  return { contribution, problems: [], notes: cleanContribution(contribution, published) };
+}
+
+/**
+ * The keys of the edited texts, by their topics, as they are now. A text can have got its language after somebody has opened
+ * the page: the key from there still has the unknown one. `published` are the texts of the place.
+ */
+export function presentKeys(replaced, published) {
+  const present = ([topic, key]) => {
+    const texts = published?.[topic] ?? [];
+    const old = texts.some((entry) => textKey(entry) === key) ? undefined : texts.find((entry) => textKey({ ...entry, lang: UNKNOWN_LANGUAGE }) === key);
+    return [topic, old ? textKey(old) : key];
+  };
+  return Object.fromEntries(Object.entries(replaced).map(present));
 }
 
 /** Removes contact data from the texts, in place. Returns what was done, for the contributor. `published` as in withoutContacts. */
@@ -295,7 +312,7 @@ function withContacts(site, contacts) {
   return [`sources/${own.folder}/sites/${own.fileOf(record)}`, formatJson([record])];
 }
 
-function changePlace({ contribution, issue, sources, sets }) {
+function changePlace({ contribution, issue, sources, languages = new Map(), sets }) {
   const { action, kind, id, fields, observed, basis } = contribution;
   const place = publishedPlace(sets, contribution);
   if (!place) return { problems: [`“Id” is not the id of a published ${KINDS[kind]}.`] };
@@ -390,8 +407,10 @@ function changePlace({ contribution, issue, sources, sets }) {
         continue;
       }
       const was = valueOf(originalOf(site.id), field) ?? null;
-      const entry = { id: site.id, field, was, value: wanted, ...origin };
-      changes.push({ entry, isNeeded: !isDeepStrictEqual(was, corrected) });
+      // A mark of ours is not what the person says, and it can still change: it stays out of the correction.
+      const plain = (it) => (field.startsWith("texts.") && it ? it.map((text) => withoutMark(text, languages)) : it);
+      const entry = { id: site.id, field, was, value: plain(wanted), ...origin };
+      changes.push({ entry, isNeeded: !isDeepStrictEqual(was, plain(corrected)) });
       if (field !== CONTACTS) lines.push("", `${site.id} ${field}`, `  was: ${valueText(published)}`, `  new: ${valueText(corrected)}`);
     }
   }
@@ -485,7 +504,7 @@ export function planContribution({ body, issue, input, sets = makeSets(input), n
   if (!Number.isSafeInteger(issue) || issue <= 0) throw new Error("Not a number of an issue");
   const { contribution, problems, notes } = readIssue(body, now, (it) => publishedTexts(sets, it));
   if (problems.length > 0) return { problems };
-  const plan = (contribution.action === "add" ? addPlace : changePlace)({ contribution, issue, sets, sources: input.sources });
+  const plan = (contribution.action === "add" ? addPlace : changePlace)({ contribution, issue, sets, sources: input.sources, languages: input.languages });
   if (plan.problems) return plan;
   const all = [...notes, ...(plan.notes ?? [])];
   return { problems: [], files: plan.files, title: plan.title, summary: summaryOf({ issue, kind: contribution.kind, ...plan, notes: all }), notes: all };

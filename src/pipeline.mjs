@@ -1,7 +1,7 @@
 // Read this first: how the stored records of the sources become the published sets, step by step from top to bottom.
 //
-//   readSources   1 read, 2 normalize, 3 clean, 4 correct, 5 check for contact data: every source by itself;
-//                 then link the launches with their landing places
+//   readSources   1 read, 2 normalize, 3 clean, 4 correct, 5 check for contact data and mark the languages: every source by
+//                 itself; then link the launches with their landing places
 //   makeSets      6 deduplicate, 7 merge: the sources together
 //   src/build-site.mjs calls both, adds the machine translations (8, src/translations.mjs) and writes the files (9).
 //
@@ -12,6 +12,7 @@ import path from "node:path";
 
 import { cleanSites } from "./clean.mjs";
 import { applyCorrections, readCorrections } from "./corrections.mjs";
+import { applyLanguages, LANGUAGE_FILES } from "./languages.mjs";
 import { distanceOf, groupSites, LANDING_RULES, LAUNCH_RULES } from "./match.mjs";
 import { compareSiteIds, mergeGroups, unusedPositions } from "./merge.mjs";
 import { freeTexts, LANDING_FIELD_NAMES, LAUNCH_FIELD_NAMES, sourceOf, uniqueLandings, withoutEmpty } from "./model.mjs";
@@ -20,16 +21,18 @@ import { fieldsWithContact } from "../site/contribute/personal-data.js";
 import { acceptedSources, describeCombinedSet, describeSourceSet } from "./sets.mjs";
 import { IMPORT_FILE, isImported, loadAdapter, readJson, readSiteFiles, SOURCE_FILE } from "./source.mjs";
 import { key as OWN } from "./sources/own.mjs";
+import { readTextFiles } from "./text-files.mjs";
 
 /** Prepares all sources of sets.json. */
 export async function readSources(root) {
   const config = await readJson(path.join(root, "sets.json"));
-  const sources = linkLandings(await Promise.all(config.sources.map((entry) => prepareSource(root, entry)))); // 5
-  return { config, sources, decisions: await readJson(path.join(root, "matching", "decisions.json")) };
+  const languages = await readTextFiles(root, LANGUAGE_FILES, config.sources);
+  const sources = linkLandings(await Promise.all(config.sources.map((entry) => prepareSource(root, entry, languages)))); // 5
+  return { config, sources, languages, decisions: await readJson(path.join(root, "matching", "decisions.json")) };
 }
 
 /** One source: its stored records become launches and landing places that are ready for the sets. */
-async function prepareSource(root, entry) {
+async function prepareSource(root, entry, languages) {
   const adapter = await loadAdapter(entry.key); // src/sources/<key>.mjs
   const { records, ...source } = await readStored(root, adapter); // 1
   const { dropped, ...normalized } = normalizeRecords(records, adapter); // 2
@@ -42,8 +45,11 @@ async function prepareSource(root, entry) {
     ...entry,
     hasLandingRecords: adapter.hasLandingRecords,
     farLandings: adapter.farLandings,
-    launches,
-    landings,
+    // Step 5 too, src/languages.mjs. Not before: a mark is found by the hash of the text as it is published, so after the
+    // rules and the corrections, and a correction repeats the unchanged texts beside its own, which would lose their mark.
+    // Not later: the sets, and so also the tiles, the matching and the contributions, are all made from these.
+    launches: applyLanguages(launches, languages),
+    landings: applyLanguages(landings, languages),
     // Before the corrections: `was` of a correction is compared with these.
     originals,
     // Before the cleaning, for a new version of a stored record.

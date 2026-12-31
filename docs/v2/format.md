@@ -112,20 +112,23 @@ single pilot.
 ## Texts and languages
 
 `text` is always the original, as its author wrote it, without HTML tags. `lang` is the language of it as a BCP 47 tag, such as `de` or
-`pt-BR`; `und` means unknown or several, and can become a language later. A topic can have several entries, also in
+`pt-BR`; `und` means unknown or several, and can become a language later. The language of most texts of ParaglidingEarth is
+found by a machine, because the source does not tell it: it can be wrong. A topic can have several entries, also in
 several languages. Each is a text of its own: two can say the same in two languages, or different things. So an app
 that shows only some of them keeps the others at hand, above all of `warnings` and `rules`. [Contacts](../contacts.md) says which contact data the texts have.
 
-An entry can have `machineTranslations`, texts by the tags of their languages. Today these are English ones of French
-texts, where a topic has no text in English; other languages can follow without notice. OpenStreetMap has none.
+An entry can have `machineTranslations`, texts by the tags of their languages. Today these are English ones of texts in
+any other known language, where the same source has no English text in that topic; other languages can follow without
+notice. A text in `und` has none, nor has OpenStreetMap.
 
 ```json
 { "source": "ffvl", "lang": "fr", "text": "Interdit par vent d'ouest.", "machineTranslations": { "en": "Forbidden in west wind." } }
 ```
 
-**A machine translation is unreliable.** One language model has made it and another one has checked it; no person has.
-It can mislead a pilot and lead to danger, so use it at your own risk. An app that shows it marks it as a machine
-translation and keeps the original at hand. It can be missing for any text, and vanish when the original changes.
+**A machine translation is unreliable.** One language model has made them all, another one has checked only a part, and no
+person has checked any. It can mislead a pilot and lead to danger, so use it at your own risk. An app that shows it marks
+it as a machine translation and keeps the original at hand. It can be missing for any text, and vanish when the original
+changes.
 
 ## How to read the files
 

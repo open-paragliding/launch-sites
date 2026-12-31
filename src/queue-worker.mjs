@@ -21,10 +21,10 @@ import { isMainThread, Worker } from "node:worker_threads";
 
 import { ANSWERS } from "../site/contribute/answers.js";
 import { FIREBASE } from "../site/contribute/firebase-config.js";
-import { cleanValues, CONSENT, CONSENT_LABEL, FIELDS, readValues } from "../site/contribute/form.js";
+import { cleanValues, CONSENT, CONSENT_LABEL, FIELDS, readValues, textKeysText } from "../site/contribute/form.js";
 import { openQueue } from "../site/contribute/queue.js";
 import { contributorOf, contributorTitle, MAX_OPEN_PULLS, openPullsByPerson, personOf, pullsOf, readIssue } from "./contribution-pull-request.mjs";
-import { planContribution, publishedTexts } from "./contribution.mjs";
+import { planContribution, presentKeys, publishedTexts } from "./contribution.mjs";
 import { AUTHOR, listAll, repositoryApi } from "./github.mjs";
 import { removedNote, withoutContacts } from "../site/contribute/personal-data.js";
 import { makeSets } from "./pipeline.mjs";
@@ -91,7 +91,9 @@ export function planEntry({ content, consent }, { input, now }) {
   const { contribution, problems: wrong } = readValues(sent, now);
   if (wrong.length > 0) return { problems: wrong.map(({ text }) => text) };
   const sets = makeSets(input);
-  const { values, changed } = withoutContacts(cleanValues(sent), publishedTexts(sets, contribution));
+  const published = publishedTexts(sets, contribution);
+  const keys = textKeysText(presentKeys(contribution.replaced, published));
+  const { values, changed } = withoutContacts(cleanValues({ ...sent, ...(keys && { "replaced-texts": keys }) }), published);
   const body = issueBody(values, consent);
   // The number of the issue is not known yet; it changes nothing in the checks.
   const { problems } = planContribution({ body, issue: 1, input, sets, now });

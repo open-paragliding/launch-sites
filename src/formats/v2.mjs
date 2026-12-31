@@ -107,7 +107,7 @@ function noticeText(set) {
   }
   if (set.translated > 0) {
     common.push(
-      "English machine translations are added to texts that exist only in French, in `machineTranslations`, by CloudbasePredictor",
+      "English machine translations are added to texts in other languages, in `machineTranslations`, by CloudbasePredictor",
       "launch-sites: https://github.com/CloudbasePredictor/launch-sites/tree/master/translations",
       "They are not from the source, and no person has checked them. In this set they are released under the licence of the set.",
     );
