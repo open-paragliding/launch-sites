@@ -9,7 +9,7 @@ import { REMOVED_NOTE, removedNote } from "./personal-data.js";
 import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, sendEntry, withdrawEntry } from "./queue.js";
 
 const SDK = "./firebase-13.5.1/";
-const REPOSITORY = "https://github.com/CloudbasePredictor/launch-sites/";
+const REPOSITORY = "https://github.com/open-paragliding/launch-sites/";
 /** For the way through the e-mail: the address, and the id of the draft of the form. The form itself is only in drafts.js. */
 const STORED = "launch-sites-sign-in";
 /** Firebase deletes an account only shortly after a sign-in: within five minutes. */

@@ -98,7 +98,7 @@ function licenceText(sources) {
     `${source.key}/: translations of texts of ${source.name}, ${source.url}\n${source.attribution}\nLicence of the texts: ${source.licences.map(({ name, url }) => `${name}, ${url}`).join(" or ")}\n`);
   return [
     "Translations of the texts of launches and landing places, by launch-sites contributors:",
-    "https://github.com/CloudbasePredictor/launch-sites/tree/master/translations",
+    "https://github.com/open-paragliding/launch-sites/tree/master/translations",
     "They are not from the sources, and the sources have not checked them. Those in `machineTranslations` are made by a machine, and no person has checked them.",
     "",
     "As far as the contributors have rights in them, you can choose the licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/,",

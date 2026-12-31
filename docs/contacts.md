@@ -12,10 +12,10 @@ mean that the person agrees to its publication here.
 - **A contact under “Whom to ask”:** choose the place on the [page with the
   map](https://openlaunches.org/contribute/), press “Correct it” (at a place of
   OpenStreetMap “Correct the OpenStreetMap entry”), open “Whom to ask before flying”, press “Remove” at the contact, and send it. Or [open an
-  issue](https://github.com/CloudbasePredictor/launch-sites/issues/new?template=launch.yml) with `none` in “Whom to
+  issue](https://github.com/open-paragliding/launch-sites/issues/new?template=launch.yml) with `none` in “Whom to
   ask before flying”, which removes all contacts of the place. A report that the place is gone removes its contact
   too.
-- **A contact or name in a text:** [open an issue](https://github.com/CloudbasePredictor/launch-sites/issues/new) that
+- **A contact or name in a text:** [open an issue](https://github.com/open-paragliding/launch-sites/issues/new) that
   names the place, by its link or id, and the text in which it stands. Issues are public, so do not repeat the contact
   or the name.
 - **In the stored records of ParaglidingEarth:** ask ParaglidingEarth to change its record. The next import that is

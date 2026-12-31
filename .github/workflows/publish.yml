@@ -88,7 +88,7 @@ jobs:
         run: |
           if [ "$SIGN_DATA" = "false" ]; then
             # The line can come here with a pull request from a fork.
-            if [ "$GITHUB_REPOSITORY" = "CloudbasePredictor/launch-sites" ]; then
+            if [ "$GITHUB_REPOSITORY" = "open-paragliding/launch-sites" ]; then
               echo "::error::SIGN_DATA is false, but this project publishes nothing without signatures."
               exit 1
             fi

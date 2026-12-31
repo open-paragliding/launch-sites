@@ -256,7 +256,7 @@ test("the source is asked once, with our name; without an answer nothing is writ
   assert.match(error.message, /503/u);
   assert.deepEqual(await contentOf(dir), before);
   assert.equal(requests.length, 1);
-  assert.match(requests[0], /github\.com\/CloudbasePredictor\/launch-sites/u);
+  assert.match(requests[0], /github\.com\/open-paragliding\/launch-sites/u);
 
   assert.equal((await ask()).outcome, "within-limits");
 });

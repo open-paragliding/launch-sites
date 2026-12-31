@@ -68,7 +68,7 @@ of the data if it matters: `dataDate` of each source in the manifest.
 
 ## When the site does not answer
 
-The same files are at <https://cloudbasepredictor.github.io/launch-sites/>, on another host. Try them there before you
+The same files are at <https://open-paragliding.github.io/launch-sites/>, on another host. Try them there before you
 give up. The files and hashes are the same, so what you have stored stays valid. After a new publication one of the two
 can be some minutes behind.
 

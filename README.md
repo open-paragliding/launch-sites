@@ -61,7 +61,7 @@ The numbers are those of December 2026.
 - [`llms.txt`](https://openlaunches.org/llms.txt): what an AI agent has to know to take the data, on one page.
 
 The site has two addresses with the same files, on two hosts that do not depend on each other: <https://openlaunches.org/>
-and, as the spare, <https://cloudbasepredictor.github.io/launch-sites/>.
+and, as the spare, <https://open-paragliding.github.io/launch-sites/>.
 
 To work on the data or the scripts:
 

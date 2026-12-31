@@ -8,7 +8,7 @@ import { ARCHIVE_FILE } from "./formats/v2.mjs";
 import { mapPart, MAP_VIEW } from "./landing-map.mjs";
 import { SECOND_URL, SITE_URL } from "./site-pages.mjs";
 
-export const REPOSITORY_URL = "https://github.com/CloudbasePredictor/launch-sites";
+export const REPOSITORY_URL = "https://github.com/open-paragliding/launch-sites";
 const DOCS_URL = `${REPOSITORY_URL}/blob/master/docs/${FORMAT}`;
 
 /** The app that the database began with. */

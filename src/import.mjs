@@ -50,7 +50,7 @@ import { putEntries } from "./text-files.mjs";
 import { missingLanguagesIn } from "./update-languages.mjs";
 import { missingTranslationsIn } from "./update-translations.mjs";
 
-const USER_AGENT = "CloudbasePredictor/launch-sites (+https://github.com/CloudbasePredictor/launch-sites)";
+const USER_AGENT = "open-paragliding/launch-sites (+https://github.com/open-paragliding/launch-sites)";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_DELAY_MS = 60_000;
 const UNREACHABLE_EXIT_CODE = 3;

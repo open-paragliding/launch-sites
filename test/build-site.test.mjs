@@ -189,14 +189,14 @@ test("llms.txt and the documents name only what is there, and the check finds a 
   assert.deepEqual(await errorsWith({ "llms.txt": llms.replace("): 1,234 launches", "): 1,235 launches") }), [`llms.txt says 1,235 launches of ${data}`]);
   assert.match((await errorsWith({ [data]: "x".repeat(5_000_000) })).join("\n"), /says \d+ kB of [^]*has 5000000 bytes/u);
   assert.deepEqual(await errorsWith({ [data]: undefined }), [`llms.txt names https://openlaunches.org/${data}, which is missing`]);
-  const lost = "https://github.com/CloudbasePredictor/launch-sites/blob/master/docs/lost.md";
+  const lost = "https://github.com/open-paragliding/launch-sites/blob/master/docs/lost.md";
   assert.deepEqual(await errorsWith({ [`${FORMAT}/caching.txt`]: `[a](${lost}) [b](b.md)` }), [`${FORMAT}/caching.txt has the relative link b.md`, `${FORMAT}/caching.txt names ${lost}, which is missing`]);
 });
 
 test("the links of a document lead to the site where it has the target, else to the repository", () => {
   assert.equal(
     documentForSite(`docs/${FORMAT}/format.md`, "[a](caching.md#b) [c](../contacts.md) [d](#e) [f](https://example.org/)"),
-    `[a](https://openlaunches.org/${FORMAT}/caching.txt#b) [c](https://github.com/CloudbasePredictor/launch-sites/blob/master/docs/contacts.md) [d](#e) [f](https://example.org/)`,
+    `[a](https://openlaunches.org/${FORMAT}/caching.txt#b) [c](https://github.com/open-paragliding/launch-sites/blob/master/docs/contacts.md) [d](#e) [f](https://example.org/)`,
   );
 });
 

@@ -12,7 +12,7 @@ export const folder = "own";
 /** People write this source: it has no import.json, may be empty, and src/import.mjs refuses it. */
 export const isImported = false;
 
-const ISSUES_URL = "https://github.com/CloudbasePredictor/launch-sites/issues/";
+const ISSUES_URL = "https://github.com/open-paragliding/launch-sites/issues/";
 /** Made by `normalize` or by the sets. */
 const DERIVED = ["links", "updated", "members", "from"];
 const PLACES = ["launch", "landing"];

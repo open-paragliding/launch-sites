@@ -4,7 +4,7 @@
 import { LANGUAGES } from "./languages.js";
 import { POSITION_HINT, readPosition } from "./positions.js";
 
-const NEW_ISSUE_URL = "https://github.com/CloudbasePredictor/launch-sites/issues/new";
+const NEW_ISSUE_URL = "https://github.com/open-paragliding/launch-sites/issues/new";
 const TEMPLATE = "launch.yml";
 
 /** The statements are stored as they are here, in English, also when the page has shown them in another language too. */

@@ -161,11 +161,11 @@ test("each language has pages of its own that name the others and lead to files 
 
   // The line with both addresses leads to the same page in the same language.
   for (const [file, end] of [["index.html", "?language=en"], ["de/index.html", "de/"], ["contribute/index.html", "contribute/?language=en"], ["ru/contribute/index.html", "ru/contribute/"]]) {
-    for (const address of ["https://openlaunches.org/", "https://cloudbasepredictor.github.io/launch-sites/"]) assert.ok(pages.get(file).split("<footer")[1].includes(`href="${address}${end}"`), `${file} ${address}`);
+    for (const address of ["https://openlaunches.org/", "https://open-paragliding.github.io/launch-sites/"]) assert.ok(pages.get(file).split("<footer")[1].includes(`href="${address}${end}"`), `${file} ${address}`);
   }
 
   // Only names, numbers, addresses and the code example have Latin letters.
-  const names = /Open Launches Database|Cloudbase Predictor|Hill club|ODbL|GeoJSON|CSV|ZIP|LICENSE\.txt|NOTICE\.txt|index\.json|llms\.txt|v2\/all\/manifest\.json|openlaunches\.org|cloudbasepredictor\.github\.io\/launch-sites|https:\/\/|GitHub Pages|launch-sites|Credit\.|Österreich|Schweiz|\b(?:all|a|b)\b/gu;
+  const names = /Open Launches Database|Cloudbase Predictor|Hill club|ODbL|GeoJSON|CSV|ZIP|LICENSE\.txt|NOTICE\.txt|index\.json|llms\.txt|v2\/all\/manifest\.json|openlaunches\.org|open-paragliding\.github\.io\/launch-sites|https:\/\/|GitHub Pages|launch-sites|Credit\.|Österreich|Schweiz|\b(?:all|a|b)\b/gu;
   const isPlain = (text) => !/\p{Script=Latin}/u.test(text.replace(names, ""));
   const code = /<pre[^]*?<\/pre>/gu;
   assert.deepEqual(textsOfPage(landing.replace(code, "")).filter((text) => !isPlain(text)), []);
