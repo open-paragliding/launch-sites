@@ -2,7 +2,7 @@
 
 This file covers the data in this folder.
 
-CloudbasePredictor launch-sites contributors
+launch-sites contributors
 
 The translations are made for this repository. They are not from the sources and not checked by them. As far as there
 are rights of ours in them, they are licensed under each of these, at the choice of the recipient:
