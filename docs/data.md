@@ -114,6 +114,7 @@ nor the build.
 node src/update-translations.mjs missing <file>   # writes the texts without a translation: [{ id, lang, topic, text }]
 node src/update-translations.mjs add <file>       # takes translations, also better ones: [{ id, en }]
 node src/update-translations.mjs unused           # lists those whose text is gone; remove-unused removes them
+node src/update-translations.mjs compare [<file>] # lists those with other numbers than their original, to be read
 ```
 
 ## Layout

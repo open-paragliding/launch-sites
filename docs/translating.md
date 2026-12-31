@@ -29,8 +29,8 @@ Wanted are:
 2. Another one reads every translation against its original and corrects errors of meaning. We use Claude Opus 5.6.
 
 You can take other models, but the one that checks must not be the one that translates, and it reads all texts, not a
-sample. No script finds a sentence whose meaning is turned around. Scripts only compare what can be counted: numbers, wind
-directions and contacts.
+sample. No script finds a sentence whose meaning is turned around. Scripts only compare what can be counted: the
+numbers and the contacts.
 
 ## Steps
 
@@ -58,8 +58,15 @@ are examples. Keep them outside the repository.
 
 4. Translate them in batches of at most 80 texts or 14,000 characters, whichever comes first. In longer ones a model begins
    to skip and to shorten. The result is `[{ "id": "…", "en": "…" }]`.
-5. Compare with a script: every id is there, and the numbers, wind directions and contacts are those of the original. Look
-   at each difference; “O” in French is “W” in English.
+5. Compare the numbers. The command lists each translation whose numbers differ from its original, or keep the signs of
+   the other language. Read them all: a hit can be right.
+
+   ```sh
+   node src/update-translations.mjs compare ../translations.json
+   ```
+
+   Without a file it compares all translations that are stored. It does not compare wind directions: too many hits were
+   false, such as the French word “NE”. The second model has to look at them; “O” in French is “W” in English.
 6. Let the second model read every text and correct the errors.
 7. Add the translations and check the files. `add` refuses markup and contacts that the original does not have.
 
@@ -94,6 +101,8 @@ After a new language, `node src/update-translations.mjs unused` lists translatio
 - Keep the strength: a ban stays a ban, “not recommended” does not become one. Keep every exception, and who may fly.
 - Keep numbers, units, times, dates, frequencies, heights, links and addresses, and the names of places, clubs and zones.
   Keep notes such as `[phone removed]` letter for letter.
+- Write the signs in numbers the English way: “1,5 km” is 1.5 km, “400.000 V” is 400,000 V, “1.950 m” is 1,950 m. Those in
+  coordinates, telephone numbers and frequencies stay.
 - What is ambiguous stays ambiguous. When a typing error garbles a ban or a permission, keep the words of the source.
 - Parts that are in English already stay as they are.
 - Keep abbreviations of airspace: TMA, CTR, SIV, NOTAM, FL, AGL, QNH.
@@ -120,10 +129,11 @@ After a new language, `node src/update-translations.mjs unused` lists translatio
 | en secteur Sud, of the weather | in southerly winds |
 | vent de X ou Y fort | X or strong Y wind |
 | vent météo | meteo wind: the general wind, not the local breeze and not “prevailing” |
-| brise | breeze; valley or sea breeze only where the text shows which |
+| brise, régime de brise | the local breeze; valley or sea breeze only where the text shows which |
 | brise montante, descendante | up-valley, down-valley breeze; on a slope upslope, downslope |
 | sous le vent | in the lee |
 | rouleau | rotor |
+| dusts | dust devils |
 | vent de travers; travers gauche | crosswind; crosswind from the left |
 | confluence | convergence |
 | déco, décollage | launch |
@@ -156,7 +166,7 @@ After a new language, `node src/update-translations.mjs unused` lists translatio
 | parc, for animals | enclosure |
 | arrêté municipal, préfectoral | order of the mayor, of the prefect |
 | APPB | protected-biotope order (APPB) |
-| brevet de pilote; confirmé | French pilot licence; advanced |
+| brevet de pilote; confirmé | pilot certificate (brevet de pilote); advanced |
 | licencié | member with a licence of the federation |
 | ayants droit | people with access rights |
 | PMR | people with reduced mobility |

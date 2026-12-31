@@ -127,8 +127,11 @@ export async function unusedEntries(root, kind, { sources, wanted, stored }, { i
   return unused;
 }
 
-/** Runs the command of a script. `name` is what the files hold, in the plural; the others are the functions of the script. */
-export async function runCommand(root, { script, name, missing, add, unused }) {
+/**
+ * Runs the command of a script. `name` is what the files hold, in the plural; the others are the functions of the script.
+ * `compare` is only in one of them: it gives the lines to print.
+ */
+export async function runCommand(root, { script, name, missing, add, unused, compare }) {
   const [command, file] = process.argv.slice(2);
   if (command === "missing" && file) {
     const texts = await missing(root);
@@ -144,5 +147,7 @@ export async function runCommand(root, { script, name, missing, add, unused }) {
     const found = await unused(root, { isRemoved });
     for (const { source, id } of found) console.log(`${source} ${id}`);
     console.log(`${found.length} ${name} ${isRemoved ? "were unused and are removed" : "are unused"}`);
-  } else throw new Error(`Usage: node src/${script} missing <file> | add <file> | unused | remove-unused`);
+  } else if (command === "compare" && compare) {
+    for (const line of await compare(root, file && (await readJson(file)))) console.log(line);
+  } else throw new Error(`Usage: node src/${script} missing <file> | add <file> | unused | remove-unused${compare ? " | compare [<file>]" : ""}`);
 }
