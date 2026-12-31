@@ -116,8 +116,7 @@ for (const [part, title] of [["zoom-in", t("Zoom in")], ["zoom-out", t("Zoom out
 const person = personOnMap({ map, button: byId("here") }, {
   distanceText,
   colorOf: cssColor,
-  // The map of an open form stays at its place.
-  minZoom: () => (placing.isOn() ? ADD_ZOOM : current ? undefined : PLACE_ZOOM),
+  minZoom: () => (placing.isOn() ? ADD_ZOOM : PLACE_ZOOM),
   onChange() {
     showHint();
     placing.tellPerson();
@@ -209,11 +208,13 @@ async function loadTile(layer, tile) {
       launchesOf.get(id).set(site.id, site);
     }
     const marker = new Marker([site.lat, site.lon], { ...markerStyle(layer), bubblingMouseEvents: false });
-    const open = ({ latlng }) => {
+    marker.on("click", ({ latlng }) => {
       if (current) tapMap(latlng, site);
       else openSite(site);
-    };
-    marker.on("click", open).on("contextmenu", open);
+    });
+    marker.on("contextmenu", () => {
+      if (!current) openSite(site);
+    });
     marker.addTo(layer.group);
     layer.markers.push(marker);
   }
@@ -356,6 +357,7 @@ function show(id, title) {
   // While a form is open, the map is for its places.
   byId("here").hidden = ["form", "send"].includes(id);
   for (const part of ["find", "add-place"]) byId(part).hidden = !["start", "place"].includes(id);
+  person.goOn();
   title.focus({ preventScroll: true });
   // On a wide screen the panel is beside the map, on a phone below it. The last step comes below the form: with its title
   // alone at the lower edge it would look as if nothing were left to do.
@@ -373,7 +375,7 @@ function showStart() {
 function showPlacing(at) {
   reset();
   map.closePopup();
-  if (at) map.setView([at.lat, at.lon], Math.max(map.getZoom(), ADD_ZOOM), { animate: false });
+  if (at) map.setMiddle(L.latLng(at), Math.max(map.getZoom(), ADD_ZOOM));
   placing.start(opened);
   showHint();
   show("placing", byId("placing-title"));
@@ -431,7 +433,7 @@ function showPosition(place) {
     openStep(null);
     showStart();
   }
-  map.setView([place.lat, place.lon], Math.max(map.getZoom(), PLACE_ZOOM), { animate: false });
+  map.setMiddle(L.latLng(place), Math.max(map.getZoom(), PLACE_ZOOM));
   showSpot(place).focus({ preventScroll: true });
 }
 
@@ -639,7 +641,7 @@ map.on("click", ({ latlng, originalEvent }) => {
     tapMap(latlng);
     return;
   }
-  if (placing.isOn()) placing.tap(latlng);
+  if (placing.isOn()) placing.tap(latlng, originalEvent);
   else if (map.getZoom() < MIN_ZOOMS.launches) map.setView(latlng, map.getZoom() + 3);
   // A finger that has missed a launch does not want to add one: there a long press is for a spot.
   else if (!isTouch(originalEvent)) showSpot({ lat, lon });
@@ -888,7 +890,7 @@ function restoreStep() {
   const { state } = history;
   const { view, id = state?.opened?.id } = readAddress(location.hash);
   const known = state?.view ? { zoom: state.view.zoom, centre: [state.view.lat, state.view.lon] } : view;
-  if (known) map.setView(known.centre, known.zoom, { animate: false });
+  if (known) map.setMiddle(L.latLng(known.centre), known.zoom);
   clearTimeout(saveTimer);
   const { lat, lon } = currentView();
   opened = state?.opened ?? (id ? { id, lat, lon } : null);
@@ -1676,7 +1678,7 @@ function keepDraft({ isPrepared = false } = {}) {
     if (isFilled) changes[`text ${id}`] = control(id).value;
   }
   // It was searched, not typed into the form, so it is no change there.
-  if (current.name) for (const id of ["site-name"]) changes[`text ${id}`] ??= current.name;
+  if (current.name) changes[`text ${control("site-name").id}`] ??= current.name;
   const name = site ? nameOf(site) : control("site-name").value.trim() || positionText(formPlace());
   saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${t(ACTIONS[action](kind))}: ${name}`, isOnGithub, isWithoutContact: hasContact() || current.lacksContact, changes, isPublicIn: publicTests(changedValues(), site?.texts) });
   current.isTouched = false;

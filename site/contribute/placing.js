@@ -9,6 +9,8 @@ export const ADD_ZOOM = 15;
 const KEY_STEPS = { usual: 80, exact: 16 };
 /** The question looks for what is close to the ring when the map has rested so long. */
 const REST_MS = 300;
+/** With a bad connection the form opens after this time without what is close. */
+const WAIT_MS = 10_000;
 
 const byId = (id) => document.getElementById(id);
 /** A live region speaks only when its text is another one. */
@@ -18,18 +20,29 @@ function setText(element, text) {
 
 /**
  * Makes `map.getCenter` give what is in the middle of the map. Leaflet itself gives an old middle when the map is moved, zoomed
- * and moved back. A middle that was set stays exact, not rounded to pixels, as long as it is there.
+ * and moved back. `map.setMiddle` puts a place there, which stays exact, not rounded to pixels, as long as it is there: Leaflet
+ * moves the map only by whole pixels.
  */
 export function keepMiddle(map) {
-  const { getCenter } = map;
-  let middle = getCenter.call(map);
+  let middle = map.getCenter();
+  /** The place that is just being put into the middle. */
+  let set = null;
+  const seenThere = () => map.containerPointToLatLng(map.getSize().divideBy(2));
   map.getCenter = () => {
-    const seen = map.containerPointToLatLng(map.getSize().divideBy(2));
+    const seen = seenThere();
     const isSeen = (place) => map.project(place).distanceTo(map.project(seen)) < 1;
-    const given = getCenter.call(map);
-    if (!given.equals(seen, 0) && isSeen(given)) middle = given;
+    if (set && isSeen(set)) middle = set;
     else if (!isSeen(middle)) middle = seen;
     return middle;
+  };
+  map.setMiddle = ({ lat, lng }, zoom) => {
+    set = Object.assign(middle.clone(), { lat, lng });
+    map.setView(set, zoom, { animate: false });
+    // Leaflet cuts the pixels off instead of rounding them.
+    const rest = map.project(set).subtract(map.project(seenThere())).round();
+    if (rest.x || rest.y) map.panBy(rest, { animate: false });
+    middle = set;
+    set = null;
   };
 }
 
@@ -43,8 +56,14 @@ export function keepMiddle(map) {
 export function placer(map, { positionText, personText, lookAround, onAdd }) {
   /** What the person adds: `{ name, isLanding, kinds, buttons }`; null while they do not. */
   let asked = null;
-  /** The position for which the question shows what is close. */
+  /** The position for which the question shows what is close; empty while it is looked for. */
   let lookedAt = "";
+  /** Whether all of that could be loaded; otherwise the next look tries it again. */
+  let isComplete = false;
+  /** The button that was pressed, while what is close to the place is loaded: the form takes the country from there. */
+  let waitsFor = null;
+  /** The spot of the last tap. */
+  let tapped = null;
   let timer;
 
   const isClose = () => map.getZoom() >= ADD_ZOOM;
@@ -56,7 +75,9 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
   /** While the ring is close enough, zooming keeps the place below it; from far away it goes where the person points. */
   function aim() {
     const isExact = Boolean(asked) && isClose();
-    for (const name of ["scrollWheelZoom", "touchZoom", "doubleClickZoom"]) map.options[name] = isExact ? "center" : true;
+    for (const name of ["scrollWheelZoom", "touchZoom"]) map.options[name] = isExact ? "center" : true;
+    // The first of two taps moves the map already, see `tap`.
+    map.doubleClickZoom[asked ? "disable" : "enable"]();
     map.keyboard._setPanDelta(isExact ? KEY_STEPS.exact : KEY_STEPS.usual);
     // The button that zooms goes away, and the next press of the key must not add the place.
     if (isExact && document.activeElement?.classList.contains("zoom")) byId("placing-title").focus({ preventScroll: true });
@@ -65,6 +86,11 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
 
   function showButtons(near = []) {
     for (const [kind, button] of Object.entries(asked.buttons)) {
+      button.setAttribute("aria-disabled", String(waitsFor !== null));
+      if (button === waitsFor) {
+        setText(button, t("Loading …"));
+        continue;
+      }
       const isNear = near.includes(kind);
       setText(button, {
         launch: isNear ? t("Another launch here") : t("Launch here"),
@@ -78,6 +104,14 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
     if (asked) setText(byId("placing-me"), personText(place()));
   }
 
+  /** What is known about another place is not shown for this one. */
+  function forget() {
+    lookedAt = "";
+    byId("placing-near").replaceChildren(t("Looking for launches and landing places close to it …"));
+    byId("placing-said").textContent = "";
+    showButtons();
+  }
+
   async function look() {
     clearTimeout(timer);
     if (!asked) return;
@@ -85,17 +119,45 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
     const about = asked;
     const looked = place();
     const text = positionText(looked);
-    if (!isClose() || text === lookedAt) return;
+    if (!isClose() || (text === lookedAt && isComplete)) return;
     const { content, said, near, isChecked } = await lookAround(looked, about.kinds);
     if (asked !== about || positionText(place()) !== text) return;
-    lookedAt = isChecked ? text : "";
+    lookedAt = text;
+    isComplete = isChecked;
     byId("placing-near").replaceChildren(...content);
     setText(byId("placing-said"), said);
     showButtons(near);
   }
 
-  map.on("move", () => {
-    if (asked) byId("placing-position").textContent = positionText(place());
+  /** The person adds the place that is below the ring now, also when the map still moves. */
+  async function add(kind, details) {
+    if (waitsFor) return;
+    const about = asked;
+    const chosen = place();
+    waitsFor = about.buttons[kind];
+    showButtons();
+    await Promise.race([lookAround(chosen, about.kinds), new Promise((resolve) => setTimeout(resolve, WAIT_MS))]);
+    // The person has moved the map or has left the question.
+    if (asked !== about || waitsFor !== about.buttons[kind]) return;
+    onAdd(kind, chosen, details);
+  }
+
+  map.on("movestart", () => {
+    if (!waitsFor) return;
+    waitsFor = null;
+    forget();
+  });
+  // A set place that is less than a pixel away does not move the map.
+  for (const event of ["move", "moveend"]) {
+    map.on(event, () => {
+      if (!asked) return;
+      const text = positionText(place());
+      setText(byId("placing-position"), text);
+      if (lookedAt && lookedAt !== text) forget();
+    });
+  }
+  map.on("dblclick", () => {
+    if (asked && tapped && isClose()) map.setView(tapped, map.getZoom() + 1);
   });
   map.on("zoomend", aim);
   map.on("moveend", () => {
@@ -118,33 +180,34 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
     hint: () => (isClose() ? t("Move the map until the ring is on the place") : t("Zoom in to the new place")),
     start({ name, isLanding = false }) {
       const kinds = isLanding ? ["landing"] : ["launch", "landing"];
-      const buttons = Object.fromEntries(kinds.map((kind) => [kind, buttonFor({ className: "add" }, () => onAdd(kind, place(), { name, isLanding }))]));
+      const buttons = Object.fromEntries(kinds.map((kind) => [kind, buttonFor({ className: "add" }, () => add(kind, { name, isLanding }))]));
       const zoom = buttonFor({ className: "zoom primary" }, () => map.setZoom(Math.min(map.getZoom() + 3, ADD_ZOOM)));
       zoom.textContent = t("Zoom in");
       asked = { kinds, buttons };
-      lookedAt = "";
+      tapped = null;
       byId("placing-title").textContent = isLanding ? t("Where is the landing place?") : name ? t("Where is “{name}”?", { name }) : t("Where is the new place?");
       byId("placing-position").textContent = positionText(place());
-      byId("placing-near").replaceChildren(t("Looking for launches and landing places close to it …"));
-      byId("placing-said").textContent = "";
       byId("placing-actions").replaceChildren(...Object.values(buttons), zoom);
       byId("ring").classList.toggle("landing", isLanding);
       byId("ring").hidden = false;
       document.querySelector("main").classList.add("placing");
-      showButtons();
+      forget();
       aim();
       look();
     },
     end() {
       if (!asked) return;
       asked = null;
+      waitsFor = null;
       clearTimeout(timer);
       byId("ring").hidden = true;
       document.querySelector("main").classList.remove("placing");
       aim();
     },
-    /** A tap brings the spot below the ring, from far away also closer. */
-    tap(latlng) {
+    /** A tap brings the spot below the ring, from far away also closer; the second of two hits another spot of the moving map. */
+    tap(latlng, { detail }) {
+      if (detail > 1) return;
+      tapped = latlng;
       if (isClose()) map.panTo(latlng);
       else map.setView(latlng, Math.min(map.getZoom() + 3, ADD_ZOOM));
     },

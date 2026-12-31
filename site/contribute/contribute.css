@@ -387,7 +387,7 @@ fieldset .entries .hint { margin: 0.25rem 0 0; }
 fieldset .entries button { margin-top: 0; }
 .entries:empty { display: none; }
 .entries button { min-height: 2.75rem; margin-top: 0.35rem; }
-button:disabled { opacity: 0.55; cursor: default; }
+button:disabled, [aria-disabled="true"] { opacity: 0.55; cursor: default; }
 
 /* Longer words of the other languages on a phone: a value keeps its room beside a label, and a distance goes below the name. */
 @media (max-width: 59.99rem) {
