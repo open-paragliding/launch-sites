@@ -37,6 +37,8 @@ export function keepMiddle(map) {
     return middle;
   };
   map.setMiddle = ({ lat, lng }, zoom) => {
+    // The end of a zoom that is still running would move the map away again.
+    map._onZoomTransitionEnd();
     set = Object.assign(middle.clone(), { lat, lng });
     map.setView(set, zoom, { animate: false });
     // Leaflet cuts the pixels off instead of rounding them.
@@ -52,16 +54,19 @@ export function keepMiddle(map) {
  * @param personText says where the person is, for a place below the ring
  * @param lookAround gives for a place and the kinds a promise of `{ content, said, near, isChecked }`: the elements to show, the
  * same in a sentence, the kinds of which something is close, and whether all could be looked at
+ * @param onPress is called when the person adds the place, before what is close to it is loaded
  * @param onAdd is called with the kind, the place and what was asked for
  */
-export function placer(map, { positionText, personText, lookAround, onAdd }) {
+export function placer(map, { positionText, personText, lookAround, onPress, onAdd }) {
   /** What the person adds: `{ name, isLanding, kinds, buttons }`; null while they do not. */
   let asked = null;
   /** The position for which the question shows what is close; empty while it is looked for. */
   let lookedAt = "";
   /** Whether all of that could be loaded; otherwise the next look tries it again. */
   let isComplete = false;
-  /** The button that was pressed, while what is close to the place is loaded: the form takes the country from there. */
+  /** The kinds of which something is close, as far as that is shown. */
+  let nearKinds = [];
+  /** The last press of a button that adds, `{ button }`, while what is close to the place is loaded: the form takes the country from there. */
   let waitsFor = null;
   /** The last tap: `{ latlng, time }`. */
   let tapped = null;
@@ -85,14 +90,14 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
     byId("placing").toggleAttribute("data-far", !isExact);
   }
 
-  function showButtons(near = []) {
+  function showButtons() {
     for (const [kind, button] of Object.entries(asked.buttons)) {
       button.setAttribute("aria-disabled", String(waitsFor !== null));
-      if (button === waitsFor) {
+      if (button === waitsFor?.button) {
         setText(button, t("Loading …"));
         continue;
       }
-      const isNear = near.includes(kind);
+      const isNear = nearKinds.includes(kind);
       setText(button, {
         launch: isNear ? t("Another launch here") : t("Launch here"),
         landing: isNear ? t("Another landing place here") : t("Landing place here"),
@@ -108,6 +113,7 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
   /** What is known about another place is not shown for this one. */
   function forget() {
     lookedAt = "";
+    nearKinds = [];
     byId("placing-near").replaceChildren(t("Looking for launches and landing places close to it …"));
     byId("placing-said").textContent = "";
     showButtons();
@@ -125,29 +131,32 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
     if (asked !== about || positionText(place()) !== text) return;
     lookedAt = text;
     isComplete = isChecked;
+    nearKinds = near;
     byId("placing-near").replaceChildren(...content);
     setText(byId("placing-said"), said);
-    showButtons(near);
+    showButtons();
   }
 
   /** The person adds the place that is below the ring now, also when the map still moves. */
   async function add(kind, details) {
     if (waitsFor) return;
-    const about = asked;
     const chosen = place();
-    waitsFor = about.buttons[kind];
+    // Each press has its own: an earlier one that was given up does not go on with a later one.
+    const own = (waitsFor = { button: asked.buttons[kind] });
+    onPress();
     showButtons();
-    await Promise.race([lookAround(chosen, about.kinds), new Promise((resolve) => setTimeout(resolve, WAIT_MS))]);
-    // The person has moved the map or has left the question.
-    if (asked !== about || waitsFor !== about.buttons[kind]) return;
-    onAdd(kind, chosen, details);
+    await Promise.race([lookAround(chosen, asked.kinds), new Promise((resolve) => setTimeout(resolve, WAIT_MS))]);
+    if (waitsFor === own) onAdd(kind, chosen, details);
   }
 
-  map.on("movestart", () => {
+  /** The person has moved the map or does something else. */
+  function giveUp() {
     if (!waitsFor) return;
     waitsFor = null;
-    forget();
-  });
+    showButtons();
+  }
+
+  map.on("movestart", giveUp);
   // A set place that is less than a pixel away does not move the map.
   for (const event of ["move", "moveend"]) {
     map.on(event, () => {
@@ -176,6 +185,7 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
 
   return {
     isOn: () => asked !== null,
+    giveUp,
     tellPerson,
     /** What the map says. */
     hint: () => (isClose() ? t("Move the map until the ring is on the place") : t("Zoom in to the new place")),

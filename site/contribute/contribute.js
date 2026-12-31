@@ -128,8 +128,14 @@ const placing = placer(map, {
   positionText,
   personText: (place) => person.textAt(place),
   lookAround,
+  onPress() {
+    // Neither a late position nor a draft that is still loaded comes in between.
+    person.goOn();
+    choice = {};
+  },
   onAdd: (kind, place, asked) => startForm("add", kind, { place, ...asked }),
 });
+for (const id of ["here", "placing-near"]) byId(id).addEventListener("click", placing.giveUp);
 
 /** The entries of LAYERS that are published, with `manifestUrl, tiles, loads, group, sites, markers`. */
 const layers = [];
@@ -1700,6 +1706,7 @@ function leaveSent() {
 
 /** Puts the changes of a draft into the form that was just opened. What the page or the place no longer has is left out. */
 function applyDraft({ changes, isWithoutContact }) {
+  current.isCountryChosen = `text ${control("country").id}` in changes;
   const marks = Object.fromEntries(Object.entries(wind.get()).flatMap(([state, directions]) => directions.map((direction) => [direction, state])));
   const isRemoved = (name) => changes[name] === "";
   const hasText = (...ids) => ids.some((id) => changes[`text ${id}`]);
@@ -1846,9 +1853,7 @@ function openForm(action, kind, { site, place, name, isLanding }, from) {
   if (action !== "gone") for (const parking of target.parking ?? []) showPublishedParking(parking);
   landingIds = landingIdsOf(target);
   if (action === "add") {
-    // The nearest launch tells the country, close to a border perhaps the wrong one: the person sees it in the form.
-    const [neighbour] = sitesNear("launch", place, COUNTRY_METRES).filter(({ site: it }) => it.country && !isOfOsm(it));
-    control("country").value = neighbour?.site.country ?? "";
+    control("country").value = countryNear(place);
   } else {
     current.initial = formValues();
   }
@@ -1890,6 +1895,22 @@ function openForm(action, kind, { site, place, name, isLanding }, from) {
   show("form", byId("form-title"));
 }
 
+/** The nearest launch tells the country, close to a border perhaps the wrong one: the person sees it in the form. */
+function countryNear(place) {
+  const [neighbour] = sitesNear("launch", place, COUNTRY_METRES).filter(({ site }) => site.country && !isOfOsm(site));
+  return neighbour?.site.country ?? "";
+}
+
+/** The form can be open before the launches that tell the country are loaded. What the person has chosen or is about to send stays. */
+function fillCountry(place) {
+  const country = control("country");
+  if (country.value || current.isCountryChosen || !byId("send").hidden) return;
+  country.value = countryNear(place);
+  // It is no change of the person.
+  current.state[`text ${country.id}`] = country.value;
+  showFilled();
+}
+
 /** What of the same kind is close to the place of the form, without itself: `{ near, isChecked }`. */
 async function sitesNearForm(kind, place, id) {
   const isChecked = await loadAround(place);
@@ -1904,6 +1925,7 @@ async function updateNear() {
   if (!about || about.action === "correct" || !place) return;
   const { near, isChecked } = await sitesNearForm(about.kind, place, about.site?.id);
   if (current !== about) return;
+  if (about.action === "add") fillCountry(readPosition(control("position").value) ?? place);
   const intro = {
     add: { launch: t("Close to it are these launches. Add only a different one."), landing: t("Close to it are these landing places. Add only a different one.") },
     gone: {
@@ -2151,6 +2173,7 @@ function changed() {
 }
 
 form.addEventListener("input", ({ target }) => {
+  if (target === control("country")) current.isCountryChosen = true;
   if (CONTACT_FIELDS.includes(target.id)) {
     // The consent was for the contact that stood here before.
     byId("contact-consent").checked = false;

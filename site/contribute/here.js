@@ -62,6 +62,8 @@ export function personOnMap({ map, button }, { distanceText, colorOf, minZoom, o
 
   button.title = button.textContent.trim();
   button.addEventListener("click", () => {
+    isAwaited = true;
+    say(t("Looking for your position …"), true);
     if (button.classList.contains("busy")) return;
     const end = (next) => (result) => {
       button.classList.remove("busy");
@@ -71,8 +73,6 @@ export function personOnMap({ map, button }, { distanceText, colorOf, minZoom, o
       ? t("The browser does not give your position to this page. You can allow it in the settings of the browser.")
       : t("Your position could not be found. Try again, or move the map."), true);
     button.classList.add("busy");
-    isAwaited = true;
-    say(t("Looking for your position …"), true);
     if (navigator.geolocation) navigator.geolocation.getCurrentPosition(end(({ coords }) => show(coords)), end(fail), { enableHighAccuracy: true, timeout: 20_000, maximumAge: 5_000 });
     else end(fail)({});
   });
