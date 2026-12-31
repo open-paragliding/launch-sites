@@ -17,6 +17,8 @@ const fail = (code) => {
 function fakeFirebase() {
   const accounts = new Map();
   const mails = [];
+  /** Where the button on the page leads that each e-mail opens. */
+  const buttons = [];
   const links = [];
   const faults = {};
   let last = 0;
@@ -73,9 +75,10 @@ function fakeFirebase() {
         if (find(email)?.password !== password) fail("invalid-credential");
         signIn(find(email));
       },
-      async sendEmailVerification({ email }) {
+      async sendEmailVerification({ email }, { url } = {}) {
         reach("mail");
         mails.push(email);
+        buttons.push(url);
       },
       async sendSignInLinkToEmail(_, email, { url }) {
         reach("link");
@@ -98,7 +101,7 @@ function fakeFirebase() {
     const way = openEmailWay({ sdk, auth, page, onChange: ({ user, ...change }) => changes.push({ email: user?.email, ...change }) });
     return { way, auth, calls, changes, show, signIn, setUser };
   }
-  return { accounts, mails, links, faults, find, open, confirm: (email = ADDRESS) => (find(email).isVerified = true) };
+  return { accounts, mails, buttons, links, faults, find, open, confirm: (email = ADDRESS) => (find(email).isVerified = true) };
 }
 
 let stored;
@@ -125,6 +128,17 @@ async function pass(ms) {
     await rest();
   }
 }
+
+test("the page that the e-mail opens has a button back to the place, if there is one to go back to", async () => {
+  const { way } = firebase.open();
+  const url = "https://example.org/contribute/?ask=correct&place=pge:1";
+  await way.begin(ADDRESS, ASK_1, url);
+  await pass(PAUSE_MS);
+  await way.sendMail(url);
+  await pass(PAUSE_MS);
+  await way.sendMail();
+  assert.deepEqual(firebase.buttons, [url, url, undefined]);
+});
 
 test("a new address gets an account that waits, one e-mail, and is signed in when it is confirmed", async () => {
   const { way, changes, calls } = firebase.open();

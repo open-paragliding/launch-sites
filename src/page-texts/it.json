@@ -593,7 +593,7 @@
     "It is not certain that the e-mail to {email} was sent.": "Non è certo che l’email a {email} sia stata inviata.",
     "Open the link in it, in this browser.": "Apri il link che contiene in questo browser.",
     "Open the link in it, on any device.": "Apri il link che contiene, da qualsiasi dispositivo.",
-    "This page may stay open: it notices it and goes on by itself.": "Puoi lasciare aperta questa pagina: se ne accorge e prosegue da sola.",
+    "Do not close this page: when you have opened the link, it goes on here by itself.": "Non chiudere questa pagina: quando avrai aperto il link, proseguirà qui da sola.",
     "Only this is left.": "Manca solo questo.",
     "It is {pull}: there you see what became of it": "È la {pull}: lì vedi che cosa ne è stato",
     "Close": "Chiudi",

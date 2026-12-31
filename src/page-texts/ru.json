@@ -601,7 +601,7 @@
     "It is not certain that the e-mail to {email} was sent.": "Неизвестно, отправлено ли письмо на {email}.",
     "Open the link in it, in this browser.": "Откройте ссылку из письма в этом браузере.",
     "Open the link in it, on any device.": "Откройте ссылку из письма на любом устройстве.",
-    "This page may stay open: it notices it and goes on by itself.": "Эту страницу можно не закрывать: она заметит это и продолжит сама.",
+    "Do not close this page: when you have opened the link, it goes on here by itself.": "Не закрывайте эту страницу: когда вы откроете ссылку из письма, она сама обновится и продолжит.",
     "Only this is left.": "Осталось только это.",
     "It is {pull}: there you see what became of it": "Это {pull}: там видно, что с ним стало",
     "Close": "Закрыть",
