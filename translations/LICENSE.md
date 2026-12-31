@@ -2,21 +2,24 @@
 
 This file covers the data in this folder.
 
-launch-sites contributors
+The translations are made for this repository by launch-sites contributors, by a machine or, in the folders `people/`, by people. They are not
+from the sources and not checked by them.
 
-The translations are made for this repository, by a machine, those in the folders `people/` by people. They are not from the sources and not checked by them. As far as there
-are rights of ours in them, they are licensed under each of these, at the choice of the recipient:
+**A translation has the licence of the text that it translates**, also as far as the contributors have rights of their own in it:
 
-- [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/);
-- [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/);
-- the licence under which the source publishes the texts that they translate, now or later, as long as it is a free and open
-  licence.
+| Texts of | Licence of their translations | Name |
+|---|---|---|
+| ParaglidingEarth | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) or [4.0](https://creativecommons.org/licenses/by-sa/4.0/), as you choose | ParaglidingEarth |
+| FFVL | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) | FFVL and the date of its data |
+| HPGT flysteder | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | HPGT flysteder |
+| OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | OpenStreetMap contributors |
+| contributors of this repository | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) or [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), as you choose | launch-sites contributors |
 
-So a source can take the translations of its texts and publish them with its own data, under its own licence. In the published
-files they are apart from the sets, under the same licences. In the archive of a combined set they are released under the licence
-of that set.
+When a source publishes its texts under another free and open licence, the work of the contributors on their translations is under that licence
+too. So a source can take the translations of its texts and publish them with its own data.
 
-What they translate stays under the licence of its source, see [LICENSE-DATA.md](../LICENSE-DATA.md): name the source
-when you use them.
+In the published files each source has a folder of its own. In the archive of the combined set the translations are released under the licence of
+that set, CC BY-SA 4.0.
 
-[Translate with a language model](../docs/machine-translation/README.md) says how they are made and how to add some.
+[LICENSE-DATA.md](../LICENSE-DATA.md) has the licences of the sources.
+[Translate with a language model](../docs/machine-translation/README.md) says how the translations are made and how to add some.

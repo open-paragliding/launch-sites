@@ -95,16 +95,14 @@ const listedFile = (path, text) => ({ path, bytes: Buffer.byteLength(text), sha2
 
 function licenceText(sources) {
   const parts = sources.map(({ set: { sources: [source] } }) =>
-    `${source.key}/: translations of texts of ${source.name}, ${source.url}\n${source.attribution}\nLicence of the texts: ${source.licences.map(({ name, url }) => `${name}, ${url}`).join(" or ")}\n`);
+    `${source.key}/: translations of texts of ${source.name}, ${source.url}\n${source.attribution}\nLicence of the texts and of their translations: ${source.licences.map(({ name, url }) => `${name}, ${url}`).join(" or ")}\n`);
   return [
     "Translations of the texts of launches and landing places, by launch-sites contributors:",
     "https://github.com/open-paragliding/launch-sites/tree/master/translations",
     "They are not from the sources, and the sources have not checked them. Those in `machineTranslations` are made by a machine, and no person has checked them.",
     "",
-    "As far as the contributors have rights in them, you can choose the licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/,",
-    "ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/, or the licence of the source whose texts they translate.",
-    "",
-    "What they translate stays under the licence of its source, so name the source. The folders of each language have one source each:",
+    "A translation has the licence of the text that it translates, so name the source. Where that is CC BY-SA 3.0, you can also take the",
+    "translation under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. The folders of each language have one source each:",
     "",
     parts.join("\n"),
   ].join("\n");
