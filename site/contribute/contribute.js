@@ -481,25 +481,26 @@ function showRing(asks, at) {
   map.getContainer().focus({ preventScroll: true });
 }
 
-/** Where the last open place of OpenStreetMap is: the page that is loaded anew has its files no more, but the map is still there. */
-const LAST_OSM = "launch-sites-last-osm";
+/** Where the places of OpenStreetMap are that were open: the page that is loaded anew has their files no more, but the map can still be there. */
+const SEEN_OSM = "launch-sites-seen-osm";
+function readSeenOsm() {
+  try {
+    return JSON.parse(sessionStorage.getItem(SEEN_OSM)) ?? [];
+  } catch {
+    return [];
+  }
+}
 function rememberOsm({ lat, lon }) {
   try {
-    sessionStorage.setItem(LAST_OSM, JSON.stringify({ lat, lon }));
+    const others = readSeenOsm().filter((it) => it.lat !== lat || it.lon !== lon);
+    sessionStorage.setItem(SEEN_OSM, JSON.stringify([...others, { lat, lon }]));
   } catch {
     // Then only this page knows it.
   }
 }
-function isOnLastOsm(place) {
-  try {
-    const last = JSON.parse(sessionStorage.getItem(LAST_OSM));
-    return Boolean(last) && map.distance(place, last) <= ON_METRES;
-  } catch {
-    return false;
-  }
-}
+const isOnSeenOsm = (place) => readSeenOsm().some((it) => map.distance(place, it) <= ON_METRES);
 /** The position of a place of OpenStreetMap must not get into a contribution unnoticed. Who was never shown one here has not looked at it. */
-const isOnOsm = (place) => isOnLastOsm(place) || Object.keys(LISTS).some((kind) => sitesNear(kind, place, ON_METRES).some(({ site }) => isOfOsm(site)));
+const isOnOsm = (place) => isOnSeenOsm(place) || Object.keys(LISTS).some((kind) => sitesNear(kind, place, ON_METRES).some(({ site }) => isOfOsm(site)));
 
 /** The place of OpenStreetMap that is open or in the middle of the map. */
 const osmPlaceHere = () => (opened?.id && isOfOsm(opened) ? opened : isOnOsm(currentView()) ? currentView() : undefined);

@@ -95,7 +95,7 @@ Where OpenStreetMap has a place, a person can add their own, for the sets that O
 person knows: the form is empty and names no place of OpenStreetMap, and from the ring to the sent form the map does not show
 the places of OpenStreetMap, so nobody can trace them. When one of them is open, or the ring would start within 10 m of one that
 was shown, the map goes out to about 40 km and 5 to 10 km to a random side, so that the person looks for their place anew. For
-that the tab of the browser remembers where the last open one is, also when the page is loaded anew.
+that the tab of the browser remembers where those are that were open, also when the page is loaded anew.
 
 The ring for a new landing place of a launch starts on the launch. So that nobody sends that by mistake, it is locked until the person
 moves it at least 10 m away or uses “My position”. Seen from far away, where a pixel is more than that, it has to be three pixels: a
