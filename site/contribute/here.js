@@ -27,9 +27,10 @@ export function ringText({ away, accuracy }, distanceText) {
  * @param button the button that asks for the position
  * @param colorOf gives the colour of a CSS variable
  * @param minZoom gives the zoom that the map goes to at least
+ * @param onArrive is called when the map has gone to the position
  * @param onChange is called when there is something else to say
  */
-export function personOnMap({ map, button }, { distanceText, colorOf, minZoom, onChange }) {
+export function personOnMap({ map, button }, { distanceText, colorOf, minZoom, onArrive, onChange }) {
   const { L } = globalThis;
   /** A dot in the circle of its accuracy. */
   const marks = L.layerGroup().addTo(map);
@@ -56,7 +57,10 @@ export function personOnMap({ map, button }, { distanceText, colorOf, minZoom, o
     marks.clearLayers().addLayer(circle).addLayer(dot);
     position = { place, accuracy };
     // Near enough for a place, but never so near that the circle does not fit: a computer often knows only the town.
-    if (isAwaited) map.setMiddle(place, Math.min(Math.max(map.getZoom(), minZoom()), map.getBoundsZoom(place.toBounds(2 * accuracy))));
+    if (isAwaited) {
+      map.setMiddle(place, Math.min(Math.max(map.getZoom(), minZoom()), map.getBoundsZoom(place.toBounds(2 * accuracy))));
+      onArrive();
+    }
     say(t("Your position, accurate to about {distance}", { distance: distanceText(Math.max(accuracy, 1)) }));
   }
 

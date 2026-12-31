@@ -43,6 +43,8 @@ const NEAR_METRES = 300;
 const MORE_METRES = 1000;
 const MORE_COUNT = 4;
 const COUNTRY_METRES = 25_000;
+/** Closer than this the ring is on a place: three pixels at the zoom at which one is added, and as exact as a phone knows it. */
+const ON_METRES = 10;
 const CENTRE_COUNTS = { launch: 6, landing: 4 };
 const START = { zoom: MIN_ZOOM, centre: [30, 10] };
 
@@ -86,8 +88,7 @@ const isLanguageKnown = (lang) => Boolean(lang) && lang !== UNKNOWN_LANGUAGE;
 // --- The map, the launches and the landing places ---
 
 const { zoom, centre } = readAddress(location.hash).view ?? START;
-// Its size is watched in placing.js.
-const map = L.map("map", { trackResize: false, worldCopyJump: true, minZoom: MIN_ZOOM, renderer: L.canvas({ tolerance: 8 }) }).setView(centre, zoom);
+const map = L.map("map", { worldCopyJump: true, minZoom: MIN_ZOOM, renderer: L.canvas({ tolerance: 8 }) }).setView(centre, zoom);
 keepMiddle(map);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 /** Leaflet reads the credits and the names of the layers as HTML: a text of the page goes there only through this. */
@@ -118,6 +119,7 @@ const person = personOnMap({ map, button: byId("here") }, {
   distanceText,
   colorOf: cssColor,
   minZoom: () => (placing.isOn() ? ADD_ZOOM : PLACE_ZOOM),
+  onArrive: () => placing.unlock(),
   onChange() {
     showHint();
     placing.tellPerson();
@@ -129,8 +131,8 @@ const placing = placer(map, {
   positionText,
   personText: (place) => person.textAt(place),
   lookAround,
-  onMove() {
-    opened = { ...opened, needsMove: false };
+  onUnlock() {
+    opened = { ...opened, isLocked: false };
   },
   onPress() {
     // Neither a late position nor a draft that is still loaded comes in between.
@@ -368,7 +370,7 @@ function show(id, title) {
   byId("here").hidden = ["form", "send"].includes(id);
   for (const part of ["find", "add-place"]) byId(part).hidden = !["start", "place"].includes(id);
   // Here the person can also type where the place is; above the map a phone has no room for it.
-  const isAsked = id === "placing" && opened.needsMove;
+  const isAsked = id === "placing" && opened.isLocked;
   if (isAsked) {
     byId("find").hidden = false;
     byId("placing-own").after(byId("find"));
@@ -401,11 +403,15 @@ function showPlacing(at) {
   map.getContainer().focus({ preventScroll: true });
 }
 
-/** The person adds a place, perhaps one that they have searched, or the landing place of the launch before. */
-function startPlacing({ name = "", isLanding = false, at } = {}) {
-  // The map is at the place of OpenStreetMap whose card is open. Its position must not get into a contribution unnoticed.
-  const needsMove = !at && Boolean(opened?.needsMove || (opened?.id && isOfOsm(opened)));
-  openStep({ name: cleanName(name), isLanding, needsMove });
+/** The position of a place of OpenStreetMap must not get into a contribution unnoticed, so a ring that starts on one is locked. */
+const isOnOsm = (place) => Object.keys(LISTS).some((kind) => sitesNear(kind, place, ON_METRES).some(({ site }) => isOfOsm(site)));
+
+/**
+ * The person adds a place, perhaps one that they have searched, or the landing place of the launch before. Without `at` the ring
+ * starts in the middle of the map.
+ */
+function startPlacing({ name = "", isLanding = false, at, isLocked = !at && (Boolean(opened?.isLocked) || isOnOsm(currentView())) } = {}) {
+  openStep({ name: cleanName(name), isLanding, isLocked });
   showPlacing(at);
   saveStep();
 }
@@ -455,6 +461,7 @@ function showSpot(place) {
 function showPosition(place) {
   if (placing.isOn()) {
     map.setMiddle(L.latLng(place), Math.max(map.getZoom(), ADD_ZOOM));
+    placing.unlock();
     byId("placing-title").focus({ preventScroll: true });
     return;
   }
@@ -603,7 +610,7 @@ function showSite(site) {
     isLimited ? make("p", { className: `status ${site.status}` }, STATUS_NAMES[site.status] ?? site.status) : "",
     isOfOsm(site)
       ? make("div", { className: "own" },
-          actionButton({ launch: t("Describe this launch yourself"), landing: t("Describe this landing place yourself") }[kind], () => startPlacing({ isLanding: kind === "landing" }), "primary"),
+          actionButton({ launch: t("Describe this launch yourself"), landing: t("Describe this landing place yourself") }[kind], () => startPlacing({ isLanding: kind === "landing", at: site, isLocked: true }), "primary"),
           make("p", { className: "hint" }, t("Write what you know yourself, and copy nothing from OpenStreetMap.")))
       : "",
     ...topicTexts(warnings),
@@ -773,7 +780,7 @@ const SAVE_DELAY_MS = 300;
 let saveTimer;
 /**
  * What the page shows: `{ id, lat, lon }` of a published place, which the address names too, or null at the start. For a new place
- * `{ name, isLanding, needsMove }`: it is in the middle of the map, and only when its form is open it has its own `lat, lon`.
+ * `{ name, isLanding, isLocked }`: it is in the middle of the map, and only when its form is open it has its own `lat, lon`.
  */
 let opened = null;
 /** Whether the current entry of the history is that of a form; it is one more than that of its place. */
@@ -931,8 +938,8 @@ function restoreStep() {
   isFormStep = Boolean(state?.isFormStep);
   if (id) showById(id, { keepsView: Boolean(state?.view) });
   else if (opened) {
-    const { lat: ownLat, lon: ownLon, name = "", isLanding = false, needsMove = false } = opened;
-    opened = { name, isLanding, needsMove };
+    const { lat: ownLat, lon: ownLon, name = "", isLanding = false, isLocked = false } = opened;
+    opened = { name, isLanding, isLocked };
     showPlacing(ownLat === undefined ? undefined : { lat: ownLat, lon: ownLon });
   } else showStart();
 }
