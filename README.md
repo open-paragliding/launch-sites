@@ -8,7 +8,8 @@ Landing places are there too.
   landing places. Is one missing or wrong? Add or correct it there, so that all pilots and all apps can use it.
 - **[Use it in your app](https://openlaunches.org/#apps)**: the app reads small files by area straight from the site,
   without a key.
-- **[Download the files](https://openlaunches.org/#files)**: everything in GeoJSON and CSV.
+- **[Download the files](https://openlaunches.org/#files)**: everything in GeoJSON and CSV, also
+  [with English translations](https://openlaunches.org/v2/combined-by-sa/with-english.zip).
 
 [Cloudbase Predictor](https://github.com/CloudbasePredictor/CloudbasePredictor) uses this data, and your app is welcome
 to do the same.
@@ -50,11 +51,11 @@ OpenStreetMap is under the ODbL, so it stays out of that one.
 | `osm` | OpenStreetMap | 4,915 | 1,404 | ODbL 1.0 |
 | `own` | contributed here | 0 | 0 | CC BY-SA 4.0 or ODbL 1.0 |
 
-The numbers are those of December 2026. A set never changes its licence.
+The numbers are those of December 2026.
 
 ## For developers
 
-- [The format](docs/v2/format.md): all files and fields. It is final: new optional fields can come, the rest stays.
+- [The format](docs/v2/format.md): all files and fields, and the translations of the texts.
 - [Loading the data in an app](docs/v2/caching.md): only the tiles in view, kept for use without network.
 - [`index.json`](https://openlaunches.org/index.json): the list of the sets with their files.
 - [`llms.txt`](https://openlaunches.org/llms.txt): what an AI agent has to know to take the data, on one page.

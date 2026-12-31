@@ -203,13 +203,13 @@ test("the check finds wrong corrections", async (t) => {
   assert.match(await errorsOf([{ id: "pge:2", gone: true, reason: "seen", date: "2026-08-15" }]), /misses issue/u);
 });
 
-test("a mark holds while the name and the texts are those it was read in, whatever their language and translation", () => {
+test("a mark holds while the name and the texts are those it was read in, whatever their language", () => {
   const rules = (text, more = {}) => ({ texts: { rules: [{ source: "pge", lang: "und", text, ...more }] } });
   const { issue, ...origin } = ORIGIN;
   const mark = { id: "pge:1", field: "status", was: null, value: "closed", ...origin, textHash: textHashOf(launch(rules("Closed"))) };
   const person = { id: "pge:1", field: "elevation", was: 900, value: 950, ...ORIGIN };
   const apply = (site) => applyCorrections({ launches: [site], landings: [] }, [person, mark], "pge");
-  for (const site of [launch(rules("Closed")), launch(rules("Closed", { lang: "en", machineTranslations: { fr: "Fermé" } }))]) {
+  for (const site of [launch(rules("Closed")), launch(rules("Closed", { lang: "en" }))]) {
     const { launches, outdated } = apply(site);
     assert.deepEqual([launches[0].status, launches[0].elevation, outdated], ["closed", 950, []]);
   }

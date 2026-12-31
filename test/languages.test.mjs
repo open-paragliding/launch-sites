@@ -8,13 +8,14 @@ import { fileURLToPath } from "node:url";
 
 import { CONSENT, textKey } from "../site/contribute/form.js";
 import { planContribution } from "../src/contribution.mjs";
+import { buildTranslations } from "../src/formats/translations.mjs";
 import { buildFiles } from "../src/formats/v2.mjs";
 import { LANGUAGE_FILES, needlessMarks } from "../src/languages.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
 import { planEntry } from "../src/queue-worker.mjs";
 import { formatJson } from "../src/source.mjs";
-import { checkTextFiles, readTextFiles, textFileErrors, textId } from "../src/text-files.mjs";
-import { TRANSLATION_FILES, translateSets } from "../src/translations.mjs";
+import { checkTextFiles, textFileErrors, textId } from "../src/text-files.mjs";
+import { readTranslations, translationsOf } from "../src/translations.mjs";
 import { addLanguages, missingLanguages, unusedLanguages } from "../src/update-languages.mjs";
 import { addTranslations, missingTranslations } from "../src/update-translations.mjs";
 import { issueBody, repository, site } from "./sites.mjs";
@@ -77,7 +78,7 @@ test("the check finds wrong languages, and names marks for texts whose language 
 test("the script lists the unknown texts, adds their languages and removes unused ones; then they can be translated", async (t) => {
   const root = await repository(t, FILES);
   const stored = () => readFile(path.join(root, PGE_FILE), "utf8");
-  assert.deepEqual(await missingTranslations(root), []);
+  assert.deepEqual(await missingTranslations(root, "en"), []);
   assert.deepEqual(await missingLanguages(root), [
     { id: textId(GERMAN), topic: "description", country: "AT", text: GERMAN },
     { id: textId(FRENCH), topic: "rules", country: "AT", text: FRENCH },
@@ -92,11 +93,11 @@ test("the script lists the unknown texts, adds their languages and removes unuse
   assert.deepEqual((await missingLanguages(root)).map(({ text }) => text), ["Föhn"]);
   assert.deepEqual(await unusedLanguages(root), []);
 
-  assert.deepEqual((await missingTranslations(root)).map(({ lang, text }) => [lang, text]), [["de", GERMAN], ["fr", FRENCH]]);
-  await addTranslations(root, [{ id: textId(GERMAN), en: "Steep meadow" }]);
+  assert.deepEqual((await missingTranslations(root, "en")).map(({ lang, text }) => [lang, text]), [["de", GERMAN], ["fr", FRENCH]]);
+  await addTranslations(root, "en", [{ id: textId(GERMAN), en: "Steep meadow" }]);
   const input = await readSources(root);
-  const sets = translateSets(makeSets(input), await readTextFiles(root, TRANSLATION_FILES, input.sources));
-  for (const id of ["pge", "all"]) assert.deepEqual(launchIn(sets, id).texts.description, [{ ...entry("de", GERMAN), machineTranslations: { en: "Steep meadow" } }]);
+  const { files } = buildTranslations(makeSets(input), await readTranslations(root, input.sources));
+  assert.deepEqual(JSON.parse(files.get("en/pge/38_-52_64.json")), { lang: "en", machineTranslations: { [textId(GERMAN)]: "Steep meadow" } });
 
   const changed = await repository(t, { [PGE_FILE]: MARKS, "sources/paraglidingearth/sites/at.json": [site("1", 47, 11, { takeoff_description: GERMAN })] });
   assert.deepEqual(await unusedLanguages(changed, { isRemoved: true }), [{ source: "pge", id: textId(FRENCH) }]);
@@ -154,17 +155,18 @@ test("a correction keeps the languages that people tell, and no mark gets into i
 test("English texts of ParaglidingEarth take no translation away from the texts of FFVL, in no set", async () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const input = await readSources(root);
-  const translations = await readTextFiles(root, TRANSLATION_FILES, input.sources);
+  const english = (await readTranslations(root, input.sources)).get("en");
   // The worst case: all of them are English, whatever languages/ says.
   const inEnglish = (sites) =>
     sites.map((it) => (it.texts ? { ...it, texts: Object.fromEntries(Object.entries(it.texts).map(([topic, list]) => [topic, list.map((text) => ({ ...text, lang: "en" }))])) } : it));
   const sources = input.sources.map((source) => (source.key === "pge" ? { ...source, launches: inEnglish(source.launches), landings: inEnglish(source.landings) } : source));
-  const sets = translateSets(makeSets({ ...input, sources }), translations);
+  const sets = makeSets({ ...input, sources });
+  const published = translationsOf(sets.find(({ id }) => id === "ffvl"), "en", english);
   for (const id of ["ffvl", "combined-by-sa"]) {
     const { launches, landings } = sets.find((set) => set.id === id);
     const entries = [...launches, ...landings].flatMap(({ texts = {} }) => Object.values(texts).flat()).filter(({ source }) => source === "ffvl");
-    const translated = entries.filter(({ text }) => /\p{L}{2}/u.test(text) && ![undefined, text].includes(translations.get("ffvl")[textId(text)]));
+    const translated = entries.filter(({ text }) => /\p{L}{2}/u.test(text) && ![undefined, text].includes(english.machine.get("ffvl")[textId(text)]));
     assert.ok(translated.length > 6000);
-    assert.deepEqual(translated.filter(({ machineTranslations }) => !machineTranslations), [], id);
+    assert.deepEqual(translated.filter(({ text }) => !published.has(textId(text))), [], id);
   }
 });

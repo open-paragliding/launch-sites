@@ -49,6 +49,13 @@ test("the same value in English signs is no difference, nor is a number that is 
   ]) assert.deepEqual(numberDifferences(original, translation), { lost: [], added: [] }, translation);
 });
 
+test("the signs in numbers are those of the two languages", () => {
+  const intoGerman = (original, translation, from) => numberDifferences(original, translation, { from, into: "de" });
+  assert.deepEqual(intoGerman("At 1,800 m, 2.5 km away", "Auf 1.800 m, 2,5 km entfernt", "en"), { lost: [], added: [] });
+  assert.deepEqual(intoGerman("à 1,5 km", "1,5 km entfernt", "fr"), { lost: [], added: [] });
+  assert.notDeepEqual(intoGerman("At 1,800 m", "Auf 1,8 m", "en"), { lost: [], added: [] });
+});
+
 test("the script compares what is stored, or a list that is not added yet", async (t) => {
   const [far, near] = ["à 1,5 km", "à 300 m du déco"];
   const texts = { rules: [{ source: "own", lang: "fr", text: far }], access: [{ source: "own", lang: "fr", text: near }] };
@@ -56,7 +63,7 @@ test("the script compares what is stored, or a list that is not added yet", asyn
     "sources/own/sites/12.json": [{ id: "12", place: "launch", lat: 48, lon: 12, observed: "2026-08-15", texts, issue: 12 }],
     "translations/en/own.json": Object.fromEntries([[textId(far), "1,5 km away"], [textId(near), "300 m away"]].sort()),
   });
-  assert.deepEqual(await comparedTranslations(root), [{ id: textId(far), lost: ["1,5"], added: ["1,5"], original: far, translation: "1,5 km away" }]);
+  assert.deepEqual(await comparedTranslations(root, "en"), [{ id: textId(far), lost: ["1,5"], added: ["1,5"], original: far, translation: "1,5 km away" }]);
   const list = [{ id: textId(far), en: "1.5 km away" }, { id: textId(near), en: "30 m away" }, { id: "0".repeat(16), en: "9" }];
-  assert.deepEqual((await comparedTranslations(root, list)).map(({ id }) => id), [textId(near)]);
+  assert.deepEqual((await comparedTranslations(root, "en", list)).map(({ id }) => id), [textId(near)]);
 });

@@ -12,7 +12,7 @@
 | 5 Check, mark and link | a contact left in a text stops the build; texts in an unknown language get the one that a machine has found, see [below](#languages-of-texts); launches are linked with their landing places | [`src/pipeline.mjs`](../src/pipeline.mjs), [`src/languages.mjs`](../src/languages.mjs) |
 | 6 Deduplicate | records of the same place are grouped | [`src/match.mjs`](../src/match.mjs) |
 | 7 Merge | each group becomes one launch or landing place | [`src/merge.mjs`](../src/merge.mjs) |
-| 8 Translate | English machine translations of texts in other languages are added, see [below](#machine-translations) | [`src/translations.mjs`](../src/translations.mjs) |
+| 8 Translate | the translations of the texts are put into files of their own, see [below](#translations) | [`src/translations.mjs`](../src/translations.mjs), [`src/formats/translations.mjs`](../src/formats/translations.mjs) |
 | 9 Write | the same text of several sources is joined, the files of the sets and the reports are written | [`src/build-site.mjs`](../src/build-site.mjs), [`src/formats/`](../src/formats/) |
 
 The page for people at the root of the site is filled from the built sets by
@@ -49,7 +49,7 @@ that use the same rules: pairs with their verdict, and groups.
 `sets.json`; new sources are added at the end, so ids stay. Each value comes from one source, nothing is averaged:
 position, name and altitude from the first source, the wind from the national database, the strictest `status`, and
 all texts, links, landing places, contacts and radio channels. The same text of several sources is there once, with all of
-them in `sources`; the build joins these last, when the texts have their languages and translations. Put together are `launchBy`, `flying`, `level`,
+them in `sources`; the build joins these last, when the texts have their languages. Put together are `launchBy`, `flying`, `level`,
 `accessBy`, `surface`, `amenities` and `notFor`, without what is in `sports`, and `bad` of the wind: a direction that
 another source calls bad is added unless the source of the wind calls it good or possible.
 
@@ -105,21 +105,31 @@ node src/update-languages.mjs unused           # lists those whose text is gone;
 
 Add the languages first, then the translations: a text in an unknown language gets none.
 
-## Machine translations
+## Translations
 
-A text in a known language other than English gets an English machine translation when the same source has no English
-text in that topic of the place, in all sets but `osm`. One language model makes it and another one checks it; no person
-does. [Languages and translations](translating.md) says how to add or repair them. The scripts translate nothing, they
-only keep the files in `translations/`, apart from the data of the sources. The id of a text is the start of its
-SHA-256, so a translation ends by itself when an import or a correction changes the text. That stops neither the import
-nor the build.
+`translations/<lang>/<source>.json` has the machine translations of the texts of a source into a language, by the ids of the texts:
+`"<id>": "Steep meadow"`. A text in a known other language gets one when the same source has no text in that language in that topic
+of the place, in all sets but `osm`. Today there are English ones. One language model makes them and another one checks them; no person does.
+
+`translations/<lang>/people/<source>.json` has those by people: `"<id>": { "text", "date", "issue" }`. They count more than those of
+the machine and can be there for any text in another language.
+
+[Languages and translations](translating.md) says how to add or repair them. The scripts translate nothing, they only keep the files,
+apart from the data of the sources. The id of a text is the start of its SHA-256, so a translation ends by itself when an
+import or a correction changes the text. That stops neither the import nor the build.
 
 ```sh
-node src/update-translations.mjs missing <file>   # writes the texts without a translation: [{ id, lang, topic, text }]
-node src/update-translations.mjs add <file>       # takes translations, also better ones: [{ id, en }]
-node src/update-translations.mjs unused           # lists those whose text is gone; remove-unused removes them
-node src/update-translations.mjs compare [<file>] # lists those with other numbers than their original, to be read
+node src/update-translations.mjs missing <lang> <file>    # writes the texts without a translation: [{ id, lang, topic, text }]
+node src/update-translations.mjs add <lang> <file>        # takes machine translations, also better ones: [{ id, <lang> }]
+node src/update-translations.mjs unused <lang>            # lists those whose text is gone; remove-unused removes them
+node src/update-translations.mjs compare <lang> [<file>]  # lists those with other numbers than their original, to be read
 ```
+
+They are published once for all sets, by language, source and area, as [the format](v2/format.md#translations) says.
+[`src/formats/translations.mjs`](../src/formats/translations.mjs) makes the areas from the texts of all sources: squares of 64 degrees, cut in four
+while the originals in one are longer than 270 kB, down to the size of a tile. So a change of one source can change the
+manifests of all sets, and `generatedAt` is the same in all of them. A translation of a correction is in the files of the source whose
+place it corrects.
 
 ## Layout
 
@@ -132,7 +142,8 @@ node src/update-translations.mjs compare [<file>] # lists those with other numbe
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
 | `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contributed data](contributing-data.md) |
 | `languages/<source>.json` | the languages that a machine has found for texts of a source, by the ids of the texts, under [our licence](../languages/LICENSE.md) |
-| `translations/en/<source>.json` | our English machine translations of the texts of a source, by the ids of the texts, under [our licence](../translations/LICENSE.md) |
+| `translations/<lang>/<source>.json` | our machine translations of the texts of a source, by the ids of the texts, under [our licence](../translations/LICENSE.md) |
+| `translations/<lang>/people/<source>.json` | the same by people, each with its date and its issue |
 | `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: the page of the contributions, styles, scripts and pictures |
 | `hosting/` | settings of the copy of the site on Cloudflare |
@@ -149,7 +160,7 @@ Node 20.12 or later, no packages, no network.
 npm test             # tests of the scripts
 npm run check        # of the data: fields, coordinates, ids, files, order, formatting, contacts left in texts
 npm run build        # the site to publish, into build/site/
-npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers, contract of the format, and the signing with a throwaway key
+npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers, translations, contract of the format, and the signing with a throwaway key
 npm run check-contract  # compares the contract of the format with the one on origin/master
 ```
 
@@ -159,9 +170,8 @@ The build also writes `llms.txt`, the page for AI agents, with the numbers and s
 of `docs/v2/` beside the data as `/v2/format.txt`, `/v2/caching.txt` and `/v2/contract.json`. They are made by
 [`src/llms.mjs`](../src/llms.mjs); `check-build` looks up every address in them.
 
-[`docs/v2/contract.json`](v2/contract.json) is the promise of the format. It is kept by hand: a new field or value goes in there
-too, else `check-build` fails. Pull requests compare it with the one on master, and a change that breaks apps fails:
-it needs a format 3.
+[`docs/v2/contract.json`](v2/contract.json) describes the format as data. It is kept by hand: a new field or value goes in there
+too, else `check-build` fails. Pull requests compare it with the one on master, and the check fails for a change that breaks apps.
 
 `node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
 Sources with `"schedule": "weekly"` in `source.json` are imported every week. The import waits for nobody. What a person

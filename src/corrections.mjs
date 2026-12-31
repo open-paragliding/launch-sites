@@ -56,11 +56,11 @@ const REMOVAL = { id: text, gone: (value) => value === true, ...ORIGIN, issue: i
 
 export const correctionsFile = (key) => `${CORRECTIONS_FOLDER}/${key}.json`;
 
-/** The value of a field of a launch or landing place, texts without machine translations; undefined without one. */
+/** The value of a field of a launch or landing place; undefined without one. */
 export function valueOf(site, field) {
   if (field === "position") return { lat: site.lat, lon: site.lon };
   if (!field.startsWith("texts.")) return site[field];
-  return site.texts?.[field.slice(6)]?.map(({ machineTranslations, ...entry }) => entry);
+  return site.texts?.[field.slice(6)];
 }
 
 export function withValue(site, field, value) {
@@ -132,7 +132,7 @@ export function correctionErrors(entry, key) {
   if (field === "contacts" && (entry.issue === undefined || entry.was !== null)) {
     errors.push("is a contact without an issue or with the one before");
   }
-  if (field.startsWith("texts.") && [entry.was, value].some(hasAdditions)) errors.push("has a machine translation or a list of sources");
+  if (field.startsWith("texts.") && [entry.was, value].some(hasAdditions)) errors.push("has an id of a text or a list of sources");
   const isLanding = isLandingId(entry.id);
   if (isLanding && !LANDING_FIELDS.includes(field)) return [...errors, `has a field that landing places do not have: ${field}`];
   const place = { id: entry.id, lat: 0, lon: 0 };

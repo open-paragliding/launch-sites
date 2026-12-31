@@ -30,7 +30,7 @@ import {
   SOURCES_DIR,
 } from "./source.mjs";
 import { checkTextFiles } from "./text-files.mjs";
-import { TRANSLATION_FILES } from "./translations.mjs";
+import { checkTranslations, TRANSLATIONS_FOLDER } from "./translations.mjs";
 
 const MAX_PRINTED_ERRORS = 50;
 
@@ -249,7 +249,8 @@ async function main() {
   const root = path.join(SOURCES_DIR, "..");
   const keys = sources.map(({ key }) => key);
   printResult(CORRECTIONS_FOLDER, await checkCorrections(path.join(root, CORRECTIONS_FOLDER), keys));
-  for (const kind of [LANGUAGE_FILES, TRANSLATION_FILES]) printResult(kind.folder, await checkTextFiles(root, kind, keys));
+  printResult(LANGUAGE_FILES.folder, await checkTextFiles(root, LANGUAGE_FILES, keys));
+  printResult(TRANSLATIONS_FOLDER, await checkTranslations(root, keys));
   printResult("sets.json", minimumErrors(await readJson(path.join(root, "sets.json")), sources));
   if (process.exitCode) return;
   const input = await readSources(root);

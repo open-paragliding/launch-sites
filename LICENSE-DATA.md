@@ -11,7 +11,7 @@ its `LICENSE.md`:
 | `sources/osm/` | OpenStreetMap | [ODbL 1.0](sources/osm/LICENSE.md) |
 | `sources/own/` | contributors of this repository | [CC BY-SA 4.0 or ODbL 1.0](sources/own/LICENSE.md) |
 
-The corrections in `corrections/` that come from an issue, the languages of texts in `languages/` and the machine translations in
+The corrections in `corrections/` that come from an issue, the languages of texts in `languages/` and the translations in
 `translations/` are ours. The recipient chooses their licence: CC BY-SA 4.0, ODbL 1.0, or that of the source whose data they
 correct, describe or translate, as long as it is free and open. See the licences of the [corrections](corrections/LICENSE.md), the
 [languages](languages/LICENSE.md) and the [translations](translations/LICENSE.md). A correction without
@@ -19,5 +19,7 @@ an issue has a value that the source gives itself, so it stays under the licence
 translated.
 
 A built set of one source has the licence of the source. The combined set `combined-by-sa` is under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its `NOTICE.txt` names the sources and their licences.
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its `NOTICE.txt` names the sources and their licences. The
+translations are built into files of their own, each with texts of one source; `v2/translations/LICENSE.txt` on the site names
+the licences.
 The scripts are under another licence, see [LICENSE](LICENSE).

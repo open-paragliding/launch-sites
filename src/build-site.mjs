@@ -1,4 +1,4 @@
-// Builds the published site: the files of every set under /<format>/<set>/, the reports of the combined sets,
+// Builds the published site: the files of every set under /<format>/<set>/, the translations beside them, the reports of the combined sets,
 // index.json with the list of sets, a page for people, and llms.txt with the documents of the format for agents, with the
 // static files of site/ beside them.
 //
@@ -14,6 +14,7 @@ import { FORMAT } from "../site/contribute/form.js";
 import { writeFiles } from "./build.mjs";
 import { RULES } from "./clean.mjs";
 import { buildCleaningReport, buildCorrectionReport, buildReports } from "./formats/reports.mjs";
+import { buildTranslations, TRANSLATIONS } from "./formats/translations.mjs";
 import { buildFiles, KINDS, namesOf } from "./formats/v2.mjs";
 import { launchMap } from "./landing-map.mjs";
 import { landingPage, MAP_FILE } from "./landing-page.mjs";
@@ -24,8 +25,7 @@ import { makeSets, readSources } from "./pipeline.mjs";
 import { contributePages, LANDING, placePage } from "./site-pages.mjs";
 import { formatJson } from "./source.mjs";
 import { scriptTexts } from "./text-keys.mjs";
-import { readTextFiles } from "./text-files.mjs";
-import { TRANSLATION_FILES, translateSets } from "./translations.mjs";
+import { readTranslations } from "./translations.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -56,15 +56,17 @@ function catalogEntry(set) {
  * Builds all files of the site in memory.
  *
  * @param sets the sets of makeSets
+ * @param stored the translations of readTranslations
  * @param sources the sources of readSources, for the reports about their cleaning and corrections
  * @param languages the languages of the page beside English, as offeredLanguages gives them
  */
-export function buildSite({ sets: separate, sources = [], sourceCommit, languages = {} }) {
+export function buildSite({ sets: separate, stored, sources = [], sourceCommit, languages = {} }) {
   const sets = separate.map(joinTexts);
   const entries = sets.map(catalogEntry);
-  const folders = new Map();
+  const translations = buildTranslations(separate, stored);
+  const folders = new Map([[`${FORMAT}/${TRANSLATIONS}`, translations.files]]);
   for (const set of sets) {
-    folders.set(`${FORMAT}/${set.id}`, buildFiles(set, { sourceCommit }));
+    folders.set(`${FORMAT}/${set.id}`, buildFiles(set, { sourceCommit, translations }));
     if (set.report) folders.set(`reports/${set.id}`, buildReports(set));
   }
   folders.set("reports/cleaning", buildCleaningReport(sources));
@@ -138,16 +140,15 @@ async function main() {
   const [outputDir] = process.argv.slice(2);
   if (!outputDir) throw new Error("Usage: node src/build-site.mjs <output folder>");
   const input = await readSources(ROOT);
-  const sets = translateSets(
-    makeSets({ ...input, changedAt: (paths) => commitTime(ROOT, paths) }),
-    await readTextFiles(ROOT, TRANSLATION_FILES, input.sources),
-  );
+  const sets = makeSets({ ...input, changedAt: (paths) => commitTime(ROOT, paths) });
+  const stored = await readTranslations(ROOT, input.sources);
   await copyStatic(path.join(ROOT, "site"), outputDir);
   const languages = await offeredLanguages();
   await writePages(path.join(ROOT, "site"), outputDir, languages);
   await writeAll(outputDir, await documentPages());
-  await writeSite(outputDir, buildSite({ sets, sources: input.sources, sourceCommit: git(ROOT, "rev-parse", "HEAD"), languages }));
-  for (const { id, report, translated = 0, ...set } of sets) {
+  const site = buildSite({ sets, stored, sources: input.sources, sourceCommit: git(ROOT, "rev-parse", "HEAD"), languages });
+  await writeSite(outputDir, site);
+  for (const { id, report, ...set } of sets) {
     for (const kind of KINDS) {
       const { candidates, conflicts, vetoed } = report?.[kind] ?? {};
       const details = report
@@ -156,9 +157,13 @@ async function main() {
         : "";
       console.log(`${id}: ${set[kind].length} ${kind}${details}`);
     }
-    if (translated > 0) console.log(`${id}: ${translated} texts have a machine translation`);
     if (report) console.log(`${id}: ${report.dropped.length} records are neither`);
     for (const notice of positionNotices({ id, report })) console.warn(notice);
+  }
+  for (const [file, text] of site.folders.get(`${FORMAT}/${TRANSLATIONS}`)) {
+    if (!file.endsWith("/index.json")) continue;
+    const { lang, files } = JSON.parse(text);
+    console.log(`translations into ${lang}: ${files.reduce((total, { count }) => total + count, 0)} in ${files.length} files`);
   }
   const sum = (countOf) => input.sources.reduce((total, source) => total + countOf(source), 0);
   for (const { name } of RULES) {

@@ -80,25 +80,28 @@ export function publishedText({ source, sources = [source], lang, text }, langua
 }
 
 /**
- * The language of the machine translation to show, of those that a text has: that of the page, else the first one that the
- * browser names, else English. Undefined without a translation, and for a text in the language of the page itself.
+ * The translation of a text to show, as `{ lang, text, isByPerson }`. Undefined without one, and for a text that is in the language
+ * of the page. `dictionaries` are the lists of ./translations.js in the order in which they count: the language of the page, then
+ * English. A person counts more than a machine, and an English original more than its translation into English.
  */
-export function translationFor({ lang, machineTranslations = {} }, { language, languages }) {
+export function translationOf({ id, lang }, dictionaries, language) {
   if (isSameLanguage(lang, language)) return undefined;
-  const has = (tag) => Object.keys(machineTranslations).find((it) => isSameLanguage(it, tag));
-  return [language, ...languages, "en"].map(has).find(Boolean);
+  for (const { lang: into, translations, machineTranslations } of dictionaries) {
+    if (isSameLanguage(lang, into)) return undefined;
+    const text = translations[id] ?? machineTranslations[id];
+    if (text !== undefined) return { lang: into, text, isByPerson: Object.hasOwn(translations, id) };
+  }
+  return undefined;
 }
 
 /**
- * A published text for reading: with a machine translation that one is shown and the original is one tap away, or the other way
- * round for those who read the original. The form shows and takes only originals, `publishedText`.
+ * A published text for reading: its translation is shown and the original is one tap away, or the other way round for those who
+ * read the original. That of a machine is marked. The form shows and takes only originals, `publishedText`.
  */
-export function readableText(entry, { language, languages, languageName }) {
-  const into = translationFor(entry, { language, languages });
-  if (!into) return publishedText(entry, languageName);
-  const mark = Object.assign(document.createElement("p"), { className: "machine", textContent: t("Machine translation, can be wrong") });
+export function translatedText(entry, { lang: into, text, isByPerson }, { languages, languageName }) {
+  const mark = isByPerson ? [] : [Object.assign(document.createElement("p"), { className: "machine", textContent: t("Machine translation, can be wrong") })];
   const original = [publishedText(entry, languageName)];
-  const translation = [mark, publishedText({ source: entry.source, sources: entry.sources, lang: into, text: entry.machineTranslations[into] }, languageName)];
+  const translation = [...mark, publishedText({ source: entry.source, sources: entry.sources, lang: into, text }, languageName)];
   const isOriginalFirst = readsOriginal(entry.lang, into, languages);
   const summary = document.createElement("summary");
   summary.append(isOriginalFirst ? t("Translation: {language}", { language: languageName(into) }) : t("Original: {language}", { language: languageName(entry.lang) }));

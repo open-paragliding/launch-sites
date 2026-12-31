@@ -339,6 +339,7 @@
       "other": "{count} atterrissages"
     },
     "Download the files": "Télécharger les fichiers",
+    "Both with English translations": "Les deux avec traductions en anglais",
     "Add a launch": "Ajouter un décollage",
     "Map of the launches": "Carte des décollages",
     "World map with a dot at every launch of the combined database.": "Carte du monde avec un point par décollage de la base commune.",
@@ -372,7 +373,7 @@
     "How it works": "Comment ça marche",
     "The world is cut into small files of 2 by 2 degrees. An app loads the few on its map, keeps them for use without network, and loads one again only when its content has changed.": "Le monde est découpé en carrés de 2° de côté, chacun dans un petit fichier. L’appli charge les fichiers de la zone visible sur sa carte et les garde pour une utilisation hors ligne. Elle ne recharge un fichier que si son contenu a changé.",
     "{app} works this way.": "C’est ainsi que fonctionne {app}.",
-    "The same files are on two servers, {first} and {second}. The paths of the files stay the same, but the addresses of both servers can change one day.": "Les mêmes fichiers sont sur deux serveurs : {first} et {second}. Les chemins des fichiers ne changeront pas, mais les adresses des deux serveurs sont susceptibles de changer.",
+    "The same files are on two servers, {first} and {second}. Files and servers can move: let your app take the addresses from the manifest and follow redirects.": "Les mêmes fichiers sont sur deux serveurs : {first} et {second}. Les fichiers et les serveurs peuvent changer d’adresse : ton appli doit prendre les adresses dans le manifeste et suivre les redirections.",
     "Does your app rely on them, and you do not follow this project? Write to me in the {group:Telegram group}, so that I can tell you.": "Ton appli dépend de ces adresses et tu ne suis pas le projet ? Écris-moi dans le {group:groupe Telegram} pour que je puisse te prévenir.",
     "{file}: all sets with their licences, credits and the time of the last change.": "{file} : tous les jeux de données avec leurs licences, leurs crédits et la date et l’heure de la dernière modification.",
     "{file}: the small files of {id} with their borders and hashes.": "{file} : les petits fichiers de {id} avec leurs limites géographiques et leurs empreintes.",

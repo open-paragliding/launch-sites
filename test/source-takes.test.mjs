@@ -271,9 +271,9 @@ test("a contributed place that a source has now is one place, and its text is th
   const place = placesOf("all").find(({ members }) => members.includes("own:12"));
   assert.deepEqual([place.id, place.members], ["pge:9", ["pge:9", "own:12"]]);
   const joined = { source: "pge", sources: ["pge", "own"], lang: "de", text: "Vor dem Start anrufen" };
-  assert.deepEqual(place.texts.rules, [joined]);
+  assert.deepEqual(place.texts.rules, [{ id: textId(joined.text), ...joined }]);
   // The sets of the sources have their own.
-  assert.deepEqual(placesOf("own")[0].texts.rules, [sourceText(rules, "own", "de")]);
+  assert.deepEqual(placesOf("own")[0].texts.rules, [{ id: textId(rules), ...sourceText(rules, "own", "de") }]);
 
   // A correction of the text, named as the page shows it, changes every record that has it.
   const values = { "change-type": "correct", "place-kind": "launch", "place-id": "pge:9", "place-rules": "Beim Wirt fragen", "text-language": "de", "replaced-texts": `rules ${textKey(joined)}`, observed: "2026-01-02", basis: "I asked there" };
@@ -284,13 +284,13 @@ test("a contributed place that a source has now is one place, and its text is th
   assert.deepEqual(corrected.texts.rules, [sourceText("Beim Wirt fragen", "own", "de")]);
 });
 
-test("the same text is joined with its known language, translation and sources; in two known languages it stays apart", () => {
+test("the same text is joined with its known language and sources; in two known languages it stays apart", () => {
   const joinedOf = (...rules) => joinTexts({ kind: "combined", launches: [{ id: "pge:1", lat: 47, lon: 11, texts: { rules } }], landings: [] }).launches[0];
-  const translated = { ...sourceText("Interdit", "ffvl", "fr"), machineTranslations: { en: "Forbidden" } };
-  const place = joinedOf(sourceText("Interdit "), translated, sourceText("Closed"));
-  assert.deepEqual(place.texts.rules, [{ ...translated, source: "pge", sources: ["pge", "ffvl"], text: "Interdit " }, sourceText("Closed")]);
+  const french = sourceText("Interdit", "ffvl", "fr");
+  const place = joinedOf(sourceText("Interdit "), french, sourceText("Closed"));
+  assert.deepEqual(place.texts.rules, [{ ...french, source: "pge", sources: ["pge", "ffvl"], text: "Interdit " }, sourceText("Closed")]);
   assert.deepEqual(launchErrors(place), []);
-  assert.deepEqual(joinedOf(translated, sourceText("Interdit", "own", "en"), sourceText("Interdit")).texts.rules, [{ ...translated, sources: ["ffvl", "pge"] }, sourceText("Interdit", "own", "en")]);
+  assert.deepEqual(joinedOf(french, sourceText("Interdit", "own", "en"), sourceText("Interdit")).texts.rules, [{ ...french, sources: ["ffvl", "pge"] }, sourceText("Interdit", "own", "en")]);
   assert.deepEqual(joinedOf(sourceText("Closed"), sourceText("closed", "own")).texts.rules.length, 2);
   for (const sources of [[], ["pge"], ["own", "pge"], ["pge", "pge"], "pge"]) {
     assert.match(launchErrors({ id: "pge:1", lat: 47, lon: 11, texts: { rules: [{ ...sourceText("Closed"), sources }] } }).join(), /invalid texts/u);
@@ -300,11 +300,11 @@ test("the same text is joined with its known language, translation and sources; 
   assert.match(correctionErrors({ id: "pge:1", field: "texts.rules", was: null, value, ...ORIGIN }, "pge").join(), /a list of sources/u);
 });
 
-test("the summary has the numbers of the texts that wait for a language and for a translation, and no text", async (t) => {
+test("the summary has the numbers of the texts that wait for a language and for an English translation, and no text", async (t) => {
   const german = { id: "12", place: "launch", lat: 48, lon: 12, texts: { rules: [sourceText("Vorher fragen", "own", "de")] }, observed: "2026-08-15", issue: 12 };
   const root = await repository(t, { [PGE_FILE]: [HILL], "sources/own/sites/12.json": [own.recordOf(german)] });
   const { summary } = await importSites(root, [{ ...HILL, comments: "Schöner Hang", weather: "Föhn" }], 7);
-  assert.match(summary, /\nTexts of all sources without a known language: 3, 2 of them new\n\nTexts of all sources without their translation: 1, 0 of them new\n$/u);
+  assert.match(summary, /\nTexts of all sources without a known language: 3, 2 of them new\n\nTexts of all sources without their English translation: 1, 0 of them new\n$/u);
   assert.doesNotMatch(summary, /Hang|Föhn|fragen/u);
 
   await writeFile(path.join(root, "sets.json"), "{");

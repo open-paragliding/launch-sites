@@ -14,7 +14,8 @@ import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts
 import { ADD_ZOOM, keepMiddle, ON_METRES, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
-import { publishedText, readableText, topicName, topicsOf } from "./texts.js";
+import { publishedText, topicName, topicsOf, translatedText, translationOf } from "./texts.js";
+import { translationLoader } from "./translations.js";
 import { WIND_STATES, windControl, windLines, windRose, windText } from "./wind.js";
 
 /** The words of form.js in the language of the page. */
@@ -142,7 +143,7 @@ const placing = placer(map, {
 });
 for (const id of ["here", "placing-near"]) byId(id).addEventListener("click", placing.giveUp);
 
-/** The entries of LAYERS that are published, with `manifestUrl, tiles, loads, group, sites, markers`. */
+/** The entries of LAYERS that are published, with `manifestUrl, sources, translations, tiles, loads, group, sites, markers`. */
 const layers = [];
 /** Whether places are missing on the map because a file could not be loaded. */
 let isIncomplete = false;
@@ -183,7 +184,8 @@ async function loadCatalog() {
     for (const layer of LAYERS.filter((it) => it.id === id)) {
       if (!groups.has(layer.entry)) groups.set(layer.entry, L.layerGroup().addTo(map));
       const { tiles } = manifest[layer.kind];
-      layers.push({ ...layer, manifestUrl, tiles, loads: new Map(), group: groups.get(layer.entry), sites: new Map(), markers: L.layerGroup() });
+      const sources = manifest.sources.map(({ key }) => key);
+      layers.push({ ...layer, manifestUrl, sources, translations: manifest.translations ?? [], tiles, loads: new Map(), group: groups.get(layer.entry), sites: new Map(), markers: L.layerGroup() });
     }
   }
   showOsm();
@@ -210,11 +212,16 @@ const SquareMarker = L.CircleMarker.extend({
 
 const markerStyle = ({ color }) => ({ radius: 7, weight: 2, color: cssColor("--launch-line"), fillColor: cssColor(color), fillOpacity: 1 });
 
+/** Where the translations of the texts of a loaded place are: `{ layer, area }`. */
+const homes = new WeakMap();
+const loadTranslations = translationLoader(readJson);
+
 async function loadTile(layer, tile) {
   const content = await readJson(new URL(tile.path, layer.manifestUrl));
   const Marker = layer.kind === "landings" ? SquareMarker : L.CircleMarker;
   for (const site of content[layer.kind]) {
     layer.sites.set(site.id, site);
+    homes.set(site, { layer, area: tile.area });
     for (const { id } of site.landings ?? []) {
       if (!launchesOf.has(id)) launchesOf.set(id, new Map());
       launchesOf.get(id).set(site.id, site);
@@ -573,10 +580,38 @@ function linkedList(site, isLoaded) {
   }));
 }
 
-/** All texts of some topics; a long one is folded, see `foldTexts`. */
-const topicTexts = (topics) =>
+/** All texts of some topics as they are written, each also in `shown` as `{ entry, element }`; a long one is folded, see `foldTexts`. */
+const topicTexts = (topics, shown) =>
   topics.map(([topic, texts]) =>
-    make("section", { className: topic === "warnings" ? "topic note warnings" : "topic" }, make("h3", {}, topicName(topic)), ...texts.map((entry) => readableText(entry, { language: PAGE_LANGUAGE, languages: navigator.languages, languageName }))));
+    make("section", { className: topic === "warnings" ? "topic note warnings" : "topic" }, make("h3", {}, topicName(topic)), ...texts.map((entry) => {
+      const element = publishedText(entry, languageName);
+      shown.push({ entry, element });
+      return element;
+    })));
+
+/** Puts the translations in the place of the texts when they arrive. Without them the originals stay. */
+function translateTexts(site, shown) {
+  const isLatest = latest();
+  const { layer, area } = homes.get(site) ?? {};
+  if (!area) return;
+  let open = shown;
+  loadTranslations(layer, area, shown.map(({ entry }) => entry), PAGE_LANGUAGE, (dictionaries) => {
+    if (!isLatest()) return;
+    open = open.filter(({ entry, element }) => {
+      const translation = translationOf(entry, dictionaries, PAGE_LANGUAGE);
+      if (!translation) return true;
+      const next = element.nextElementSibling;
+      const button = next?.classList.contains("unfold") ? next : undefined;
+      const box = translatedText(entry, translation, { languages: navigator.languages, languageName });
+      element.replaceWith(box);
+      foldTexts(box);
+      // What the person has opened stays open.
+      if (button?.getAttribute("aria-expanded") === "true") box.querySelector(".unfold")?.click();
+      button?.remove();
+      return false;
+    });
+  });
+}
 
 /** Gives each text that is longer than its fold a button that opens it. One behind its translation is opened by a tap already. */
 function foldTexts(box) {
@@ -606,6 +641,7 @@ function showSite(site) {
   const kind = kindOf(site);
   const country = site.country && countryNames.of(site.country);
   const [warnings, topics] = topicsOf(site.texts, PAGE_LANGUAGE);
+  const shownTexts = [];
   const links = (site.links ?? []).filter(({ url }) => /^https?:\/\//u.test(url));
   const isLimited = site.status && site.status !== "open";
   const linked = make("div", { className: "linked" });
@@ -624,7 +660,7 @@ function showSite(site) {
           actionButton({ launch: t("Add your own launch"), landing: t("Add your own landing place") }[kind], () => startPlacing({ isLanding: kind === "landing", at: site, isLocked: true }), "primary"),
           make("p", { className: "hint" }, t("This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.")))
       : "",
-    ...topicTexts(warnings),
+    ...topicTexts(warnings, shownTexts),
     factList([
       [t("Special"), namesFrom(LANDING_KINDS, site.kind && [site.kind])],
       [t("Wind"), kind === "launch" ? windRose(site.wind) : windLines(site.wind)],
@@ -638,7 +674,7 @@ function showSite(site) {
       [t("Whom to ask"), site.contacts?.map(contactText).join("; ")],
     ]),
     linked,
-    ...topicTexts(topics),
+    ...topicTexts(topics, shownTexts),
     make("h3", {}, t("More about the place")),
     factList([
       [t("Other names"), site.otherNames?.map(otherNameText).join("; ")],
@@ -664,6 +700,7 @@ function showSite(site) {
   L.popup({ closeButton: false, autoPan: false }).setLatLng([site.lat, site.lon]).setContent(make("span", {}, nameOf(site))).openOn(map);
   show("place", byId("place-title"));
   foldTexts(byId("place-details"));
+  translateTexts(site, shownTexts);
   // The other end of a link can lie in a tile that the map has not needed yet.
   const isLatest = latest();
   if (kind === "landing" || !linkedSites(site).every(({ site: it }) => it)) loadAround(site).then(() => isLatest() && showLinked(true));

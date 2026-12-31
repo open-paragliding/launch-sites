@@ -165,7 +165,7 @@ test("each language has pages of its own that name the others and lead to files 
   }
 
   // Only names, numbers, addresses and the code example have Latin letters.
-  const names = /Open Launches Database|Cloudbase Predictor|Hill club|ODbL|GeoJSON|CSV|LICENSE\.txt|NOTICE\.txt|index\.json|llms\.txt|v2\/all\/manifest\.json|openlaunches\.org|cloudbasepredictor\.github\.io\/launch-sites|https:\/\/|GitHub Pages|launch-sites|Credit\.|Österreich|Schweiz|\b(?:all|a|b)\b/gu;
+  const names = /Open Launches Database|Cloudbase Predictor|Hill club|ODbL|GeoJSON|CSV|ZIP|LICENSE\.txt|NOTICE\.txt|index\.json|llms\.txt|v2\/all\/manifest\.json|openlaunches\.org|cloudbasepredictor\.github\.io\/launch-sites|https:\/\/|GitHub Pages|launch-sites|Credit\.|Österreich|Schweiz|\b(?:all|a|b)\b/gu;
   const isPlain = (text) => !/\p{Script=Latin}/u.test(text.replace(names, ""));
   const code = /<pre[^]*?<\/pre>/gu;
   assert.deepEqual(textsOfPage(landing.replace(code, "")).filter((text) => !isPlain(text)), []);

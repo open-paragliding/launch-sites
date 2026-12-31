@@ -4,6 +4,7 @@
 
 import { FORMAT } from "../site/contribute/form.js";
 import { translator } from "../site/contribute/i18n.js";
+import { ARCHIVE_FILE } from "./formats/v2.mjs";
 import { mapPart, MAP_VIEW } from "./landing-map.mjs";
 import { SECOND_URL, SITE_URL } from "./site-pages.mjs";
 
@@ -117,6 +118,7 @@ function describe(say, entry, set, files) {
     merged: set.launches.filter((site) => site.members?.length > 1).length,
     dataDate: set.sources[0].dataDate,
     folder: `${FORMAT}/${entry.id}`,
+    archive: files.has(ARCHIVE_FILE) && { address: `${FORMAT}/${entry.id}/${ARCHIVE_FILE}`, size: sizeText(say, files.get(ARCHIVE_FILE).length) },
   };
 }
 
@@ -236,6 +238,9 @@ function combinedCard(say, given, sources) {
       <div id="files" class="files">
         <h4>${t("Download the files")}</h4>
         ${downloads(entry)}
+        ${entry.archive && html`<p class="downloads"><b>${t("Both with English translations")}</b>
+      <a href="${entry.archive.address}" aria-label="${t("Both with English translations")}, ZIP">ZIP <span>${entry.archive.size}</span></a>
+    </p>`}
       </div>
       ${creditDetails(say, entry, members.map((source) => source.attribution))}
       <p class="meta">${parts("Changed on {day}", { day: html`<time datetime="${entry.generatedAt}">${day(entry.generatedAt)}</time>` })}</p>
@@ -287,7 +292,7 @@ const launches = parts.flatMap((part) => part.launches);`;
       <summary>${t("How it works")}</summary>
       <p>${t("The world is cut into small files of 2 by 2 degrees. An app loads the few on its map, keeps them for use without network, and loads one again only when its content has changed.")}
         ${parts("{app} works this way.", { app: html`<a href="${APP_URL}">Cloudbase Predictor</a>` })}</p>
-      <p>${parts("The same files are on two servers, {first} and {second}. The paths of the files stay the same, but the addresses of both servers can change one day.", {
+      <p>${parts("The same files are on two servers, {first} and {second}. Files and servers can move: let your app take the addresses from the manifest and follow redirects.", {
           first: html`<a href="${SITE_URL}">openlaunches.org</a>`, second: html`<a href="${SECOND_URL}">GitHub Pages</a>`,
         })}
         ${parts("Does your app rely on them, and you do not follow this project? Write to me in the {group:Telegram group}, so that I can tell you.", { group: linkTo(GROUP_URL) })}</p>

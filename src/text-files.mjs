@@ -1,9 +1,9 @@
-// The files with what we add to single texts of the sources: translations/en/ (src/translations.mjs) and languages/
+// The files with what we add to single texts of the sources: translations/ (src/translations.mjs) and languages/
 // (src/languages.mjs). There is one for each source, with one text on a line, by the id of the published text. The id is a
 // hash of the text, so an entry ends by itself when its text changes.
 //
-// A kind of these files is `{ folder, valueErrors }`; `valueErrors` gives what is wrong with one value. The lower half is
-// for the scripts that keep the files up to date.
+// A kind of these files is `{ folder, others, valueErrors }`: `others` names what else is in the folder, `valueErrors` gives
+// what is wrong with one value. The lower half is for the scripts that keep the files up to date.
 
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -36,7 +36,7 @@ export async function checkTextFiles(root, kind, keys) {
     throw error;
   });
   const errors = [];
-  for (const name of names.filter((it) => it !== "LICENSE.md").sort()) {
+  for (const name of names.filter((it) => !["LICENSE.md", ...(kind.others ?? [])].includes(it)).sort()) {
     if (!keys.some((key) => name === `${key}.json`)) {
       errors.push(`${name} is not of a source`);
       continue;
@@ -135,10 +135,10 @@ export async function unusedEntries(root, kind, { sources, wanted, stored }, { i
 
 /**
  * Runs the command of a script. `name` is what the files hold, in the plural; the others are the functions of the script.
- * `compare` is only in one of them: it gives the lines to print.
+ * `args` are the command and its file, `before` what stands between them in the usage. `compare` is only in one of them: it gives the lines to print.
  */
-export async function runCommand(root, { script, name, missing, add, unused, compare }) {
-  const [command, file] = process.argv.slice(2);
+export async function runCommand(root, { script, args = process.argv.slice(2), before = "", name, missing, add, unused, compare }) {
+  const [command, file] = args;
   if (command === "missing" && file) {
     const texts = await missing(root);
     await writeFile(file, formatJson(texts), "utf8");
@@ -155,5 +155,5 @@ export async function runCommand(root, { script, name, missing, add, unused, com
     console.log(`${found.length} ${name} ${isRemoved ? "were unused and are removed" : "are unused"}`);
   } else if (command === "compare" && compare) {
     for (const line of await compare(root, file && (await readJson(file)))) console.log(line);
-  } else throw new Error(`Usage: node src/${script} missing <file> | add <file> | unused | remove-unused${compare ? " | compare [<file>]" : ""}`);
+  } else throw new Error(`Usage: node src/${script} missing ${before}<file> | add ${before}<file> | unused ${before}| remove-unused ${before}${compare ? `| compare ${before}[<file>]` : ""}`.trim());
 }

@@ -1,6 +1,7 @@
 // Checks the built site. In each set: the manifest, the size, hash and number of sites of every tile, coordinates inside
 // the tile, unique ids, the name index against the one rebuilt from the tiles, the other names, the fields of the
-// launches and landing places, the links between them and the licences of the sources. Then every file against the
+// launches and landing places, the links between them and the licences of the sources. Then the translations of all sets,
+// src/check-translations.mjs, every file against the
 // contract of the format, src/contract.mjs, the pages in each language with their links, and llms.txt with the documents.
 // At last a copy is signed with a throwaway key and checked as at the publication.
 //
@@ -13,6 +14,8 @@ import process from "node:process";
 import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { FORMAT } from "../site/contribute/form.js";
+import { checkPublishedTranslations } from "./check-translations.mjs";
 import { readContract, siteErrors } from "./contract.mjs";
 import { buildNames, buildOtherNames, KINDS, SCHEMA_VERSION } from "./formats/v2.mjs";
 import { llmsErrors } from "./llms.mjs";
@@ -51,8 +54,8 @@ async function readListed(dir, { path: file, bytes, sha256 }, errors) {
 }
 
 /**
- * Checks the tiles of the launches or landing places and their name index against the manifest. Returns the sites of all
- * tiles.
+ * Checks the tiles of the launches or landing places and their name index against the manifest. Returns the tiles as
+ * `{ kind, tile, places }`.
  */
 async function checkTiles(dir, manifest, { kind, minimum }, errors) {
   const part = manifest[kind];
@@ -60,6 +63,7 @@ async function checkTiles(dir, manifest, { kind, minimum }, errors) {
   if (!(part.count >= minimum)) errors.push(`${kind}: the count ${part.count} is below the minimum of ${minimum}`);
 
   const allSites = [];
+  const tiles = [];
   const tileById = new Map();
   for (const tile of part.tiles) {
     const text = await readListed(dir, tile, errors);
@@ -75,6 +79,7 @@ async function checkTiles(dir, manifest, { kind, minimum }, errors) {
     if (sites.length !== tile.count) {
       errors.push(`${tile.path} has ${sites.length} sites, the manifest says ${tile.count}`);
     }
+    tiles.push({ kind, tile, places: sites });
     for (const site of sites) {
       if (!isWithinTile(site, tile)) errors.push(`${tile.path}: site ${site.id} lies outside the tile`);
       if (tileById.has(site.id)) errors.push(`${tile.path}: site ${site.id} is also in ${tileById.get(site.id)}`);
@@ -105,7 +110,7 @@ async function checkTiles(dir, manifest, { kind, minimum }, errors) {
   if (names.entry.bytes > MAX_NAME_INDEX_BYTES) {
     errors.push(`${names.entry.path} is larger than ${MAX_NAME_INDEX_BYTES} bytes`);
   }
-  return allSites;
+  return tiles;
 }
 
 const ERRORS_OF = { launches: launchErrors, landings: landingErrors };
@@ -125,7 +130,7 @@ function objectErrors(kind, objects, sourceKeys) {
 
 /**
  * Checks the folder of a set. `accepts` lists the licences a source of a combined set may have. Returns
- * `{ errors, lines }`.
+ * `{ errors, lines, manifest, tiles }`.
  */
 export async function checkSet(dir, { minLaunches, minLandings, accepts }) {
   const errors = [];
@@ -136,9 +141,13 @@ export async function checkSet(dir, { minLaunches, minLandings, accepts }) {
   const minimums = { launches: minLaunches, landings: minLandings };
   const objects = {};
   const lines = [];
+  const tiles = [];
+  if (manifest.archive) await readListed(dir, manifest.archive, errors);
   for (const kind of KINDS) {
     const part = manifest[kind];
-    objects[kind] = await checkTiles(dir, manifest, { kind, minimum: minimums[kind] }, errors);
+    const found = await checkTiles(dir, manifest, { kind, minimum: minimums[kind] }, errors);
+    tiles.push(...found);
+    objects[kind] = found.flatMap(({ places }) => places);
     for (const file of [part.geojson, part.csv, part.ids].filter(Boolean)) await readListed(dir, file, errors);
     const isCombined = objects[kind].some(({ members }) => members);
     if (isCombined && !part.otherNames) errors.push(`The manifest does not name the other names of the ${kind}`);
@@ -159,7 +168,7 @@ export async function checkSet(dir, { minLaunches, minLandings, accepts }) {
       errors.push(`The licence of ${key} is not accepted in this set`);
     }
   }
-  return { errors, lines };
+  return { errors, lines, manifest, tiles };
 }
 
 async function folderBytes(dir) {
@@ -174,6 +183,7 @@ async function folderBytes(dir) {
 export async function checkSite(dir, config) {
   const errors = [];
   const lines = [];
+  const checked = [];
   const catalog = JSON.parse(await readFile(path.join(dir, "index.json"), "utf8"));
   for (const { id, ...rules } of [...config.sources.map(({ key, ...rest }) => ({ id: key, ...rest })), ...config.sets]) {
     const entry = catalog.sets.find((set) => set.id === id);
@@ -185,7 +195,14 @@ export async function checkSite(dir, config) {
       const result = await checkSet(path.join(dir, path.dirname(file)), rules);
       errors.push(...result.errors.map((error) => `${format}/${id}: ${error}`));
       lines.push(...result.lines.map((line) => `${format}/${id}: ${line}`));
+      const { manifest, tiles } = result;
+      checked.push({ id, kind: entry.kind, folder: path.join(dir, path.dirname(file)), manifest, sources: manifest.sources.map(({ key }) => key), tiles });
     }
+  }
+  if (errors.length === 0) {
+    const translations = await checkPublishedTranslations(path.join(dir, FORMAT), checked);
+    errors.push(...translations.errors);
+    lines.push(...translations.lines);
   }
   if (errors.length === 0) errors.push(...(await siteErrors(dir, await readContract())));
   const bytes = await folderBytes(dir);
@@ -198,7 +215,8 @@ async function main() {
   const [dir] = process.argv.slice(2);
   if (!dir) throw new Error("Usage: node src/check-build.mjs <folder of the site>");
   const { errors, lines } = await checkSite(dir, JSON.parse(await readFile(SETS_FILE, "utf8")));
-  const readIn = (folder) => (file) => readFile(path.join(folder, file), "utf8").catch(() => undefined);
+  // An archive as it is, for its size.
+  const readIn = (folder) => (file) => readFile(path.join(folder, file), file.endsWith(".zip") ? undefined : "utf8").catch(() => undefined);
   errors.push(...(await pageErrors(readIn(dir), Object.keys(await offeredLanguages()))));
   errors.push(...(await llmsErrors(readIn(dir), readIn(ROOT))));
   if (errors.length === 0) errors.push(...(await rehearseSigning(dir)).map((error) => `Signing: ${error}`));

@@ -1,6 +1,6 @@
-// The promise of format 2 to the apps that read it: docs/v2/contract.json, kept by hand. src/check-build.mjs checks every
+// The description of format 2 as data, for the checks: docs/v2/contract.json, kept by hand. src/check-build.mjs checks every
 // built file against it. As a program this compares it with the one of another state of the repository. It knows
-// nothing of src/model.mjs, so that a change there cannot change the promise.
+// nothing of src/model.mjs, so that a change there cannot change the description.
 //
 // Usage: node src/contract.mjs <Git revision, such as origin/master>
 
@@ -101,7 +101,7 @@ function checkTable(file, text, isCombined, report) {
 }
 
 const addressPattern = (address, set) =>
-  new RegExp(`^${address.replace("{set}", set).replace(/[.]/gu, "\\.").replace(/\{\w+\}/gu, "\\d+")}$`, "u");
+  new RegExp(`^${address.replace("{set}", set).replace(/[.]/gu, "\\.").replace(/\{(?:lat|lon)\}/gu, "\\d+").replace(/\{\w+\}/gu, "[\\w-]+")}$`, "u");
 
 /** Checks every file of every set in the folder of a built site. Each kind of error is named once, with its number. */
 export async function siteErrors(dir, contract) {
@@ -116,7 +116,13 @@ export async function siteErrors(dir, contract) {
     if (entry.kind === "json") checkValue(entry.content, JSON.parse(text), "", isCombined, reportFor(file));
     else if (entry.columns) checkTable(entry, text, isCombined, reportFor(file));
   };
-  const { index, ...files } = contract.files;
+  const namesIn = async (folder) => {
+    const written = await readdir(path.join(dir, folder), { recursive: true, withFileTypes: true }).catch(() => []);
+    return written.filter((entry) => entry.isFile()).map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
+  };
+  const { index, ...all } = contract.files;
+  /** Those of each set, and those that all sets share. */
+  const [files, shared] = [true, false].map((isOfSet) => Object.fromEntries(Object.entries(all).filter(([, { address }]) => address.includes("{set}") === isOfSet)));
   await check(index, index.address, false);
   const { sets } = JSON.parse(await readFile(path.join(dir, index.address), "utf8"));
   for (const { id, kind, formats } of sets) {
@@ -124,8 +130,7 @@ export async function siteErrors(dir, contract) {
     const manifest = files.manifest.address.replace("{set}", id);
     if (formats?.[`v${contract.format}`] !== manifest) reportFor(index.address)(".sets[].formats", "leads to another address");
     const folder = path.posix.dirname(manifest);
-    const written = await readdir(path.join(dir, folder), { recursive: true, withFileTypes: true }).catch(() => []);
-    const names = written.filter((entry) => entry.isFile()).map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
+    const names = await namesIn(folder);
     const unknown = new Set(names);
     for (const entry of Object.values(files)) {
       if (entry.only && !isCombined) continue;
@@ -139,6 +144,11 @@ export async function siteErrors(dir, contract) {
       }
     }
     for (const name of unknown) reportFor(name)("the file", `is new, ${ADD_IT}`);
+  }
+  for (const name of await namesIn(`v${contract.format}/translations`)) {
+    const entry = Object.values(shared).find(({ address }) => addressPattern(address).test(name));
+    if (entry) await check(entry, name, false);
+    else reportFor(name)("the file", `is new, ${ADD_IT}`);
   }
   return [...found].map(([text, { file, number }]) => `${file}: ${text}${number > 1 ? `, ${number} times` : ""}`);
 }

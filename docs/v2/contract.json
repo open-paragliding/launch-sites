@@ -1,5 +1,5 @@
 {
-  "about": "What format 2 promises to the apps that read it, as data; docs/v2/format.md says what it means. Kept by hand, never made from the code: a change here is a change of the promise.",
+  "about": "What the files of format 2 have, as data; docs/v2/format.md says what it means. Kept by hand, never made from the code: every build is checked against it.",
   "format": 2,
   "legend": {
     "always": "true: always there; \"combined\": always in a combined set; without it the field can be missing",
@@ -10,10 +10,12 @@
     "ref": "the type of that name",
     "columns": "in this order; an empty cell is a missing value",
     "separator": "between the values of a cell, else a space",
-    "kind": "\"signature\": 64 bytes, added after the build when the site is published"
+    "kind": "\"signature\": 64 bytes, added after the build when the site is published; \"zip\": an archive, format.md says what is in it"
   },
   "types": {
     "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*:[A-Za-z0-9_.-]+$"},
+    "textId": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "area": {"type": "string", "pattern": "^-?\\d+_-?\\d+_\\d+$"},
     "time": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"},
     "sport": {"type": "string", "open": true, "values": ["paragliding", "hanggliding", "rigid"]},
     "directions": {"type": "list", "of": {"type": "string", "values": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]}},
@@ -37,11 +39,11 @@
     "text": {
       "type": "object",
       "fields": {
+        "id": {"always": true, "ref": "textId"},
         "source": {"always": true, "type": "string"},
         "sources": {"type": "list", "of": {"type": "string"}},
         "lang": {"always": true, "type": "string"},
-        "text": {"always": true, "type": "string"},
-        "machineTranslations": {"type": "map", "of": {"type": "string"}}
+        "text": {"always": true, "type": "string"}
       }
     },
     "position": {
@@ -226,7 +228,8 @@
               "east": {"always": true, "type": "integer"},
               "count": {"always": true, "type": "integer"},
               "bytes": {"always": true, "type": "integer"},
-              "sha256": {"always": true, "type": "string"}
+              "sha256": {"always": true, "type": "string"},
+              "area": {"ref": "area"}
             }
           }
         }
@@ -314,7 +317,16 @@
             }
           },
           "launches": {"always": true, "ref": "part"},
-          "landings": {"always": true, "ref": "part"}
+          "landings": {"always": true, "ref": "part"},
+          "translations": {
+            "always": true,
+            "type": "list",
+            "of": {
+              "type": "object",
+              "fields": {"lang": {"always": true, "type": "string"}, "index": {"always": true, "ref": "file"}}
+            }
+          },
+          "archive": {"always": "combined", "ref": "file"}
         }
       }
     },
@@ -562,6 +574,43 @@
         {"name": "link", "type": "string"}
       ]
     },
+    "archive": {"address": "v2/{set}/with-english.zip", "only": "combined", "kind": "zip"},
+    "translationIndex": {
+      "address": "v2/translations/{lang}/index.json",
+      "kind": "json",
+      "content": {
+        "type": "object",
+        "fields": {
+          "lang": {"always": true, "type": "string"},
+          "files": {
+            "always": true,
+            "type": "list",
+            "of": {
+              "type": "object",
+              "include": ["file"],
+              "fields": {
+                "source": {"always": true, "type": "string"},
+                "area": {"always": true, "ref": "area"},
+                "count": {"always": true, "type": "integer"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "translationFile": {
+      "address": "v2/translations/{lang}/{source}/{area}.json",
+      "kind": "json",
+      "content": {
+        "type": "object",
+        "fields": {
+          "lang": {"always": true, "type": "string"},
+          "translations": {"type": "map", "of": {"type": "string"}},
+          "machineTranslations": {"type": "map", "of": {"type": "string"}}
+        }
+      }
+    },
+    "translationLicence": {"address": "v2/translations/LICENSE.txt", "kind": "text"},
     "licence": {"address": "v2/{set}/LICENSE.txt", "kind": "text"},
     "notice": {"address": "v2/{set}/NOTICE.txt", "kind": "text"},
     "manifestSignature": {"address": "v2/{set}/manifest.json.sig", "kind": "signature"},

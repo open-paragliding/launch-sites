@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 import { FORMAT } from "../site/contribute/form.js";
+import { ARCHIVE_FILE } from "./formats/v2.mjs";
+import { TRANSLATIONS } from "./formats/translations.mjs";
 import { GROUP_URL, REPOSITORY_URL, TITLE } from "./landing-page.mjs";
 import { SECOND_URL, SITE_URL } from "./site-pages.mjs";
 
@@ -46,6 +48,32 @@ const count = (number) => number.toLocaleString("en");
 const sizeText = (bytes) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} kB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
 const listOf = (items) => new Intl.ListFormat("en-GB").format(items);
 
+/** The way to English: the archive, or the few lines that do the same with the files. */
+const englishPart = ({ archive, folder, launches, sizes }) => `
+## In English
+
+The texts are in many languages. Translations into English are ready in one archive:
+
+- [${ARCHIVE_FILE}](${SITE_URL}${archive}): launches.geojson and landings.geojson with the English translations in the texts, in \`machineTranslations.en\`, or in \`translations.en\` when a person has translated, ${sizes}
+
+A machine translation can be wrong, and pilots decide by these texts: show the original with it. An entry with \`lang\` \`en\` is English already. The same without the archive, for any language that the manifest lists; the example needs Node.js or a browser:
+
+\`\`\`js
+const get = async (url) => (await fetch(url)).json();
+const manifest = "${folder}/manifest.json";
+const { sources, translations } = await get(manifest);
+const index = new URL(translations.find(({ lang }) => lang === "en").index.path, manifest);
+const files = (await get(index)).files.filter(({ source }) => sources.some(({ key }) => key === source));
+const parts = await Promise.all(files.map(({ path }) => get(new URL(path, index))));
+const english = Object.assign({}, ...parts.map((part) => part.machineTranslations), ...parts.map((part) => part.translations));
+
+const { features } = await get("${SITE_URL}${launches}");
+for (const { properties } of features)
+  for (const text of Object.values(properties.texts ?? {}).flat())
+    if (english[text.id]) text.english = english[text.id];
+\`\`\`
+`;
+
 /**
  * The text of llms.txt.
  *
@@ -62,29 +90,29 @@ export function llmsText({ entries, folders }) {
   const sizes = (file) => `${size(file)}, ${sizeText(gzipSync(textOf(file)).length)} compressed`;
   const launches = ({ launchCount }) => `${count(launchCount)} launches`;
   const landings = ({ landingCount }) => `${count(landingCount)} landing places`;
-  const number = FORMAT.slice(1);
+  const archive = main.kind === "combined" && `${FORMAT}/${main.id}/${ARCHIVE_FILE}`;
   const titles = main.sources.map((id) => entries.find((entry) => entry.id === id)?.title ?? id);
 
   return `# ${TITLE}
 
-> ${launches(main)} and ${landings(main)} for paragliding and hang gliding, worldwide, from open sources. All launches are in one GeoJSON file: ${SITE_URL}${main.files.launches.geojson}
+> ${launches(main)} and ${landings(main)} for paragliding and hang gliding, worldwide, from open sources. All launches are in one GeoJSON file: ${SITE_URL}${main.files.launches.geojson}${archive ? `. With English translations of the texts: ${SITE_URL}${archive}` : ""}
 
 The site has only static files. Reading needs no key and no sign-in.
 
 - Updates: new data of the sources is fetched about every week. \`generatedAt\` in \`index.json\` tells when a set last changed.
 - Compression: the server compresses JSON and GeoJSON by itself if you send \`Accept-Encoding: gzip\`, as \`curl --compressed\` does.
-- Not offered: search or queries on the server, ZIP, KML, GPX. Download a file and filter or convert it yourself.
+- Not offered: search or queries on the server, KML, GPX. Download a file and filter or convert it yourself.
 ${alone.map(({ title, licence }) => `- ${title} is not in the combined database, because its licence (${licence}) does not allow that. It is a set of its own.\n`).join("")}\
-- Version: format ${number} is current and final. Files, fields and their meaning stay. Optional fields, values, files and CSV columns can be added without notice, so skip what you do not know. Anything else changes only in a format ${Number(number) + 1}; format ${number} is then still updated for 12 months.
-- Addresses: the paths below \`/${FORMAT}/\` stay, but the host can change one day. The same files are on two hosts, ${SITE_URL} and ${SECOND_URL}; use the second when the first does not answer.
+- Changes: fields, values, files and CSV columns can be added without notice, so skip what you do not know. A change that breaks apps is announced in the [Telegram group](${GROUP_URL}).
+- Addresses: files and hosts can move. In an app take the addresses from \`index.json\` and the manifests, and follow redirects. The same files are on two hosts, ${SITE_URL} and ${SECOND_URL}; use the second when the first does not answer.
 
 ## All launches in one file
 
 The combined database, \`${main.id}\`: ${listOf(titles)}, each place once.
 
-- [launches.geojson](${SITE_URL}${main.files.launches.geojson}): ${launches(main)} with all fields and texts, ${sizes(main.files.launches.geojson)}
+- [launches.geojson](${SITE_URL}${main.files.launches.geojson}): ${launches(main)} with all fields and the texts in their original languages, ${sizes(main.files.launches.geojson)}
 - [landings.geojson](${SITE_URL}${main.files.landings.geojson}): ${landings(main)}, ${sizes(main.files.landings.geojson)}
-
+${archive ? englishPart({ archive, folder, launches: main.files.launches.geojson, sizes: sizeText(textOf(archive).length) }) : ""}
 ## As a table
 
 The main fields, without the texts.
@@ -94,7 +122,7 @@ The main fields, without the texts.
 
 ## Only the area of a map
 
-- [manifest.json](${folder}/manifest.json): lists the tiles of 2 by 2 degrees with their borders, paths and hashes, ${sizes(main.formats[FORMAT])}. Load only the tiles that you need.
+- [manifest.json](${folder}/manifest.json): lists the tiles of 2 by 2 degrees with their borders, paths and hashes, ${sizes(main.formats[FORMAT])}. Load only the tiles that you need. The \`area\` of a tile names the files with the translations of its texts.
 
 ## One source alone
 
@@ -104,13 +132,13 @@ Every source is also a set of its own, with the same files.
 ${alone.map((entry) => `- [${entry.title}, launches.geojson](${SITE_URL}${entry.files.launches.geojson}): ${launches(entry)}, ${entry.licence}, ${sizes(entry.files.launches.geojson)}\n`).join("")}
 ## Documents
 
-- [The format](${SITE_URL}${FORMAT}/format.txt): all files and fields, how to read them, and what can change. A missing value is unknown, never "none" or "open".
+- [The format](${SITE_URL}${FORMAT}/format.txt): all files and fields, how to read them, translations into other languages, and what can change. A missing value is unknown, never "none" or "open".
 - [Loading the data in an app](${SITE_URL}${FORMAT}/caching.txt): tiles, updates, use without network
 - [contract.json](${SITE_URL}${FORMAT}/contract.json): files, fields, types and values as data
 
 ## Check that the files are genuine
 
-\`index.json\` and the \`manifest.json\` of every set are signed with Ed25519, each in a file \`<name>.sig\` beside it: 64 raw bytes over the exact bytes of the file. The manifest has the SHA-256 of all data files of its set. If you write an app that stores or updates the data, build the check in; for a single look at the data it is not needed.
+\`index.json\` and the \`manifest.json\` of every set are signed with Ed25519, each in a file \`<name>.sig\` beside it: 64 raw bytes over the exact bytes of the file. The manifest has the SHA-256 of all data files of its set, and of the index of each language in \`${FORMAT}/${TRANSLATIONS}/\`; the index has those of the files with the translations. If you write an app that stores or updates the data, build the check in; for a single look at the data it is not needed.
 
 - Public keys: [working.pem](${RAW_URL}keys/working.pem) and [spare.pem](${RAW_URL}keys/spare.pem). Build both into the app and accept a signature by either. Take them from GitHub, never from this site: who can change the data here could change the keys too.
 - [Who published the files](${SITE_URL}${FORMAT}/format.txt#who-published-the-files): the steps, an example in JavaScript, the check with OpenSSL, and what a signature does not show. It is a section of the format.

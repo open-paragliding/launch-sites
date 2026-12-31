@@ -1,8 +1,10 @@
-// Finds English translations whose numbers differ from the original: one is lost, added or changed, or keeps the signs of the
+// Finds translations whose numbers differ from the original: one is lost, added or changed, or keeps the signs of the
 // other language. "1,800 km" is 1.8 km in most of Europe and 1800 km in English, and "400.000 V" is the other way round. It is
 // a list for people to read: a hit can be right.
 //
 // Wind directions are not compared: in the French texts nearly all hits were false, such as the word "NE" or the map "3330 O".
+
+import { isSameLanguage } from "../site/contribute/form.js";
 
 /** Links, and coordinates with their degrees: their signs are no signs of a number. */
 const SKIPPED = /https?:\S+|www\.\S+|\S+\.html?\b|\d+\s*°\s*\d+[\d\s.,'’′"”″\\]*/giu;
@@ -46,11 +48,15 @@ function withoutPartner(ones, others) {
   });
 }
 
-/** The numbers of an original and its translation that do not fit, as `{ lost, added }`; empty lists when all is right. */
-export function numberDifferences(original, translation) {
+/**
+ * The numbers of an original and its translation that do not fit, as `{ lost, added }`; empty lists when all is right. `from` and
+ * `into` are their languages: only whether one is English counts.
+ */
+export function numberDifferences(original, translation, { from = "und", into = "en" } = {}) {
+  const [isFromEnglish, isIntoEnglish] = [from, into].map((lang) => isSameLanguage(lang, "en"));
   // "D 12 500 m" has two numbers and "1 950 m" one: either reading may fit.
   const [grouped, single] = [NUMBER, PLAIN_NUMBER].map((pattern) => {
-    const [before, after] = [numbersOf(original, false, pattern), numbersOf(translation, true, pattern)];
+    const [before, after] = [numbersOf(original, isFromEnglish, pattern), numbersOf(translation, isIntoEnglish, pattern)];
     return { lost: withoutPartner(before, after).map(({ number }) => number), added: withoutPartner(after, before).map(({ number }) => number) };
   });
   const count = ({ lost, added }) => lost.length + added.length;
