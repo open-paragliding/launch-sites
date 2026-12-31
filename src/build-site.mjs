@@ -18,7 +18,7 @@ import { buildFiles, KINDS, namesOf } from "./formats/v2.mjs";
 import { launchMap } from "./landing-map.mjs";
 import { landingPage, MAP_FILE } from "./landing-page.mjs";
 import { documentPages, LLMS_FILE, llmsText } from "./llms.mjs";
-import { positionNotices } from "./merge.mjs";
+import { joinTexts, positionNotices } from "./merge.mjs";
 import { offeredLanguages } from "./page-texts.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
 import { contributePages, LANDING, placePage } from "./site-pages.mjs";
@@ -59,7 +59,8 @@ function catalogEntry(set) {
  * @param sources the sources of readSources, for the reports about their cleaning and corrections
  * @param languages the languages of the page beside English, as offeredLanguages gives them
  */
-export function buildSite({ sets, sources = [], sourceCommit, languages = {} }) {
+export function buildSite({ sets: separate, sources = [], sourceCommit, languages = {} }) {
+  const sets = separate.map(joinTexts);
   const entries = sets.map(catalogEntry);
   const folders = new Map();
   for (const set of sets) {

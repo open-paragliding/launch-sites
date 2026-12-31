@@ -1,9 +1,9 @@
 // Merges the records of one place, a launch or a landing place, that src/match.mjs has grouped: which value comes from
 // which record. Also what people should look at: values that differ a lot, and decisions that do not count.
 
-import { ACCESS_WAYS, AMENITIES, SURFACES } from "../site/contribute/form.js";
+import { ACCESS_WAYS, AMENITIES, isSameLanguage, SURFACES, UNKNOWN_LANGUAGE } from "../site/contribute/form.js";
 import { compareWinds, distanceOf, nameKey } from "./match.mjs";
-import { DIRECTIONS, FLYING, LAUNCH_FIELD_NAMES, LAUNCH_METHODS, sourceOf, SPORTS, TEXT_NAMES, uniqueLandings, withoutEmpty } from "./model.mjs";
+import { DIRECTIONS, FLYING, LAUNCH_FIELD_NAMES, LAUNCH_METHODS, sourceOf, SPORTS, TEXT_NAMES, uniqueLandings, withoutEmpty, wordsOf } from "./model.mjs";
 import { compareIds as compareRecordIds } from "./source.mjs";
 
 /** Orders ids by their source, then as in the files of the source. */
@@ -115,6 +115,49 @@ export function mergeSites(members, prefer = {}, fieldNames = LAUNCH_FIELD_NAMES
   site.members = members.map((member) => member.id);
   site.from = from;
   return withoutEmpty(Object.fromEntries(fieldNames.map((name) => [name, site[name]])));
+}
+
+/**
+ * The texts of a topic in groups of the same text: the same words, in one language or in an unknown one. The same words in
+ * two known languages stay apart: one of the languages is wrong, and nothing here says which.
+ */
+export function groupTexts(entries) {
+  const groups = [];
+  for (const entry of entries) {
+    const isSame = (it) => wordsOf(it.text) === wordsOf(entry.text);
+    const languageOf = (group) => group.find(({ lang }) => lang !== UNKNOWN_LANGUAGE)?.lang ?? UNKNOWN_LANGUAGE;
+    const fits = (group) => [entry.lang, languageOf(group)].includes(UNKNOWN_LANGUAGE) || isSameLanguage(entry.lang, languageOf(group));
+    const group = groups.find((it) => isSame(it[0]) && fits(it));
+    if (group) group.push(entry);
+    else groups.push([entry]);
+  }
+  return groups;
+}
+
+/** One text of a group: that of the first source, with the known language, the translations and all sources. */
+function joinedText(group) {
+  const [first] = group;
+  const sources = unique(group.map(({ source }) => source));
+  const { source, lang, text, ...rest } = first;
+  const known = group.find((entry) => entry.lang !== UNKNOWN_LANGUAGE) ?? first;
+  const { machineTranslations } = group.find((entry) => entry.machineTranslations) ?? {};
+  return { source, ...(sources.length > 1 && { sources }), lang: known.lang, text, ...rest, ...(machineTranslations && { machineTranslations }) };
+}
+
+/**
+ * A combined set in which every text of a topic of a place is there once, whichever sources have it. It is the last step: the
+ * languages, the translations and the corrections belong to the texts of one source.
+ */
+export function joinTexts(set) {
+  if (set.kind !== "combined") return set;
+  const joined = (site) => {
+    if (!site.texts) return site;
+    const topics = Object.entries(site.texts).map(([topic, entries]) => {
+      return [topic, groupTexts(entries).map((group) => (group.length > 1 ? joinedText(group) : group[0]))];
+    });
+    return { ...site, texts: Object.fromEntries(topics) };
+  };
+  return { ...set, launches: set.launches.map(joined), landings: set.landings.map(joined) };
 }
 
 /** Values of the members of a launch or landing place that differ a lot. */

@@ -4,7 +4,7 @@
 
 import { isLandingId } from "../../site/contribute/form.js";
 import { count, day, isObject } from "../fields.mjs";
-import { FIELD_NAMES, freeTexts, isTranslated, landingErrors, launchErrors } from "../model.mjs";
+import { FIELD_NAMES, freeTexts, hasAdditions, landingErrors, launchErrors } from "../model.mjs";
 import { fieldsWithContact } from "../../site/contribute/personal-data.js";
 
 export const key = "own";
@@ -55,7 +55,7 @@ export function checkRecord(record) {
   if (record.texts !== undefined && !isObject(record.texts)) return [...errors, "has invalid texts"];
   const [landing] = landingsOf(record);
   errors.push(...(landing ? landingErrors(landing) : launchErrors(normalize(record))));
-  if (Object.values(record.texts ?? {}).some(isTranslated)) errors.push("has a machine translation");
+  if (Object.values(record.texts ?? {}).some(hasAdditions)) errors.push("has a machine translation or a list of sources");
   errors.push(...fieldsWithContact(freeTexts(record)).map((field) => `has contact data in ${field}`));
   return errors;
 }

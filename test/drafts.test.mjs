@@ -149,4 +149,7 @@ test("a draft finds its text again when the language of the text has become know
   assert.equal(textOfKey(texts, unknown), texts[0]);
   assert.equal(textOfKey(texts, textKey(texts[1])), texts[1]);
   assert.equal(textOfKey(texts, textKey({ ...texts[0], text: "Flache Wiese" })), undefined);
+  // Another source has the same text now, and is named first.
+  const joined = { ...texts[0], source: "pge", sources: ["pge", texts[0].source] };
+  for (const key of [unknown, textKey(texts[0]), textKey(joined)]) assert.equal(textOfKey([joined], key), joined);
 });

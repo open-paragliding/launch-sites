@@ -13,7 +13,7 @@
 | 6 Deduplicate | records of the same place are grouped | [`src/match.mjs`](../src/match.mjs) |
 | 7 Merge | each group becomes one launch or landing place | [`src/merge.mjs`](../src/merge.mjs) |
 | 8 Translate | English machine translations of texts in other languages are added, see [below](#machine-translations) | [`src/translations.mjs`](../src/translations.mjs) |
-| 9 Write | the files of the sets and the reports are written | [`src/build-site.mjs`](../src/build-site.mjs), [`src/formats/`](../src/formats/) |
+| 9 Write | the same text of several sources is joined, the files of the sets and the reports are written | [`src/build-site.mjs`](../src/build-site.mjs), [`src/formats/`](../src/formats/) |
 
 The page for people at the root of the site is filled from the built sets by
 [`src/landing-page.mjs`](../src/landing-page.mjs), its map is drawn from the combined set by
@@ -48,7 +48,8 @@ that use the same rules: pairs with their verdict, and groups.
 [`src/merge.mjs`](../src/merge.mjs) makes one launch of a group. It has the id of the source that comes first in
 `sets.json`; new sources are added at the end, so ids stay. Each value comes from one source, nothing is averaged:
 position, name and altitude from the first source, the wind from the national database, the strictest `status`, and
-all texts, links, landing places, contacts and radio channels. Put together are `launchBy`, `flying`, `level`,
+all texts, links, landing places, contacts and radio channels. The same text of several sources is there once, with all of
+them in `sources`; the build joins these last, when the texts have their languages and translations. Put together are `launchBy`, `flying`, `level`,
 `accessBy`, `surface`, `amenities` and `notFor`, without what is in `sports`, and `bad` of the wind: a direction that
 another source calls bad is added unless the source of the wind calls it good or possible.
 
@@ -90,6 +91,9 @@ the languages that a machine has found, by the ids of the texts; they can be wro
 `und`: a language that the source or a person tells wins, and `npm run check` names the marks that do nothing for this
 reason. English texts are marked too. A text without words or in several languages has no mark and stays `und`.
 
+When a source takes over a text of a [correction](contributing-data.md#corrections) without its language, the import adds
+the language that the person has told.
+
 The marks are put on after the corrections, as the id is made from the published text. They stay out of
 `corrections/`: to correct a wrong one, `add` the right language. [Languages and translations](translating.md) has the rules.
 
@@ -122,7 +126,7 @@ node src/update-translations.mjs compare [<file>] # lists those with other numbe
 | Path | Content |
 |---|---|
 | `sources/<source>/source.json` | written by people: licence, attribution, rules of the import and its limits for launches and landing places |
-| `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import, `changedTexts`: places whose texts are no longer those of a [correction](contributing-data.md#corrections) |
+| `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import, `changedTexts`: places that are no longer as a [correction](contributing-data.md#corrections) with a `textHash` knows them, with `gone` after the id for a removal |
 | `sources/<source>/sites/` | the records with the values of the source, one file for each country or area; FFVL and OpenStreetMap without contact data of persons |
 | `sources/<source>/LICENSE.md` | licence of this data and our changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
@@ -161,7 +165,9 @@ it needs a format 3.
 `node src/import.mjs <source>` fetches a source and writes its folder; with `--from <file>` it takes a saved answer.
 Sources with `"schedule": "weekly"` in `source.json` are imported every week. The import waits for nobody. What a person
 should read goes into an issue, see [Corrections](contributing-data.md#corrections); the list is made by
-[`src/reading-list.mjs`](../src/reading-list.mjs).
+[`src/reading-list.mjs`](../src/reading-list.mjs). The import also removes the corrections that the source has taken
+over. The summary in its pull request says how many texts of all sources have no known language, how many wait for a
+translation, and how many of them are new.
 
 ### Where it is published
 

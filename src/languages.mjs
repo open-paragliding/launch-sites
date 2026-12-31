@@ -1,6 +1,7 @@
 // The languages of texts whose source does not tell them, such as all of ParaglidingEarth. A machine has found them, so they
 // can be wrong. They are ours, so they are apart from the data of the source: languages/<source>.json has them by the ids of
-// the texts, see src/text-files.mjs. src/update-languages.mjs writes the files; nothing here finds a language.
+// the texts, see src/text-files.mjs. src/update-languages.mjs writes the files; nothing here finds a language. src/import.mjs
+// adds what a person has told, when the source takes over the text without its language.
 //
 // A mark only takes the place of `und`. What the source or a person says about a language always wins. A text without words,
 // or in several languages, gets no mark and stays `und`.
@@ -22,9 +23,12 @@ const isUnknown = ({ lang }) => lang === UNKNOWN_LANGUAGE;
 /** `languages` is what readTextFiles gives. A text belongs to the source in its entry: a correction can bring one of `own`. */
 const markOf = (languages, { source, text }) => languages.get(source)?.[textId(text)];
 
+/** Gives a function for a text: with its marked language, when nobody tells one. */
+export const markedBy = (languages) => (entry) => (isUnknown(entry) ? { ...entry, lang: markOf(languages, entry) ?? entry.lang } : entry);
+
 /** The launches or landing places with the marked languages. */
 export function applyLanguages(sites, languages) {
-  const marked = (entry) => (isUnknown(entry) ? { ...entry, lang: markOf(languages, entry) ?? entry.lang } : entry);
+  const marked = markedBy(languages);
   return sites.map((site) => {
     if (!site.texts) return site;
     return { ...site, texts: Object.fromEntries(Object.entries(site.texts).map(([topic, entries]) => [topic, entries.map(marked)])) };
