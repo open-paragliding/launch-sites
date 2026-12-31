@@ -253,7 +253,6 @@ async function main() {
   printResult("sets.json", minimumErrors(await readJson(path.join(root, "sets.json")), sources));
   if (process.exitCode) return;
   const input = await readSources(root);
-  printResult(`marks in ${LANGUAGE_FILES.folder}`, needlessMarks(input.sources, input.languages));
   const hashErrors = textHashErrors(input.sources);
   printResult("textHash in corrections", hashErrors);
   if (hashErrors.length > 0) {
@@ -261,7 +260,8 @@ async function main() {
   }
   const errors = decisionErrors(input.decisions, keys);
   printResult("matching/decisions.json", errors);
-  // Only notices: an import can cause them.
+  // Only notices: an import or a contribution can cause them.
+  for (const notice of needlessMarks(input.sources, input.languages)) console.warn(`  - ${LANGUAGE_FILES.folder}/${notice}`);
   if (errors.length === 0) for (const notice of makeSets(input).flatMap(positionNotices)) console.warn(`  - ${notice}`);
 }
 

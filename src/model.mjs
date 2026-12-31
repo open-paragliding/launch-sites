@@ -92,7 +92,6 @@ const isPosition = (value) => Math.abs(value?.lat) <= 90 && Math.abs(value?.lon)
 const isFilled = (value) => typeof value === "string" && value.trim() !== "";
 const isMissingOr = (check) => (value) => value === undefined || check(value);
 /** A tag of BCP 47, such as de, pt-BR or sr-Latn; "und" is an unknown language. */
-/** A language as a BCP 47 tag, if need be with its script and region. */
 export const isLanguage = (value) => typeof value === "string" && /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/u.test(value);
 const hasOnly = (value, names) => isObject(value) && Object.keys(value).every((name) => names.includes(name));
 

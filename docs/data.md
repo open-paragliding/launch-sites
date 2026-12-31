@@ -87,8 +87,8 @@ are too far from their launch, `dropped.tsv` has the records that are neither.
 
 ParaglidingEarth does not say in which language a text is, so the source gives it as `und`. `languages/<source>.json` has
 the languages that a machine has found, by the ids of the texts; they can be wrong. Such a mark only takes the place of
-`und`: a language that the source or a person tells wins, and `npm run check` fails for a mark on a text whose source
-tells it. English texts are marked too. A text without words or in several languages has no mark and stays `und`.
+`und`: a language that the source or a person tells wins, and `npm run check` names the marks that do nothing for this
+reason. English texts are marked too. A text without words or in several languages has no mark and stays `und`.
 
 The marks are put on after the corrections, as the id is made from the published text. They stay out of
 `corrections/`: to correct a wrong one, `add` the right language. [Languages and translations](translating.md) has the rules.

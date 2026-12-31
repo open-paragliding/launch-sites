@@ -43,6 +43,8 @@ are examples. Keep them outside the repository.
    node src/update-languages.mjs missing ../no-language.json
    ```
 
+   The texts that were judged to have no language, or several, are always in this list too: they have no mark.
+
 2. Find their languages, write them as `[{ "id": "…", "lang": "de" }]`, and add them:
 
    ```sh
@@ -68,7 +70,8 @@ are examples. Keep them outside the repository.
    Without a file it compares all translations that are stored. It does not compare wind directions: too many hits were
    false, such as the French word “NE”. The second model has to look at them; “O” in French is “W” in English.
 6. Let the second model read every text and correct the errors.
-7. Add the translations and check the files. `add` refuses markup and contacts that the original does not have.
+7. Add the translations and check the files. `add` refuses markup, contacts that the original does not have, and signs
+   that cannot be shown: write a lost “°” of the original rightly.
 
    ```sh
    node src/update-translations.mjs add ../translations.json

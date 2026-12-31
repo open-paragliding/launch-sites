@@ -8,14 +8,13 @@
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { LANGUAGE_FILES, unknownTexts } from "./languages.mjs";
+import { LANGUAGE_FILES, unknownTexts, unmarkedPlaces } from "./languages.mjs";
 import { readSources } from "./pipeline.mjs";
 import { addEntries, collectTexts, missingEntries, runCommand, unusedEntries } from "./text-files.mjs";
 
 async function readState(root) {
   const { sources, languages } = await readSources(root);
-  const places = sources.flatMap(({ launches, landings }) => [...launches, ...landings]);
-  const wanted = collectTexts(places, (entries) => unknownTexts(entries, languages), ({ topic, place }) => ({ topic, country: place.country }));
+  const wanted = collectTexts(unmarkedPlaces(sources), unknownTexts, ({ topic, place }) => ({ topic, country: place.country }));
   return { sources, wanted, stored: languages };
 }
 

@@ -10,7 +10,7 @@ const SKIPPED = /https?:\S+|www\.\S+|\S+\.html?\b|\d+\s*°\s*\d+[\d\s.,'’′"�
 const NUMBER = /(?<!\d[.,]?)\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?![\d.,]*\d)|\d+(?:[.,]\d+)*/gu;
 const PLAIN_NUMBER = /\d+(?:[.,]\d+)*/gu;
 /** What makes a number with a sign a quantity. Without it "2,1" can be two numbers and "143,9875" a frequency. */
-const UNIT = /^\s?(?:k?ms?|kilom[eè]tres?|m[eè]tres?|k?v|volts?|ha|kg|km\/h|h|ft|feet|nm|%|€)(?![\p{L}\d])/iu;
+const UNIT = /^\s?(?:k?ms?|mts?|msnm|slm|kilom[eè]tres?|m[eè]tres?|metros|metri|k?v|volts?|ha|kg|km\/h|h|ft|feet|nm|%|€)(?![\p{L}\d])/iu;
 /** More than one sign, but for thousands: a telephone number, a list or a version. */
 const SIMPLE = /^\d+(?:[.,]\d+)?$|^\d{1,3}(?:[., \u00A0\u202F]\d{3})+(?:[.,]\d+)?$/u;
 const RATIO = /(?:ratio|finesse)[^\d.;]{0,60}$/iu;

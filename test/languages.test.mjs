@@ -56,7 +56,7 @@ test("a corrected text keeps its mark, one of own too, and a language that a per
   assert.deepEqual(texts.rules, [entry("oc", FRENCH)]);
 });
 
-test("the check finds wrong languages, and marks for texts whose source tells the language", async (t) => {
+test("the check finds wrong languages, and names marks for texts whose language is told", async (t) => {
   const errorsOf = (lang) => textFileErrors({ [textId("a")]: lang }, LANGUAGE_FILES);
   for (const lang of ["en", "de", "pt-BR", "sr-Latn", "zh-Hant-TW", "fil"]) assert.deepEqual(errorsOf(lang), [], lang);
   for (const lang of ["und", "xx", "qqq", "mul", "zxx", "EN", "english", "pt-br", "en-", "", null, 1, ["en"]]) assert.match(errorsOf(lang).join(), /no known language/u, String(lang));
@@ -66,12 +66,12 @@ test("the check finds wrong languages, and marks for texts whose source tells th
   assert.deepEqual(await check({ [PGE_FILE]: MARKS }), []);
   assert.deepEqual(await check({ "languages/other.json": {} }), ["other.json is not of a source"]);
   assert.match((await check({ [PGE_FILE]: { [textId(GERMAN)]: "und" } })).join(), /^pge\.json .*no known language/u);
-  await assert.rejects(readSources(await repository(t, { [PGE_FILE]: { [textId(GERMAN)]: "und" } })), /languages\/pge\.json/u);
+  await assert.rejects(readSources(await repository(t, { [PGE_FILE]: { [textId(GERMAN)]: "Call Anna" } })), ({ message }) => /languages\/pge\.json/u.test(message) && !message.includes("Anna"));
 
-  const launches = (lang) => [{ key: "ffvl", originals: { launches: [{ id: "ffvl:1", texts: { rules: [entry(lang, FRENCH, "ffvl")] } }], landings: [] } }];
+  const launches = (lang) => [{ key: "ffvl", unmarked: { launches: [{ id: "ffvl:1", texts: { rules: [entry(lang, FRENCH, "ffvl")] } }], landings: [] } }];
   const marks = new Map([["ffvl", { [textId(FRENCH)]: "fr" }]]);
   assert.deepEqual(needlessMarks(launches("und"), marks), []);
-  assert.deepEqual(needlessMarks(launches("fr"), marks), [`ffvl.json ${textId(FRENCH)} is for a text whose source tells the language`]);
+  assert.deepEqual(needlessMarks(launches("fr"), marks), [`ffvl.json ${textId(FRENCH)} is for a text whose language is told`]);
 });
 
 test("the script lists the unknown texts, adds their languages and removes unused ones; then they can be translated", async (t) => {
@@ -103,27 +103,52 @@ test("the script lists the unknown texts, adds their languages and removes unuse
   assert.equal(await readFile(path.join(changed, PGE_FILE), "utf8"), formatJson({ [textId(GERMAN)]: "de" }));
 });
 
-test("an edit that names a text by its key from before the mark still replaces it, and no mark gets into a correction", async (t) => {
-  const input = await readSources(await repository(t, { ...FILES, [PGE_FILE]: MARKS }));
-  const values = (key, more = {}) => ({
-    "change-type": "correct", "place-kind": "launch", "place-id": "pge:1", "place-description": "Flache Wiese", "text-language": "de",
-    "replaced-texts": `description ${key}`, observed: "2026-08-15", basis: "I flew there", ...more,
-  });
-  const correctionOf = (it) => {
-    const { problems, files, notes } = planContribution({ body: issueBody(it), issue: 5, input, now: NOW });
-    assert.deepEqual([problems, notes], [[], []]);
-    return JSON.parse(files.get("corrections/pge.json")).map(({ was, value }) => [was, value]);
-  };
-  const [old, present] = ["und", "de"].map((lang) => textKey(entry(lang, GERMAN)));
-  for (const key of [old, present]) assert.deepEqual(correctionOf(values(key)), [[[entry("und", GERMAN)], [entry("de", "Flache Wiese", "own")]]]);
-  // Beside another text the published one is repeated as its source has it.
-  assert.deepEqual(correctionOf(values(old, { "text-language": "en", "place-description": "Flat meadow" })), [
-    [[entry("und", GERMAN)], [entry("und", GERMAN), entry("en", "Flat meadow", "own")]],
-  ]);
-  // The queue passes on the present key.
-  const { problems, body } = planEntry({ content: JSON.stringify(values(old)), consent: CONSENT }, { input, now: NOW });
-  assert.deepEqual(problems, []);
-  assert.ok(body.includes(`description ${present}`));
+const edit = (key, more = {}) => ({
+  "change-type": "correct", "place-kind": "launch", "place-id": "pge:1", "place-description": "Flache Wiese", "text-language": "de",
+  "replaced-texts": key && `description ${key}`, observed: "2026-08-15", basis: "I flew there", ...more,
+});
+const keyIn = (lang) => textKey(entry(lang, GERMAN));
+const inputWith = async (t, mark, files = {}) => readSources(await repository(t, { ...FILES, ...(mark && { [PGE_FILE]: { [textId(GERMAN)]: mark } }), ...files }));
+/** What becomes of the description, without a note. */
+function descriptionAfter(input, values) {
+  const { problems, files, notes } = planContribution({ body: issueBody(values), issue: 5, input, now: NOW });
+  assert.deepEqual([problems, notes], [[], []]);
+  return JSON.parse(files.get("corrections/pge.json")).find(({ field }) => field === "texts.description").value;
+}
+const mine = (lang, text = "Flache Wiese") => entry(lang, text, "own");
+
+test("an edit replaces the text in the language that the person has seen, whatever its mark is now", async (t) => {
+  // Seen without a language: a mark that says something else does not count.
+  for (const mark of [undefined, "de", "nl"]) {
+    const input = await inputWith(t, mark);
+    assert.deepEqual(descriptionAfter(input, edit(keyIn("und"))), [mine("de")]);
+    assert.deepEqual(descriptionAfter(input, edit(keyIn("und"), { "place-description": GERMAN })), [entry("de", GERMAN)]);
+    const { problems, body } = planEntry({ content: JSON.stringify(edit(keyIn("und"))), consent: CONSENT }, { input, now: NOW });
+    assert.deepEqual(problems, []);
+    assert.ok(body.includes(`description ${keyIn("und")}`));
+  }
+  // Seen with a mark that is repaired or removed since.
+  for (const mark of [undefined, "de", "nl"]) assert.deepEqual(descriptionAfter(await inputWith(t, mark), edit(keyIn("de"))), [mine("de")]);
+  // Seen in German: an English text is a translation, and both stay.
+  const english = { "text-language": "en", "place-description": "Flat meadow" };
+  assert.deepEqual(descriptionAfter(await inputWith(t, "de"), edit(keyIn("de"), english)), [entry("und", GERMAN), mine("en", "Flat meadow")]);
+});
+
+test("a contact of an organisation stays in an edited text, also when the text has got a mark since", async (t) => {
+  const text = "Tower Innsbruck: +43 512 1234567";
+  const input = await readSources(await repository(t, FILES));
+  for (const lists of [input.sources[0], input.sources[0].unmarked]) lists.launches[0].texts.description = [entry(lists === input.sources[0] ? "nl" : "und", text)];
+  const values = edit(textKey(entry("und", text)), { "place-description": `${text}\nSteile Wiese.` });
+  assert.deepEqual(descriptionAfter(input, values), [mine("de", `${text}\nSteile Wiese.`)]);
+  assert.ok(planEntry({ content: JSON.stringify(values), consent: CONSENT }, { input, now: NOW }).body.includes("1234567"));
+});
+
+test("a correction keeps the languages that people tell, and no mark gets into it", async (t) => {
+  const told = { "corrections/pge.json": [{ id: "pge:1", field: "texts.description", was: [entry("und", GERMAN)], value: [entry("de", GERMAN)], reason: "seen", date: "2026-08-15", issue: 4 }] };
+  const added = edit(undefined, { "text-language": "en", "place-description": "Flat meadow" });
+  assert.deepEqual(descriptionAfter(await inputWith(t, "de", told), added), [entry("de", GERMAN), mine("en", "Flat meadow")]);
+  assert.deepEqual(descriptionAfter(await inputWith(t, "de"), added), [entry("und", GERMAN), mine("en", "Flat meadow")]);
+  for (const seen of ["und", "de-AT"]) assert.deepEqual(descriptionAfter(await inputWith(t, "de-AT"), edit(keyIn(seen))), [mine("de")]);
 });
 
 test("English texts of ParaglidingEarth take no translation away from the texts of FFVL, in no set", async () => {

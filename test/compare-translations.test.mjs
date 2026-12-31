@@ -21,6 +21,8 @@ test("numbers with another value, or with the signs of the other language, are f
     ["(~1.950m )", "(~1.950m )"],
     ["500.000 IGN OACI", "500.000 IGN OACI"],
     ["pendant 1,5 km", "for 1,5 km"],
+    ["a 1.500 mts", "at 1.500 mts"],
+    ["1.200 msnm, 1.300 slm, 1.400 metri, 1.500 metros", "1.200 msnm, 1.300 slm, 1.400 metri, 1.500 metros"],
     ["finesse de 6,5", "glide ratio of 6,5"],
     ["la finesse pour passer\nest de 5,5", "the glide ratio to clear it\nis 5,5"],
     ["à 300 m du déco", "200 m from launch"],

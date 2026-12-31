@@ -43,8 +43,8 @@ export const translationsFile = (key) => textFile(TRANSLATION_FILES, key);
 
 /**
  * The texts of a topic in a known language other than English, of each source that has none in English there. Another source
- * does not count: its text can say something else, and the set of one source alone would have another translation than the
- * combined one. A text such as "S" or "R.A.S." has no words to translate.
+ * does not count: its text can say something else. In a combined set the joined places of one source are one place, so an
+ * English text of one of them takes the translation from the others, which they have in the set of their source. A text such as "S" or "R.A.S." has no words to translate.
  */
 function textsToTranslate(entries) {
   const isEnglish = ({ lang }) => isSameLanguage(lang, TO);
