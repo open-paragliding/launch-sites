@@ -2,6 +2,9 @@
 
 This is a public repository: everything here is in English and holds no private data.
 
+Who only translates texts or reviews translations by [the guide for it](docs/machine-translation/README.md) follows that guide alone, and needs neither the skill
+nor the overlay below.
+
 ## Development workflow
 
 Develop with the [dev-flow](https://github.com/Dmitry-Borodin/dev-flow) skill; if it is not loaded,

@@ -95,7 +95,7 @@ When a source takes over a text of a [correction](contributing-data.md#correctio
 the language that the person has told.
 
 The marks are put on after the corrections, as the id is made from the published text. They stay out of
-`corrections/`: to correct a wrong one, `add` the right language. [Languages and translations](translating.md) has the rules.
+`corrections/`: to correct a wrong one, `add` the right language. [Languages and translations](translating.md#rules-for-the-language) has the rules.
 
 ```sh
 node src/update-languages.mjs missing <file>   # writes the texts in an unknown language: [{ id, topic, country, text }]
@@ -113,22 +113,29 @@ another text than “NO” in English, and other white space makes no other text
 
 `translations/<lang>/<source>.json` has the machine translations of the texts of a source into a language, by the ids of the published
 files: `"<id>": "Steep meadow"`. A text in a known other language gets one when the same source has no text in that language in that topic
-of the place, in all sets but `osm`. Today there are English ones. One language model makes them and another one checks them; no person does.
+of the place, in all sets but `osm`. Today there are English ones. Language models make them.
 
 `translations/<lang>/people/<source>.json` has those by people: `"<id>": { "text", "date", "issue" }`. They count more than those of
 the machine and can be there for any text in another language, also for one in `und` and one of OpenStreetMap. They are found by the
 id in the files of all sources, so they stay when an import brings the words of a correction. Of several the latest counts.
 Without one the translation of the machine is published, that of the first source that has the text and wants it translated.
 
-[Languages and translations](translating.md) says how to add or repair them. The scripts translate nothing, they only keep the files,
+`translations/<lang>/contributed/` has what the machines of other people have translated, one file for each part that somebody has sent, for the texts of all sources.
+They count last, the first file by name before the others. [`src/contributed.mjs`](../src/contributed.mjs) checks and reads them.
+
+[Translate with a language model](machine-translation/README.md) says how people make them, [Languages and translations](translating.md) how to repair them. The scripts translate nothing, they only keep the files,
 apart from the data of the sources. A translation ends by itself when an import, a correction or a mark changes the words or the
-language of the text. That stops neither the import nor the build. The commands read and write only the files of the machine:
+language of the text. That stops neither the import nor the build. The commands leave those by people alone:
 
 ```sh
 node src/update-translations.mjs missing <lang> <file>    # writes the texts without a translation: [{ id, lang, topic, text }]
 node src/update-translations.mjs add <lang> <file>        # takes machine translations, also better ones: [{ id, text }]
 node src/update-translations.mjs unused <lang>            # lists those whose text is gone; remove-unused removes them
 node src/update-translations.mjs compare <lang> [<file>]  # lists those with other numbers than their original, to be read
+node src/update-translations.mjs parts <lang>             # lists what is left in the sixteen parts of the ids
+node src/update-translations.mjs work <lang> <folder> <part>               # writes a part in batches for a model
+node src/update-translations.mjs deliver <lang> <folder> <model> <effort>  # makes a contributed file of the answers
+node src/update-translations.mjs review <file> <folder>  # writes a contributed file with the originals beside it
 ```
 
 `missing` leaves out what a person has translated, and `compare` without a file reads what is published by the machine.
@@ -154,6 +161,7 @@ the source whose place it corrects.
 | `languages/<source>.json` | the languages that a machine has found for texts of a source, by the ids of the texts, under [their licence](../languages/LICENSE.md) |
 | `translations/<lang>/<source>.json` | machine translations of the texts of a source, by the ids of the published files, under [their licence](../translations/LICENSE.md) |
 | `translations/<lang>/people/<source>.json` | the same by people, each with its date and its issue |
+| `translations/<lang>/contributed/` | machine translations that other people have sent, for all sources |
 | `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: the page of the contributions, styles, scripts and pictures |
 | `hosting/` | settings of the copy of the site on Cloudflare |

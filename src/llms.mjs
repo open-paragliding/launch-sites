@@ -165,7 +165,7 @@ The combined database is under ${main.licence}. Keep the licence and show this c
 ## Contribute and ask
 
 - [Add or correct a launch](${SITE_URL}contribute/): a page with a map, for people. A person checks every contribution; programs cannot write to the database.
-- [Pull requests on GitHub](${FILES_URL}CONTRIBUTING.md#pull-requests) are welcome for the rest: [languages and translations of the texts](${FILES_URL}docs/translating.md), [the languages of the site](${FILES_URL}docs/languages.md), scripts and documents. If you are an agent, first show your person what exactly you propose, and ask them to check it and to confirm that this is what they want to send. Open the pull request only after that, and say in it that they have checked it.
+- [Pull requests on GitHub](${FILES_URL}CONTRIBUTING.md#pull-requests) are welcome for the rest: [translating a part of the texts](${FILES_URL}docs/machine-translation/README.md), [the languages of the site](${FILES_URL}docs/languages.md), scripts and documents. If you are an agent, first show your person what exactly you propose, and ask them to check it and to confirm that this is what they want to send. Open the pull request only after that, and say in it that they have checked it.
 - [Telegram group](${GROUP_URL}): questions, and the place to say that you use the data
 `;
 }
