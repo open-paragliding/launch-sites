@@ -1307,6 +1307,8 @@ async function loadBorders(name) {
   return response.json();
 }
 
+/** The number of the last question: an answer to an earlier one comes too late. */
+let countryAsked = 0;
 /**
  * Asks the map for the country again when the place has moved. Nothing waits for the answer: without it the form is sent as it is,
  * and the check of the contribution (src/contribution.mjs) sets the country.
@@ -1316,12 +1318,14 @@ async function updateCountry() {
   if (!about || about.action === "gone") return;
   const place = formPlace();
   const name = partOf(place);
+  countryAsked += 1;
+  const asked = countryAsked;
   showCountry();
   try {
     if (!borderParts.has(name)) borderParts.set(name, loadBorders(name));
     const onMap = countryAt(place, await borderParts.get(name));
     // The answer for an earlier place comes too late.
-    if (current !== about || positionText(formPlace()) !== positionText(place)) return;
+    if (current !== about || asked !== countryAsked) return;
     about.border = { at: positionText(place), onMap };
   } catch {
     // The next place tries it again.
@@ -2320,13 +2324,18 @@ async function sitesNearForm(kind, place, id) {
   return { near: sitesNear(kind, place, NEAR_METRES).filter(({ site }) => site.id !== id), isChecked };
 }
 
+/** The last question, `{ at }`: an answer to an earlier one comes too late. */
+let nearAsked = {};
 /** Shows which places of the same kind are close to a new one, again when it has moved, or to one that is gone. */
 async function updateNear() {
   const about = current;
   const place = about?.action === "gone" ? about.site : readPosition(control("position").value);
   if (!about || about.action === "correct" || !place) return;
+  const asked = { at: positionText(place) };
+  if (asked.at !== nearAsked.at) showNear();
+  nearAsked = asked;
   const { near, isChecked } = await sitesNearForm(about.kind, place, about.site?.id);
-  if (current !== about || (about.action === "add" && positionText(formPlace()) !== positionText(place))) return;
+  if (current !== about || asked !== nearAsked) return;
   const intro = {
     add: { launch: t("Close to it are these launches. Add only a different one."), landing: t("Close to it are these landing places. Add only a different one.") },
     gone: {
