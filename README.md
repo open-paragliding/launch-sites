@@ -69,6 +69,7 @@ To work on the data or the scripts:
 - [How the data is made](docs/data.md): sources, matching, layout, build and check.
 - [Contributed data](docs/contributing-data.md): corrections and the queue of the page.
 - [Contacts](docs/contacts.md): what is shown and what is hidden.
+- [Languages and translations of the texts](docs/translating.md): how to add or repair them.
 - [Languages of the site](docs/languages.md): how to change or add a translation.
 
 ## Licence

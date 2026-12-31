@@ -91,7 +91,7 @@ the languages that a machine has found, by the ids of the texts; they can be wro
 tells it. English texts are marked too. A text without words or in several languages has no mark and stays `und`.
 
 The marks are put on after the corrections, as the id is made from the published text. They stay out of
-`corrections/`: to correct a wrong one, `add` the right language.
+`corrections/`: to correct a wrong one, `add` the right language. [Languages and translations](translating.md) has the rules.
 
 ```sh
 node src/update-languages.mjs missing <file>   # writes the texts in an unknown language: [{ id, topic, country, text }]
@@ -103,11 +103,12 @@ Add the languages first, then the translations: a text in an unknown language ge
 
 ## Machine translations
 
-A text in a known language other than English gets an English machine translation when the same source has no English text
-in that topic of the place, in all sets but `osm`. One language model makes them, another one has checked only a part, and
-no person has checked any. The scripts translate nothing, they only keep the files in `translations/`, apart from the data
-of the sources. The id of a text is the start of its SHA-256, so a translation ends by itself when an import or a
-correction changes the text. That stops neither the import nor the build.
+A text in a known language other than English gets an English machine translation when the same source has no English
+text in that topic of the place, in all sets but `osm`. One language model makes it and another one checks it; no person
+does. [Languages and translations](translating.md) says how to add or repair them. The scripts translate nothing, they
+only keep the files in `translations/`, apart from the data of the sources. The id of a text is the start of its
+SHA-256, so a translation ends by itself when an import or a correction changes the text. That stops neither the import
+nor the build.
 
 ```sh
 node src/update-translations.mjs missing <file>   # writes the texts without a translation: [{ id, lang, topic, text }]

@@ -14,3 +14,5 @@ them. As far as there are rights of ours in them, they are licensed under each o
 
 So a source can take the languages of its texts and publish them with its own data, under its own licence. Those in a
 published set are released there under the licence of that set.
+
+[Languages and translations of the texts](../docs/translating.md) says how they are made and how to add some.

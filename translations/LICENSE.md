@@ -17,3 +17,5 @@ published set are released there under the licence of that set.
 
 What they translate stays under the licence of its source, see [LICENSE-DATA.md](../LICENSE-DATA.md): name the source
 when you use them.
+
+[Languages and translations of the texts](../docs/translating.md) says how they are made and how to add some.

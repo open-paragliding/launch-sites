@@ -125,10 +125,9 @@ notice. A text in `und` has none, nor has OpenStreetMap.
 { "source": "ffvl", "lang": "fr", "text": "Interdit par vent d'ouest.", "machineTranslations": { "en": "Forbidden in west wind." } }
 ```
 
-**A machine translation is unreliable.** One language model has made them all, another one has checked only a part, and no
-person has checked any. It can mislead a pilot and lead to danger, so use it at your own risk. An app that shows it marks
-it as a machine translation and keeps the original at hand. It can be missing for any text, and vanish when the original
-changes.
+**A machine translation is unreliable.** One language model has made it and another one has checked it; no person has.
+It can mislead a pilot and lead to danger, so use it at your own risk. An app that shows it marks it as a machine
+translation and keeps the original at hand. It can be missing for any text, and vanish when the original changes.
 
 ## How to read the files
 
