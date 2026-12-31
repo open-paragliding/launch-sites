@@ -25,7 +25,7 @@ import { count, day, fieldErrors, filledText, isObject, matches, optional, text 
 import { freeTexts, hasAdditions, LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, withoutEmpty, wordsOf } from "./model.mjs";
 import { contactsOf, fieldsWithContact } from "../site/contribute/personal-data.js";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
-import { textId } from "./text-files.mjs";
+import { idOfWords } from "./text-files.mjs";
 
 export const CORRECTIONS_FOLDER = "corrections";
 /** `position` stands for `lat` and `lon` together. */
@@ -132,7 +132,7 @@ export function correctionErrors(entry, key) {
   if (field === "contacts" && (entry.issue === undefined || entry.was !== null)) {
     errors.push("is a contact without an issue or with the one before");
   }
-  if (field.startsWith("texts.") && [entry.was, value].some(hasAdditions)) errors.push("has an id of a text or a list of sources");
+  if (field.startsWith("texts.") && [entry.was, value].some(hasAdditions)) errors.push("has an id of a text, a translation or a list of sources");
   const isLanding = isLandingId(entry.id);
   if (isLanding && !LANDING_FIELDS.includes(field)) return [...errors, `has a field that landing places do not have: ${field}`];
   const place = { id: entry.id, lat: 0, lon: 0 };
@@ -203,7 +203,7 @@ export async function writeCorrections(root, key, entries) {
 
 /**
  * The corrections of a source as `{ kept, taken, languages }`: `taken` are those whose value the source has now. `languages`
- * are those that people have told for its texts and that it does not tell itself, by the ids of the texts.
+ * are those that people have told for its texts and that it does not tell itself, by the ids of the words.
  */
 export function splitTaken(sites, corrections, key) {
   const nameOf = ({ id, field }) => `${id} ${field}`;
@@ -214,7 +214,7 @@ export function splitTaken(sites, corrections, key) {
   const languages = taken.filter(({ field }) => field.startsWith("texts.")).flatMap(({ id, field, value }) => {
     // The same words in the same order, see isTakenOver.
     const told = (valueOf(byId.get(id), field) ?? []).map((entry, index) => ({ ...entry, told: value[index].lang }));
-    return told.filter((entry) => entry.lang === UNKNOWN_LANGUAGE && entry.told !== UNKNOWN_LANGUAGE).map((entry) => [textId(entry.text), entry.told]);
+    return told.filter((entry) => entry.lang === UNKNOWN_LANGUAGE && entry.told !== UNKNOWN_LANGUAGE).map((entry) => [idOfWords(entry.text), entry.told]);
   });
   return { kept: corrections.filter((entry) => !isTaken(entry)), taken, languages: Object.fromEntries(languages) };
 }

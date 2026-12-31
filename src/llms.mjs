@@ -56,7 +56,7 @@ The texts are in many languages. Translations into English are ready in one arch
 
 - [${ARCHIVE_FILE}](${SITE_URL}${archive}): launches.geojson and landings.geojson with the English translations in the texts, in \`machineTranslations.en\`, or in \`translations.en\` when a person has translated, ${sizes}
 
-A machine translation can be wrong, and pilots decide by these texts: show the original with it. An entry with \`lang\` \`en\` is English already. The same without the archive, for any language that the manifest lists; the example needs Node.js or a browser:
+A machine translation can be wrong, and pilots decide by these texts: show the original with it. An entry with \`lang\` \`en\` is English already and has none. The same without the archive, for any language that the manifest lists; the example needs Node.js or a browser:
 
 \`\`\`js
 const get = async (url) => (await fetch(url)).json();

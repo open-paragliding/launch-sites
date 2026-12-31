@@ -77,15 +77,19 @@ export function freeTexts({ name, otherNames, level, radio, texts }) {
     ...listOf(level).flatMap((entry) => [["level", entry?.system], ["level", entry?.value]]),
     ...listOf(radio).map((entry) => ["radio", entry?.channel]),
     ...Object.entries(texts ?? {}).flatMap(([topic, entries]) =>
-      listOf(entries).map((entry) => [`texts.${topic}`, entry?.text]),
+      listOf(entries).flatMap((entry) =>
+        [entry?.text, ...TRANSLATION_FIELDS.flatMap((name) => Object.values(entry?.[name] ?? {}))].map((text) => [`texts.${topic}`, text])),
     ),
   ];
   return found.filter(([, text]) => typeof text === "string").map(([field, text]) => ({ field, text }));
 }
 
+/** Translations are in files of their own. A record with one is refused, and a contact in it is found. */
+const TRANSLATION_FIELDS = ["translations", "machineTranslations"];
+
 /** Whether a list of `texts` has what only the build adds. People write no such entry, see docs/v2/format.md. */
 export const hasAdditions = (entries) =>
-  Array.isArray(entries) && entries.some((entry) => entry?.id !== undefined || entry?.sources !== undefined);
+  Array.isArray(entries) && entries.some((entry) => ["id", "sources", ...TRANSLATION_FIELDS].some((name) => entry?.[name] !== undefined));
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const isList = (check) => (value) => Array.isArray(value) && value.length > 0 && value.every(check);
@@ -99,7 +103,7 @@ const isMissingOr = (check) => (value) => value === undefined || check(value);
 export const isLanguage = (value) => typeof value === "string" && /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/u.test(value);
 const hasOnly = (value, names) => isObject(value) && Object.keys(value).every((name) => names.includes(name));
 
-/** An entry of `texts`. The files of a set have an `id` in each, see textId in src/text-files.mjs. */
+/** An entry of `texts`. The files of a set have an `id` in each, see idInLanguage in src/text-files.mjs. */
 const isTextEntry = (entry) =>
   hasOnly(entry, ["id", "source", "sources", "lang", "text"]) &&
   isFilled(entry.source) && isLanguage(entry.lang) && isFilled(entry.text) &&

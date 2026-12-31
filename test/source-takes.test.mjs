@@ -16,9 +16,10 @@ import { LANGUAGE_FILES } from "../src/languages.mjs";
 import { joinTexts } from "../src/merge.mjs";
 import { launchErrors } from "../src/model.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
+import { readTranslations } from "../src/translations.mjs";
 import { renewTextHashes } from "../src/renew-text-hashes.mjs";
 import { formatJson, readJson } from "../src/source.mjs";
-import { checkTextFiles, textId } from "../src/text-files.mjs";
+import { checkTextFiles, idInLanguage, idOfWords } from "../src/text-files.mjs";
 import * as own from "../src/sources/own.mjs";
 import * as pge from "../src/sources/pge.mjs";
 import { DATASET, geoJson, issueBody, repository, site } from "./sites.mjs";
@@ -219,7 +220,7 @@ test("a language that a person has told is not lost when the source changes or t
   assert.deepEqual(await fieldsLeft(root), ["texts.rules"]);
 
   // The words are taken over without a language. What a person tells wins over a mark of a machine, and other marks stay.
-  const [id, other] = [textId("Beim Wirt fragen"), textId("Other")];
+  const [id, other] = [idOfWords("Beim Wirt fragen"), idOfWords("Other")];
   const marks = Object.fromEntries([[id, "nl"], [other, "fr"]].sort());
   const taken = await repository(t, {
     [PGE_FILE]: [start], "corrections/pge.json": [correctionOf("Vorher  fragen", sourceText("Beim  Wirt fragen", "own", "de"))], "languages/pge.json": marks,
@@ -235,6 +236,29 @@ test("a language that a person has told is not lost when the source changes or t
   await importSites(unknown, [{ ...HILL, flight_rules: "Fragen" }], 7);
   assert.deepEqual(await fieldsLeft(unknown), []);
   await assert.rejects(languageFile(unknown), { code: "ENOENT" });
+});
+
+test("a translation by a person stays when an import brings the words of the correction", async (t) => {
+  const words = "Beim Wirt fragen";
+  const id = idInLanguage({ lang: "de", text: words });
+  const start = site("1", 47, 11, { flight_rules: "Vorher fragen" });
+  const root = await repository(t, {
+    [PGE_FILE]: [start],
+    "corrections/pge.json": [{ id: "pge:1", field: "texts.rules", was: [sourceText("Vorher fragen")], value: [sourceText(words, "own", "de")], ...ORIGIN }],
+    "translations/en/people/own.json": { [id]: { text: "Ask at the inn", date: "2027-01-15", issue: 7 } },
+    "translations/en/pge.json": { [id]: "Ask the host" },
+  });
+  const english = async () => {
+    const { sources, ...input } = await readSources(root);
+    const { folders } = buildSite({ sets: makeSets({ sources, ...input }), stored: await readTranslations(root, sources) });
+    return [...folders.get("v2/translations")].filter(([file]) => /^en\/pge\//u.test(file)).map(([, text]) => JSON.parse(text));
+  };
+  const expected = [{ lang: "en", translations: { [id]: "Ask at the inn" } }];
+  assert.deepEqual(await english(), expected);
+  await importSites(root, [{ ...start, flight_rules: words }], 7);
+  assert.deepEqual(await fieldsLeft(root), []);
+  assert.deepEqual((await launchesOf(root))[0].texts.rules, [sourceText(words, "pge", "de")]);
+  assert.deepEqual(await english(), expected);
 });
 
 test("a removal is told after a new status too, and a change by our own rules is an error of the check", async (t) => {
@@ -271,9 +295,9 @@ test("a contributed place that a source has now is one place, and its text is th
   const place = placesOf("all").find(({ members }) => members.includes("own:12"));
   assert.deepEqual([place.id, place.members], ["pge:9", ["pge:9", "own:12"]]);
   const joined = { source: "pge", sources: ["pge", "own"], lang: "de", text: "Vor dem Start anrufen" };
-  assert.deepEqual(place.texts.rules, [{ id: textId(joined.text), ...joined }]);
+  assert.deepEqual(place.texts.rules, [{ id: idInLanguage(joined), ...joined }]);
   // The sets of the sources have their own.
-  assert.deepEqual(placesOf("own")[0].texts.rules, [{ id: textId(rules), ...sourceText(rules, "own", "de") }]);
+  assert.deepEqual(placesOf("own")[0].texts.rules, [{ id: idInLanguage({ lang: "de", text: rules }), ...sourceText(rules, "own", "de") }]);
 
   // A correction of the text, named as the page shows it, changes every record that has it.
   const values = { "change-type": "correct", "place-kind": "launch", "place-id": "pge:9", "place-rules": "Beim Wirt fragen", "text-language": "de", "replaced-texts": `rules ${textKey(joined)}`, observed: "2026-01-02", basis: "I asked there" };

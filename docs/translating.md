@@ -16,14 +16,17 @@ Pilots decide by these texts whether they may fly. A ban that is lost in transla
 | `translations/<lang>/<source>.json` | the translation of a text by a machine: `"<id>": "Steep meadow"` |
 | `translations/<lang>/people/<source>.json` | that by a person: `"<id>": { "text": "Steep meadow", "date": "2027-01-15", "issue": 123 }`. It is published instead of the one by a machine, which is not wanted then |
 
-The id is made from the published text itself. So when the source changes a text, its old language and translation end by
-themselves, and the new text is listed as missing. The same text in many places needs only one entry.
+The id is made from the published text: in `languages/` from the words, in `translations/` from the language and the words. So when the
+source changes a text, its old language and translation end by themselves, and the new text is listed as missing. A translation also ends
+when the language is repaired. The same text in many places needs only one entry. Take the ids from the lists of the commands.
 
 Wanted are:
 
 - a language for every text that is still `und`, English ones too;
-- a translation into English for every text in another known language, when the same source has no English text in that
+- a machine translation into English for every text in another known language, when the same source has no English text in that
   topic of the place. OpenStreetMap gets none. For another language in place of English the same rule holds.
+
+People can translate any text, also one that is `und` and one of OpenStreetMap.
 
 ## Who does what
 
@@ -61,7 +64,7 @@ are examples. Keep them outside the repository.
    ```
 
 4. Translate them in batches of at most 80 texts or 14,000 characters, whichever comes first. In longer ones a model begins
-   to skip and to shorten. The result is `[{ "id": "…", "en": "…" }]`, with the tag of the language as the name.
+   to skip and to shorten. The result is `[{ "id": "…", "text": "…" }]` with the translation as `text`.
 5. Compare the numbers. The command lists each translation whose numbers differ from its original, or keep the signs of
    the other language. Read them all: a hit can be right.
 
@@ -69,7 +72,7 @@ are examples. Keep them outside the repository.
    node src/update-translations.mjs compare en ../translations.json
    ```
 
-   Without a file it compares all translations that are stored. It does not compare wind directions: too many hits were
+   Without a file it compares all machine translations that are stored, and none by people. It does not compare wind directions: too many hits were
    false, such as the French word “NE”. The second model has to look at them; “O” in French is “W” in English.
 6. Let the second model read every text and correct the errors.
 7. Add the translations and check the files. `add` refuses markup, contacts that the original does not have, and signs
@@ -86,8 +89,8 @@ are examples. Keep them outside the repository.
 
 **To repair one**, `add` the better language or translation with the same id: it replaces the old one. To find the id, search
 the file for the words of the translation. To see the original, delete that line: `missing` then lists the text again.
-After a new language, `node src/update-translations.mjs unused en` lists translations that are not needed any more, and
-`remove-unused en` removes them.
+After a new language, `node src/update-translations.mjs unused en` lists machine translations that are not needed any more, and
+`remove-unused en` removes them. Those by people stay.
 
 ## Rules for the language
 

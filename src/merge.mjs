@@ -135,8 +135,9 @@ export function groupTexts(entries) {
 }
 
 /** One text of a group: that of the first source, with the known language and all sources. */
-function joinedText(group) {
+export function joinedText(group) {
   const [first] = group;
+  if (group.length === 1) return first;
   const sources = unique(group.map(({ source }) => source));
   const known = group.find((entry) => entry.lang !== UNKNOWN_LANGUAGE) ?? first;
   return { source: first.source, ...(sources.length > 1 && { sources }), lang: known.lang, text: first.text };
@@ -151,7 +152,7 @@ export function joinTexts(set) {
   const joined = (site) => {
     if (!site.texts) return site;
     const topics = Object.entries(site.texts).map(([topic, entries]) => {
-      return [topic, groupTexts(entries).map((group) => (group.length > 1 ? joinedText(group) : group[0]))];
+      return [topic, groupTexts(entries).map(joinedText)];
     });
     return { ...site, texts: Object.fromEntries(topics) };
   };

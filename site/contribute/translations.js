@@ -6,12 +6,16 @@ import { translationOf } from "./texts.js";
 /** What everybody gets for a text without a translation into the language of the page. */
 const SECOND_LANGUAGE = "en";
 
-/** `readJson` loads a file. One that fails is loaded again the next time. */
+/** `readJson` loads a file. One that fails, or is of another language than asked for, is loaded again the next time. */
 export function translationLoader(readJson) {
   const loads = new Map();
-  const load = ({ href }) => {
+  const load = async ({ href }, lang) => {
     if (!loads.has(href)) {
-      loads.set(href, readJson(href).catch((error) => {
+      const read = readJson(href).then((content) => {
+        if (content.lang !== lang) throw new Error(`${href} is not into ${lang}`);
+        return content;
+      });
+      loads.set(href, read.catch((error) => {
         loads.delete(href);
         throw error;
       }));
@@ -24,10 +28,10 @@ export function translationLoader(readJson) {
     const entry = translations.find(({ lang }) => lang === language) ?? translations.find(({ lang }) => isSameLanguage(lang, language));
     if (!entry) return undefined;
     const indexUrl = new URL(entry.index.path, manifestUrl);
-    const { files } = await load(indexUrl);
+    const { files } = await load(indexUrl, entry.lang);
     const wanted = files.filter((file) => file.area === area && sources.includes(file.source));
     // Without the file of one source the others still count.
-    const contents = await Promise.all(wanted.map((file) => load(new URL(file.path, indexUrl)).catch(() => ({}))));
+    const contents = await Promise.all(wanted.map((file) => load(new URL(file.path, indexUrl), entry.lang).catch(() => ({}))));
     const join = (name) => Object.assign({}, ...contents.map((content) => content[name]));
     return { lang: entry.lang, translations: join("translations"), machineTranslations: join("machineTranslations") };
   }
@@ -42,7 +46,7 @@ export function translationLoader(readJson) {
   return async function loadTranslations(set, area, entries, language, onFound) {
     const found = [];
     for (const into of new Set([language, SECOND_LANGUAGE])) {
-      const isOpen = (entry) => ![language, into].some((lang) => isSameLanguage(entry.lang, lang)) && !translationOf(entry, found, language);
+      const isOpen = (entry) => ![language, into].some((lang) => isSameLanguage(entry.lang, lang)) && !translationOf(entry, found);
       if (!entries.some(isOpen)) continue;
       const dictionary = await dictionaryOf(set, area, into).catch(() => undefined);
       if (!dictionary) continue;

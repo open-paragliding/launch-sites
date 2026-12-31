@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { buildSite, writeSite } from "../src/build-site.mjs";
 import { readContract, siteErrors } from "../src/contract.mjs";
 import { readPublicKeys, rehearseSigning, signSite, verifyFolder } from "../src/signatures.mjs";
-import { textId } from "../src/text-files.mjs";
+import { idInLanguage } from "../src/text-files.mjs";
 import { smallSets } from "./small-sets.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -133,7 +133,7 @@ test("some files of one set are enough, with their manifest and its signature", 
 /** The small site with translations of its German text; the set “all” has the same texts. */
 async function translatedSite(t) {
   const dir = path.join(await temporaryFolder(t), "site");
-  const german = textId("Nur mit Erlaubnis.");
+  const german = idInLanguage({ lang: "de", text: "Nur mit Erlaubnis." });
   const stored = new Map([["en", { machine: new Map(), people: new Map([["test", { [german]: { text: "Only with a permission.", date: "2027-01-15", issue: 7 } }]]) }]]);
   await writeSite(dir, buildSite({ sets: smallSets(), stored }));
   await signSite(dir, WORKING.pem, KEYS);

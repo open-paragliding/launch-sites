@@ -132,8 +132,9 @@ two. The first one is `source`, whose spelling `text` is. Only white space and t
 When one source tells the language and another does not, `lang` is the known one. The same words in two known languages
 are two entries. Without `sources` the text is only from `source`.
 
-`id` names the words: the same text has the same `id` everywhere, and another text has another one. It is 16 hexadecimal digits,
-the start of the SHA-256 of the text in UTF-8. [Translations](#translations) are found by it.
+`id` names the words in their language: the same text has the same `id` everywhere, and “NO” in French has another one than “NO” in
+English. It is 16 hexadecimal digits, the start of the SHA-256 of `lang`, a line feed and `text` in UTF-8.
+[Translations](#translations) are found by it, and nothing else has to be compared.
 
 ## Translations
 
@@ -147,15 +148,15 @@ the languages that it needs. `translations` in the manifest lists the languages 
 and that file:
 
 ```json
-{ "lang": "en", "translations": { "8823c6c0adca9d26": "Shrubs lower down and houses." }, "machineTranslations": { "ae511060909f88b5": "Needs thermals." } }
+{ "lang": "en", "translations": { "67710020d20f5855": "Shrubs lower down and houses." }, "machineTranslations": { "cdf5f2b8166368ca": "Breeze" } }
 ```
 
 - `translations` are by people, `machineTranslations` by a machine. A text is in one of them only, and one without an entry is left out.
 - The files serve all sets. Take those whose `source` is among the `sources` of your manifest.
 - An area is a part of the map with several tiles, the same for all languages and sources. A tile whose places have texts names its
   own in `area`. The name is only a name, and the division can change with the data. An area without translations has no file.
-- Any text can be without a translation. The machine makes none of a text in `und`, of one whose source has a text in that
-  language in the same topic, and of OpenStreetMap.
+- Any text can be without a translation. By a machine there is none of a text in `und` and of OpenStreetMap, and mostly none where
+  the source has a text in that language in the same topic. People can translate all of them.
 
 **A machine translation is unreliable.** One language model has made it and another one has checked it; no person has.
 It can mislead a pilot and lead to danger, so use it at your own risk. An app that shows it marks it as a machine
@@ -193,7 +194,6 @@ async function translationsInto(lang, manifest, manifestUrl, area) {
 /** What to show of a text; `lists` are the translations of the reader's language and of English, in this order. */
 function textFor({ id, lang, text }, lists) {
   for (const { lang: into, people, machine } of lists) {
-    if (lang.split("-")[0] === into.split("-")[0]) break;
     if (people[id]) return { lang: into, text: people[id] };
     if (machine[id]) return { lang: into, text: machine[id], isMachine: true };
   }
@@ -203,8 +203,8 @@ function textFor({ id, lang, text }, lists) {
 
 A list is `{ lang: "de", ...(await translationsInto("de", manifest, manifestUrl, tile.area)) }`.
 
-A file of another version does no harm: a text that has changed has another `id`, so it is without a translation until the new file
-is there, and never gets that of other words.
+A text has no translation into its own language. A file of another version does no harm: a text whose words or language have
+changed has another `id`, so it is without a translation until the new file is there, and never gets that of other words.
 
 ### The whole world
 

@@ -1,11 +1,11 @@
 // Format 2, docs/v2/format.md: the launches and the landing places of a set in the common model, each as tiles with a name index and as whole
 // files, with one manifest. The translations are beside the sets: src/formats/translations.mjs.
 
-import { FORMAT, isSameLanguage, radioText } from "../../site/contribute/form.js";
+import { FORMAT, radioText } from "../../site/contribute/form.js";
 import { sourceOf } from "../model.mjs";
 import { buildNameIndex, NAME_INDEX_PATH } from "../name-index.mjs";
 import { formatJson } from "../source.mjs";
-import { textId } from "../text-files.mjs";
+import { idInLanguage } from "../text-files.mjs";
 import { buildTiles, sha256, TILE_SIZE_DEGREES } from "../tiles.mjs";
 import { zipOf } from "../zip.mjs";
 import { csvText, tsvText } from "./tables.mjs";
@@ -92,7 +92,7 @@ export function buildCsv(sites, { kind, withOtherNames }) {
 
 function licenceText(set) {
   const lines = set.licences.map((licence) => `${licence.name}, ${licence.url}`);
-  return `Launch sites: ${set.title}\nLicence: ${lines.join("\n     or: ")}\nThe sources, their licences and our changes are in NOTICE.txt.\n`;
+  return `Launch sites: ${set.title}\nLicence: ${lines.join("\n     or: ")}\nThe sources, their licences and the changes are in NOTICE.txt.\n`;
 }
 
 function noticeText(set, languages) {
@@ -172,7 +172,7 @@ const withTexts = (place, change) =>
 /** The places with the translations into a language in their texts; `translations` are those of the texts by their ids. */
 export function translatedPlaces(places, lang, translations) {
   return places.map((place) => withTexts(place, (entry) => {
-    const found = isSameLanguage(entry.lang, lang) ? undefined : translations.get(entry.id);
+    const found = translations.get(entry.id);
     return found ? { ...entry, [found.isByPerson ? "translations" : "machineTranslations"]: { [lang]: found.text } } : entry;
   }));
 }
@@ -183,7 +183,7 @@ export function translatedPlaces(places, lang, translations) {
  * @param translations the translations of all sets, as buildTranslations gives them
  */
 export function buildFiles(given, { sourceCommit, translations = buildTranslations([given]) } = {}) {
-  const set = { ...given, ...Object.fromEntries(KINDS.map((kind) => [kind, given[kind].map((place) => withTexts(place, (entry) => ({ id: textId(entry.text), ...entry })))])) };
+  const set = { ...given, ...Object.fromEntries(KINDS.map((kind) => [kind, given[kind].map((place) => withTexts(place, (entry) => ({ id: idInLanguage(entry), ...entry })))])) };
   const keys = set.sources.map(({ key }) => key);
   const languages = translations.languages.filter(({ sources }) => sources.some((key) => keys.includes(key)));
   const [launches, landings] = KINDS.map((kind) => buildKind(kind, set, translations.areaOf));
@@ -192,7 +192,7 @@ export function buildFiles(given, { sourceCommit, translations = buildTranslatio
   if (set.kind === "combined") {
     const english = translations.textsFor(keys, ARCHIVE_LANGUAGE);
     archive = zipOf(new Map([
-      ...KINDS.map((kind) => [`${kind}.geojson`, buildGeoJson(translatedPlaces([...set[kind]].sort(byId), ARCHIVE_LANGUAGE, english))]),
+      ...KINDS.map((kind) => [`${kind}.geojson`, buildGeoJson(translatedPlaces(set[kind], ARCHIVE_LANGUAGE, english))]),
       ["LICENSE.txt", licence],
       ["NOTICE.txt", notice],
     ]));

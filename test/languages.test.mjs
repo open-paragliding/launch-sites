@@ -14,8 +14,8 @@ import { LANGUAGE_FILES, needlessMarks } from "../src/languages.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
 import { planEntry } from "../src/queue-worker.mjs";
 import { formatJson } from "../src/source.mjs";
-import { checkTextFiles, textFileErrors, textId } from "../src/text-files.mjs";
-import { readTranslations, translationsOf } from "../src/translations.mjs";
+import { checkTextFiles, idInLanguage, idOfWords, textFileErrors } from "../src/text-files.mjs";
+import { readTranslations, translationChoice } from "../src/translations.mjs";
 import { addLanguages, missingLanguages, unusedLanguages } from "../src/update-languages.mjs";
 import { addTranslations, missingTranslations } from "../src/update-translations.mjs";
 import { issueBody, repository, site } from "./sites.mjs";
@@ -23,7 +23,7 @@ import { issueBody, repository, site } from "./sites.mjs";
 const [GERMAN, FRENCH] = ["Steile Wiese", "Interdit par vent d'ouest"];
 const PGE_FILE = "languages/pge.json";
 const FILES = { "sources/paraglidingearth/sites/at.json": [site("1", 47, 11, { takeoff_description: ` ${GERMAN} `, flight_rules: FRENCH, weather: "Föhn" })] };
-const MARKS = Object.fromEntries([[textId(GERMAN), "de"], [textId(FRENCH), "fr"]].sort());
+const MARKS = Object.fromEntries([[idOfWords(GERMAN), "de"], [idOfWords(FRENCH), "fr"]].sort());
 const entry = (lang, text, source = "pge") => ({ source, lang, text });
 const NOW = new Date("2026-12-28T12:00:00Z");
 
@@ -50,7 +50,7 @@ test("a corrected text keeps its mark, one of own too, and a language that a per
       correction("texts.rules", [entry("und", FRENCH)], [entry("oc", FRENCH)]),
     ],
     [PGE_FILE]: MARKS,
-    "languages/own.json": { [textId("Zaun")]: "de" },
+    "languages/own.json": { [idOfWords("Zaun")]: "de" },
   });
   const { texts } = launchIn(makeSets(await readSources(root)), "all");
   assert.deepEqual(texts.description, [entry("de", GERMAN), entry("de", "Zaun", "own")]);
@@ -58,7 +58,7 @@ test("a corrected text keeps its mark, one of own too, and a language that a per
 });
 
 test("the check finds wrong languages, and names marks for texts whose language is told", async (t) => {
-  const errorsOf = (lang) => textFileErrors({ [textId("a")]: lang }, LANGUAGE_FILES);
+  const errorsOf = (lang) => textFileErrors({ [idOfWords("a")]: lang }, LANGUAGE_FILES);
   for (const lang of ["en", "de", "pt-BR", "sr-Latn", "zh-Hant-TW", "fil"]) assert.deepEqual(errorsOf(lang), [], lang);
   for (const lang of ["und", "xx", "qqq", "mul", "zxx", "EN", "english", "pt-br", "en-", "", null, 1, ["en"]]) assert.match(errorsOf(lang).join(), /no known language/u, String(lang));
 
@@ -66,13 +66,13 @@ test("the check finds wrong languages, and names marks for texts whose language 
   assert.deepEqual(await check({}), []);
   assert.deepEqual(await check({ [PGE_FILE]: MARKS }), []);
   assert.deepEqual(await check({ "languages/other.json": {} }), ["other.json is not of a source"]);
-  assert.match((await check({ [PGE_FILE]: { [textId(GERMAN)]: "und" } })).join(), /^pge\.json .*no known language/u);
-  await assert.rejects(readSources(await repository(t, { [PGE_FILE]: { [textId(GERMAN)]: "Call Anna" } })), ({ message }) => /languages\/pge\.json/u.test(message) && !message.includes("Anna"));
+  assert.match((await check({ [PGE_FILE]: { [idOfWords(GERMAN)]: "und" } })).join(), /^pge\.json .*no known language/u);
+  await assert.rejects(readSources(await repository(t, { [PGE_FILE]: { [idOfWords(GERMAN)]: "Call Anna" } })), ({ message }) => /languages\/pge\.json/u.test(message) && !message.includes("Anna"));
 
   const launches = (lang) => [{ key: "ffvl", unmarked: { launches: [{ id: "ffvl:1", texts: { rules: [entry(lang, FRENCH, "ffvl")] } }], landings: [] } }];
-  const marks = new Map([["ffvl", { [textId(FRENCH)]: "fr" }]]);
+  const marks = new Map([["ffvl", { [idOfWords(FRENCH)]: "fr" }]]);
   assert.deepEqual(needlessMarks(launches("und"), marks), []);
-  assert.deepEqual(needlessMarks(launches("fr"), marks), [`ffvl.json ${textId(FRENCH)} is for a text whose language is told`]);
+  assert.deepEqual(needlessMarks(launches("fr"), marks), [`ffvl.json ${idOfWords(FRENCH)} is for a text whose language is told`]);
 });
 
 test("the script lists the unknown texts, adds their languages and removes unused ones; then they can be translated", async (t) => {
@@ -80,28 +80,28 @@ test("the script lists the unknown texts, adds their languages and removes unuse
   const stored = () => readFile(path.join(root, PGE_FILE), "utf8");
   assert.deepEqual(await missingTranslations(root, "en"), []);
   assert.deepEqual(await missingLanguages(root), [
-    { id: textId(GERMAN), topic: "description", country: "AT", text: GERMAN },
-    { id: textId(FRENCH), topic: "rules", country: "AT", text: FRENCH },
-    { id: textId("Föhn"), topic: "weather", country: "AT", text: "Föhn" },
+    { id: idOfWords(GERMAN), topic: "description", country: "AT", text: GERMAN },
+    { id: idOfWords(FRENCH), topic: "rules", country: "AT", text: FRENCH },
+    { id: idOfWords("Föhn"), topic: "weather", country: "AT", text: "Föhn" },
   ]);
-  await assert.rejects(addLanguages(root, [{ id: textId(GERMAN), lang: "de" }, { id: textId(FRENCH), lang: "und" }]), /Nothing is written/u);
+  await assert.rejects(addLanguages(root, [{ id: idOfWords(GERMAN), lang: "de" }, { id: idOfWords(FRENCH), lang: "und" }]), /Nothing is written/u);
   await assert.rejects(stored());
   const unknown = "0".repeat(16);
-  assert.deepEqual(await addLanguages(root, [{ id: textId(GERMAN), lang: "nl" }, { id: textId(FRENCH), lang: "fr" }, { id: unknown, lang: "en" }]), [unknown]);
-  await addLanguages(root, [{ id: textId(GERMAN), lang: "de" }]);
+  assert.deepEqual(await addLanguages(root, [{ id: idOfWords(GERMAN), lang: "nl" }, { id: idOfWords(FRENCH), lang: "fr" }, { id: unknown, lang: "en" }]), [unknown]);
+  await addLanguages(root, [{ id: idOfWords(GERMAN), lang: "de" }]);
   assert.equal(await stored(), formatJson(MARKS));
   assert.deepEqual((await missingLanguages(root)).map(({ text }) => text), ["Föhn"]);
   assert.deepEqual(await unusedLanguages(root), []);
 
   assert.deepEqual((await missingTranslations(root, "en")).map(({ lang, text }) => [lang, text]), [["de", GERMAN], ["fr", FRENCH]]);
-  await addTranslations(root, "en", [{ id: textId(GERMAN), en: "Steep meadow" }]);
+  await addTranslations(root, "en", [{ id: idInLanguage(entry("de", GERMAN)), text: "Steep meadow" }]);
   const input = await readSources(root);
   const { files } = buildTranslations(makeSets(input), await readTranslations(root, input.sources));
-  assert.deepEqual(JSON.parse(files.get("en/pge/38_-52_64.json")), { lang: "en", machineTranslations: { [textId(GERMAN)]: "Steep meadow" } });
+  assert.deepEqual(JSON.parse(files.get("en/pge/38_-52_64.json")), { lang: "en", machineTranslations: { [idInLanguage(entry("de", GERMAN))]: "Steep meadow" } });
 
   const changed = await repository(t, { [PGE_FILE]: MARKS, "sources/paraglidingearth/sites/at.json": [site("1", 47, 11, { takeoff_description: GERMAN })] });
-  assert.deepEqual(await unusedLanguages(changed, { isRemoved: true }), [{ source: "pge", id: textId(FRENCH) }]);
-  assert.equal(await readFile(path.join(changed, PGE_FILE), "utf8"), formatJson({ [textId(GERMAN)]: "de" }));
+  assert.deepEqual(await unusedLanguages(changed, { isRemoved: true }), [{ source: "pge", id: idOfWords(FRENCH) }]);
+  assert.equal(await readFile(path.join(changed, PGE_FILE), "utf8"), formatJson({ [idOfWords(GERMAN)]: "de" }));
 });
 
 const edit = (key, more = {}) => ({
@@ -109,7 +109,7 @@ const edit = (key, more = {}) => ({
   "replaced-texts": key && `description ${key}`, observed: "2026-08-15", basis: "I flew there", ...more,
 });
 const keyIn = (lang) => textKey(entry(lang, GERMAN));
-const inputWith = async (t, mark, files = {}) => readSources(await repository(t, { ...FILES, ...(mark && { [PGE_FILE]: { [textId(GERMAN)]: mark } }), ...files }));
+const inputWith = async (t, mark, files = {}) => readSources(await repository(t, { ...FILES, ...(mark && { [PGE_FILE]: { [idOfWords(GERMAN)]: mark } }), ...files }));
 /** What becomes of the description, without a note. */
 function descriptionAfter(input, values) {
   const { problems, files, notes } = planContribution({ body: issueBody(values), issue: 5, input, now: NOW });
@@ -161,12 +161,12 @@ test("English texts of ParaglidingEarth take no translation away from the texts 
     sites.map((it) => (it.texts ? { ...it, texts: Object.fromEntries(Object.entries(it.texts).map(([topic, list]) => [topic, list.map((text) => ({ ...text, lang: "en" }))])) } : it));
   const sources = input.sources.map((source) => (source.key === "pge" ? { ...source, launches: inEnglish(source.launches), landings: inEnglish(source.landings) } : source));
   const sets = makeSets({ ...input, sources });
-  const published = translationsOf(sets.find(({ id }) => id === "ffvl"), "en", english);
+  const choose = translationChoice(sets.filter(({ kind }) => kind === "source"), "en", english);
   for (const id of ["ffvl", "combined-by-sa"]) {
     const { launches, landings } = sets.find((set) => set.id === id);
     const entries = [...launches, ...landings].flatMap(({ texts = {} }) => Object.values(texts).flat()).filter(({ source }) => source === "ffvl");
-    const translated = entries.filter(({ text }) => /\p{L}{2}/u.test(text) && ![undefined, text].includes(english.machine.get("ffvl")[textId(text)]));
+    const translated = entries.filter((it) => /\p{L}{2}/u.test(it.text) && ![undefined, it.text].includes(english.machine.get("ffvl")[idInLanguage(it)]));
     assert.ok(translated.length > 6000);
-    assert.deepEqual(translated.filter(({ text }) => !published.has(textId(text))), [], id);
+    assert.deepEqual(translated.filter((it) => !choose(it)), [], id);
   }
 });

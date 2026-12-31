@@ -49,7 +49,7 @@ test("a contact stops the build also when only the cleaning report would show it
   await assert.rejects(readSources(root), /Contact data is left in pge:1 texts\.comments\. See/u);
 });
 
-test("people write no id of a text and no translation into a record or a correction", () => {
+test("people write no id of a text and no translation into a record or a correction, and a contact in one is found", async (t) => {
   const entry = { source: "ffvl", lang: "fr", text: "Interdit par vent d'ouest." };
   const place = { id: "ffvl:2", lat: 47, lon: 11 };
   assert.deepEqual(launchErrors({ ...place, texts: { rules: [{ id: "8823c6c0adca9d26", ...entry }] } }), []);
@@ -59,6 +59,15 @@ test("people write no id of a text and no translation into a record or a correct
   const written = { ...entry, id: "8823c6c0adca9d26" };
   assert.match(correctionErrors({ id: "ffvl:2", field: "texts.rules", was: null, value: [written], reason: "x", date: "2026-08-15", issue: 7 }, "ffvl").join(), /has an id of a text/u);
   assert.match(checkRecord({ id: "12", ...OWN, texts: { rules: [written] }, issue: 12 }).join(), /has an id of a text/u);
+
+  for (const name of ["machineTranslations", "translations"]) {
+    const hidden = { ...entry, [name]: { en: "Call ＋４３ ６６０ ０１００１００" } };
+    assert.match(correctionErrors({ id: "ffvl:2", field: "texts.rules", was: null, value: [hidden], reason: "x", date: "2026-08-15", issue: 7 }, "ffvl").join(), /a translation/u);
+    const record = { id: "12", ...OWN, texts: { rules: [hidden] }, issue: 12 };
+    assert.match(checkRecord(record).join(), /a translation/u);
+    const root = await repository(t, { [PGE_FILE]: [site("1", 47, 11)], "sources/own/sites/12.json": [record] });
+    await assert.rejects(readSources(root), /Contact data is left in own:12 texts\.rules\. See/u);
+  }
 });
 
 test("a contact given for publication and a name that looks like a contact pass; a contact that the adapter removes too", async (t) => {

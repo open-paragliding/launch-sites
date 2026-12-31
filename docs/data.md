@@ -87,7 +87,7 @@ are too far from their launch, `dropped.tsv` has the records that are neither.
 ## Languages of texts
 
 ParaglidingEarth does not say in which language a text is, so the source gives it as `und`. `languages/<source>.json` has
-the languages that a machine has found, by the ids of the texts; they can be wrong. Such a mark only takes the place of
+the languages that a machine has found, by the ids of the words; they can be wrong. Such a mark only takes the place of
 `und`: a language that the source or a person tells wins, and `npm run check` names the marks that do nothing for this
 reason. English texts are marked too. A text without words or in several languages has no mark and stays `und`.
 
@@ -103,27 +103,34 @@ node src/update-languages.mjs add <file>       # takes languages, also better on
 node src/update-languages.mjs unused           # lists those whose text is gone; remove-unused removes them
 ```
 
-Add the languages first, then the translations: a text in an unknown language gets none.
+Add the languages first, then the translations: a text in an unknown language gets none by a machine.
+
+The two folders have different ids. In `languages/` it is the start of the SHA-256 of the words alone, as the file tells their language. In
+`translations/` and in the published files it is that of the language, a line feed and the words: “NO” in French is another text than
+“NO” in English.
 
 ## Translations
 
-`translations/<lang>/<source>.json` has the machine translations of the texts of a source into a language, by the ids of the texts:
-`"<id>": "Steep meadow"`. A text in a known other language gets one when the same source has no text in that language in that topic
+`translations/<lang>/<source>.json` has the machine translations of the texts of a source into a language, by the ids of the published
+files: `"<id>": "Steep meadow"`. A text in a known other language gets one when the same source has no text in that language in that topic
 of the place, in all sets but `osm`. Today there are English ones. One language model makes them and another one checks them; no person does.
 
 `translations/<lang>/people/<source>.json` has those by people: `"<id>": { "text", "date", "issue" }`. They count more than those of
-the machine and can be there for any text in another language.
+the machine and can be there for any text in another language, also for one in `und` and one of OpenStreetMap. They are found by the
+id in the files of all sources, so they stay when an import brings the words of a correction. Of several the latest counts.
 
 [Languages and translations](translating.md) says how to add or repair them. The scripts translate nothing, they only keep the files,
-apart from the data of the sources. The id of a text is the start of its SHA-256, so a translation ends by itself when an
-import or a correction changes the text. That stops neither the import nor the build.
+apart from the data of the sources. A translation ends by itself when an import, a correction or a mark changes the words or the
+language of the text. That stops neither the import nor the build. The commands read and write only the files of the machine:
 
 ```sh
 node src/update-translations.mjs missing <lang> <file>    # writes the texts without a translation: [{ id, lang, topic, text }]
-node src/update-translations.mjs add <lang> <file>        # takes machine translations, also better ones: [{ id, <lang> }]
+node src/update-translations.mjs add <lang> <file>        # takes machine translations, also better ones: [{ id, text }]
 node src/update-translations.mjs unused <lang>            # lists those whose text is gone; remove-unused removes them
 node src/update-translations.mjs compare <lang> [<file>]  # lists those with other numbers than their original, to be read
 ```
+
+`missing` leaves out what a person has translated. Those by people whose text is gone stay in their files.
 
 They are published once for all sets, by language, source and area, as [the format](v2/format.md#translations) says.
 [`src/formats/translations.mjs`](../src/formats/translations.mjs) makes the areas from the texts of all sources: squares of 64 degrees, cut in four
@@ -138,11 +145,11 @@ place it corrects.
 | `sources/<source>/source.json` | written by people: licence, attribution, rules of the import and its limits for launches and landing places |
 | `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import, `changedTexts`: places that are no longer as a [correction](contributing-data.md#corrections) with a `textHash` knows them, with `gone` after the id for a removal |
 | `sources/<source>/sites/` | the records with the values of the source, one file for each country or area; FFVL and OpenStreetMap without contact data of persons |
-| `sources/<source>/LICENSE.md` | licence of this data and our changes |
+| `sources/<source>/LICENSE.md` | licence of this data and of the changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
 | `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contributed data](contributing-data.md) |
-| `languages/<source>.json` | the languages that a machine has found for texts of a source, by the ids of the texts, under [our licence](../languages/LICENSE.md) |
-| `translations/<lang>/<source>.json` | our machine translations of the texts of a source, by the ids of the texts, under [our licence](../translations/LICENSE.md) |
+| `languages/<source>.json` | the languages that a machine has found for texts of a source, by the ids of the words, under [their licence](../languages/LICENSE.md) |
+| `translations/<lang>/<source>.json` | machine translations of the texts of a source, by the ids of the published files, under [their licence](../translations/LICENSE.md) |
 | `translations/<lang>/people/<source>.json` | the same by people, each with its date and its issue |
 | `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: the page of the contributions, styles, scripts and pictures |

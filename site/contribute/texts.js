@@ -80,14 +80,12 @@ export function publishedText({ source, sources = [source], lang, text }, langua
 }
 
 /**
- * The translation of a text to show, as `{ lang, text, isByPerson }`. Undefined without one, and for a text that is in the language
- * of the page. `dictionaries` are the lists of ./translations.js in the order in which they count: the language of the page, then
- * English. A person counts more than a machine, and an English original more than its translation into English.
+ * The translation of a text to show, as `{ lang, text, isByPerson }`; undefined without one. `dictionaries` are the lists of
+ * ./translations.js in the order in which they count: the language of the page, then English. A person counts more than a machine.
+ * The id is of the words in their language, so nothing else has to be compared: a text has no translation into its own language.
  */
-export function translationOf({ id, lang }, dictionaries, language) {
-  if (isSameLanguage(lang, language)) return undefined;
+export function translationOf({ id }, dictionaries) {
   for (const { lang: into, translations, machineTranslations } of dictionaries) {
-    if (isSameLanguage(lang, into)) return undefined;
     const text = translations[id] ?? machineTranslations[id];
     if (text !== undefined) return { lang: into, text, isByPerson: Object.hasOwn(translations, id) };
   }

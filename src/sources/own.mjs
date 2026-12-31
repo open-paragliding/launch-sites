@@ -55,7 +55,7 @@ export function checkRecord(record) {
   if (record.texts !== undefined && !isObject(record.texts)) return [...errors, "has invalid texts"];
   const [landing] = landingsOf(record);
   errors.push(...(landing ? landingErrors(landing) : launchErrors(normalize(record))));
-  if (Object.values(record.texts ?? {}).some(hasAdditions)) errors.push("has an id of a text or a list of sources");
+  if (Object.values(record.texts ?? {}).some(hasAdditions)) errors.push("has an id of a text, a translation or a list of sources");
   errors.push(...fieldsWithContact(freeTexts(record)).map((field) => `has contact data in ${field}`));
   return errors;
 }

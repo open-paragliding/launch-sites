@@ -33,30 +33,27 @@ test("only somebody whose browser prefers the language of a text reads the origi
   assert.deepEqual([isFirst("fr-CH", "en"), isFirst("de", "fr"), isFirst("en-GB", "fr"), isFirst("de"), isFirst()], [true, true, false, false, false]);
 });
 
-test("every text is shown for itself: in the language of the page, translated into it by a person or a machine, in English, or as it is", () => {
+test("every text is shown for itself: translated into the language of the page by a person or a machine, into English, or as it is", () => {
   const list = (lang, translations, machineTranslations) => ({ lang, translations, machineTranslations });
   const german = list("de", { a: "Person" }, { a: "Maschine", b: "Maschine" });
   const english = list("en", { c: "Person" }, { a: "Machine", b: "Machine", c: "Machine", d: "Machine" });
-  const shown = (id, lang, dictionaries = [german, english], language = "de") => translationOf({ id, lang }, dictionaries, language);
-  assert.equal(shown("a", "de-AT"), undefined);
-  assert.deepEqual(shown("a", "fr"), { lang: "de", text: "Person", isByPerson: true });
-  assert.deepEqual(shown("b", "fr"), { lang: "de", text: "Maschine", isByPerson: false });
-  assert.deepEqual(shown("b", "en"), { lang: "de", text: "Maschine", isByPerson: false });
-  assert.deepEqual(shown("c", "und"), { lang: "en", text: "Person", isByPerson: true });
-  assert.deepEqual(shown("d", "fr"), { lang: "en", text: "Machine", isByPerson: false });
-  for (const [id, lang] of [["d", "en-GB"], ["e", "fr"], [undefined, "fr"]]) assert.equal(shown(id, lang), undefined);
-  assert.equal(shown("a", "fr", []), undefined);
-  assert.equal(shown("d", "fr", [english], "en").text, "Machine");
+  const shown = (id, dictionaries = [german, english]) => translationOf({ id }, dictionaries);
+  assert.deepEqual(shown("a"), { lang: "de", text: "Person", isByPerson: true });
+  assert.deepEqual(shown("b"), { lang: "de", text: "Maschine", isByPerson: false });
+  assert.deepEqual(shown("c"), { lang: "en", text: "Person", isByPerson: true });
+  assert.deepEqual(shown("d"), { lang: "en", text: "Machine", isByPerson: false });
+  for (const id of ["e", undefined]) assert.equal(shown(id), undefined);
+  assert.equal(shown("a", []), undefined);
 });
 
 test("the page loads its language for the area and the sources of the set, English only for a text without one, and each file once", async () => {
   const line = (source, area) => ({ source, area, path: `${source}/${area}.json` });
   const site = "https://example.org/v2/";
   const files = {
-    "translations/de/index.json": { files: [line("ffvl", "44_6_2"), line("pge", "44_6_2"), line("ffvl", "42_6_2"), line("osm", "44_6_2")] },
+    "translations/de/index.json": { lang: "de", files: [line("ffvl", "44_6_2"), line("pge", "44_6_2"), line("ffvl", "42_6_2"), line("osm", "44_6_2")] },
     "translations/de/ffvl/44_6_2.json": { lang: "de", machineTranslations: { a: "Wiese" } },
     "translations/de/pge/44_6_2.json": { lang: "de", translations: { b: "Hang" } },
-    "translations/en/index.json": { files: [line("ffvl", "44_6_2")] },
+    "translations/en/index.json": { lang: "en", files: [line("ffvl", "44_6_2")] },
     "translations/en/ffvl/44_6_2.json": { lang: "en", machineTranslations: { a: "Meadow", c: "Hill" } },
   };
   const set = { manifestUrl: new URL(`${site}all/manifest.json`), sources: ["ffvl", "pge"], translations: ["de", "en"].map((lang) => ({ lang, index: { path: `../translations/${lang}/index.json` } })) };
@@ -72,21 +69,28 @@ test("the page loads its language for the area and the sources of the set, Engli
   const shown = async (entries, language = "de", from = set) => {
     let found = [];
     await load(from, "44_6_2", entries, language, (lists) => { found = lists; });
-    return entries.map((entry) => translationOf(entry, found, language)?.text);
+    return entries.map((entry) => translationOf(entry, found)?.text);
   };
 
   broken.add("translations/de/index.json").add("translations/en/index.json");
   assert.deepEqual(await shown(texts("a")), [undefined], "without the files the originals stay");
   broken.clear();
-  asked.length = 0;
+  // A file or an index into another language counts as missing too, and is asked for again.
+  for (const file of ["translations/en/index.json", "translations/en/ffvl/44_6_2.json"]) {
+    const right = files[file];
+    files[file] = { ...right, lang: "fr" };
+    assert.deepEqual(await shown(texts("c"), "en"), [undefined], file);
+    files[file] = right;
+  }
+  assert.deepEqual(await shown(texts("c"), "en"), ["Hill"]);
+  assert.deepEqual(asked.filter((file) => file === "translations/en/ffvl/44_6_2.json").length, 2);
   assert.deepEqual(await shown(texts("a", "b")), ["Wiese", "Hang"]);
-  assert.deepEqual(asked, ["translations/de/index.json", "translations/de/ffvl/44_6_2.json", "translations/de/pge/44_6_2.json"]);
+  assert.deepEqual(asked.slice(-3), ["translations/de/index.json", "translations/de/ffvl/44_6_2.json", "translations/de/pge/44_6_2.json"]);
   assert.deepEqual(await shown([...texts("a", "c", "d"), { id: "e", lang: "de" }]), ["Wiese", "Hill", undefined, undefined]);
-  assert.deepEqual(asked.slice(3), ["translations/en/index.json", "translations/en/ffvl/44_6_2.json"]);
   assert.deepEqual(await shown(texts("a"), "it"), ["Meadow"]);
   assert.deepEqual(await shown([{ id: "a", lang: "en" }], "en"), [undefined]);
   assert.deepEqual(await shown(texts("a"), "de", { ...set, translations: [] }), [undefined]);
-  assert.equal(asked.length, 5);
+  assert.equal(asked.length, new Set(asked).size + 4, "only what has failed is loaded twice");
 });
 
 test("only http addresses in a text become links, without what stands around them", () => {

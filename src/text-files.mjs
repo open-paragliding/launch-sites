@@ -1,6 +1,8 @@
 // The files with what we add to single texts of the sources: translations/ (src/translations.mjs) and languages/
-// (src/languages.mjs). There is one for each source, with one text on a line, by the id of the published text. The id is a
-// hash of the text, so an entry ends by itself when its text changes.
+// (src/languages.mjs). There is one for each source, with one text on a line, by an id of the published text. The id is a
+// hash, so an entry ends by itself when its text changes. The two folders have different ids: a translation is of words in their
+// language, idInLanguage, and that is the id in the published files too; languages/ tells the language, so there it is only of the
+// words, idOfWords.
 //
 // A kind of these files is `{ folder, others, valueErrors }`: `others` names what else is in the folder, `valueErrors` gives
 // what is wrong with one value. The lower half is for the scripts that keep the files up to date.
@@ -13,7 +15,11 @@ import { isObject } from "./fields.mjs";
 import { formatJson, isMissing, readJson } from "./source.mjs";
 import { sha256 } from "./tiles.mjs";
 
-export const textId = (text) => sha256(text).slice(0, 16);
+const shortHash = (text) => sha256(text).slice(0, 16);
+/** The id in languages/: of the words, whatever their language. */
+export const idOfWords = (text) => shortHash(text);
+/** The id in translations/ and in the published files: “NO” in French is another text than “NO” in English. */
+export const idInLanguage = ({ lang, text }) => shortHash(`${lang}\n${text}`);
 
 export const textFile = ({ folder }, key) => `${folder}/${key}.json`;
 
@@ -65,14 +71,15 @@ export async function readTextFiles(root, kind, sources) {
 
 /**
  * Texts of launches and landing places, each once: what `describe` gives for `{ topic, place, entry }`, with `id`, `text`
- * and `sources`, the keys of the sources that have it. `choose` gives those of the texts of one topic that count.
+ * and `sources`, the keys of the sources that have it. `idOf` gives the id of an entry, `choose` those of the texts of one
+ * topic that count.
  */
-export function collectTexts(places, choose, describe) {
+export function collectTexts(places, { idOf, choose, describe }) {
   const found = new Map();
   for (const place of places) {
     for (const [topic, entries] of Object.entries(place.texts ?? {})) {
       for (const entry of choose(entries)) {
-        const id = textId(entry.text);
+        const id = idOf(entry);
         if (!found.has(id)) found.set(id, { id, ...describe({ topic, place, entry }), text: entry.text, sources: new Set() });
         found.get(id).sources.add(entry.source);
       }

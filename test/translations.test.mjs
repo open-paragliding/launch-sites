@@ -6,14 +6,16 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { textKey } from "../site/contribute/form.js";
+import { translationOf } from "../site/contribute/texts.js";
+import { translationLoader } from "../site/contribute/translations.js";
 import { buildSite, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
 import { buildTranslations } from "../src/formats/translations.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
 import { formatJson, readJson } from "../src/source.mjs";
-import { checkTextFiles, textFileErrors, textId } from "../src/text-files.mjs";
+import { checkTextFiles, idInLanguage, textFileErrors } from "../src/text-files.mjs";
 import { sha256 } from "../src/tiles.mjs";
-import { checkTranslations, machineFiles, readTranslations, translationsOf } from "../src/translations.mjs";
+import { checkTranslations, machineFiles, readTranslations, translationChoice } from "../src/translations.mjs";
 import { addTranslations, missingTranslations, unusedTranslations } from "../src/update-translations.mjs";
 import { readZip, zipOf } from "../src/zip.mjs";
 import { repository, site } from "./sites.mjs";
@@ -22,6 +24,8 @@ const RULE = "Interdit par vent d'ouest.";
 const ENGLISH = "Forbidden in west wind.";
 const entry = (lang, text, source = "own") => ({ source, lang, text });
 const record = (id, lat, texts) => ({ id, place: "launch", lat, lon: 12, observed: "2026-08-15", texts, issue: Number(id) });
+/** The id of a text; without a language it is French. */
+const textId = (text, lang = "fr") => idInLanguage({ lang, text });
 const OWN_FILE = "translations/en/own.json";
 const FILES = {
   "sources/own/sites/12.json": [record("12", 48, { rules: [entry("fr", RULE)], description: [entry("fr", "Pré"), entry("en", "Meadow")], weather: [entry("fr", "S")], access: [entry("und", RULE)] })],
@@ -50,7 +54,7 @@ test("the translations are in files of their own, once for all sets, and the pla
   for (const id of ["own", "all"]) {
     const texts = await textsIn(built, id, "own:12");
     const { texts: originals } = FILES["sources/own/sites/12.json"][0];
-    assert.deepEqual(texts, Object.fromEntries(Object.entries(originals).map(([topic, entries]) => [topic, entries.map((it) => ({ id: textId(it.text), ...it }))])));
+    assert.deepEqual(texts, Object.fromEntries(Object.entries(originals).map(([topic, entries]) => [topic, entries.map((it) => ({ id: idInLanguage(it), ...it }))])));
     const manifest = await built.json(`${id}/manifest.json`);
     assert.deepEqual(manifest.translations.map(({ lang, index }) => [lang, index.path]), [["en", "../translations/en/index.json"]]);
     assert.equal(manifest.translations[0].index.sha256, sha256(await readFile(path.join(built.dir, "v2/translations/en/index.json"))));
@@ -58,7 +62,7 @@ test("the translations are in files of their own, once for all sets, and the pla
     assert.deepEqual(manifest.launches.tiles.map(({ south, area }) => [south, area]), [...(id === "all" ? [[46, "38_-52_64"]] : []), [48, "38_12_64"]]);
     assert.match(await readFile(path.join(built.dir, `v2/${id}/NOTICE.txt`), "utf8"), /files of their own/u);
   }
-  // "Pré" stands beside an English text of its source, and "S" has no words.
+  // The text in an unknown language is another one than in French. "Pré" stands beside an English text of its source, and "S" has no words.
   assert.deepEqual(await built.json("translations/en/own/38_12_64.json"), { lang: "en", machineTranslations: { [textId(RULE)]: ENGLISH } });
   const { files } = await built.json("translations/en/index.json");
   assert.deepEqual(files.map(({ source, area, path: file, count }) => [source, area, file, count]), [["own", "38_12_64", "own/38_12_64.json", 1]]);
@@ -78,14 +82,14 @@ test("a translation by a person counts more than one by a machine, in any langua
     "sources/own/sites/14.json": [record("14", 48, { rules: [entry("und", "Interdit!")], description: [entry("de", "Wiese")] })],
     [OWN_FILE]: { [textId(RULE)]: ENGLISH },
     "translations/de/own.json": ordered({ [textId(RULE)]: "Maschine", [textId("Pré")]: "Wiese" }),
-    "translations/de/people/own.json": ordered({ [textId(RULE)]: byPerson(GERMAN), [textId("Interdit!")]: byPerson("Verboten!"), [textId("Wiese")]: byPerson("Weide") }),
+    "translations/de/people/own.json": ordered({ [textId(RULE)]: byPerson(GERMAN), [textId("Interdit!", "und")]: byPerson("Verboten!"), [textId("Wiese", "de")]: byPerson("Weide") }),
   });
   assert.deepEqual(await checkTranslations(root, ["pge", "own"]), []);
   const built = await published(t, root);
   assert.deepEqual(await built.errors(), []);
   assert.deepEqual(await built.json("translations/de/own/38_12_64.json"), {
     lang: "de",
-    translations: { [textId(RULE)]: GERMAN, [textId("Interdit!")]: "Verboten!" },
+    translations: { [textId(RULE)]: GERMAN, [textId("Interdit!", "und")]: "Verboten!" },
     machineTranslations: { [textId("Pré")]: "Wiese" },
   });
   assert.deepEqual((await built.json("all/manifest.json")).translations.map(({ lang }) => lang), ["de", "en"]);
@@ -106,11 +110,11 @@ test("the files of the people are checked", async (t) => {
 
 test("a text gets a translation from any known language, unless its own source has one in the topic", () => {
   const texts = [entry("fr", RULE, "ffvl"), entry("en", "No start in west wind.", "pge"), entry("de", "Nicht bei Westwind.", "pge"), entry("it", "Vietato con vento da ovest.", "own"), entry("und", "Interdit", "ffvl")];
-  const all = Object.fromEntries(texts.map(({ text }) => [textId(text), "x"]));
+  const all = Object.fromEntries(texts.map((it) => [idInLanguage(it), "x"]));
   const stored = { machine: new Map(["pge", "ffvl", "own"].map((key) => [key, all])), people: new Map() };
   const translatedInto = (lang, rules) => {
-    const found = translationsOf({ id: "pge", launches: [{ id: "pge:1", texts: { rules } }], landings: [] }, lang, stored);
-    return texts.filter(({ text }) => found.has(textId(text))).map((it) => `${it.source} ${it.lang}`);
+    const choose = translationChoice([{ id: "pge", launches: [{ id: "pge:1", texts: { rules } }], landings: [] }], lang, stored);
+    return texts.filter((it) => choose(it)).map((it) => `${it.source} ${it.lang}`);
   };
   assert.deepEqual(translatedInto("en", texts), ["ffvl fr", "own it"]);
   assert.deepEqual(translatedInto("en", [texts[2]]), ["pge de"]);
@@ -119,13 +123,16 @@ test("a text gets a translation from any known language, unless its own source h
   assert.deepEqual(translatedInto("fr", texts), ["pge en", "pge de", "own it"]);
 });
 
-test("the set of OpenStreetMap gets no translation by a machine", () => {
-  const set = { id: "osm", launches: [{ id: "osm:1", lat: 48, lon: 12, texts: { rules: [entry("fr", RULE, "osm")] } }], landings: [] };
-  assert.equal(translationsOf(set, "en", { machine: new Map([["osm", { [textId(RULE)]: ENGLISH }]]), people: new Map() }).size, 0);
-});
-
 const place = (id, lat, lon, texts) => ({ id, lat, lon, texts: { rules: texts } });
 const sourceSet = (id, launches) => ({ id, kind: "source", launches, landings: [], sources: [{ key: id, name: id, url: "", attribution: "", licences: [] }] });
+test("OpenStreetMap gets no translation by a machine, also of words that another source has, and those by people", () => {
+  const sets = ["osm", "b"].map((key) => sourceSet(key, [place(`${key}:1`, 45, 7, [entry("fr", RULE, key), entry("fr", "Pré", key)])]));
+  const stored = { machine: new Map([["osm", { [textId(RULE)]: ENGLISH }]]), people: new Map([["b", { [textId("Pré")]: byPerson("Meadow") }]]) };
+  const { files } = buildTranslations(sets, new Map([["en", stored]]));
+  assert.deepEqual(JSON.parse(files.get("en/osm/38_-52_64.json")), { lang: "en", translations: { [textId("Pré")]: "Meadow" } });
+  assert.deepEqual(JSON.parse(files.get("en/b/38_-52_64.json")).machineTranslations, { [textId(RULE)]: ENGLISH });
+});
+
 const translatedBy = (entries) => new Map([["en", { machine: new Map(Object.entries(entries).map(([key, list]) => [key, Object.fromEntries(list.map((text) => [textId(text), `${text} in English`]))])), people: new Map() }]]);
 
 test("the map is cut where the texts are, down to a tile, and the same for all sources", () => {
@@ -151,8 +158,29 @@ test("a joined place finds the translation where it is, and for the spelling tha
   const { files } = buildTranslations(sets, translatedBy({ b: ["Interdit ici", RULE] }));
   const idsIn = (file) => Object.keys(JSON.parse(files.get(file)).machineTranslations);
   assert.deepEqual(idsIn("en/a/-26_-52_64.json"), [textId("Interdit  ici")]);
+  assert.equal(JSON.parse(files.get("en/index.json")).files.length, 3);
   assert.deepEqual(idsIn("en/b/-26_-52_64.json"), [textId(RULE)]);
   assert.deepEqual(idsIn("en/b/38_-52_64.json"), [textId("Interdit ici"), textId(RULE)]);
+});
+
+test("a person counts more than a machine for every spelling and source, and of several the latest", () => {
+  const [wide, narrow] = ["Interdit  ici", "Interdit ici"];
+  const sets = [
+    sourceSet("a", [place("a:1", 45, 7, [entry("fr", wide, "a")])]), sourceSet("b", [place("b:1", 45, 7, [entry("fr", narrow, "b")])]),
+    { id: "all", kind: "combined", launches: [{ ...place("a:1", 45, 7, [entry("fr", wide, "a"), entry("fr", narrow, "b")]), members: ["a:1", "b:1"] }], landings: [], sources: [] },
+  ];
+  const shown = (people) => {
+    const machine = new Map([["a", { [textId(wide)]: "Machine" }]]);
+    const { textsFor } = buildTranslations(sets, new Map([["en", { machine, people: new Map(Object.entries(people)) }]]));
+    return textsFor(["a", "b"], "en").get(textId(wide));
+  };
+  const written = (text, date) => ({ text, date, issue: 7 });
+  assert.deepEqual(shown({}), { text: "Machine", isByPerson: false });
+  assert.deepEqual(shown({ b: { [textId(narrow)]: written("Person", "2027-01-15") } }), { text: "Person", isByPerson: true });
+  // Also one that is kept with a source that does not have the text.
+  assert.equal(shown({ own: { [textId(wide)]: written("Person", "2027-01-15") } }).text, "Person");
+  const both = (first, second) => shown({ a: { [textId(wide)]: written("First", first) }, b: { [textId(wide)]: written("Second", second) } }).text;
+  assert.deepEqual([both("2027-01-15", "2027-01-16"), both("2027-01-16", "2027-01-15"), both("2027-01-15", "2027-01-15")], ["Second", "First", "First"]);
 });
 
 test("the translation of a corrected text is in the files of the source of the place", () => {
@@ -189,13 +217,65 @@ test("the archive has the places of the set with the English translations in the
   const textOf = (id, topic) => JSON.parse(files.get("launches.geojson")).features.find((feature) => feature.id === id).properties.texts[topic];
   assert.deepEqual(textOf("own:13", "warnings"), [{ id: textId(RULE), ...entry("fr", RULE), machineTranslations: { en: ENGLISH } }]);
   assert.deepEqual(textOf("own:14", "description"), [{ id: textId(more), ...entry("fr", more), translations: { en: "Steep launch." } }]);
-  assert.deepEqual(textOf("own:12", "description")[1], { id: textId("Meadow"), ...entry("en", "Meadow") });
+  assert.deepEqual(textOf("own:12", "description")[1], { id: textId("Meadow", "en"), ...entry("en", "Meadow") });
 
   const broken = Buffer.from(bytes);
   broken[60] ^= 1;
   assert.throws(() => readZip(broken));
   assert.throws(() => readZip(Buffer.from("no archive at all, only text")), /no zip/u);
   assert.deepEqual(readZip(zipOf(new Map([["a.txt", "ä"], ["b.txt", ""]]))), new Map([["a.txt", "ä"], ["b.txt", ""]]));
+});
+
+test("the archive, the page and the examples of the documents show the same for every text, in an area and in the whole world", async (t) => {
+  // “NO” in French is a wind direction. In English, and in a language that nobody has told, it is another text.
+  const cases = [
+    ["fr", "NO", "NW"], ["en", "NO", undefined], ["und", "NO", undefined], ["fr", RULE, ENGLISH], ["und", RULE, undefined],
+    ["it", "Prato", "Meadow by a person"], ["und", "Prato", "Lawn by a person"], ["fr", "Pré", undefined],
+  ];
+  const root = await repository(t, {
+    // Each case is a launch of its own, far from the others.
+    ...Object.fromEntries(cases.map(([lang, text], index) => [`sources/own/sites/${20 + index}.json`, [record(String(20 + index), 10 + 8 * index, { rules: [entry(lang, text)] })]])),
+    [OWN_FILE]: ordered({ [textId("NO")]: "NW", [textId(RULE)]: ENGLISH, [textId("Prato", "it")]: "Machine" }),
+    "translations/en/people/own.json": ordered({ [textId("Prato", "it")]: byPerson("Meadow by a person"), [textId("Prato", "und")]: byPerson("Lawn by a person") }),
+  });
+  const { dir, json, errors } = await published(t, root);
+  assert.deepEqual(await errors(), []);
+  const expected = cases.map(([, , english]) => english);
+  const manifest = await json("all/manifest.json");
+  const inCases = (features) => cases.map((_, index) => features.find(({ id }) => id === `own:${20 + index}`).properties.texts.rules[0]);
+  const originals = inCases((await json("all/launches.geojson")).features);
+
+  const archived = JSON.parse(readZip(await readFile(path.join(dir, "v2/all/with-english.zip"))).get("launches.geojson")).features;
+  assert.deepEqual(inCases(archived).map(({ translations, machineTranslations }) => translations?.en ?? machineTranslations?.en), expected);
+
+  const fetched = (address) => json(new URL(address).pathname.replace(/^\/v2\//u, ""));
+  t.mock.method(globalThis, "fetch", async (address) => ({ json: () => fetched(address) }));
+  const exampleOf = (text, first) => [...text.matchAll(/```js\n([^]*?)```/gu)].map(([, code]) => code).find((code) => code.startsWith(first));
+  const run = (code) => import(`data:text/javascript,${encodeURIComponent(code)}`);
+  const manifestUrl = "https://openlaunches.org/v2/all/manifest.json";
+  const areas = originals.map((_, index) => manifest.launches.tiles.find(({ south }) => south === 10 + 8 * index).area);
+  assert.ok(new Set(areas).size > 1);
+
+  const format = exampleOf(await readFile(new URL("../docs/v2/format.md", import.meta.url), "utf8"), "const json =");
+  const { translationsInto, textFor } = await run(`${format}\nexport { translationsInto, textFor };`);
+  for (const areaOf of [() => undefined, (index) => areas[index]]) {
+    const shown = await Promise.all(originals.map(async (entry, index) => {
+      const { lang, text } = textFor(entry, [{ lang: "en", ...(await translationsInto("en", manifest, manifestUrl, areaOf(index))) }]);
+      return text === entry.text && lang === entry.lang ? undefined : text;
+    }));
+    assert.deepEqual(shown, expected);
+  }
+
+  const { features } = await run(`${exampleOf(await readFile(path.join(dir, "llms.txt"), "utf8"), "const get =")}\nexport { features };`);
+  assert.deepEqual(inCases(features).map(({ english }) => english), expected);
+
+  const load = translationLoader(fetched);
+  const set = { manifestUrl, sources: manifest.sources.map(({ key }) => key), translations: manifest.translations };
+  assert.deepEqual(await Promise.all(originals.map(async (entry, index) => {
+    let lists = [];
+    await load(set, areas[index], [entry], "en", (found) => { lists = found; });
+    return translationOf(entry, lists)?.text;
+  })), expected);
 });
 
 test("the check of the build finds wrong, missing, foreign and lost translations", async (t) => {
@@ -227,6 +307,17 @@ test("the check of the build finds wrong, missing, foreign and lost translations
   assert.match(await errorsAfter(({ edit }) => edit("own/manifest.json", (manifest) => { manifest.translations = []; })), /own: the manifest does not name the translations into en/u);
   assert.match(await errorsAfter(({ edit }) => edit("own/manifest.json", (manifest) => { delete manifest.launches.tiles[0].area; })), /texts without an area/u);
   assert.match(await errorsAfter(({ edit }) => edit("own/manifest.json", (manifest) => { manifest.launches.tiles[0].area = "44_10_4"; })), /is not inside its area 44_10_4[^]*overlap/u);
+  assert.match(await errorsAfter(({ edit }) => edit(INDEX, (index) => { index.lang = "fr"; })), /en\/index\.json names another language/u);
+  assert.match(await errorsAfter(({ edit }) => edit(FILE, (content) => { content.lang = "fr"; })), /38_12_64\.json names another language/u);
+  assert.match(await errorsAfter(({ edit }) => edit("own/manifest.json", ({ translations: [{ index }] }) => { index.bytes = 1; })), /another size or hash of the index of en/u);
+  assert.match(await errorsAfter(({ at }) => rm(at("translations/LICENSE.txt"))), /translations\/LICENSE\.txt is missing/u);
+  // An id of another text of the place in the whole file, with its right hash in the manifest.
+  assert.match(await errorsAfter(async ({ at, edit }) => {
+    const file = at("own/launches.geojson");
+    const text = (await readFile(file, "utf8")).replaceAll(textId(RULE), textId("Pré"));
+    await writeFile(file, text);
+    await edit("own/manifest.json", ({ launches }) => Object.assign(launches.geojson, { bytes: Buffer.byteLength(text), sha256: sha256(text) }));
+  }), /own: launches\.geojson has a text with a wrong id/u);
 });
 
 test("the file of the translations is checked, and the message does not repeat a contact", async (t) => {
@@ -254,8 +345,8 @@ test("the check finds a file of no source and a wrong translation", async (t) =>
 test("a contact stays in a translation only when its original has it", () => {
   const original = "Appeler le club : 01 23 45 67 89";
   const set = { id: "own", launches: [{ id: "own:1", texts: { rules: [entry("fr", original)] } }], landings: [] };
-  const translate = (en) => translationsOf(set, "en", { machine: new Map([["own", { [textId(original)]: en }]]), people: new Map() });
-  assert.equal(translate("Call the club: 01 23 45 67 89").size, 1);
+  const translate = (en) => translationChoice([set], "en", { machine: new Map([["own", { [textId(original)]: en }]]), people: new Map() })(entry("fr", original));
+  assert.equal(translate("Call the club: 01 23 45 67 89").isByPerson, false);
   assert.throws(() => translate("Call the club: 01 23 45 67 80"), ({ message }) => /its original does not have/u.test(message) && !message.includes("67 80"));
 });
 
@@ -266,11 +357,11 @@ test("the script lists what is missing, adds translations in a fixed order and r
   // A text that two places have is there once.
   assert.deepEqual((await missingTranslations(root, "en")).map(({ id, lang, text }) => [id, lang, text]), [more, RULE].map((text) => [textId(text), "fr", text]));
 
-  await assert.rejects(addTranslations(root, "en", [{ id: textId(more), en: "Steep." }, { id: textId(RULE), en: "<b>x</b>" }]), /Nothing is written[^]*markup/u);
-  await assert.rejects(addTranslations(root, "en", [{ id: textId(RULE), en: { en: "No" } }]), /Nothing is written[^]*no text/u);
+  await assert.rejects(addTranslations(root, "en", [{ id: textId(more), text: "Steep." }, { id: textId(RULE), text: "<b>x</b>" }]), /Nothing is written[^]*markup/u);
+  await assert.rejects(addTranslations(root, "en", [{ id: textId(RULE), text: { en: "No" } }]), /Nothing is written[^]*no text/u);
   await assert.rejects(stored());
-  assert.deepEqual(await addTranslations(root, "en", [{ id: textId(RULE), en: "?? wrong" }, { id: textId(more), en: "Steep launch.\r\n" }, { id: "0".repeat(16), en: "x" }]), ["0".repeat(16)]);
-  await addTranslations(root, "en", [{ id: textId(RULE), en: ENGLISH }]);
+  assert.deepEqual(await addTranslations(root, "en", [{ id: textId(RULE), text: "?? wrong" }, { id: textId(more), text: "Steep launch.\r\n" }, { id: "0".repeat(16), text: "x" }]), ["0".repeat(16)]);
+  await addTranslations(root, "en", [{ id: textId(RULE), text: ENGLISH }]);
   const both = Object.fromEntries([[textId(RULE), ENGLISH], [textId(more), "Steep launch."]].sort());
   assert.equal(await stored(), formatJson(both));
   assert.deepEqual(await missingTranslations(root, "en"), []);
@@ -284,7 +375,10 @@ test("the script lists what is missing, adds translations in a fixed order and r
 test("the script keeps the files of other languages too, and refuses what is no language", async (t) => {
   const root = await repository(t, FILES);
   assert.deepEqual((await missingTranslations(root, "de")).map(({ lang, text }) => `${lang} ${text}`), ["en Meadow", "fr Pré", `fr ${RULE}`]);
-  await addTranslations(root, "de", [{ id: textId("Pré"), de: "Wiese" }]);
+  await addTranslations(root, "de", [{ id: textId("Pré"), text: "Wiese" }]);
   assert.deepEqual(await readJson(path.join(root, "translations/de/own.json")), { [textId("Pré")]: "Wiese" });
+  // The tag of Indonesian is a name of a field.
+  assert.deepEqual(await addTranslations(root, "id", [{ id: textId("Pré"), text: "Padang rumput" }]), []);
+  assert.deepEqual(await readJson(path.join(root, "translations/id/own.json")), { [textId("Pré")]: "Padang rumput" });
   await assert.rejects(addTranslations(root, "../x", []), /no tag of a language/u);
 });

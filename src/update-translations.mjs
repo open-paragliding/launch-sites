@@ -1,8 +1,8 @@
 // Keeps the files of the machine translations up to date, see src/translations.mjs. It translates nothing. <lang> is the language to
-// translate into, such as en or de.
+// translate into, such as en or de. The translations by people are not in these files, and nothing here lists or removes them.
 //
 // Usage: node src/update-translations.mjs missing <lang> <file>     writes the texts without a translation: [{ id, lang, topic, text }]
-//        node src/update-translations.mjs add <lang> <file>         takes translations: [{ id, <lang> }], new ones and better ones
+//        node src/update-translations.mjs add <lang> <file>         takes translations: [{ id, text }], new ones and better ones
 //        node src/update-translations.mjs unused <lang>             lists the translations whose text is gone
 //        node src/update-translations.mjs remove-unused <lang>      removes them
 //        node src/update-translations.mjs compare <lang> [<file>]   lists those with other numbers than their original, to be read;
@@ -28,13 +28,14 @@ const readState = async (root, lang) => stateOf(root, lang, await readSources(ro
 export async function missingTranslationsIn(root, lang, input) {
   const { stored, ...state } = await stateOf(root, lang, input);
   const people = await readTextFiles(root, peopleFiles(lang), input.sources);
-  return missingEntries({ ...state, stored: new Map([...stored].map(([key, entries]) => [key, { ...entries, ...people.get(key) }])) });
+  const byPeople = Object.assign({}, ...people.values());
+  return missingEntries({ ...state, stored: new Map([...stored].map(([key, entries]) => [key, { ...entries, ...byPeople }])) });
 }
 export const missingTranslations = async (root, lang) => missingTranslationsIn(root, lang, await readSources(root));
 
 /** Returns the ids that no text has; with an error nothing is written. */
 export async function addTranslations(root, lang, list) {
-  const given = new Map(list.map(({ id, [lang]: text }) => [id, typeof text === "string" ? cleanText(text) : undefined]));
+  const given = new Map(list.map(({ id, text }) => [id, typeof text === "string" ? cleanText(text) : undefined]));
   const state = await readState(root, lang);
   const errors = state.wanted
     .filter(({ id, text }) => given.get(id) && hasOtherContact(given.get(id), text))
@@ -48,7 +49,7 @@ export const unusedTranslations = async (root, lang, options) => unusedEntries(r
 /** The translations of `list`, or all that are stored, with other numbers than their original: `{ id, lost, added, original, translation }`. */
 export async function comparedTranslations(root, lang, list) {
   const { wanted, stored } = await readState(root, lang);
-  const given = list && new Map(list.map(({ id, [lang]: text }) => [id, text]));
+  const given = list && new Map(list.map(({ id, text }) => [id, text]));
   return wanted.flatMap(({ id, text, sources, lang: from }) => {
     const translations = given ? [given.get(id)] : [...sources].map((key) => stored.get(key)?.[id]);
     return [...new Set(translations)].filter((it) => typeof it === "string").flatMap((translation) => {

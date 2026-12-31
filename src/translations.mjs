@@ -14,15 +14,16 @@ import { isSameLanguage, UNKNOWN_LANGUAGE } from "../site/contribute/form.js";
 import { fieldsWithContact } from "../site/contribute/personal-data.js";
 import { isPlain } from "./clean.mjs";
 import { day, fieldErrors, text as isText } from "./fields.mjs";
-import { cleanText, isLanguage } from "./model.mjs";
+import { cleanText, isLanguage, wordsOf } from "./model.mjs";
 import { isOfOrganisation } from "./organisation-contacts.mjs";
 import { isMissing } from "./source.mjs";
-import { checkTextFiles, collectTexts, readTextFiles, textId } from "./text-files.mjs";
+import { checkTextFiles, collectTexts, idInLanguage, readTextFiles } from "./text-files.mjs";
 
 export const TRANSLATIONS_FOLDER = "translations";
 const PEOPLE = "people";
 /** The sets that get no machine translations. */
 const UNTRANSLATED_SETS = ["osm"];
+const placesOf = ({ launches, landings }) => [...launches, ...landings];
 /** Any tag, also those that no source has: "<15 km/h" is none. */
 const TAG = /<[a-z/!]/iu;
 /** Control characters but the end of a line and the tab, private ones, and the one for a letter that was lost. */
@@ -108,29 +109,50 @@ function textsToTranslate(entries, into) {
 
 /** The texts that a machine should translate into a language, as `{ id, lang, topic, text, sources }`, see collectTexts. */
 export function wantedTexts(sets, into) {
-  const places = sets.filter(({ id }) => !UNTRANSLATED_SETS.includes(id)).flatMap(({ launches, landings }) => [...launches, ...landings]);
-  return collectTexts(places, (entries) => textsToTranslate(entries, into), ({ topic, entry }) => ({ lang: entry.lang, topic }));
+  const places = sets.filter(({ id }) => !UNTRANSLATED_SETS.includes(id)).flatMap(placesOf);
+  return collectTexts(places, {
+    idOf: idInLanguage, choose: (entries) => textsToTranslate(entries, into), describe: ({ topic, entry }) => ({ lang: entry.lang, topic }),
+  });
 }
 
+/** Whether a source gets a translation: none by a machine for OpenStreetMap. */
+export const isTranslated = (source, { isByPerson }) => isByPerson || !UNTRANSLATED_SETS.includes(source);
+
 /**
- * The translations of the texts of the set of one source into a language, as `{ text, isByPerson }` by the ids of the texts.
- * That of a person counts more than that of a machine. `stored` is `{ machine, people }` of the language.
+ * Chooses the translation into a language of each text of the sets of the sources, once for every set, file and archive. Gives a
+ * function for an entry of `texts`: `{ text, isByPerson }`, or undefined.
+ *
+ * A person counts more than a machine, whichever source has the text: an import can bring the words of a correction. Of
+ * several people the latest counts, then the order of the sources. The same words in the same language are one text here when
+ * only their white space differs, as in a joined place.
+ *
+ * @param stored `{ machine, people }` of the language, as in readTranslations
  */
-export function translationsOf(set, lang, { machine, people }) {
-  const found = new Map();
-  for (const entries of [...set.launches, ...set.landings].flatMap(({ texts = {} }) => Object.values(texts))) {
-    const forMachine = UNTRANSLATED_SETS.includes(set.id) ? [] : textsToTranslate(entries, lang);
-    for (const entry of entries) {
-      const id = textId(entry.text);
-      if (found.has(id)) continue;
-      const byPerson = isSameLanguage(entry.lang, lang) ? undefined : people.get(entry.source)?.[id]?.text;
-      const byMachine = forMachine.includes(entry) ? machine.get(entry.source)?.[id] : undefined;
-      const text = byPerson ?? byMachine;
-      // A machine gives back what was in the language already.
-      if (text === undefined || (byPerson === undefined && text === entry.text)) continue;
-      if (hasOtherContact(text, entry.text)) throw new Error(`The translation ${lang} ${id} has a contact that its original does not have`);
-      found.set(id, { text, isByPerson: byPerson !== undefined });
+export function translationChoice(sets, lang, { machine, people }) {
+  const spellingOf = (entry) => `${entry.lang.split("-")[0]}\n${wordsOf(entry.text)}`;
+  /** The ids of the texts by their spelling, and those of these that a machine should translate. */
+  const idsOf = new Map();
+  const forMachine = new Set();
+  for (const set of sets) {
+    for (const entries of placesOf(set).flatMap(({ texts = {} }) => Object.values(texts))) {
+      for (const entry of entries) idsOf.set(spellingOf(entry), (idsOf.get(spellingOf(entry)) ?? new Set()).add(idInLanguage(entry)));
+      if (!UNTRANSLATED_SETS.includes(set.id)) for (const entry of textsToTranslate(entries, lang)) forMachine.add(spellingOf(entry));
     }
   }
-  return found;
+  return (entry) => {
+    if (isSameLanguage(entry.lang, lang)) return undefined;
+    const spelling = spellingOf(entry);
+    const id = idInLanguage(entry);
+    const ids = [...new Set([id, ...(idsOf.get(spelling) ?? [])])];
+    // By source, then by id: of the same date the first source counts.
+    const written = [...people.values()].flatMap((entries) => ids.flatMap((it) => entries[it] ?? []));
+    const latest = written.reduce((best, it) => (best && best.date >= it.date ? best : it), undefined);
+    // A machine gives back what was in the language already.
+    const made = forMachine.has(spelling) ? ids.flatMap((it) => [...machine.values()].flatMap((entries) => entries[it] ?? [])) : [];
+    const byMachine = made.find((text) => text !== entry.text);
+    const text = latest?.text ?? byMachine;
+    if (text === undefined) return undefined;
+    if (hasOtherContact(text, entry.text)) throw new Error(`The translation ${lang} ${id} has a contact that its original does not have`);
+    return { text, isByPerson: latest !== undefined };
+  };
 }

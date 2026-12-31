@@ -1,14 +1,17 @@
 // Checks the published translations of a built site, docs/v2/format.md: the division into areas, the index and the files of each
-// language, that every translation is of a text of its source in its area, and the archive with the translated texts.
+// language, that every translation is of a text of its source in its area, the texts of the GeoJSON files, and the archive with the
+// translated texts. The archive is compared with the published files, not made again as the build makes it.
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
+import { isSameLanguage } from "../site/contribute/form.js";
 import { TRANSLATIONS } from "./formats/translations.mjs";
-import { ARCHIVE_LANGUAGE, buildGeoJson, KINDS, translatedPlaces } from "./formats/v2.mjs";
+import { ARCHIVE_LANGUAGE, KINDS } from "./formats/v2.mjs";
 import { sourceOf } from "./model.mjs";
 import { isMissing } from "./source.mjs";
-import { textId } from "./text-files.mjs";
+import { idInLanguage } from "./text-files.mjs";
 import { sha256 } from "./tiles.mjs";
 import { readZip } from "./zip.mjs";
 
@@ -27,7 +30,7 @@ function boundsOf(area) {
 const isInside = (tile, area) => tile.south >= area.south && tile.west >= area.west && tile.north <= area.north && tile.east <= area.east;
 const isTouching = (a, b) => a.south < b.north && b.south < a.north && a.west < b.east && b.west < a.east;
 
-/** Checks the ids of the texts and the areas of the tiles. Returns the ids of the texts by "source area". */
+/** Checks the ids of the texts and the areas of the tiles. Returns the ids of the texts by "source area", and all texts by their ids. */
 function checkAreas(sets, errors) {
   const words = new Map();
   const areas = new Set();
@@ -36,10 +39,11 @@ function checkAreas(sets, errors) {
   for (const { id: set, tiles } of sets) {
     for (const { tile, places } of tiles) {
       const texts = places.flatMap(textsOf);
-      for (const { id, text } of texts) {
-        if (id !== textId(text)) errors.push(`${set}: ${tile.path} has a text with a wrong id`);
-        if ((words.get(id) ?? text) !== text) errors.push(`${set}: two texts have the id ${id}`);
-        words.set(id, text);
+      for (const { id, lang, text } of texts) {
+        if (id !== idInLanguage({ lang, text })) errors.push(`${set}: ${tile.path} has a text with a wrong id`);
+        const known = words.get(id) ?? { lang, text };
+        if (known.lang !== lang || known.text !== text) errors.push(`${set}: two texts have the id ${id}`);
+        words.set(id, known);
       }
       if ((texts.length > 0) !== (tile.area !== undefined)) errors.push(`${set}: ${tile.path} has ${tile.area ? "an area without texts" : "texts without an area"}`);
       if (!tile.area) continue;
@@ -57,13 +61,15 @@ function checkAreas(sets, errors) {
       add(inArea, `${set} ${tile.area}`, id);
     }
   }
-  // A joined place can be in another area than the record that has the text.
+  const known = (id) => [...inSource.values()].some((ids) => ids.has(id));
+  // A joined place can be in another area than the record that has the text, and its text can be the spelling of one record with the
+  // language of another.
   for (const { tiles } of sets.filter((it) => it.kind === "combined")) {
     for (const { tile, places } of tiles) for (const place of places) for (const { id } of textsOf(place)) {
-      for (const source of new Set(place.members.map((member) => sourceOf({ id: member })))) if (inSource.get(source)?.has(id)) add(inArea, `${source} ${tile.area}`, id);
+      for (const source of new Set(place.members.map((member) => sourceOf({ id: member })))) if (inSource.get(source)?.has(id) || !known(id)) add(inArea, `${source} ${tile.area}`, id);
     }
   }
-  return inArea;
+  return { inArea, words };
 }
 
 /** Reads a listed file as JSON; undefined, with an error, when it is not as listed. */
@@ -76,7 +82,7 @@ async function readListed(dir, file, { bytes, sha256: hash }, errors) {
 }
 
 /** Checks one file against its line in the index. Returns `{ source, area, texts, people }`. */
-function checkFile({ source, area, path: file, count, bytes }, { lang, content, ids = new Set() }, errors) {
+function checkFile({ source, area, path: file, count, bytes }, { lang, content, words, ids = new Set() }, errors) {
   const { translations: people = {}, machineTranslations: machine = {} } = content;
   const found = [...Object.keys(people), ...Object.keys(machine)];
   const report = (error) => errors.push(`${TRANSLATIONS}/${lang}/${file} ${error}`);
@@ -88,40 +94,61 @@ function checkFile({ source, area, path: file, count, bytes }, { lang, content, 
   if (bytes > MAX_FILE_BYTES) report(`is larger than ${MAX_FILE_BYTES} bytes`);
   const foreign = found.filter((id) => !ids.has(id));
   if (foreign.length > 0) report(`has ${foreign.length} translations of texts that ${source} does not have in this area, such as ${foreign[0]}`);
-  return { source, area, texts: { ...machine, ...people }, people };
+  if (found.some((id) => words.has(id) && isSameLanguage(words.get(id).lang, lang))) report("has a translation of a text in this language");
+  return { source, area, machine, people };
 }
 
-/** A text that is translated in one area is so in every area where its source has it: else it depends on the way of reading. */
-function checkEverywhere(lang, files, inArea, errors) {
+/** The translations of a text in some files, as they are for an entry: `{ translations }` or `{ machineTranslations }`. */
+function additionsOf(id, files, lang) {
+  const [byPeople, byMachine] = ["people", "machine"].map((name) => files.map((file) => file[name][id]).find((text) => text !== undefined));
+  if (byPeople !== undefined) return { translations: { [lang]: byPeople } };
+  return byMachine === undefined ? {} : { machineTranslations: { [lang]: byMachine } };
+}
+
+/** Every text has one translation, whichever files of the sources of a set a reader takes: those of the area, or all. */
+function checkEverywhere(lang, files, sets, errors) {
   const known = new Map();
-  for (const { source, texts } of files) for (const [id, text] of Object.entries(texts)) {
-    const key = `${source} ${id}`;
-    if ((known.get(key) ?? text) !== text) errors.push(`${TRANSLATIONS}/${lang}: ${key} has two translations`);
-    known.set(key, text);
+  for (const { machine, people } of files) for (const [id, text] of [...Object.entries(machine), ...Object.entries(people)]) {
+    if ((known.get(id) ?? text) !== text) errors.push(`${TRANSLATIONS}/${lang}: ${id} has two translations`);
+    known.set(id, text);
   }
-  const textsAt = new Map(files.map(({ source, area, texts }) => [`${source} ${area}`, texts]));
-  for (const [key, ids] of inArea) {
-    const [source] = key.split(" ");
-    const lost = [...ids].filter((id) => known.has(`${source} ${id}`) && !Object.hasOwn(textsAt.get(key) ?? {}, id));
-    if (lost.length > 0) errors.push(`${TRANSLATIONS}/${lang}: ${key} is without ${lost.length} translations that another area has, such as ${lost[0]}`);
+  for (const { id: set, sources, tiles } of sets) {
+    const own = files.filter(({ source }) => sources.includes(source));
+    const everywhere = new Set(own.flatMap(({ machine, people }) => [...Object.keys(machine), ...Object.keys(people)]));
+    const lost = tiles.flatMap(({ tile, places }) => {
+      const here = own.filter(({ area }) => area === tile.area);
+      return places.flatMap(textsOf).filter(({ id }) => everywhere.has(id) && !isDeepStrictEqual(additionsOf(id, here, lang), additionsOf(id, own, lang))).map(({ id }) => `${id} in ${tile.path}`);
+    });
+    if (lost.length > 0) errors.push(`${set}: ${lost.length} texts have another translation into ${lang} in their area than in the whole world, such as ${lost[0]}`);
   }
 }
 
-/** The archive has the places of the tiles with the translations of the files in their texts, and the licence. */
-async function checkArchive(folder, { manifest, tiles, sources }, files, errors) {
+/** The places of a GeoJSON file, by their ids. */
+const featuresOf = (text) => new Map(JSON.parse(text).features.map((feature) => [feature.id, feature]));
+
+/** The GeoJSON file of a set has the texts of its tiles, with the same ids. */
+async function checkGeoJson({ id: set, folder, manifest, tiles }, errors) {
+  for (const kind of KINDS) {
+    const file = manifest[kind].geojson.path;
+    const features = featuresOf(await readFile(path.join(folder, file), "utf8"));
+    const places = tiles.filter((it) => it.kind === kind).flatMap((it) => it.places);
+    if (features.size !== places.length) errors.push(`${set}: ${file} has other ${kind} than the tiles`);
+    for (const { properties } of features.values()) for (const entry of textsOf(properties)) if (entry.id !== idInLanguage(entry)) errors.push(`${set}: ${file} has a text with a wrong id`);
+    for (const { id, texts } of places) if (!isDeepStrictEqual(features.get(id)?.properties.texts, texts)) errors.push(`${set}: ${file} has other texts of ${id} than its tile`);
+  }
+}
+
+/** The archive has the published GeoJSON files with the translations of the files in the texts, and the licence. */
+async function checkArchive({ folder, manifest, sources }, files, errors) {
   const report = (error) => errors.push(`${manifest.set}: ${manifest.archive.path} ${error}`);
   try {
     if (manifest.archive.bytes > MAX_ARCHIVE_BYTES) report(`is larger than ${MAX_ARCHIVE_BYTES} bytes`);
     const archive = readZip(await readFile(path.join(folder, manifest.archive.path)));
-    // In the order of the index, as a reader puts them together.
     const own = files.filter(({ source }) => sources.includes(source));
-    const translations = new Map([
-      ...own.flatMap(({ texts }) => Object.entries(texts).map(([id, text]) => [id, { text, isByPerson: false }])),
-      ...own.flatMap(({ people }) => Object.entries(people).map(([id, text]) => [id, { text, isByPerson: true }])),
-    ]);
     for (const kind of KINDS) {
-      const places = tiles.filter((it) => it.kind === kind).flatMap((it) => it.places).sort((a, b) => (a.id < b.id ? -1 : 1));
-      if (archive.get(`${kind}.geojson`) !== buildGeoJson(translatedPlaces(places, ARCHIVE_LANGUAGE, translations))) report(`has other ${kind} or translations than the files`);
+      const published = JSON.parse(await readFile(path.join(folder, manifest[kind].geojson.path), "utf8"));
+      for (const entry of published.features.flatMap(({ properties }) => textsOf(properties))) Object.assign(entry, additionsOf(entry.id, own, ARCHIVE_LANGUAGE));
+      if (!isDeepStrictEqual(JSON.parse(archive.get(`${kind}.geojson`)), published)) report(`has other ${kind} or translations than the files`);
     }
     for (const file of ["LICENSE.txt", "NOTICE.txt"]) if (archive.get(file) !== (await readFile(path.join(folder, file), "utf8"))) report(`has another ${file} than the set`);
   } catch (error) {
@@ -139,13 +166,15 @@ async function checkArchive(folder, { manifest, tiles, sources }, files, errors)
 export async function checkPublishedTranslations(dir, sets) {
   const errors = [];
   const lines = [];
-  const inArea = checkAreas(sets, errors);
+  const { inArea, words } = checkAreas(sets, errors);
+  for (const set of sets) await checkGeoJson(set, errors);
   const folder = path.join(dir, TRANSLATIONS);
   const indexes = new Map();
   for (const { id, manifest } of sets) {
     for (const { lang, index } of manifest.translations) {
       if (index.path !== `../${TRANSLATIONS}/${lang}/index.json`) errors.push(`${id}: the index of ${lang} is not at its place`);
-      if ((indexes.get(lang) ?? index).sha256 !== index.sha256) errors.push(`${id}: another hash of the index of ${lang} than in the other manifests`);
+      const other = indexes.get(lang) ?? index;
+      if (other.sha256 !== index.sha256 || other.bytes !== index.bytes) errors.push(`${id}: another size or hash of the index of ${lang} than in the other manifests`);
       indexes.set(lang, index);
     }
   }
@@ -155,14 +184,15 @@ export async function checkPublishedTranslations(dir, sets) {
     listed.add(`${lang}/index.json`);
     const index = await readListed(folder, `${lang}/index.json`, entry, errors);
     if (!index) continue;
+    if (index.lang !== lang) errors.push(`${TRANSLATIONS}/${lang}/index.json names another language`);
     const files = [];
     for (const line of index.files) {
       listed.add(`${lang}/${line.path}`);
       const content = await readListed(folder, `${lang}/${line.path}`, line, errors);
-      if (content) files.push(checkFile(line, { lang, content, ids: inArea.get(`${line.source} ${line.area}`) }, errors));
+      if (content) files.push(checkFile(line, { lang, content, words, ids: inArea.get(`${line.source} ${line.area}`) }, errors));
     }
     byLanguage.set(lang, files);
-    checkEverywhere(lang, files, inArea, errors);
+    checkEverywhere(lang, files, sets, errors);
     for (const { id, sources, manifest } of sets) {
       const hasTexts = index.files.some(({ source }) => sources.includes(source));
       if (hasTexts !== manifest.translations.some((it) => it.lang === lang)) errors.push(`${id}: the manifest ${hasTexts ? "does not name" : "names"} the translations into ${lang}`);
@@ -173,11 +203,12 @@ export async function checkPublishedTranslations(dir, sets) {
     if (isMissing(error)) return [];
     throw error;
   });
-  for (const entry of written.filter((it) => it.isFile())) {
-    const file = path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join("/");
+  const names = written.filter((it) => it.isFile()).map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
+  if (indexes.size > 0 && !names.includes("LICENSE.txt")) errors.push(`${TRANSLATIONS}/LICENSE.txt is missing`);
+  for (const file of names) {
     if (!listed.has(file)) errors.push(`${TRANSLATIONS}/${file} is in no index`);
   }
-  for (const set of sets.filter(({ manifest }) => manifest.archive)) await checkArchive(set.folder, set, byLanguage.get(ARCHIVE_LANGUAGE) ?? [], errors);
+  for (const set of sets.filter(({ manifest }) => manifest.archive)) await checkArchive(set, byLanguage.get(ARCHIVE_LANGUAGE) ?? [], errors);
   const areas = new Set(sets.flatMap(({ tiles }) => tiles.map(({ tile }) => tile.area)).filter(Boolean));
   lines.push(`The map has ${areas.size} areas`);
   return { errors, lines };
