@@ -81,5 +81,6 @@ Address the reader as “vous”, or write instructions in the infinitive (“ne
 
 - glider → aile, voile; planeur only for a sailplane
 - hang glider, HG → delta; paraglider, PG → parapente; PPG → paramoteur; tandem → biplace
+- midweek → en semaine; not “en milieu de semaine”
 - bowl → combe, cirque; spine, spur → arête, éperon; paddock, in Australia and New Zealand → pré, champ
 - gondola → télécabine; cable car → téléphérique; chairlift → télésiège; ski lift, or a lift of unknown kind → remontée mécanique

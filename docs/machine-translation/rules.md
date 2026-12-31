@@ -12,7 +12,8 @@ For the models that make the [translations](README.md). The glossary of the lang
   Keep notes such as `[phone removed]` letter for letter.
 - Write the signs in numbers the way of the language, in English: “1,5 km” is 1.5 km, “400.000 V” is 400,000 V, “1.950 m” is 1,950 m. Those in
   coordinates, telephone numbers and frequencies stay.
-- What is ambiguous stays ambiguous. When a typing error garbles a ban or a permission, keep the words of the source.
+- What is ambiguous stays ambiguous. Translate a ban with a plain typing error, such as “Do no fly”, as the ban it is. Keep the words of the source
+  only where a typing error leaves two readings of a ban or a permission.
 - Parts that are in the language already stay as they are.
 - Keep abbreviations of airspace: TMA, CTR, SIV, NOTAM, FL, AGL, QNH.
 - Translate each text yourself, not with a script or a translation service.
