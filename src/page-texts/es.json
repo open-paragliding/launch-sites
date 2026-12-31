@@ -2,7 +2,7 @@
   "name": "Español",
   "texts": {
     "Launches": "Despegues",
-    "Launches of OpenStreetMap": "Despegues de OpenStreetMap",
+    "Places of OpenStreetMap": "Lugares de OpenStreetMap",
     "Landing places": "Aterrizajes",
     "{metres} m": "{metres} m",
     "{kilometres} km": "{kilometres} km",
@@ -559,7 +559,7 @@
     "Correct the OpenStreetMap entry": "Corregir la entrada de OpenStreetMap",
     "This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.": "Esta entrada de OpenStreetMap se guarda aparte de los demás datos. ¿Conoces tú un lugar aquí? Añádelo con lo que sabes, no a partir de esta entrada.",
     "The places of OpenStreetMap are hidden while you add yours.": "Los lugares de OpenStreetMap están ocultos mientras añades el tuyo.",
-    "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates. If it is right here, move the map away until the buttons appear, then back.": "Elige tú el lugar: mueve el mapa hasta que el anillo quede encima, usa «Mi ubicación» o escribe las coordenadas. Si está justo aquí, mueve el mapa hasta que aparezcan los botones y vuelve.",
+    "Describe the place from what you know. Find it on the map yourself.": "Describe el lugar con lo que sabes. Búscalo tú en el mapa.",
     "Edit wind": "Cambiar el viento",
     "Correct": "Corregir",
     "If you only know its language, choose it below.": "Si solo sabes en qué idioma está, elígelo abajo.",
