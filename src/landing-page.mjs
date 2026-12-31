@@ -400,7 +400,7 @@ ${licenceNote(say, combined, alone)}
   <h2 id="licences-title">${t("Licences and credits")}</h2>
   <p class="intro">${t("When you use a set, keep its licence and show the credit of its sources.")}
     ${parts("Each card above has both, and so has {file}.", { file: html`<a href="index.json">index.json</a>` })}</p>
-  <p class="small-print">${t("The scripts that build the files are under the MIT licence, the pictures of this page under CC0, the outlines of the map are from Natural Earth.")}
+  <p class="small-print">${t("The scripts that build the files are under the MIT licence, the pictures of this page under CC0, the outlines of the map and the borders of the countries are from Natural Earth.")}
     ${parts("All of it is in the {link:repository}.", { link: linkTo(REPOSITORY_URL) })}</p>
 </section>
 

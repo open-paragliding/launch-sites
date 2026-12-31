@@ -135,8 +135,7 @@ function fakePage(t, asked = {}) {
     personText: () => "",
     lookAround: () => new Promise((resolve) => loads.push(() => resolve({ content: [], said: "", near: [], isChecked: true }))),
     onUnlock: () => added.push("unlocked"),
-    onPress: person.goOn,
-    onAdd: (kind, place, given) => { added.push([kind, place, given]); placing.end(); },
+    onAdd: (kind, place, given) => { person.goOn(); added.push([kind, place, given]); placing.end(); },
   });
   placing.start({ name: "", ...asked });
   const [launch, landing] = elements["placing-actions"].children;
@@ -147,34 +146,14 @@ function fakePage(t, asked = {}) {
   return { map, section: elements.placing, launch, landing, here, placing, load, loads, added, answer: (...at) => fakes.answer(...at) };
 }
 
-test("a press that was given up by moving the map does not add the old place with the next press", async (t) => {
+test("a press adds the place below the ring at once, and a position that comes later does not move the map", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { map, launch, load, loads, added } = fakePage(t);
-  await load();
-  launch.click();
-  const [first] = loads.splice(0);
-  t.mock.timers.tick(6000);
-  map.setMiddle({ lat: 48, lng: 12 });
-  launch.click();
-  first();
-  await new Promise(setImmediate);
-  // The limit of the first press is over, that of the second is not.
-  t.mock.timers.tick(5000);
-  await new Promise(setImmediate);
-  assert.deepEqual(added, []);
-  await load();
-  assert.deepEqual(added, [["launch", { lat: 48, lon: 12 }, NOTHING_ASKED]]);
-});
-
-test("a position that comes after the press neither moves the map nor gives up the press", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { map, landing, here, load, added, answer } = fakePage(t);
+  const { map, landing, here, added, answer } = fakePage(t);
   here.click();
   landing.click();
+  assert.deepEqual(added, [["landing", { lat: 47, lon: 11 }, NOTHING_ASKED]]);
   answer(46, 8);
   assert.deepEqual(map.middle, { lat: 47, lng: 11 });
-  await load();
-  assert.deepEqual(added, [["landing", { lat: 47, lon: 11 }, NOTHING_ASKED]]);
 });
 
 test("a second press of the button for the position counts while the first is still looking", (t) => {

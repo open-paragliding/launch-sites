@@ -167,6 +167,7 @@ the source whose place it corrects.
 | `hosting/` | settings of the copy of the site on Cloudflare |
 | `keys/` | the two public keys for the signatures of the published data |
 | `src/map/` | outlines of the land for the map of the page, from Natural Earth |
+| `site/contribute/borders/` | borders for the country of a contributed place, from Natural Earth, see [The country](contributing-data.md#the-country) |
 
 A new source needs a folder, an adapter and an entry in `sets.json`.
 

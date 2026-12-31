@@ -337,7 +337,7 @@
     "Licences and credits": "Lizenzen und Quellenangaben",
     "When you use a set, keep its licence and show the credit of its sources.": "Wenn du einen Datensatz nutzt, behalte seine Lizenz bei und gib seine Quellen an.",
     "Each card above has both, and so has {file}.": "Beides steht oben bei jedem Datensatz und in {file}.",
-    "The scripts that build the files are under the MIT licence, the pictures of this page under CC0, the outlines of the map are from Natural Earth.": "Die Skripte zum Erstellen der Dateien stehen unter der MIT-Lizenz, die Bilder dieser Seite unter CC0. Die Umrisse auf der Karte stammen von Natural Earth.",
+    "The scripts that build the files are under the MIT licence, the pictures of this page under CC0, the outlines of the map and the borders of the countries are from Natural Earth.": "Die Skripte zum Erstellen der Dateien stehen unter der MIT-Lizenz, die Bilder dieser Seite unter CC0. Die Umrisse auf der Karte und die Grenzen der Länder stammen von Natural Earth.",
     "All of it is in the {link:repository}.": "Alles findest du im {link:Repository}.",
     "Telegram group": "Telegram-Gruppe",
     "made for {app} and for the app you build": "für {app} und die App, die du entwickelst",

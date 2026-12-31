@@ -89,7 +89,8 @@ function correctionsOf({ problems, files }) {
 test("the issue form has the fields and the consent of the page, in the same order", async () => {
   const form = await readFile(new URL("../.github/ISSUE_TEMPLATE/launch.yml", import.meta.url), "utf8");
   const found = [...form.matchAll(/^ {4}id: (.+)\n {4}attributes:\n {6}label: (.+)$/gmu)].map(([, id, label]) => [id, label]);
-  assert.deepEqual(found, [...FIELDS.map(({ id, label }) => [id, label]), ["consent", CONSENT_LABEL]]);
+  // Only the page asks for the country, where a border is close.
+  assert.deepEqual(found, [...FIELDS.filter(({ id }) => id !== "country").map(({ id, label }) => [id, label]), ["consent", CONSENT_LABEL]]);
   assert.ok(form.includes(`- label: "${CONSENT}"\n          required: true`));
   assert.ok(form.includes(`- label: "${CONTACT_CONSENT}"\n        - label: "${ORGANISATION_CONSENT}"\n  - type`));
   const required = [...form.matchAll(/^ {4}id: (.+)\n(?: {4}attributes:\n(?: {6}.+\n)*) {4}validations:\n {6}required: true$/gmu)];
@@ -98,7 +99,7 @@ test("the issue form has the fields and the consent of the page, in the same ord
 });
 
 test("a new launch becomes a record of own, and launches close to it are listed, also those of OpenStreetMap", () => {
-  const values = { ...ADD, altitude: "1250", country: "AT", sports: "paragliding", "wind-good": "SW, S", "place-access": "By bus\nor on foot" };
+  const values = { ...ADD, altitude: "1250", sports: "paragliding", "wind-good": "SW, S", "place-access": "By bus\nor on foot" };
   const { files, title, summary } = plan(values);
   const [[file, text]] = files;
   assert.equal(file, "sources/own/sites/12.json");
@@ -110,7 +111,7 @@ test("a new launch becomes a record of own, and launches close to it are listed,
       lat: 48.5,
       lon: 12.25,
       elevation: 1250,
-      country: "AT",
+      country: "DE",
       sports: ["paragliding"],
       wind: { good: ["S", "SW"] },
       texts: { access: [{ source: "own", lang: "und", text: "By bus\nor on foot" }] },
@@ -425,7 +426,7 @@ test("an issue of the form before it had the rules and the contact stays valid; 
     FIELDS.filter(({ id }) => ids.includes(id)).reduce((text, { label }) => text.replace(new RegExp(`### ${label}\\n\\n[^#]*`, "u"), ""), body);
   const planBody = (body) => planContribution({ body, issue: 12, input: inputOf(), now: NOW });
   const later = [
-    "other-name", "other-name-language", "removed-names", "wind-bad", "text-language", "replaced-texts", "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
+    "country", "other-name", "other-name-language", "removed-names", "wind-bad", "text-language", "replaced-texts", "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
     "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
     "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
   ];
@@ -647,17 +648,59 @@ test("a text has its language: it comes beside the published texts and replaces 
   for (const lang of LANGUAGES) assert.deepEqual(launchErrors(launch("pge:1", { texts: { rules: [mine(lang)] } })), [], lang);
 });
 
-test("where no country is asked for, a contribution brings none and changes none", () => {
-  const added = (position, country) => recordFrom({ position, ...(country && { country }) });
-  for (const position of ["45, 34", "45.8327, 6.8652"]) {
-    for (const country of ["RU", "UA", "FR", undefined]) assert.deepEqual([added(position, country).country, checkRecord(added(position, country))], [undefined, []]);
-  }
-  assert.deepEqual([added("46.1, 32.9", "UA").country, added("45.2, 36.8", "RU").country, added("45.8333, 6.8641", "FR").country], ["UA", "RU", "FR"]);
-  const there = { ...PGE, launches: PGE.launches.map((site) => ({ ...site, lat: 45, lon: 34, country: "UA" })) };
-  const input = { input: inputOf({ ...there, originals: there }) };
-  assert.match(plan({ ...CORRECT, "place-id": "pge:1", country: "RU" }, input).problems.join(), /has these values already/u);
-  const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", country: "RU", altitude: "950" }, input));
-  assert.deepEqual(files["corrections/pge.json"].map(({ field, value }) => [field, value]), [["elevation", 950]]);
+// Plain borders of site/contribute/borders/, which test/borders.test.mjs tests with outlines of its own.
+const INSIDE = "46.7, 7.75";
+const AT_BORDER = "47.583, 12.18";
+const THREE = "47.5895, 7.589";
+const SEA = "0, -30";
+
+test("a new place gets the country of the map, and what the person says counts only at a border", () => {
+  const countryOf = (position, country) => {
+    const record = recordFrom({ position, ...(country && { country }) });
+    assert.deepEqual(checkRecord(record), []);
+    return record.country;
+  };
+  for (const [position, country, expected] of [
+    [INSIDE, undefined, "CH"], [INSIDE, "AT", "CH"], [SEA, undefined, undefined], [SEA, "PT", undefined],
+    [AT_BORDER, undefined, "AT"], [AT_BORDER, "DE", "DE"], [AT_BORDER, "IT", "AT"], [THREE, "CH", "CH"], [THREE, "FR", "FR"],
+  ]) assert.equal(countryOf(position, country), expected, `${position} ${country}`);
+});
+
+test("the country of a source changes only at a border, by what a person says, also when the place moves", () => {
+  const at = (position, country) => {
+    const [lat, lon] = position.split(", ").map(Number);
+    const there = { ...PGE, launches: PGE.launches.map((site) => ({ ...site, lat, lon, country })) };
+    return (values) => plan({ ...CORRECT, "place-id": "pge:1", ...values }, { input: inputOf({ ...there, originals: there }) });
+  };
+  const changesOf = (result) => Object.values(correctionsOf(result)).flat().map(({ field, value }) => [field, field === "position" ? "moved" : value]);
+  assert.match(at(INSIDE, "FR")({ country: "CH" }).problems.join(), /has these values already/u);
+  assert.deepEqual(changesOf(at(INSIDE, "FR")({ country: "CH", altitude: "950" })), [["elevation", 950]]);
+  assert.deepEqual(changesOf(at(AT_BORDER, "AT")({ country: "DE" })), [["country", "DE"]]);
+  assert.deepEqual(changesOf(at(AT_BORDER, undefined)({ altitude: "950" })), [["elevation", 950]]);
+  assert.deepEqual(changesOf(at(AT_BORDER, "AT")({ position: INSIDE })), [["position", "moved"]]);
+  assert.deepEqual(changesOf(at(INSIDE, "CH")({ position: AT_BORDER, country: "DE" })), [["position", "moved"], ["country", "DE"]]);
+});
+
+test("a place of our own that moves gets its country anew, in its record", () => {
+  const moved = (country, values, corrections = []) => {
+    const record = recordFrom({ position: AT_BORDER, country });
+    const sites = { launches: [normalize(record)], landings: [] };
+    const input = inputOf();
+    input.sources.push(source("own", "CC-BY-SA-4.0", sites, { corrections }));
+    const { files, problems } = plan({ ...CORRECT, "place-id": "own:12", ...values }, { input });
+    assert.deepEqual(problems, []);
+    const file = files.get("sources/own/sites/12.json");
+    if (file) assert.deepEqual(JSON.parse(file), [{ ...record, country: JSON.parse(file)[0].country }].map((it) => JSON.parse(JSON.stringify(it))));
+    const own = files.get("corrections/own.json");
+    return [file ? (JSON.parse(file)[0].country ?? "none") : "as before", own ? JSON.parse(own).map(({ field }) => field).join() : own];
+  };
+  assert.deepEqual(moved("AT", { position: INSIDE }), ["CH", "position"]);
+  assert.deepEqual(moved("AT", { position: SEA }), ["none", "position"], "a correction could not say that there is none");
+  assert.deepEqual(moved("DE", { position: "47.5831, 12.18" }), ["as before", "position"], "still possible");
+  assert.deepEqual(moved("DE", { position: "47.5831, 12.18", country: "AT" }), ["AT", "position"]);
+  assert.deepEqual(moved("DE", { altitude: "950" }), ["as before", "elevation"]);
+  const old = { id: "own:12", field: "country", was: "AT", value: "DE", reason: "x", date: "2026-08-15", issue: 11 };
+  assert.deepEqual(moved("AT", { country: "DE" }, [old]), ["DE", null], "an older correction does not stand in its way");
 });
 
 test("a published text with the contact of an organisation stays beside a new one", () => {

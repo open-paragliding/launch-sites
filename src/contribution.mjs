@@ -4,9 +4,11 @@
 // files are made from the number of the issue and from keys in sets.json; and no text of the issue gets into a comment,
 // a title, a commit message or a command. The summary shows texts only in a code block, see `displayText`.
 
+import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
 import { ANSWERS } from "../site/contribute/answers.js";
+import { countryAt, countryFor, partOf } from "../site/contribute/borders.js";
 import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, isSameLanguage, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, readValues, replacedTexts, RULES_PROBLEM, TEXT_TOPICS, textKey, UNKNOWN_LANGUAGE, visibleText } from "../site/contribute/form.js";
 import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, placeHashOf, valueOf, withValue } from "./corrections.mjs";
 import { markedBy, seenBy } from "./languages.mjs";
@@ -14,10 +16,9 @@ import { distanceOf, nameKey } from "./match.mjs";
 import { groupTexts } from "./merge.mjs";
 import { sourceOf, withoutEmpty } from "./model.mjs";
 import { changedLists, entryLists, isSamePosition, LIST_KEYS } from "../site/contribute/lists.js";
-import { isWithoutCountry } from "../site/contribute/no-country.js";
 import { contactProblems, publicContactsFor, removedNote, withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
 import { makeSets } from "./pipeline.mjs";
-import { formatJson } from "./source.mjs";
+import { formatJson, isMissing } from "./source.mjs";
 import * as own from "./sources/own.mjs";
 
 const NEAR_METRES = 300;
@@ -29,8 +30,12 @@ const CONTACTS = "contacts";
 const OTHER_NAMES = "otherNames";
 /** The fields of a correction by those of the form. */
 const CORRECTION_FIELDS = Object.fromEntries(Object.values(TEXT_TOPICS).map((topic) => [topic, `texts.${topic}`]));
-/** Fields that the form did not have at first: an issue made before has no headings for them, and says nothing about them. */
+/**
+ * Fields that the form did not have at first: an issue made before has no headings for them, and says nothing about them. The form
+ * on GitHub does not ask for the country any more, only the page does.
+ */
 const LATER_FIELDS = [
+  "country",
   "other-name", "other-name-language", "removed-names", "wind-bad", "text-language", "replaced-texts", "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
   "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
   "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
@@ -113,6 +118,18 @@ const ownEntries = (entries = []) => entries.map((entry) => ({ source: own.key, 
 /** The contact is not repeated in the pull request, so it can be removed in fewer places. */
 const CONTACT_LINE = "given, and its publication here is agreed to; see the changed file";
 
+/** What the map says about the country of a position, see `countryAt`. */
+function countryOnMap(position) {
+  const file = new URL(`../site/contribute/borders/${partOf(position)}`, import.meta.url);
+  try {
+    return countryAt(position, JSON.parse(readFileSync(file, "utf8")));
+  } catch (error) {
+    // Open sea.
+    if (isMissing(error)) return {};
+    throw error;
+  }
+}
+
 function addPlace({ contribution, issue, sources, sets }) {
   const { kind, fields, observed, language } = contribution;
   const { description, warnings, access, rules, otherNames, contacts, radio, level, position, wind, parking, landings: chosen, country, ...rest } = fields;
@@ -126,7 +143,7 @@ function addPlace({ contribution, issue, sources, sets }) {
       id: String(issue),
       place: kind,
       ...rest,
-      country: isWithoutCountry(position) ? undefined : country,
+      country: countryFor(countryOnMap(position), country),
       otherNames: ownEntries(otherNames?.added),
       ...position,
       wind: withoutEmpty(wind ?? {}),
@@ -315,9 +332,9 @@ function correctionFiles(changes, sources) {
   return files;
 }
 
-/** The file of a record of our own with other contacts, or without one. A correction would keep the old ones in the record. */
-function withContacts(site, contacts) {
-  const record = own.recordOfSite(withoutEmpty({ ...site, contacts }));
+/** The file of a record of our own with other values. */
+function ownFile(site) {
+  const record = own.recordOfSite(withoutEmpty(site));
   return [`sources/${own.folder}/sites/${own.fileOf(record)}`, formatJson([record])];
 }
 
@@ -342,6 +359,13 @@ function changePlace({ contribution, issue, sources, languages = new Map(), sets
   const result = { places: [["Position", place]], notes: [] };
   const files = new Map();
   const isOwn = (site) => sourceOf(site) === own.key;
+  /**
+   * Changes a record of our own itself, where a correction does not do: it would keep the old contact in the record, and it cannot
+   * say that there is no country.
+   */
+  const ownRecords = new Map();
+  const changeOwn = ({ id: member }, values) => ownRecords.set(member, { ...(ownRecords.get(member) ?? storedOf(member)), ...values });
+  const ownFiles = () => [...ownRecords.values()].map(ownFile);
   const head = [`${place.id}: ${valueText(place.name)}`, `records: ${members.map((site) => site.id).join(", ")}`];
 
   if (action === "gone") {
@@ -350,10 +374,8 @@ function changePlace({ contribution, issue, sources, languages = new Map(), sets
       { entry: { id: member, gone: true, ...origin, textHash: placeHashOf(originalOf(member)) }, isNeeded: true },
       { entry: { id: member, field: CONTACTS }, isNeeded: false },
     ]);
-    for (const site of members.filter(isOwn).map((member) => storedOf(member.id)).filter(({ contacts }) => contacts)) {
-      files.set(...withContacts(site));
-    }
-    for (const [name, text] of correctionFiles(changes, sources)) files.set(name, text);
+    for (const site of members.filter(isOwn).filter(({ id: member }) => storedOf(member).contacts)) changeOwn(site, { contacts: undefined });
+    for (const [name, text] of [...ownFiles(), ...correctionFiles(changes, sources)]) files.set(name, text);
     const lines = [...head, `reason: ${valueText(basis)}`, `observed: ${observed}`];
     result.near = nearPlaces(sets, kind, place, place.id);
     result.nearIntro = "They stay published. Each one that is gone needs a report of its own";
@@ -392,8 +414,18 @@ function changePlace({ contribution, issue, sources, languages = new Map(), sets
   }
   const changes = [];
   const lines = [...head];
-  for (const [name, value] of Object.entries(fields)) {
-    if (name === "country" && isWithoutCountry(fields.position ?? place)) continue;
+  const { country, ...others } = fields;
+  const onMap = countryOnMap(fields.position ?? place);
+  const isCountryGiven = Boolean(onMap.choices?.includes(country));
+  const isMoved = fields.position !== undefined && !isDeepStrictEqual(fields.position, valueOf(place, "position"));
+  for (const site of members.filter((member) => isOwn(member) && (isCountryGiven || isMoved))) {
+    const wanted = countryFor(onMap, country, site.country);
+    if (wanted === site.country) continue;
+    changeOwn(site, { country: wanted });
+    changes.push({ entry: { id: site.id, field: "country" }, isNeeded: false });
+    lines.push("", `${site.id} country`, `  was: ${valueText(site.country)}`, `  new: ${valueText(wanted)}`);
+  }
+  for (const [name, value] of Object.entries(isCountryGiven ? { ...others, country } : others)) {
     const field = CORRECTION_FIELDS[name] ?? name;
     // Every record that has the field, else the first one gets it. Of the names only the published one changes.
     const isOtherName = (site) => field === "name" && nameKey(site.name) !== nameKey(place.name);
@@ -401,7 +433,7 @@ function changePlace({ contribution, issue, sources, languages = new Map(), sets
     // A launch without a published altitude can have records with one: that of the chosen position decides, see mergeSites.
     const isHidden = field === "elevation" && place.elevation === undefined;
     const receivers = isHidden || lists[field] ? members : holders.length > 0 ? holders : members.slice(0, 1);
-    for (const site of receivers) {
+    for (const site of receivers.filter((member) => field !== "country" || !isOwn(member))) {
       const wanted = lists[field]?.get(site.id) ?? correctedValue(name, value, site);
       // Null is no value, also for a list without entries and for a wind without directions.
       const corrected = isEmptyList(wanted) || (field === "wind" && Object.keys(wanted).length === 0) ? null : wanted;
@@ -412,7 +444,7 @@ function changePlace({ contribution, issue, sources, languages = new Map(), sets
         lines.push("", `${site.id} contacts: ${isAdded ? CONTACT_LINE : "removed"}`);
       }
       if (field === CONTACTS && isOwn(site)) {
-        files.set(...withContacts(storedOf(site.id), corrected ?? undefined));
+        changeOwn(site, { contacts: corrected ?? undefined });
         continue;
       }
       const was = valueOf(originalOf(site.id), field) ?? null;
@@ -421,7 +453,7 @@ function changePlace({ contribution, issue, sources, languages = new Map(), sets
       if (field !== CONTACTS) lines.push("", `${site.id} ${field}`, `  was: ${valueText(published)}`, `  new: ${valueText(corrected)}`);
     }
   }
-  if (changes.length + files.size === 0) return { problems: [{ launch: ANSWERS.sameLaunch, landing: ANSWERS.sameLanding }[kind]] };
+  if (changes.length + ownRecords.size === 0) return { problems: [{ launch: ANSWERS.sameLaunch, landing: ANSWERS.sameLanding }[kind]] };
   if (fields.position) {
     const moved = withValue(place, "position", fields.position);
     lines.push("", `moved by ${Math.round(distanceOf(place, moved))} m`);
@@ -430,7 +462,7 @@ function changePlace({ contribution, issue, sources, languages = new Map(), sets
   }
   result.places.push(...furtherPlaces(fields.parking?.added, landings));
   lines.push("", `reason: ${valueText(basis)}`, `observed: ${observed}`);
-  for (const [name, text] of correctionFiles(changes, sources)) files.set(name, text);
+  for (const [name, text] of [...ownFiles(), ...correctionFiles(changes, sources)]) files.set(name, text);
   return { ...result, files, title: `Correct a ${KINDS[kind]} from issue ${issue}`, lines };
 }
 

@@ -80,4 +80,5 @@ To work on the data or the scripts:
   The credit of a single source is `attribution` in `index.json`. What was changed here is in the `NOTICE.txt` of each set.
 - Scripts: [MIT](LICENSE).
 - Pictures of the page: [CC0 1.0](site/images/LICENSE.md). The outlines of its map are from
-  [Natural Earth](https://www.naturalearthdata.com/), public domain; the dots are the launches of `combined-by-sa`.
+  [Natural Earth](https://www.naturalearthdata.com/), public domain; the dots are the launches of `combined-by-sa`. The
+  borders that give a new place its country are from there too.

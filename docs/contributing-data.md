@@ -59,8 +59,7 @@ the whole new list; an empty one, `[]`, takes away what the source has. A contri
 A name in another language never replaces the main `name`, which has no stated language: it is added to `otherNames`, one
 in a contribution. Those with a language can be removed on the page.
 
-In the areas of [`no-country.js`](../site/contribute/no-country.js) the form does not ask for a country and a contribution
-does not bring one. Duplicates are found without the country.
+Duplicates are found without the country.
 
 The three lists of the wind replace the published ones together; an empty one is `none`, and three of them clear the wind,
 which is `{}` as `value`. Bad directions that a contribution does not mention stay, unless it calls them good or possible.
@@ -86,9 +85,8 @@ person knows: the form is empty and names no place of OpenStreetMap, and from th
 the places of OpenStreetMap, so nobody can trace them. A ring that starts within 10 m of one could pass its position
 on, so it is locked until the person moves it at least 10 m away, types a position or uses “My position”. Seen from far away,
 where a pixel is more than that, it has to be three pixels: a new size of the page shifts the map by one or two. After that they
-can also move it back. Both places stay on the map, as nothing compares the two sets. The country of the form never comes
-from OpenStreetMap. The pull request still lists the launches of OpenStreetMap close by; there the same place is no reason
-to refuse it.
+can also move it back. Both places stay on the map, as nothing compares the two sets. The pull request still lists the
+launches of OpenStreetMap close by; there the same place is no reason to refuse it.
 
 The pull request of a contribution is open only while its issue is open and valid. After five for one issue start the
 next one: `gh workflow run contribution.yml -R open-paragliding/launch-sites -f issue=12`.
@@ -96,6 +94,35 @@ next one: `gh workflow run contribution.yml -R open-paragliding/launch-sites -f 
 This and the weekly import need the setting “Allow GitHub Actions to create and approve pull requests”, of the
 [organization](https://github.com/organizations/open-paragliding/settings/actions) and of the
 [repository](https://github.com/open-paragliding/launch-sites/settings/actions).
+
+## The country
+
+A new place gets its country by its position, from the borders of [Natural Earth](https://www.naturalearthdata.com/), 1:10m,
+public domain. [`borders.js`](../site/contribute/borders.js) answers for the page and for the check of a contribution, and the
+check decides:
+
+- **In an area that Natural Earth marks as disputed or special, and up to 3 km around it:** no country, and no question. All
+  areas of its [list](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_admin_0_disputed_areas.geojson)
+  count, and those of its map to which it gives no country code. We make no exception and keep no list of our own.
+- **Up to 3 km from another country:** the form has the field “Country”, with the country that the place has, else that of the map.
+  Only the countries within 3 km can be chosen.
+- **Elsewhere:** the country of the map, without a question.
+
+Off the coast and on islands that the map does not have the nearest land counts, up to 20 km away; farther out there is no country. A
+country that a contribution gives where there is no choice is ignored, also one from an older issue or draft; the form on GitHub does
+not ask for it. When the page cannot load the borders, the contribution goes on without a country, and the check sets it.
+
+What a source says about the country stays, unless a person corrects it at a border. When a place of `sources/own/` is moved, its country
+is set anew, in its record and not as a correction, because a correction cannot say that there is none.
+
+The files in `site/contribute/borders/` have 20° each, at most 75 kB, 50 kB as they are sent, and the page loads only the one for the
+place. For a new version of Natural Earth load its two layers and make them anew:
+
+```sh
+base=https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson
+curl -fO $base/ne_10m_admin_0_map_units.geojson -fO $base/ne_10m_admin_0_disputed_areas.geojson
+node src/build-borders.mjs ne_10m_admin_0_map_units.geojson ne_10m_admin_0_disputed_areas.geojson
+```
 
 ## The queue of the page
 
