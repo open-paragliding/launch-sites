@@ -1,6 +1,7 @@
 // Imports a source: downloads its answer, checks it, compares it with the stored sites and writes sites/ and
 // import.json, for ParaglidingEarth also the date in dataset.json. It removes the corrections that the source has taken
-// over from corrections/<key>.json.
+// over from corrections/<key>.json. When it does not tell the language of such a text, the one that a person has told goes
+// into languages/<key>.json.
 //
 // Usage: node src/import.mjs <key> [--from <file with a raw answer>] [--summary <file for a Markdown summary>]
 //          [--reading <file for the list of what a person should read>]
@@ -26,8 +27,10 @@ import { pathToFileURL } from "node:url";
 
 import { recordErrors, sourceErrors } from "./check-data.mjs";
 import { cleanSites } from "./clean.mjs";
-import { idsWithChangedTexts, readCorrections, splitTaken, writeCorrections } from "./corrections.mjs";
+import { changedTextsOf, readCorrections, splitTaken, writeCorrections } from "./corrections.mjs";
+import { LANGUAGE_FILES } from "./languages.mjs";
 import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges, otherReasons } from "./limits.mjs";
+import { readSources } from "./pipeline.mjs";
 import { readingList } from "./reading-list.mjs";
 import {
   compareIds,
@@ -43,8 +46,9 @@ import {
   SOURCE_FILE,
   SOURCES_DIR,
 } from "./source.mjs";
-import { missingLanguages } from "./update-languages.mjs";
-import { missingTranslations } from "./update-translations.mjs";
+import { putEntries } from "./text-files.mjs";
+import { missingLanguagesIn } from "./update-languages.mjs";
+import { missingTranslationsIn } from "./update-translations.mjs";
 
 const USER_AGENT = "CloudbasePredictor/launch-sites (+https://github.com/CloudbasePredictor/launch-sites)";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -102,7 +106,8 @@ function siteFiles(records, adapter) {
 /** The ids of the texts of all sources that wait for a language and for a translation. A failure stops no import. */
 async function waitingTexts(root) {
   try {
-    const lists = { languages: await missingLanguages(root), translations: await missingTranslations(root) };
+    const input = await readSources(root);
+    const lists = { languages: missingLanguagesIn(input), translations: await missingTranslationsIn(root, input) };
     return Object.fromEntries(Object.entries(lists).map(([name, texts]) => [name, texts.map(({ id }) => id)]));
   } catch {
     return undefined;
@@ -213,8 +218,8 @@ export async function importSource({ root, dir, adapter, answer, fetch = globalT
   });
   const [cleanBefore, cleanAfter] = [before, after].map(cleanSites);
   const corrections = root ? await readCorrections(root, adapter.key) : [];
-  const { kept, taken } = splitTaken(cleanAfter, corrections, adapter.key);
-  const changedTexts = idsWithChangedTexts(cleanAfter, kept);
+  const { kept, taken, languages } = splitTaken(cleanAfter, corrections, adapter.key);
+  const changedTexts = changedTextsOf(cleanAfter, kept);
   const lastImport = {
     dataDate,
     recordCount: records.length,
@@ -222,6 +227,7 @@ export async function importSource({ root, dir, adapter, answer, fetch = globalT
     ...(changedTexts.length > 0 && { changedTexts }),
   };
   const waitingBefore = root && (await waitingTexts(root));
+  if (Object.keys(languages).length > 0) await putEntries(root, LANGUAGE_FILES, adapter.key, languages);
   await writeImport(dir, { files, stored, lastImport, dataset: await readJsonIfExists(path.join(dir, DATASET_FILE)) });
   if (taken.length > 0) await writeCorrections(root, adapter.key, kept);
   return {
@@ -237,7 +243,7 @@ export async function importSource({ root, dir, adapter, answer, fetch = globalT
       taken,
       waiting: root && waitingText(waitingBefore, await waitingTexts(root)),
     }),
-    reading: readingList(cleanBefore, cleanAfter, corrections, adapter.key),
+    reading: readingList(cleanBefore, cleanAfter, corrections, adapter.key, previousImport?.changedTexts),
   };
 }
 

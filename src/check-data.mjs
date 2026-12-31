@@ -9,7 +9,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-import { CORRECTIONS_FOLDER, correctionsFileErrors, idsWithChangedTexts } from "./corrections.mjs";
+import { CORRECTIONS_FOLDER, changedTextsOf, correctionsFileErrors } from "./corrections.mjs";
 import { count, day, fieldErrors, filledText, isObject, matches, optional, text, timestamp, valueErrors } from "./fields.mjs";
 import { LANGUAGE_FILES, needlessMarks } from "./languages.mjs";
 import { positionNotices } from "./merge.mjs";
@@ -203,9 +203,9 @@ export async function checkCorrections(dir, keys) {
  */
 export function textHashErrors(sources) {
   return sources.flatMap(({ originals, corrections, changedTexts }) =>
-    idsWithChangedTexts(originals, corrections)
-      .filter((id) => !changedTexts.includes(id))
-      .map((id) => `${id} has other texts than the \`textHash\` of its correction`),
+    changedTextsOf(originals, corrections)
+      .filter((name) => !changedTexts.includes(name))
+      .map((name) => `${name} has other texts than the \`textHash\` of its correction`),
   );
 }
 

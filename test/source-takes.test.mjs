@@ -12,11 +12,13 @@ import { textHashErrors } from "../src/check-data.mjs";
 import { planContribution } from "../src/contribution.mjs";
 import { applyCorrections, correctionErrors, correctionsFileErrors, placeHashOf, readCorrections, splitTaken, textHashOf } from "../src/corrections.mjs";
 import { importSource } from "../src/import.mjs";
+import { LANGUAGE_FILES } from "../src/languages.mjs";
 import { joinTexts } from "../src/merge.mjs";
 import { launchErrors } from "../src/model.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
 import { renewTextHashes } from "../src/renew-text-hashes.mjs";
 import { formatJson, readJson } from "../src/source.mjs";
+import { checkTextFiles, textId } from "../src/text-files.mjs";
 import * as own from "../src/sources/own.mjs";
 import * as pge from "../src/sources/pge.mjs";
 import { DATASET, geoJson, issueBody, repository, site } from "./sites.mjs";
@@ -143,19 +145,19 @@ test("a value is taken over also when the source is named in it, when only white
   assert.ok(!isTaken("wind", { good: ["S"] }, {}, { good: ["N"] }));
 });
 
-/** The removal that a report on the page makes. */
-async function reportGone(root, issue = 12) {
+/** The files of the removal that a report on the page makes. */
+async function planGone(root, issue = 12) {
   const values = { "change-type": "gone", "place-kind": "launch", "place-id": "pge:1", observed: "2026-01-02", basis: "I was there, overgrown" };
   const plan = planContribution({ body: issueBody(values), issue, input: await readSources(root), now: new Date("2026-01-03T00:00:00Z") });
   assert.deepEqual(plan.problems, []);
-  for (const [file, text] of plan.files) await writeText(root, file, text);
+  return plan.files;
 }
 
 test("a removed place whose record changes stays hidden, and a person is told once for each change", async (t) => {
   const start = site("1", 47, 11, { flight_rules: "Ask first" });
   const next = site("2", 48, 11);
   const root = await repository(t, { [PGE_FILE]: [start, next], "corrections/pge.json": [{ ...ALTITUDE, id: "pge:2" }] });
-  await reportGone(root);
+  for (const [file, text] of await planGone(root)) await writeText(root, file, text);
   const [removal] = await readCorrections(root, "pge");
   assert.match(removal.textHash, /^[\da-f]{12}$/u);
   assert.deepEqual(await hashErrors(root), []);
@@ -179,6 +181,62 @@ test("a removed place whose record changes stays hidden, and a person is told on
   assert.match(await change({ latitude: 47.02 }), told);
 });
 
+test("a removal that is merged after the import that has changed its record is told by the next one, and only once", async (t) => {
+  const start = site("1", 47, 11, { flight_rules: "Closed" });
+  const next = site("2", 48, 11);
+  const root = await repository(t, { [PGE_FILE]: [start, next] });
+  const [launch] = (await readSources(root)).sources[0].originals.launches;
+  const { issue, ...origin } = ORIGIN;
+  const mark = { id: "pge:1", field: "status", was: null, value: "closed", ...origin, textHash: textHashOf(launch) };
+  const files = await planGone(root);
+  await writeCorrections(root, [mark]);
+  const changed = { ...start, name: "Reopened hill" };
+  assert.match((await importSites(root, [changed, next], 7)).reading, /status: no longer counts/u);
+
+  // The mark of the record is told already, the removal is not.
+  await writeCorrections(root, [...JSON.parse(files.get("corrections/pge.json")), mark]);
+  assert.deepEqual((await hashErrors(root)).map((error) => error.split(" has ")[0]), ["pge:1 gone"]);
+  const { reading } = await importSites(root, [changed, { ...next, weather: "Sunny" }], 14);
+  assert.deepEqual(reading.match(/^- .*$/gmu).map((line) => line.split(") ")[1].split(",")[0]), ["gone: the place stays hidden"]);
+  assert.deepEqual((await readJson(path.join(root, "sources/paraglidingearth/import.json"))).changedTexts, ["pge:1 gone", "pge:1"]);
+  assert.deepEqual(await hashErrors(root), []);
+  assert.equal((await importSites(root, [changed, next], 21)).reading, "");
+
+  assert.equal(await renewTextHashes(root, ["pge:1"]), 2);
+  assert.ok(!Object.hasOwn(await readJson(path.join(root, "sources/paraglidingearth/import.json")), "changedTexts"));
+});
+
+test("a language that a person has told is not lost when the source changes or takes over the words", async (t) => {
+  const languageFile = (root) => readJson(path.join(root, "languages/pge.json"));
+  const correctionOf = (was, value) => ({ id: "pge:1", field: "texts.rules", was: was && [sourceText(was)], value: [value], ...ORIGIN });
+  const start = site("1", 47, 11, { flight_rules: "Vorher  fragen" });
+
+  // Only the language is told: other white space is no takeover.
+  const told = correctionOf("Vorher  fragen", sourceText("Vorher  fragen", "pge", "de"));
+  const root = await repository(t, { [PGE_FILE]: [start], "corrections/pge.json": [told] });
+  const { reading } = await importSites(root, [{ ...start, flight_rules: "Vorher fragen" }], 7);
+  assert.match(reading, /texts\.rules: the source has changed the value/u);
+  assert.deepEqual(await fieldsLeft(root), ["texts.rules"]);
+
+  // The words are taken over without a language. What a person tells wins over a mark of a machine, and other marks stay.
+  const [id, other] = [textId("Beim Wirt fragen"), textId("Other")];
+  const marks = Object.fromEntries([[id, "nl"], [other, "fr"]].sort());
+  const taken = await repository(t, {
+    [PGE_FILE]: [start], "corrections/pge.json": [correctionOf("Vorher  fragen", sourceText("Beim  Wirt fragen", "own", "de"))], "languages/pge.json": marks,
+  });
+  assert.equal((await importSites(taken, [{ ...start, flight_rules: "Beim Wirt fragen" }], 7)).reading, "");
+  assert.deepEqual(await fieldsLeft(taken), []);
+  assert.deepEqual(await languageFile(taken), { ...marks, [id]: "de" });
+  assert.deepEqual(await checkTextFiles(taken, LANGUAGE_FILES, ["pge", "own"]), []);
+  assert.deepEqual((await launchesOf(taken))[0].texts.rules, [sourceText("Beim Wirt fragen", "pge", "de")]);
+
+  // Nothing to keep when nobody has told one.
+  const unknown = await repository(t, { [PGE_FILE]: [HILL], "corrections/pge.json": [correctionOf(null, sourceText("Fragen", "own"))] });
+  await importSites(unknown, [{ ...HILL, flight_rules: "Fragen" }], 7);
+  assert.deepEqual(await fieldsLeft(unknown), []);
+  await assert.rejects(languageFile(unknown), { code: "ENOENT" });
+});
+
 test("a removal is told after a new status too, and a change by our own rules is an error of the check", async (t) => {
   const launch = { id: "pge:1", lat: 47, lon: 11, name: "Hill", status: "closed" };
   const removal = { id: "pge:1", gone: true, ...ORIGIN, textHash: placeHashOf(launch) };
@@ -193,7 +251,7 @@ test("a removal is told after a new status too, and a change by our own rules is
   assert.deepEqual(correctionsFileErrors(formatJson([removal, mark]), "pge"), []);
 
   const root = await repository(t, { [PGE_FILE]: [HILL], "corrections/pge.json": [removal] });
-  assert.match((await hashErrors(root)).join(), /^pge:1 has other texts/u);
+  assert.match((await hashErrors(root)).join(), /^pge:1 gone has other texts/u);
   assert.equal(await renewTextHashes(root), 1);
   assert.deepEqual(await hashErrors(root), []);
 });

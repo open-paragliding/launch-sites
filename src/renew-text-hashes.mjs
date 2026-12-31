@@ -12,7 +12,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { correctionHashOf, correctionsFile, idsWithChangedTexts } from "./corrections.mjs";
+import { changedNameOf, changedTextsOf, correctionHashOf, correctionsFile } from "./corrections.mjs";
 import { readSources } from "./pipeline.mjs";
 import { formatJson, IMPORT_FILE, readJson } from "./source.mjs";
 
@@ -24,14 +24,15 @@ export async function renewTextHashes(root, ids = []) {
   if (unknown.length > 0) throw new Error(`No such launch or landing place: ${unknown.join(", ")}`);
   let renewed = 0;
   for (const { key, folder, originals, corrections, changedTexts } of sources) {
-    const chosen = ids.length > 0 ? ids : idsWithChangedTexts(originals, corrections).filter((id) => !changedTexts.includes(id));
-    const isChosen = ({ id, issue, gone, textHash }) => chosen.includes(id) && (textHash || (ids.length > 0 && (gone || !issue)));
+    const byRules = changedTextsOf(originals, corrections).filter((name) => !changedTexts.includes(name));
+    const isChosen = (entry) =>
+      ids.length > 0 ? ids.includes(entry.id) && (entry.textHash || entry.gone || !entry.issue) : entry.textHash && byRules.includes(changedNameOf(entry));
     const changed = corrections.map((entry) => (isChosen(entry) ? { ...entry, textHash: correctionHashOf(entry, sites.get(entry.id)) } : entry));
     const count = changed.filter(({ textHash }, index) => textHash !== corrections[index].textHash).length;
     if (count > 0) await writeFile(path.join(root, correctionsFile(key)), formatJson(changed), "utf8");
     renewed += count;
     // They are read now, so the next difference is an error again.
-    const left = changedTexts.filter((id) => !chosen.includes(id));
+    const left = changedTexts.filter((name) => !ids.some((id) => [id, changedNameOf({ id, gone: true })].includes(name)));
     if (left.length === changedTexts.length) continue;
     const file = path.join(root, folder, IMPORT_FILE);
     const { changedTexts: before, ...lastImport } = await readJson(file);

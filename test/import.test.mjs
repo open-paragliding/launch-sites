@@ -134,11 +134,13 @@ test("the list has the state of a correction as the reports have it, and only wh
   const sitesOf = (text, status) => ({ launches: [{ id: "ffvl:1", lat: 47, lon: 11, status, texts: { rules: [{ source: "ffvl", lang: "fr", text }] } }], landings: [] });
   const old = sitesOf("Chasse en mai", "open");
   const mark = { id: "ffvl:1", field: "status", was: "open", value: "restricted", reason: "x", date: "2026-08-15", textHash: textHashOf(old.launches[0]) };
-  const stateOf = (before, after) => /status: (.+)$/u.exec(readingList(before, after, [mark], "ffvl"))?.[1];
+  const stateOf = (before, after, told) => /status: (.+)$/u.exec(readingList(before, after, [mark], "ffvl", told))?.[1];
   const changed = sitesOf("Chasse en juin", "open");
   assert.equal(stateOf(old, old), undefined);
   assert.equal(stateOf(old, changed), "still counts, but the text has changed: read it again");
-  assert.equal(stateOf(changed, changed), undefined);
+  assert.equal(stateOf(changed, changed, ["ffvl:1"]), undefined);
+  // Nobody was told: the mark came after the import that has changed the text.
+  assert.match(stateOf(changed, changed), /^still counts/u);
   assert.match(stateOf(changed, sitesOf("Chasse", "open")), /^still counts/u);
   // Words that move from one field to another are a change too.
   const named = (name, texts) => ({ launches: [{ ...old.launches[0], name, texts }], landings: [] });

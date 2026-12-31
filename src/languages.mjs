@@ -1,6 +1,7 @@
 // The languages of texts whose source does not tell them, such as all of ParaglidingEarth. A machine has found them, so they
 // can be wrong. They are ours, so they are apart from the data of the source: languages/<source>.json has them by the ids of
-// the texts, see src/text-files.mjs. src/update-languages.mjs writes the files; nothing here finds a language.
+// the texts, see src/text-files.mjs. src/update-languages.mjs writes the files; nothing here finds a language. src/import.mjs
+// adds what a person has told, when the source takes over the text without its language.
 //
 // A mark only takes the place of `und`. What the source or a person says about a language always wins. A text without words,
 // or in several languages, gets no mark and stays `und`.

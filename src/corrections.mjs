@@ -20,11 +20,12 @@ import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
-import { isLandingId } from "../site/contribute/form.js";
+import { isLandingId, UNKNOWN_LANGUAGE } from "../site/contribute/form.js";
 import { count, day, fieldErrors, filledText, isObject, matches, optional, text } from "./fields.mjs";
 import { freeTexts, hasAdditions, LANDING_FIELD_NAMES, landingErrors, launchErrors, TEXT_NAMES, withoutEmpty, wordsOf } from "./model.mjs";
 import { contactsOf, fieldsWithContact } from "../site/contribute/personal-data.js";
 import { compareIds, formatJson, isMissing } from "./source.mjs";
+import { textId } from "./text-files.mjs";
 
 export const CORRECTIONS_FOLDER = "corrections";
 /** `position` stands for `lat` and `lon` together. */
@@ -73,14 +74,15 @@ const isSameValue = (a, b, field) => isDeepStrictEqual(withoutLanguage(a, field)
 
 /**
  * Whether the source has the corrected value `value` now. It names itself in the entries of a list and not the one who has
- * given them here, and of texts only the words count. A correction that removes a value is taken over when there is none.
+ * given them here, and of texts only the words count. So a correction that changes no word, but tells a language, is never
+ * taken over. One that removes a value is when there is none.
  */
-function isTakenOver(now, value, field) {
+function isTakenOver(now, { was, value, field }) {
   if (typeof value === "object" && Object.keys(value).length === 0) return now === null;
   const withoutSource = (entry) => (isObject(entry) ? { ...entry, source: undefined } : entry);
   const bare = (entry) => (field.startsWith("texts.") ? wordsOf(entry.text) : withoutSource(entry));
-  const [a, b] = [now, value].map((it) => (Array.isArray(it) ? it.map(bare) : it));
-  return isDeepStrictEqual(a, b);
+  const [a, b, before] = [now, value, was].map((it) => (Array.isArray(it) ? it.map(bare) : it));
+  return isDeepStrictEqual(a, b) && !isDeepStrictEqual(before, b);
 }
 
 const hashOf = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 12);
@@ -98,11 +100,14 @@ export const placeHashOf = (site) => hashOf([...readableOf(site), site.status ??
 /** The `textHash` that a correction has when it was made with the present record. */
 export const correctionHashOf = ({ gone }, site) => (gone ? placeHashOf(site) : textHashOf(site));
 
-/** The ids of the launches and landing places that are not what a correction with a `textHash` was made with. */
-export function idsWithChangedTexts({ launches, landings }, corrections) {
+/** The name of a record in `changedTexts` of import.json. A removal has one of its own: its hash is another one. */
+export const changedNameOf = ({ id, gone }) => (gone ? `${id} gone` : id);
+
+/** The launches and landing places that are not what a correction with a `textHash` was made with, by `changedNameOf`. */
+export function changedTextsOf({ launches, landings }, corrections) {
   const sites = new Map([...launches, ...landings].map((site) => [site.id, site]));
   const changed = corrections.filter(({ id, gone, textHash }) => textHash && sites.has(id) && correctionHashOf({ gone }, sites.get(id)) !== textHash);
-  return [...new Set(changed.map(({ id }) => id))];
+  return [...new Set(changed.map(changedNameOf))];
 }
 
 /** The site with a corrected value; a sport is never in `sports` and in `notFor`, and the corrected one of them counts. */
@@ -196,12 +201,22 @@ export async function writeCorrections(root, key, entries) {
   else await writeFile(file, formatJson(entries), "utf8");
 }
 
-/** The corrections of a source as `{ kept, taken }`: `taken` are those whose value the source has now. */
+/**
+ * The corrections of a source as `{ kept, taken, languages }`: `taken` are those whose value the source has now. `languages`
+ * are those that people have told for its texts and that it does not tell itself, by the ids of the texts.
+ */
 export function splitTaken(sites, corrections, key) {
   const nameOf = ({ id, field }) => `${id} ${field}`;
   const names = new Set(applyCorrections(sites, corrections, key).outdated.filter(({ isTaken }) => isTaken).map(nameOf));
   const isTaken = (entry) => names.has(nameOf(entry));
-  return { kept: corrections.filter((entry) => !isTaken(entry)), taken: corrections.filter(isTaken) };
+  const taken = corrections.filter(isTaken);
+  const byId = new Map([...sites.launches, ...sites.landings].map((site) => [site.id, site]));
+  const languages = taken.filter(({ field }) => field.startsWith("texts.")).flatMap(({ id, field, value }) => {
+    // The same words in the same order, see isTakenOver.
+    const told = (valueOf(byId.get(id), field) ?? []).map((entry, index) => ({ ...entry, told: value[index].lang }));
+    return told.filter((entry) => entry.lang === UNKNOWN_LANGUAGE && entry.told !== UNKNOWN_LANGUAGE).map((entry) => [textId(entry.text), entry.told]);
+  });
+  return { kept: corrections.filter((entry) => !isTaken(entry)), taken, languages: Object.fromEntries(languages) };
 }
 
 /**
@@ -238,7 +253,7 @@ export function applyCorrections({ launches, landings }, corrections, key) {
     }
     const now = valueOf(originals.get(id), field) ?? null;
     if (!isSameValue(now, was, field)) {
-      const isTaken = isTakenOver(now, value, field);
+      const isTaken = isTakenOver(now, correction);
       report(correction, isTaken ? "the source has the corrected value now" : "the source has changed the value", { isTaken });
       continue;
     }

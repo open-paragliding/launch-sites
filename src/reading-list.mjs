@@ -4,7 +4,7 @@
 // issue.
 
 import { withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
-import { applyCorrections } from "./corrections.mjs";
+import { applyCorrections, changedNameOf } from "./corrections.mjs";
 import { TEXT_NAMES } from "./model.mjs";
 
 /** So many of a section are listed with their text. */
@@ -61,14 +61,17 @@ function section(title, entries) {
 
 /**
  * Markdown, empty when there is nothing to read. `before` and `after` are `{ launches, landings }` before the corrections
- * of the source with this key, `corrections` those before the import removes the ones that the source has taken over.
+ * of the source with this key, `corrections` those before the import removes the ones that the source has taken over. `told`
+ * is `changedTexts` of the import before: only what an import has told is known. A correction can be merged after the import
+ * that has changed its record.
  */
-export function readingList(before, after, corrections, key) {
+export function readingList(before, after, corrections, key, told = []) {
   const [old, current] = [before, after].map(({ launches, landings }) => new Map([...launches, ...landings].map((site) => [site.id, site])));
   // One from before comes again only when its text has changed once more: it has another hash then.
   const [known, outdated] = [before, after].map((sites) => applyCorrections(sites, corrections, key).outdated);
   const nameOf = ({ id, field, state, hash }) => [id, field, state, hash].join();
-  const names = new Set(known.map(nameOf));
+  const isTold = ({ id, field, isTextChange }) => !isTextChange || told.includes(changedNameOf({ id, gone: field === "gone" }));
+  const names = new Set(known.filter(isTold).map(nameOf));
   const placeOf = ({ id, field }) => [id, field].join();
   const doubtful = new Set(outdated.map(placeOf));
   const again = known

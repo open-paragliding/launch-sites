@@ -91,6 +91,9 @@ the languages that a machine has found, by the ids of the texts; they can be wro
 `und`: a language that the source or a person tells wins, and `npm run check` names the marks that do nothing for this
 reason. English texts are marked too. A text without words or in several languages has no mark and stays `und`.
 
+When a source takes over a text of a [correction](contributing-data.md#corrections) without its language, the import adds
+the language that the person has told.
+
 The marks are put on after the corrections, as the id is made from the published text. They stay out of
 `corrections/`: to correct a wrong one, `add` the right language. [Languages and translations](translating.md) has the rules.
 
@@ -123,7 +126,7 @@ node src/update-translations.mjs compare [<file>] # lists those with other numbe
 | Path | Content |
 |---|---|
 | `sources/<source>/source.json` | written by people: licence, attribution, rules of the import and its limits for launches and landing places |
-| `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import, `changedTexts`: places that are no longer as a [correction](contributing-data.md#corrections) with a `textHash` knows them |
+| `sources/<source>/import.json` | written by the import: date of the data, numbers of the last import, `changedTexts`: places that are no longer as a [correction](contributing-data.md#corrections) with a `textHash` knows them, with `gone` after the id for a removal |
 | `sources/<source>/sites/` | the records with the values of the source, one file for each country or area; FFVL and OpenStreetMap without contact data of persons |
 | `sources/<source>/LICENSE.md` | licence of this data and our changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |

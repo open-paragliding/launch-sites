@@ -33,7 +33,8 @@ that fills an empty field (`was` is `null`) no longer counts.
 
 When the source has taken over the corrected value, the import removes the correction in the same pull request, and
 its summary lists it. Else the correction would count again when the source returns to the old value. Of a text only
-the words are compared. A correction stays when the source has written something else, or no longer has the record,
+the words are compared; when the source does not tell its language, the one that a person has told goes into
+[`languages/`](data.md#languages-of-texts). A correction that only tells a language is never removed. A correction stays when the source has written something else, or no longer has the record,
 which can be a passing fault.
 
 A removal has a `textHash` too, of the name, the texts, the status and the position of the record. When the source
