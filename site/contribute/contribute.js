@@ -3,14 +3,14 @@
 // data files gets into the page as text, never as markup.
 
 import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
+import { countryAt, partOf } from "./borders.js";
 import { changedTopics, placeAfter, topicOfEntry, topicOfField, topicsFor, withoutTopic } from "./changes.js";
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
-import { ACCESS_WAYS, ACTIONS, AMENITIES, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textOfKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, FAR_LANDING_PROBLEM, FIELDS, FORMAT, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textOfKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
 import { finder } from "./finder.js";
 import { personOnMap } from "./here.js";
 import { LANGUAGE, parts, plural, t } from "./i18n.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "./languages.js";
-import { isWithoutCountry } from "./no-country.js";
 import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts } from "./personal-data.js";
 import { ADD_ZOOM, keepMiddle, ON_METRES, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
@@ -45,7 +45,6 @@ const NEAR_METRES = 300;
 /** How far the page looks for more to correct after a contribution. */
 const MORE_METRES = 1000;
 const MORE_COUNT = 4;
-const COUNTRY_METRES = 25_000;
 const CENTRE_COUNTS = { launch: 6, landing: 4 };
 const START = { zoom: MIN_ZOOM, centre: [30, 10] };
 
@@ -136,14 +135,13 @@ const placing = placer(map, {
     opened = { ...opened, isLocked: false };
     saveStep();
   },
-  onPress() {
+  onAdd(kind, place, asked) {
     // Neither a late position nor a draft that is still loaded comes in between.
     person.goOn();
     choice = {};
+    startForm("add", kind, { place, ...asked });
   },
-  onAdd: (kind, place, asked) => startForm("add", kind, { place, ...asked }),
 });
-for (const id of ["here", "placing-near"]) byId(id).addEventListener("click", placing.giveUp);
 
 /** The entries of LAYERS that are published, with `manifestUrl, sources, translations, tiles, loads, group, sites, markers`. */
 const layers = [];
@@ -907,7 +905,7 @@ new IntersectionObserver(([{ intersectionRatio }]) => byId("place-more").setAttr
 const UNCHECKED = t("What is close to it could not be checked. Reload the page to try again.");
 const uncheckedNotice = () => make("p", { className: "problem" }, UNCHECKED);
 
-/** Loads what is around a place, wide enough for the country and the landing places: at least 27 km to each side. */
+/** Loads what is around a place, wide enough for the landing places of a launch: at least 27 km to each side. */
 function loadAround({ lat, lon }) {
   const width = Math.min(180, 0.25 / Math.cos((lat * Math.PI) / 180));
   return loadArea({ south: lat - 0.25, north: lat + 0.25, west: lon - width, east: lon + width });
@@ -1298,7 +1296,77 @@ const formPlace = () => {
   return readPosition(control("position").value) ?? { lat, lon };
 };
 
-const isFormWithoutCountry = () => isWithoutCountry(readPosition(control("position").value) ?? current.start);
+// --- The country in the form ---
+
+/** The files of the borders by their names, while they are loaded too; undefined stands for open sea. */
+const borderParts = new Map();
+async function loadBorders(name) {
+  const response = await fetch(new URL(`borders/${name}`, import.meta.url));
+  if (response.status === 404) return undefined;
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+/** The number of the last question: an answer to an earlier one comes too late. */
+let countryAsked = 0;
+/**
+ * Asks the map for the country again when the place has moved. Nothing waits for the answer: without it the form is sent as it is,
+ * and the check of the contribution (src/contribution.mjs) sets the country.
+ */
+async function updateCountry() {
+  const about = current;
+  if (!about || about.action === "gone") return;
+  const place = formPlace();
+  const name = partOf(place);
+  countryAsked += 1;
+  const asked = countryAsked;
+  showCountry();
+  try {
+    if (!borderParts.has(name)) borderParts.set(name, loadBorders(name));
+    const onMap = countryAt(place, await borderParts.get(name));
+    // The answer for an earlier place comes too late.
+    if (current !== about || asked !== countryAsked) return;
+    about.border = { at: positionText(place), onMap };
+  } catch {
+    // The next place tries it again.
+    borderParts.delete(name);
+    return;
+  }
+  showCountry();
+  if (about.part === "country" && !countryField()) showPart();
+  else showRows();
+}
+
+/**
+ * The field for the country, as `{ options, value, isSuggested }`; undefined where a place gets the country of the map without a
+ * question. While the map has not answered, only what the person has chosen counts. `isSuggested`: the place has no country, and
+ * nobody has said yet that it is this one.
+ */
+function countryField() {
+  const { action, site, border, chosenCountry } = current;
+  if (action === "gone") return undefined;
+  const at = positionText(formPlace());
+  const { country, choices } = border?.at === at ? border.onMap : { choices: chosenCountry && [chosenCountry] };
+  if (!choices) return undefined;
+  // A place of our own that moves gets its country anew, that of a source keeps it.
+  const isKept = site?.country && !(site.id.startsWith("own:") && at !== positionText(site));
+  const options = [...new Set(isKept ? [...choices, site.country] : choices)];
+  const value = [chosenCountry, site?.country, country].find((code) => options.includes(code));
+  return { options, value, isSuggested: action === "correct" && !site.country && value !== chosenCountry };
+}
+
+function showCountry() {
+  const { options, value } = countryField() ?? { options: [] };
+  const names = options.map((code) => [code, countryNames.of(code)]).sort(([, a], [, b]) => a.localeCompare(b, LANGUAGE));
+  control("country").replaceChildren(...names.map(([code, text]) => make("option", { value: code }, text)));
+  if (value) control("country").value = value;
+}
+
+/** The person says that it is this country. That of the published place is no change. */
+function chooseCountry() {
+  const { value } = control("country");
+  current.chosenCountry = value === current.site?.country ? undefined : value;
+}
 
 function setPick(next) {
   pick = next;
@@ -1656,7 +1724,8 @@ function formValues() {
   );
   values["place-landings"] = changesOf(landings, landings.filter((id) => !landingIds.includes(id)), landingIds.filter((id) => !landings.includes(id)));
   for (const [id, [name]] of Object.entries(CHECKED_LISTS)) values[id] = checkedValues(name);
-  if (isFormWithoutCountry()) values.country = "";
+  const country = countryField();
+  values.country = country && !country.isSuggested ? country.value : "";
   const [channel, use] = [byId("radio-channel").value.trim(), byId("radio-use").value];
   values["place-radio"] = changesOf(keysOf("radio"), removedOf("radio"), [channel && radioText({ channel, use })]);
   values["pilot-level"] = changesOf(keysOf("level"), removedOf("level"), [levelValue()]);
@@ -1673,7 +1742,6 @@ function fillForm(site) {
   control("site-name").value = site.name ?? "";
   control("position").value = positionText(site);
   control("altitude").value = site.elevation ?? "";
-  control("country").value = site.country ?? "";
   control("place-status").value = site.status ?? "";
   control("place-official").value = officialOf(site) ?? "";
   for (const [name] of Object.values(CHECKED_LISTS)) {
@@ -1955,10 +2023,13 @@ const isPlainField = ({ id, type }) => id !== "" && !["checkbox", "radio", "subm
 const isTicked = (box) => (box.checked ? "yes" : "");
 const draftBoxes = () => [...form.querySelectorAll('input[type="checkbox"]:not(#contact-consent)')];
 
+/** The value of a field for a draft: of the country only what the person has said, not what the map has filled in. */
+const stateOf = (id, value) => (id === "position" ? plainPosition(value) : id === "country" ? (current.chosenCountry ?? "") : value);
+
 /** What is in the form as texts by names, without anything of a contact and without published texts that are not changed. */
 function formState() {
   const entries = [
-    ...[...form.elements].filter(isPlainField).filter(({ id }) => !isTextUnchanged(id) && !isLanguageTold(id)).map(({ id, value }) => [`text ${id}`, id === "position" ? plainPosition(value) : value]),
+    ...[...form.elements].filter(isPlainField).filter(({ id }) => !isTextUnchanged(id) && !isLanguageTold(id)).map(({ id, value }) => [`text ${id}`, stateOf(id, value)]),
     ...draftBoxes().map((box) => [`box ${box.name} ${box.value}`, isTicked(box)]),
     ...Object.entries(wind.get()).flatMap(([state, directions]) => directions.map((direction) => [`wind ${direction}`, state])),
     ...parkings.map((row, index) => (row.input ? [`parking ${index}`, plainPosition(row.input.value)] : [`published-parking ${positionText(row.place)}`, "yes"])),
@@ -2027,7 +2098,7 @@ function forgetDraft() {
 
 /** Puts the changes of a draft into the form that was just opened. What the page or the place no longer has is left out. */
 function applyDraft({ changes }) {
-  current.isCountryChosen = `text ${control("country").id}` in changes;
+  current.chosenCountry = changes[`text ${control("country").id}`] || undefined;
   const marks = Object.fromEntries(Object.entries(wind.get()).flatMap(([state, directions]) => directions.map((direction) => [direction, state])));
   const isRemoved = (name) => changes[name] === "";
   const hasText = (...ids) => ids.some((id) => changes[`text ${id}`]);
@@ -2038,7 +2109,7 @@ function applyDraft({ changes }) {
     const [, type, rest] = /^(\S+) (.+)$/su.exec(name) ?? [];
     if (type === "text") {
       const element = byId(rest);
-      if (element && form.contains(element) && isPlainField(element)) element.value = value;
+      if (element && form.contains(element) && isPlainField(element) && element !== control("country")) element.value = value;
     } else if (type === "box") {
       const box = draftBoxes().find((it) => `${it.name} ${it.value}` === rest);
       if (box) box.checked = value !== "";
@@ -2079,13 +2150,12 @@ function applyDraft({ changes }) {
  */
 async function continueDraft({ id: draftId, action, kind, site: id, place }, form) {
   const isLatest = latest();
-  // Also for a new place: the launches close to it tell the country.
-  await loadAround(place);
-  if (!isLatest()) return undefined;
   if (!id) {
     openForm(action, kind, { place: { ...place } }, draftId, form);
     return true;
   }
+  await loadAround(place);
+  if (!isLatest()) return undefined;
   const site = sitesNear(kind, place).map((entry) => entry.site).find((it) => it.id === id || it.members?.includes(id));
   if (site) openForm(action, kind, { site }, draftId, form);
   return Boolean(site);
@@ -2179,7 +2249,7 @@ function openForm(action, kind, { site, place, name, isLanding }, from, form) {
   placing.end();
   const draftId = crypto.randomUUID();
   const draft = from && takeDraft(from, draftId);
-  const target = site ?? { ...place, name, sports: ["paragliding"], country: countryNear(place) };
+  const target = site ?? { ...place, name, sports: ["paragliding"] };
   removeMarker();
   map.closePopup();
   const { lat, lon } = target;
@@ -2197,8 +2267,8 @@ function openForm(action, kind, { site, place, name, isLanding }, from, form) {
     });
   }
   fillAll();
-  if (action !== "add") current.initial = formValues();
-  byId("near").replaceChildren();
+  if (action !== "add") current.initial = { ...formValues(), country: site.country ?? "" };
+  showNear();
   showProblems([]);
   askedTexts.clear();
   current.state = formState();
@@ -2208,6 +2278,7 @@ function openForm(action, kind, { site, place, name, isLanding }, from, form) {
   // Until now it is the page that has filled the form.
   clearTimeout(draftTimer);
   current.isTouched = false;
+  updateCountry();
   updateNear();
   byId("landing-near").replaceChildren();
   showLandings();
@@ -2247,41 +2318,24 @@ function undo(topic) {
   return changed();
 }
 
-/** The nearest launch tells the country, close to a border perhaps the wrong one: the person sees it in the form. */
-function countryNear(place) {
-  const [neighbour] = sitesNear("launch", place, COUNTRY_METRES).filter(({ site }) => site.country && !isOfOsm(site));
-  return neighbour?.site.country ?? "";
-}
-
-/**
- * The form can be open before all launches that tell the country are loaded, and its place can move. What the person has chosen
- * or is about to send stays.
- */
-function fillCountry(place) {
-  const country = control("country");
-  const found = countryNear(place);
-  if (!found || found === country.value || current.isCountryChosen || !byId("send").hidden) return;
-  country.value = found;
-  // It is no change of the person.
-  current.target.country = country.value;
-  current.state[`text ${country.id}`] = country.value;
-  showRows();
-}
-
 /** What of the same kind is close to the place of the form, without itself: `{ near, isChecked }`. */
 async function sitesNearForm(kind, place, id) {
   const isChecked = await loadAround(place);
   return { near: sitesNear(kind, place, NEAR_METRES).filter(({ site }) => site.id !== id), isChecked };
 }
 
+/** The last question, `{ at }`: an answer to an earlier one comes too late. */
+let nearAsked = {};
 /** Shows which places of the same kind are close to a new one, again when it has moved, or to one that is gone. */
 async function updateNear() {
   const about = current;
   const place = about?.action === "gone" ? about.site : readPosition(control("position").value);
   if (!about || about.action === "correct" || !place) return;
+  const asked = { at: positionText(place) };
+  if (asked.at !== nearAsked.at) showNear();
+  nearAsked = asked;
   const { near, isChecked } = await sitesNearForm(about.kind, place, about.site?.id);
-  if (current !== about) return;
-  if (about.action === "add") fillCountry(readPosition(control("position").value) ?? place);
+  if (current !== about || asked !== nearAsked) return;
   const intro = {
     add: { launch: t("Close to it are these launches. Add only a different one."), landing: t("Close to it are these landing places. Add only a different one.") },
     gone: {
@@ -2291,10 +2345,15 @@ async function updateNear() {
   }[about.action][about.kind];
   const others = about.action === "add" ? withoutOsm(near) : near;
   const texts = others.map(({ site, distance }) => make("li", {}, `${listedName(site)}, ${distanceText(distance)}`));
-  byId("near").replaceChildren(
+  showNear(
     ...(isChecked ? [] : [uncheckedNotice()]),
     ...(others.length > 0 ? [make("p", {}, intro), make("ul", {}, ...texts)] : []),
   );
+}
+/** In the form and in the last step. */
+function showNear(...content) {
+  byId("send-close").replaceChildren(...content.map((element) => element.cloneNode(true)));
+  byId("near").replaceChildren(...content);
 }
 
 /** What can follow: after a new launch its landing place, and what else is close to the place. */
@@ -2471,7 +2530,7 @@ function rowsNow() {
   const unread = new Set(problems.map(({ field }) => topicOfField(field)));
   const place = site ?? { id: "" };
   const next = placeAfter(place, fields, landingIds);
-  return topicsFor(kind).filter((topic) => topic !== "country" || !isFormWithoutCountry()).map((topic) => {
+  return topicsFor(kind).filter((topic) => topic !== "country" || countryField()).map((topic) => {
     if (Object.hasOwn(TEXT_TOPICS, topic)) return rowOfText(topic, values[topic]);
     const [, textOf, show = textOf] = TOPICS[topic];
     const [before, after] = [place, next].map((it) => textOf(it) || "");
@@ -2617,6 +2676,8 @@ function showPart(from) {
   byId("task-title").textContent = formTitle();
   // account.js gives the last step its title.
   if (current.part === "send" && !prepare()) current.part = "check";
+  // A form that comes back from the history may have no choice of a country any more, or not know it yet.
+  if (current.part === "country" && !countryField()) current.part = "list";
   const { action, kind, part, isFirst } = current;
   updateDragging();
   today();
@@ -2638,7 +2699,9 @@ function showPart(from) {
   byId("form-intro").textContent = intro;
   byId("form-place").hidden = part !== BASICS;
   if (part === BASICS) byId("form-place").querySelector("span").textContent = t("At {position}", { position: positionText(formPlace()) });
-  byId("near").hidden = part !== (action === "gone" ? "check" : BASICS);
+  // On a slow connection it comes only when the person has gone on: it is seen at the latest before sending.
+  byId("near").hidden = !(action === "gone" ? ["check"] : [BASICS, "check"]).includes(part);
+  byId("send-close").hidden = action !== "add";
   byId("change-title").textContent = action === "gone" ? "" : action === "add" ? t("What you add") : t("What you change");
   byId("next").textContent = isFirst ? (nextPart(current, kind) === "wind" ? t("Next: the wind") : t("Next")) : { list: t("Check"), check: t("Next") }[part] ?? t("Done");
   showRows();
@@ -2700,6 +2763,10 @@ function goOn() {
   }
   if (part !== "list") showProblems(problems);
   if (problems.length > 0) return;
+  if (part === "country" && countryField()?.isSuggested) {
+    chooseCountry();
+    refresh();
+  }
   const next = nextPart(current, kind);
   if (next) openPart(next, isFirst && next !== "list");
   else history.back();
@@ -2709,12 +2776,13 @@ function goOn() {
 function changed() {
   updateProblems();
   refresh();
+  updateCountry();
   updateNear();
   return showLandings();
 }
 
 form.addEventListener("input", ({ target }) => {
-  if (target === control("country")) current.isCountryChosen = true;
+  if (target === control("country")) chooseCountry();
   if (CONTACT_FIELDS.includes(target.id)) {
     // The consent was for the contact that stood here before.
     byId("contact-consent").checked = false;
@@ -2730,6 +2798,7 @@ control("position").addEventListener("change", () => {
   if (!place) return;
   placeMarker?.setLatLng([place.lat, place.lon]);
   map.panTo([place.lat, place.lon]);
+  updateCountry();
   updateNear();
   showLandings();
 });
@@ -2786,6 +2855,7 @@ function onSent() {
   showSteps(current, true);
   byId("task-back").hidden = true;
   forgetDraft();
+  showNear();
   reset();
   show("send", byId("task-title"));
   byId("send-next").hidden = false;
@@ -2833,11 +2903,6 @@ for (const id of LANGUAGE_FIELDS) {
     ...[[RECOMMENDED_LANGUAGE, first], ...names].map(([value, text]) => make("option", { value }, text)),
   );
 }
-control("country").append(
-  ...COUNTRIES.map((code) => ({ code, name: countryNames.of(code) }))
-    .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE))
-    .map(({ code, name }) => make("option", { value: code }, name)),
-);
 const optionsOf = (names) => Object.entries(names).map(([value, text]) => make("option", { value }, text));
 control("place-status").append(...optionsOf(STATUS_NAMES));
 control("contact-role").append(...optionsOf(ROLE_NAMES));

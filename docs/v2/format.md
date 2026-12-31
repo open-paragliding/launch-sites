@@ -64,7 +64,7 @@ missing when its value is unknown.
 | `lat`, `lon` | position in degrees, WGS 84 |
 | `elevation` | metres above sea level |
 | `heightDifference` | launches: metres from the launch down to the landing place or the foot of the slope, a whole number, as the source says it. It is not computed here |
-| `country` | of the position: ISO 3166-1, two letters |
+| `country` | of the position: ISO 3166-1, two letters, as the source says it; for places that people have added here, by the borders of Natural Earth. Missing when the source names none, and for added places at sea and in or close to areas that Natural Earth marks as disputed or special |
 | `launchBy` | launches: `hill`, on a slope without a tow; `winch`, by a winch or another tow. What the source names; the other way is unknown then, not impossible |
 | `kind` | landing places: `emergency`: for emergencies; `top`: at or above a launch. Without it nothing is known about the kind |
 | `sports` | possible here: `paragliding`, `hanggliding`, `rigid` (hang gliding with rigid wings, where the source names them apart) |

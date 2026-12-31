@@ -14,8 +14,6 @@ const KEY_STEPS = { usual: 80, exact: 16 };
 /** The question looks for what is close to the ring when the map has rested so long. */
 const REST_MS = 300;
 const DOUBLE_TAP_MS = 300;
-/** With a bad connection the form opens after this time without what is close. */
-const WAIT_MS = 10_000;
 
 const byId = (id) => document.getElementById(id);
 /** A live region speaks only when its text is another one. */
@@ -63,10 +61,9 @@ export function keepMiddle(map) {
  * @param lookAround gives for a place and the kinds a promise of `{ content, said, near, isChecked }`: the elements to show, the
  * same in a sentence, the kinds of which something is close, and whether all could be looked at
  * @param onUnlock is called when the person has chosen a place for a ring that was locked
- * @param onPress is called when the person adds the place, before what is close to it is loaded
  * @param onAdd is called with the kind, the place and what was asked for
  */
-export function placer(map, { positionText, personText, lookAround, onUnlock, onPress, onAdd }) {
+export function placer(map, { positionText, personText, lookAround, onUnlock, onAdd }) {
   /**
    * What the person adds: `{ kinds, buttons, lockedAt }`; null while they do not. A locked ring is where the page has put it, and
    * nothing can be added until the person has moved it away from there or gives a position.
@@ -78,8 +75,6 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
   let isComplete = false;
   /** The kinds of which something is close, as far as that is shown. */
   let nearKinds = [];
-  /** The last press of a button that adds, `{ button }`, while what is close to the place is loaded: the form takes the country from there. */
-  let waitsFor = null;
   /** The last tap: `{ latlng, time }`. */
   let tapped = null;
   let timer;
@@ -105,11 +100,6 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
 
   function showButtons() {
     for (const [kind, button] of Object.entries(asked.buttons)) {
-      button.setAttribute("aria-disabled", String(waitsFor !== null));
-      if (button === waitsFor?.button) {
-        setText(button, t("Loading …"));
-        continue;
-      }
       const isNear = nearKinds.includes(kind);
       setText(button, {
         launch: isNear ? t("Another launch here") : t("Launch here"),
@@ -130,7 +120,7 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
   /** How far a locked ring is from its place, in pixels. */
   const pixelsOff = () => map.project(asked.lockedAt).distanceTo(map.project(map.getCenter()));
 
-  /** What the page has shifted is put back at once, or it would add up. That is no move of the person: `movestart` would end what waits. */
+  /** What the page has shifted is put back at once, or it would add up. That is no move of the person: `movestart` would end the wait for their position, see here.js. */
   function putBack() {
     if (asked?.lockedAt && pixelsOff() > 0 && pixelsOff() < DRIFT_PIXELS) map.setMiddle(asked.lockedAt, map.getZoom(), { noMoveStart: true });
   }
@@ -171,29 +161,7 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
     showButtons();
   }
 
-  /** The person adds the place that is below the ring now, also when the map still moves. */
-  async function add(kind, details) {
-    if (waitsFor) return;
-    const chosen = place();
-    // Each press has its own: an earlier one that was given up does not go on with a later one.
-    const own = (waitsFor = { button: asked.buttons[kind] });
-    onPress();
-    showButtons();
-    await Promise.race([lookAround(chosen, asked.kinds), new Promise((resolve) => setTimeout(resolve, WAIT_MS))]);
-    if (waitsFor === own) onAdd(kind, chosen, details);
-  }
-
-  /** The person has moved the map or does something else. */
-  function giveUp() {
-    if (!waitsFor) return;
-    waitsFor = null;
-    showButtons();
-  }
-
-  map.on("movestart", () => {
-    clearTimeout(timer);
-    giveUp();
-  });
+  map.on("movestart", () => clearTimeout(timer));
   // Leaflet does not drag a map that zooms, and the end of the zoom would undo a tap.
   map.getContainer().addEventListener("pointerdown", () => {
     if (asked) map._onZoomTransitionEnd();
@@ -228,14 +196,13 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
 
   return {
     isOn: () => asked !== null,
-    giveUp,
     unlock,
     tellPerson,
     /** What the map says. */
     hint: () => (isClose() ? t("Move the map until the ring is on the place") : t("Zoom in to the new place")),
     start({ name, isLanding = false, isLocked = false }) {
       const kinds = isLanding ? ["landing"] : ["launch", "landing"];
-      const buttons = Object.fromEntries(kinds.map((kind) => [kind, buttonFor({ className: "add" }, () => add(kind, { name, isLanding }))]));
+      const buttons = Object.fromEntries(kinds.map((kind) => [kind, buttonFor({ className: "add" }, () => onAdd(kind, place(), { name, isLanding }))]));
       const zoom = buttonFor({ className: "zoom primary" }, () => map.setZoom(Math.min(map.getZoom() + 3, ADD_ZOOM)));
       zoom.textContent = t("Zoom in");
       asked = { kinds, buttons, lockedAt: isLocked ? map.getCenter() : null };
@@ -253,7 +220,6 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
     end() {
       if (!asked) return;
       asked = null;
-      waitsFor = null;
       clearTimeout(timer);
       byId("ring").hidden = true;
       document.querySelector("main").classList.remove("placing");

@@ -1,4 +1,4 @@
-# The labels and ids are those of site/contribute/form.js, in the same order.
+# The labels and ids are those of site/contribute/form.js, in the same order, without the country: the map says it, and only the page asks.
 name: Add, correct or report a launch or landing place
 description: Easier with a map at https://openlaunches.org/contribute/
 title: "Launch site: "
@@ -59,11 +59,6 @@ body:
     id: altitude
     attributes:
       label: Altitude in metres
-  - type: input
-    id: country
-    attributes:
-      label: Country
-      description: "Code of two letters, for example `AT`."
   - type: input
     id: sports
     attributes:
