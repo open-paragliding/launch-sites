@@ -405,6 +405,43 @@
     "textHash": "9c6091f37650"
   },
   {
+    "id": "pge:10561",
+    "field": "launchBy",
+    "was": null,
+    "value": [
+      "winch"
+    ],
+    "reason": "It's fake",
+    "date": "2026-12-15",
+    "issue": 67
+  },
+  {
+    "id": "pge:10561",
+    "field": "texts.description",
+    "was": [
+      {
+        "source": "pge",
+        "lang": "und",
+        "text": "Begiş"
+      }
+    ],
+    "value": [
+      {
+        "source": "pge",
+        "lang": "und",
+        "text": "Begiş"
+      },
+      {
+        "source": "own",
+        "lang": "en",
+        "text": "Test.gg"
+      }
+    ],
+    "reason": "It's fake",
+    "date": "2026-12-15",
+    "issue": 67
+  },
+  {
     "id": "pge:10627",
     "field": "status",
     "was": null,
