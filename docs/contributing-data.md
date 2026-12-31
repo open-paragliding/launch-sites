@@ -93,6 +93,10 @@ to refuse it.
 The pull request of a contribution is open only while its issue is open and valid. After five for one issue start the
 next one: `gh workflow run contribution.yml -R open-paragliding/launch-sites -f issue=12`.
 
+This and the weekly import need the setting “Allow GitHub Actions to create and approve pull requests”, of the
+[organization](https://github.com/organizations/open-paragliding/settings/actions) and of the
+[repository](https://github.com/open-paragliding/launch-sites/settings/actions).
+
 ## The queue of the page
 
 The page keeps a form that is not finished only in the browser: five at most, for 30 days, without the fields of the
