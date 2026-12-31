@@ -89,8 +89,10 @@ export async function openPullsByPerson(api) {
     .map(({ head }) => new RegExp(`^${BRANCH_PREFIX}(\\d+)$`, "u").exec(head.ref)?.[1])
     .filter(Boolean);
   const counts = new Map();
+  // Most of these issues are open: one list instead of a request for each.
+  const issues = numbers.length > 1 ? new Map((await listAll(api, "issues?state=open")).map((issue) => [String(issue.number), issue])) : new Map();
   for (const number of numbers) {
-    const issue = await readIssue(api, number);
+    const issue = issues.get(number) ?? (await readIssue(api, number));
     if (issue) counts.set(personOf(issue), (counts.get(personOf(issue)) ?? 0) + 1);
   }
   return counts;

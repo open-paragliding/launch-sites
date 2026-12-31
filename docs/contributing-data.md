@@ -101,24 +101,32 @@ This and the weekly import need the setting “Allow GitHub Actions to create an
 
 The page keeps a form that is not finished only in the browser: five at most, for 30 days, without the fields of the
 contact and without what the removal of [contacts](contacts.md) finds in the texts, see
-[`drafts.js`](../site/contribute/drafts.js). A link to sign in, or a page that is loaded anew while an address is
-confirmed, brings the form back from there, so a contact is entered once more. Each open form has a draft of its own: going on with a draft moves it to the new form, and a
+[`drafts.js`](../site/contribute/drafts.js). A form that comes back from there after the page was loaded anew says that its
+contact has to be entered once more. Each open form has a draft of its own: going on with a draft moves it to the new form, and a
 tab that still has the old form keeps what it changes as another draft. The same contribution is one entry in the queue,
 from whichever tab it is sent, until it is withdrawn or refused. What the page shows before sending is what goes into
-the queue or to GitHub, with contact data already removed from the texts.
+the queue, with contact data already removed from the texts.
 
-Whoever signs in on the page sends the contribution into a queue in Firestore, the database of the Firebase project
-`open-launches`. The workflow [Queue](../.github/workflows/queue.yml) empties it every hour: it checks each entry like
-an issue, makes the issue under the number of the contributor and starts the workflow
-[Contribution](../.github/workflows/contribution.yml), which makes the pull request. It takes 20 entries in 24 hours;
-an account sends five a day. [firestore.rules](../firestore.rules) decides what an account may do.
+Looking at the map needs no account. Whoever wants to correct or add a place signs in first and then comes to what they have
+pressed, also after the page was loaded anew, in another language or through the link of an e-mail. That link has only the
+action and the id of the place in its address, such as `?ask=wind&place=pge:11216`, so that it works in another browser too; for
+a new place it has only `?ask=add`, and where the map was stays in the browser. The way and its steps are in
+[`steps.js`](../site/contribute/steps.js).
+
+The page sends the contribution into a queue in Firestore, the database of the Firebase project
+`open-launches`. The workflow [Queue](../.github/workflows/queue.yml) empties it, usually every ten minutes: it checks each
+entry like an issue, makes the issue under the number of the contributor and starts the workflow
+[Contribution](../.github/workflows/contribution.yml), which makes the pull request. It takes 100 entries in 24 hours and at
+most ten in a run, so that its reads and writes stay below half of what Firestore gives for free; an account sends five a
+day. [firestore.rules](../firestore.rules) decides what an account may do.
 
 Whoever signs in by e-mail confirms the address. The page makes an account with a random password and asks Firebase for the
 e-mail; the link in it can be opened on any device, and the page, which can stay open, notices it, see
 [`email-way.js`](../site/contribute/email-way.js). The rules refuse the account until then. Without a card at the project
 Firebase [sends](https://firebase.google.com/docs/auth/limits) 1000 of these e-mails a day. An address that has an account
-already, whose password is not in this browser, gets a link to sign in instead, to be opened in the same browser; of these
-Firebase sends only 5 a day.
+already, whose password is not in this browser, gets a link to sign in instead; another browser asks for the address once
+more. Of these links Firebase sends only 5 a day for the whole project. After an e-mail of either kind the next one of that kind
+has to wait a minute, also after the page was loaded anew.
 
 Whoever types the address of somebody else stays signed in to that account if the owner opens the link in an e-mail that they
 did not ask for. That browser then sees, withdraws and sends contributions as the owner, and can delete the account; if the
@@ -136,6 +144,9 @@ For maintainers:
   [entries](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/data/~2Fqueue),
   [contributors](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/data/~2Fpeople).
   The id of a contributor is the id of the account.
+- **The timer:** the Cloudflare Worker `launch-sites-timer` starts the workflow every ten minutes. Its GitHub token may only
+  start workflows and expires in December 2027: replace it before. The schedule in the workflow, once an hour, is the
+  spare.
 - **Take the queue now:** `gh workflow run queue.yml -R open-paragliding/launch-sites`
 - **Ban contributor 7:** `gh workflow run queue.yml -R open-paragliding/launch-sites -f step=ban -f contributor=7`.
   The next run refuses what waits; what is taken already goes on, so close its pull requests and issues by hand. The
@@ -161,7 +172,10 @@ fetches it and does this. Without `EMULATOR_JAR` these tests are skipped.
 
 The page signs in with the [Firebase JavaScript SDK](https://github.com/firebase/firebase-js-sdk) 13.5.1, Apache-2.0,
 in `site/contribute/firebase-13.5.1/`: two files of its npm package, of which only the import of one by the other is
-changed. It is loaded when somebody signs in.
+changed. It is loaded when somebody begins a contribution or signs in, not before. The page to sign in then asks the servers
+of Google without any data whether they can be reached, and says when they cannot, see
+[`reach.js`](../site/contribute/reach.js). That is only a message: signing in and sending stay possible. It asks again after a
+sign-in or a sending that has failed.
 
 ## The map
 

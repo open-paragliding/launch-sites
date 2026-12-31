@@ -106,7 +106,7 @@ ${links}</ul>
   // The script comes first: it leads on before anything is loaded and drawn.
   text = put(text, "<title>", `<script src="${root}language.js" data-languages="${Object.keys(languages).join(" ")}"></script>\n`);
   text = put(put(text, "</head>", alternates + preload), "</header>", choice);
-  return page === CONTRIBUTE ? put(text, "</details>\n\n<div id=\"account-start\">", `<p>${escapeText(t(STORED))}</p>\n`) : text;
+  return page === CONTRIBUTE ? put(text, "</details>\n</section>\n</details>", `<p>${escapeText(t(STORED))}</p>\n`) : text;
 }
 
 function sitemap(languages) {

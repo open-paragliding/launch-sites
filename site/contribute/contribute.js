@@ -1,22 +1,24 @@
-// The page for contributions: choose a launch, a landing place or a new place on the map, fill in the form, open the filled
-// issue form of GitHub. Everything that comes from the data files gets into the page as text, never as markup.
+// The page for contributions: choose a launch, a landing place or a new place on the map, change what is wrong or say what is
+// known, check it and send it. Who is not signed in does that first; signing in and sending are in account.js. Everything that comes from the
+// data files gets into the page as text, never as markup.
 
 import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
+import { changedTopics, placeAfter, topicOfEntry, topicOfField, topicsFor, withoutTopic } from "./changes.js";
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
-import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textOfKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textOfKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
 import { finder } from "./finder.js";
 import { personOnMap } from "./here.js";
 import { LANGUAGE, parts, plural, t } from "./i18n.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "./languages.js";
-import { changedLists, entryLists, isSamePosition } from "./lists.js";
 import { isWithoutCountry } from "./no-country.js";
 import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts } from "./personal-data.js";
 import { ADD_ZOOM, keepMiddle, ON_METRES, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
+import { BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, stepsOf, topicsIn, wayBack } from "./steps.js";
 import { publishedText, topicName, topicsOf, translatedText, translationOf } from "./texts.js";
 import { translationLoader } from "./translations.js";
-import { WIND_STATES, windControl, windLines, windRose, windText } from "./wind.js";
+import { WIND_STATES, windChanges, windControl, windRose, windText } from "./wind.js";
 
 /** The words of form.js in the language of the page. */
 const [ACCESS_NAMES, AMENITY_NAMES, METHOD_NAMES, ROLE_NAMES, STATUS_NAMES, SURFACE_NAMES, USE_NAMES] =
@@ -326,19 +328,21 @@ function showHint() {
   const lines = [];
   // While the person adds a place, the question about it says where they are.
   if (person.text() && !placing.isOn()) lines.push(person.text());
+  // An open place has the map for itself, and a form only what it asks for.
+  const isBusy = !byId("place").hidden || Boolean(current);
   if (pick) lines.push(pick.hint);
   else if (placing.isOn()) lines.push(placing.hint());
-  else if (current && current.action !== "gone") lines.push({ launch: t("Drag the marker to move the launch"), landing: t("Drag the marker to move the landing place") }[current.kind]);
+  else if (current?.part === "position") lines.push({ launch: t("Drag the marker to move the launch"), landing: t("Drag the marker to move the landing place") }[current.kind]);
   // Whenever launches or landing places of this view are missing on the map, the map says so.
   const shown = shownKinds();
   const isFar = (kind) => map.getZoom() < MIN_ZOOMS[kind];
   // What the person has switched off is not missing.
   const isOn = (kind) => layers.length === 0 || layers.some((layer) => layer.kind === kind && map.hasLayer(layer.group));
   const missing = Object.keys(MIN_ZOOMS).filter((kind) => isFar(kind) && isOn(kind));
-  if (missing.length > 0 && !placing.isOn()) lines.push(HINTS.zoom[kindsOf(missing)]);
+  if (missing.length > 0 && !placing.isOn() && !isBusy) lines.push(HINTS.zoom[kindsOf(missing)]);
   if (shown.length > 0) {
-    if (isLoading) lines.push(HINTS.loading[kindsOf(shown)]);
-    else if (isIncomplete) lines.push(`${HINTS.incomplete[kindsOf(shown)]} ${t("Move the map or reload the page to try again.")}`);
+    if (isLoading && !isBusy) lines.push(HINTS.loading[kindsOf(shown)]);
+    else if (isIncomplete && !isLoading) lines.push(`${HINTS.incomplete[kindsOf(shown)]} ${t("Move the map or reload the page to try again.")}`);
   }
   // It is read aloud when it is written, so only when it is another one.
   const text = lines.join("\n");
@@ -373,19 +377,27 @@ async function updateMap() {
 
 // --- The chosen launch, landing place or new place ---
 
-/** What the form is about: `{ action, kind, site, initial }`. */
+/**
+ * What the form is about: `{ action, kind, site, initial, state, … }`, and where the person is in it: `part` and `isFirst` as
+ * in steps.js, `depth`, how many entries of the history the form has before this one, and `key`, which names the form there.
+ */
 let current = null;
 /** What a tap on the map means while the form is open: `{ hint, onTap(place, site) }`; `site` is what was tapped, if any. */
 let pick = null;
 let placeMarker = null;
 
+/** Shows one of the views. On a phone it begins at the upper edge, with the map as far as the view needs it. */
 function show(id, title) {
-  for (const section of ["placing", "start", "place", "form", "send"]) {
-    byId(section).hidden = section !== id && !(id === "send" && section === "form");
-  }
+  for (const section of ["placing", "start", "place", "ask", "form", "send"]) byId(section).hidden = section !== id;
+  const isTask = ["ask", "form", "send"].includes(id);
+  byId("task").hidden = !isTask;
+  document.body.dataset.view = id;
+  document.body.toggleAttribute("data-map", MAP_PARTS.includes(current?.part));
+  byId("contributions").hidden = isTask;
   // While a form is open, the map is for its places.
-  byId("here").hidden = ["form", "send"].includes(id);
-  for (const part of ["find", "add-place"]) byId(part).hidden = !["start", "place"].includes(id);
+  byId("here").hidden = isTask;
+  byId("add-place").hidden = id !== "start";
+  byId("find").hidden = !["start", "place"].includes(id);
   // Here the person can also type where the place is; above the map a phone has no room for it.
   const isAsked = id === "placing" && opened.isLocked;
   if (isAsked) {
@@ -393,12 +405,14 @@ function show(id, title) {
     byId("placing-own").after(byId("find"));
   } else if (byId("placing").contains(byId("find"))) document.querySelector("main").prepend(byId("find"));
   showOsm();
+  showHint();
   person.goOn();
+  map.invalidateSize();
   title.focus({ preventScroll: true });
-  // On a wide screen the panel is beside the map, on a phone below it. The last step comes below the form: with its title
-  // alone at the lower edge it would look as if nothing were left to do.
-  title.scrollIntoView({ block: id === "send" ? "start" : "nearest", behavior: "auto" });
+  scrollTo(0, 0);
 }
+/** The parts of the form that ask for a place on the map. */
+const MAP_PARTS = ["position", "place-landings", "place-parking"];
 
 function showStart() {
   reset();
@@ -429,10 +443,86 @@ const isOnOsm = (place) => Object.keys(LISTS).some((kind) => sitesNear(kind, pla
  * starts in the middle of the map.
  */
 function startPlacing({ name = "", isLanding = false, at, isLocked = !at && (Boolean(opened?.isLocked) || isOnOsm(currentView())) } = {}) {
-  openStep({ name: cleanName(name), isLanding, isLocked });
-  showPlacing(at);
-  saveStep();
+  const asks = { name: cleanName(name), isLanding, isLocked };
+  signInFirst({ action: "add", isRing: true, lat: at?.lat, lon: at?.lon, view: currentView(), ...asks }, () => {
+    openStep({ ...asks, hasSignIn: Boolean(asked?.hasSignIn) });
+    showPlacing(at);
+    saveStep();
+  });
 }
+
+// --- Signing in comes first, see account.js ---
+
+const titleOf = ({ action, kind }, name) => (kind ? `${t(ACTIONS[action](kind))}${name ? `: ${name}` : ""}` : t("Add a place"));
+
+/**
+ * Does `open` for what the person has pressed: at once when they are signed in, else after the page to sign in, which is a step
+ * of its own in the history. Returns what `open` does, in the first case. `name` is that of the place.
+ */
+function signInFirst(ask, open, name = ask.name) {
+  const answer = {
+    ask,
+    onNeeded() {
+      asked.hasSignIn = true;
+      saveStep();
+      showSteps({ ...ask, part: "sign-in", hasSignIn: true });
+    },
+    async goOn() {
+      if ((await open()) === false) showOwnPlace();
+    },
+  };
+  if (!byId("ask").dispatchEvent(new CustomEvent("ask", { cancelable: true, detail: answer }))) return open();
+  const { id, lat, lon, isLanding, isLocked } = ask;
+  openStep({ id, lat, lon, name: ask.name, isLanding, isLocked }, { isForm: true, ask: { ...ask, hasSignIn: Boolean(asked?.hasSignIn) } });
+  reset();
+  map.closePopup();
+  byId("task-title").textContent = ask.part === "wind" ? `${t("Edit wind")}: ${name}` : titleOf(ask, name);
+  byId("task-back").hidden = false;
+  byId("steps").hidden = !asked.hasSignIn;
+  if (asked.hasSignIn) showSteps({ ...ask, part: "sign-in", hasSignIn: true });
+  show("ask", byId("task-title"));
+  return undefined;
+}
+
+/** What the person has pressed, once more: the page was loaded anew, or the link of an e-mail has opened it. */
+async function askAgain({ action, kind, part, draftId, id, lat, lon, name, isLanding, isLocked, isRing, view, isFromLink }) {
+  const draft = readDrafts().find((it) => it.id === draftId);
+  if (draft) startDraft(draft, part);
+  else if (isRing) {
+    if (view) map.setMiddle(L.latLng([view.lat, view.lon]), view.zoom);
+    startPlacing({ name, isLanding, isLocked, at: lat === undefined ? undefined : { lat, lon } });
+  } else if (!id) startForm(action, kind, { place: { lat, lon }, name, isLanding });
+  else {
+    showLoading();
+    const isLatest = latest();
+    const { site } = await findSite(id, { lat, lon });
+    if (!isLatest()) return;
+    // The link says only the id: the map goes there now.
+    if (site && isFromLink) map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+    if (site) startForm(action, kind, { site }, part === "send" ? undefined : part);
+    else if (isFromLink) {
+      goToStart();
+      notify(t("The place could not be loaded"));
+    } else showOwnPlace();
+  }
+}
+/** The entry of the page becomes that of what was pressed elsewhere or before. */
+function openPressed(ask) {
+  const { id, lat, lon } = ask;
+  opened = { id, lat, lon };
+  asked = { ...ask, hasSignIn: true };
+  isFormStep = true;
+  saveStep();
+  askAgain(asked);
+}
+// In another language the person goes on with what they have pressed.
+document.addEventListener("click", ({ target }) => {
+  const link = target.closest("#language a");
+  if (!link || !asked) return;
+  const language = new URL(link.href).searchParams.get("language");
+  link.search = `${language ? `language=${language}&` : ""}${linkOf(asked)}`;
+});
+
 /** A name as the form takes it. */
 const cleanName = (name) => name.replace(/\s+/gu, " ").trim().slice(0, 100);
 
@@ -571,9 +661,9 @@ const linkedSites = (site) =>
 function linkedList(site, isLoaded) {
   const entries = linkedSites(site);
   if (entries.length === 0) return undefined;
-  return make("ul", { className: "sites" }, ...entries.map(({ id, site: linked, isMain }) => {
+  return make("ul", { className: "sites leads" }, ...entries.map(({ id, site: linked, isMain }) => {
     if (!linked) return make("li", {}, isLoaded ? t("{id} could not be loaded", { id }) : t("Loading …"));
-    const facts = [distanceText(map.distance(site, linked)), heightText(site, linked)].filter(Boolean).join(", ");
+    const facts = [distanceText(map.distance(site, linked)), heightText(site, linked)].filter(Boolean).join(" · ");
     const button = actionButton("", () => openSite(linked, { isCentred: true }));
     button.append(make("span", {}, landingName(linked), isMain ? make("strong", {}, ` ${t("(main)")}`) : ""), make("span", { className: "distance" }, facts));
     return make("li", {}, button);
@@ -640,10 +730,13 @@ function showSite(site) {
   reset();
   const kind = kindOf(site);
   const country = site.country && countryNames.of(site.country);
-  const [warnings, topics] = topicsOf(site.texts, PAGE_LANGUAGE);
+  const [warnings, others] = topicsOf(site.texts, PAGE_LANGUAGE);
   const shownTexts = [];
   const links = (site.links ?? []).filter(({ url }) => /^https?:\/\//u.test(url));
-  const isLimited = site.status && site.status !== "open";
+  const isLimited = Boolean(site.status) && site.status !== "open";
+  // Who needs a permission reads first which one.
+  const isUrgent = ([topic]) => isLimited && topic === "rules";
+  const correct = (part) => startForm("correct", kind, { site }, part);
   const linked = make("div", { className: "linked" });
   const showLinked = (isLoaded) => {
     byId("place-title").textContent = nameOf(site);
@@ -652,19 +745,25 @@ function showSite(site) {
   };
   showLinked(false);
   byId("place-details").replaceChildren(
+    make("p", { className: "kind" }, [
+      { launch: t("Launch"), landing: t("Landing place") }[kind], country, site.elevation === undefined ? undefined : metresText(site.elevation),
+    ].filter(Boolean).join(" · ")),
     ...unfinishedHere({ site }),
-    make("p", { className: "kind" }, [{ launch: t("Launch"), landing: t("Landing place") }[kind], country].filter(Boolean).join(", ")),
     isLimited ? make("p", { className: `status ${site.status}` }, STATUS_NAMES[site.status] ?? site.status) : "",
     isOfOsm(site)
       ? make("div", { className: "own" },
           actionButton({ launch: t("Add your own launch"), landing: t("Add your own landing place") }[kind], () => startPlacing({ isLanding: kind === "landing", at: site, isLocked: true }), "primary"),
           make("p", { className: "hint" }, t("This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.")))
       : "",
-    ...topicTexts(warnings, shownTexts),
+    ...topicTexts([...warnings, ...others.filter(isUrgent)], shownTexts),
+    kind === "launch" || hasWind(site.wind)
+      ? make("section", { className: "wind" },
+          make("div", {}, make("h3", {}, t("Wind")), kind === "launch" && !isOfOsm(site) ? actionButton(t("Edit wind"), () => correct("wind"), "link") : ""),
+          windRose(site.wind) ?? make("p", {}, t("Not known")))
+      : "",
+    linked,
     factList([
       [t("Special"), namesFrom(LANDING_KINDS, site.kind && [site.kind])],
-      [t("Wind"), kind === "launch" ? windRose(site.wind) : windLines(site.wind)],
-      [t("Altitude"), site.elevation === undefined ? undefined : metresText(site.elevation)],
       [t("Height difference"), site.heightDifference && metresText(site.heightDifference)],
       [t("Sports"), namesFrom(SPORT_NAMES, site.sports)],
       [t("Not for"), namesFrom(SPORT_NAMES, site.notFor)],
@@ -673,8 +772,7 @@ function showSite(site) {
       [STATUS_QUESTIONS[kind], site.status === "open" && STATUS_NAMES.open],
       [t("Whom to ask"), site.contacts?.map(contactText).join("; ")],
     ]),
-    linked,
-    ...topicTexts(topics, shownTexts),
+    ...topicTexts(others.filter((topic) => !isUrgent(topic)), shownTexts),
     make("h3", {}, t("More about the place")),
     factList([
       [t("Other names"), site.otherNames?.map(otherNameText).join("; ")],
@@ -694,12 +792,16 @@ function showSite(site) {
   byId("place-share").hidden = false;
   byId("place-shared").textContent = "";
   byId("place-actions").replaceChildren(
-    actionButton(isOfOsm(site) ? t("Correct the OpenStreetMap entry") : t("Correct it"), () => startForm("correct", kind, { site })),
-    actionButton(t("It is gone"), () => startForm("gone", kind, { site })),
+    actionButton(t("It is gone"), () => startForm("gone", kind, { site }), "quiet"),
+    actionButton(isOfOsm(site) ? t("Correct the OpenStreetMap entry") : t("Correct"), () => correct(), "main"),
   );
   L.popup({ closeButton: false, autoPan: false }).setLatLng([site.lat, site.lon]).setContent(make("span", {}, nameOf(site))).openOn(map);
   show("place", byId("place-title"));
+  // The small map of a phone keeps the place in view, with its name above it.
+  if (!map.getBounds().pad(-0.15).contains([site.lat, site.lon])) map.panTo([site.lat, site.lon], { animate: false });
   foldTexts(byId("place-details"));
+  // What forbids or warns gets the whole screen.
+  if (isLimited || warnings.length > 0) setExpanded(true);
   translateTexts(site, shownTexts);
   // The other end of a link can lie in a tile that the map has not needed yet.
   const isLatest = latest();
@@ -711,6 +813,14 @@ function actionButton(text, onClick, className = "") {
   button.addEventListener("click", onClick);
   return button;
 }
+
+/** The handle of an open place on a phone: scrolls the map away, or back. */
+function setExpanded(isExpanded) {
+  if (isSmall) scrollTo({ top: isExpanded ? byId("place").getBoundingClientRect().top + scrollY : 0 });
+}
+byId("place-more").addEventListener("click", ({ currentTarget }) => setExpanded(currentTarget.getAttribute("aria-expanded") !== "true"));
+new IntersectionObserver(([{ intersectionRatio }]) => byId("place-more").setAttribute("aria-expanded", String(intersectionRatio < 0.5)), { threshold: 0.5 })
+  .observe(byId("map-box"));
 
 /** Not all files could be loaded, so nothing is said about how many are close. */
 const UNCHECKED = t("What is close to it could not be checked. Reload the page to try again.");
@@ -828,9 +938,14 @@ const SAVE_DELAY_MS = 300;
 let saveTimer;
 /**
  * What the page shows: `{ id, lat, lon }` of a published place, which the address names too, or null at the start. For a new place
- * `{ name, isLanding, isLocked }`: it is in the middle of the map, and only when its form is open it has its own `lat, lon`.
+ * `{ name, isLanding, isLocked, hasSignIn }`: it is in the middle of the map, and only when its form is open it has its own `lat, lon`.
  */
 let opened = null;
+/**
+ * What the person has pressed and has to sign in for first, as `readPressed` in steps.js gives it, until its form or the ring is
+ * open. `hasSignIn`: the sign-in was shown, so it is one of the steps up to the end.
+ */
+let asked = null;
 /** Whether the current entry of the history is that of a form; it is one more than that of its place. */
 let isFormStep = false;
 /** The number of the current entry in the history of this page. */
@@ -841,7 +956,7 @@ function isEmailLink() {
 }
 const stepOf = ({ id, lat, lon }) => ({ id, lat, lon });
 
-function currentView() {
+export function currentView() {
   const { lat, lng: lon } = map.getCenter().wrap();
   return { zoom: map.getZoom(), lat, lon };
 }
@@ -849,20 +964,22 @@ function currentView() {
 /** What the page shows, as the arguments for the history. */
 function currentStep() {
   const view = currentView();
-  return [{ step, opened, isFormStep, view }, "", isEmailLink() ? undefined : addressOf({ ...view, id: opened?.id })];
+  const { action, kind, key, part, isFirst, depth, hasSignIn } = current ?? {};
+  return [{ step, opened, isFormStep, ask: asked ?? undefined, form: current ? { action, kind, key, part, isFirst, depth, hasSignIn } : undefined, view }, "", isEmailLink() ? undefined : addressOf({ ...view, id: opened?.id })];
 }
 
 /** Writes what the page shows into the current entry of the history. */
-function saveStep() {
+export function saveStep() {
   clearTimeout(saveTimer);
   history.replaceState(...currentStep());
 }
 
-/** The person opens a place or a form: one entry more, so Back closes it. */
-function openStep(next, { isForm = false } = {}) {
+/** The person opens a place or a form: one entry more, so Back closes it. What they had to sign in for takes the entry of the sign-in. */
+function openStep(next, { isForm = false, ask = null } = {}) {
   saveStep();
-  const isSameEntry = isForm ? isFormStep : !isFormStep && opened && next && opened.id === next.id;
+  const isSameEntry = isForm ? isFormStep : Boolean(asked) || (!isFormStep && opened && next && opened.id === next.id);
   opened = next;
+  asked = ask;
   isFormStep = isForm;
   if (isSameEntry) {
     saveStep();
@@ -884,18 +1001,30 @@ function openSite(site, { isCentred = false } = {}) {
 /** The current entry becomes that of the start. */
 function goToStart() {
   opened = null;
+  asked = null;
   isFormStep = false;
   saveStep();
   showStart();
 }
 
-/** Closes the place or the form, as Back of the browser does; without an entry before it the page goes to its start. */
+/** Closes the place or the whole form, as Back of the browser does; without an entry before it a form leads to its place, all else to the start. */
 function leave() {
+  const entries = (current?.depth ?? 0) + 1;
   reset();
-  if (step > 0) history.back();
+  if (step >= entries) history.go(-entries);
+  else if (isFormStep && opened?.id) showOwnPlace();
   else goToStart();
 }
+/** The entry of a form or of the sign-in becomes that of its place. */
+function showOwnPlace() {
+  asked = null;
+  isFormStep = false;
+  return showById(opened.id, { keepsView: true });
+}
 byId("place-back").addEventListener("click", leave);
+
+/** The person would leave the form and lose something that the browser does not keep. */
+const sayStillOpen = () => notify(byId("cancel").getClientRects().length > 0 && !form.inert ? t("Your form is still open. “Cancel” closes it.") : t("Your form is still open."));
 
 let noticeTimer;
 function notify(text) {
@@ -939,18 +1068,23 @@ function openById(id, { lat, lon }) {
   return showById(id);
 }
 
+function showLoading() {
+  reset();
+  map.closePopup();
+  byId("place-title").textContent = t("Loading the place …");
+  byId("place-share").hidden = true;
+  byId("place-shared").textContent = "";
+  byId("place-details").replaceChildren();
+  byId("place-actions").replaceChildren();
+  show("place", byId("place-title"));
+}
+
 /**
  * Shows a place of which only the id and, in `opened`, about where it is are known. The map goes to it if it is not on the
  * map, but not with `keepsView`.
  */
 async function showById(id, { keepsView = false } = {}) {
-  reset();
-  map.closePopup();
-  byId("place-title").textContent = t("Loading the place …");
-  byId("place-share").hidden = true;
-  byId("place-details").replaceChildren();
-  byId("place-actions").replaceChildren();
-  show("place", byId("place-title"));
+  showLoading();
   const isLatest = latest();
   const { site, isChecked } = await findSite(id, opened);
   if (!isLatest()) return;
@@ -974,7 +1108,7 @@ async function showById(id, { keepsView = false } = {}) {
   showSite(site);
 }
 
-/** Shows what the current entry of the history names, and writes nothing into it. A form comes back as its place, with the draft. */
+/** Shows what the current entry of the history names, and writes nothing into it. A form comes back with its draft, else as its place. */
 function restoreStep() {
   const { state } = history;
   const { view, id = state?.opened?.id } = readAddress(location.hash);
@@ -984,12 +1118,33 @@ function restoreStep() {
   const { lat, lon } = currentView();
   opened = state?.opened ?? (id ? { id, lat, lon } : null);
   isFormStep = Boolean(state?.isFormStep);
-  if (id) showById(id, { keepsView: Boolean(state?.view) });
+  asked = state?.ask ?? null;
+  const draft = isFormStep && state.form && draftFor({ ...state.form, ...(id ? { site: { id } } : { place: opened }) });
+  if (draft) restoreForm(draft, state.form, () => showById(id, { keepsView: true }));
+  else if (asked) askAgain(asked);
+  else if (id) showById(id, { keepsView: Boolean(state?.view) });
   else if (opened) {
-    const { lat: ownLat, lon: ownLon, name = "", isLanding = false, isLocked = false } = opened;
-    opened = { name, isLanding, isLocked };
+    const { lat: ownLat, lon: ownLon, name = "", isLanding = false, isLocked = false, hasSignIn = false } = opened;
+    opened = { name, isLanding, isLocked, hasSignIn };
     showPlacing(ownLat === undefined ? undefined : { lat: ownLat, lon: ownLon });
   } else showStart();
+}
+
+/** A form that was open comes back as it was left. */
+async function restoreForm(draft, form, orElse) {
+  showLoading();
+  if ((await continueDraft(draft, form)) === false) orElse();
+}
+
+/** What is to be done when the history has gone back to the first entry of a form that is finished. */
+let afterBack = null;
+/** Goes back to the first entry of a form with `depth` entries before this one, and does `then` there: Back does not lead through what is done. */
+function endEntries(depth, then) {
+  if (depth === 0) then();
+  else {
+    afterBack = then;
+    history.go(-depth);
+  }
 }
 
 addEventListener("popstate", ({ state }) => {
@@ -997,22 +1152,37 @@ addEventListener("popstate", ({ state }) => {
   // An address that a person has typed or pasted has no number yet.
   const isTyped = !Number.isInteger(state?.step);
   if (!isTyped && state.step === step) return;
-  if (hasInput()) {
-    notify(t("Your form is still open. “Cancel” closes it."));
+  if (afterBack) {
+    step = state.step;
+    const then = afterBack;
+    afterBack = null;
+    then();
+    return;
+  }
+  const isWithinForm = Boolean(current) && state?.form?.key === current.key;
+  if (form.inert || (!isWithinForm && isLostByLeaving())) {
+    sayStillOpen();
     history.go(isTyped ? -1 : step - state.step);
     return;
   }
   step = isTyped ? step + 1 : state.step;
+  if (isWithinForm) {
+    const { part } = current;
+    leavePart();
+    Object.assign(current, { part: state.form.part, isFirst: state.form.isFirst, depth: state.form.depth });
+    showPart(part);
+    return;
+  }
   if (isTyped) history.replaceState({ step }, "");
   restoreStep();
 });
 
-/** The address of the open place, with the place in the middle of the map. */
-/** Without the language of this page: the link opens in the one of the reader. */
+/** The address of the open place, with the place in the middle of the map. Without the language of this page: the link opens in the one of the reader. */
 const linkOfPlace = () => new URL(addressOf({ ...opened, zoom: Math.max(map.getZoom(), PLACE_ZOOM) }), new URL("contribute/", ROOT)).href;
 // On a phone the link goes to another app at once.
 const canShare = isSmall && matchMedia("(pointer: coarse)").matches && typeof navigator.share === "function";
-if (canShare) byId("place-share").textContent = t("Share");
+if (canShare) byId("place-share").querySelector("span").textContent = t("Share");
+byId("place-share").title = byId("place-share").textContent;
 byId("place-share").addEventListener("click", async () => {
   byId("place-shared").textContent = "";
   if (!canShare) await copy(linkOfPlace(), byId("place-shared"));
@@ -1048,8 +1218,7 @@ function tapMap(latlng, site) {
   pick?.onTap({ lat, lon }, site);
 }
 
-/** On a phone the map is above the form: goes there, and back to what the tap has changed. */
-const goToMap = () => byId("map-box").scrollIntoView({ block: "start" });
+/** Goes to what a tap on the map has changed. */
 function goBackTo(element) {
   element.focus({ preventScroll: true });
   element.scrollIntoView({ block: isSmall ? "center" : "nearest" });
@@ -1143,12 +1312,9 @@ function newParkingRow(text = "") {
 function addParking() {
   const { row, removal } = newParkingRow();
   const { input } = row;
-  const toMap = actionButton(t("Show the map"), goToMap, "for-phone");
   const hint = make("p", { className: "hint" }, t("Tap it on the map, or type its position."));
-  input.after(toMap);
   row.item.append(hint);
   const endPick = () => {
-    toMap.remove();
     hint.remove();
     setPick(null);
   };
@@ -1166,7 +1332,8 @@ function addParking() {
       goBackTo(removal);
     },
   });
-  (isSmall ? toMap : input).focus();
+  // On a phone the keys would cover the map, where most people tap it.
+  (isSmall ? removal : input).focus({ preventScroll: true });
 }
 byId("parking-add").addEventListener("click", addParking);
 
@@ -1205,7 +1372,6 @@ function openChoice() {
   showLandings({ isFitted: true });
 }
 byId("landing-choose").addEventListener("click", () => (nearCount > 0 ? closeChoice() : openChoice()));
-byId("landing-map").addEventListener("click", goToMap);
 byId("landing-more").addEventListener("click", async () => {
   const before = nearCount;
   nearCount += NEAR_STEP;
@@ -1411,7 +1577,6 @@ function formValues() {
 function fillForm(site) {
   form.reset();
   clearLists();
-  wind.set(site.wind);
   for (const id of LANGUAGE_FIELDS) control(id).value = PAGE_LANGUAGE;
   control("site-name").value = site.name ?? "";
   control("position").value = positionText(site);
@@ -1423,8 +1588,6 @@ function fillForm(site) {
     for (const box of form.querySelectorAll(`input[name="${name}"]`)) box.checked = Boolean(site[name]?.includes(box.value));
   }
   showLevelFields();
-  for (const part of form.querySelectorAll(".part")) part.open = false;
-  byId("contact-part").open = site.status === "restricted";
   for (const box of form.querySelectorAll('input[name="launch-by"]')) box.checked = Boolean(site.launchBy?.includes(box.value));
   for (const box of form.querySelectorAll('input[name="sports"]')) box.checked = Boolean(site.sports?.includes(box.value));
   const further = furtherValues("sports", site);
@@ -1464,6 +1627,7 @@ const filledTexts = () => Object.keys(TEXT_TOPICS).filter((id) => textIn(id) !==
 const replacedBy = (id) =>
   replacedTexts(publishedTexts(id, current.site), { lang: control("text-language").value, key: editedTexts[id]?.key });
 
+const SHORT_TEXT = 300;
 /** Shows the published texts above their field, each with a button to edit it, and below the field what becomes of them. */
 function showPublishedTexts(id, texts) {
   if (texts.length === 0) return;
@@ -1472,7 +1636,9 @@ function showPublishedTexts(id, texts) {
     button.setAttribute("aria-label", t("Edit this text ({language})", { language: languageOf(entry) }));
     return [publishedText(entry, languageName), button];
   });
-  byId(id).before(make("details", { className: "published-texts" }, make("summary", {}, t("Published: {languages}", { languages: languagesOf(texts) })), ...entries.flat()));
+  // A long one would take the field out of view.
+  const open = texts.reduce((sum, { text }) => sum + text.length, 0) < SHORT_TEXT;
+  byId(id).before(make("details", { className: "published-texts", open }, make("summary", {}, t("Published: {languages}", { languages: languagesOf(texts) })), ...entries.flat()));
   const effect = make("p", { className: "hint text-effect", id: `effect-${id}` });
   effect.setAttribute("role", "status");
   byId(id).after(effect);
@@ -1523,10 +1689,10 @@ function showEffects() {
       const canTell = isAlone && isTextEdited(id) && !isLanguageKnown(editedTexts[id].entry?.lang);
       sentences = [
         isTextEdited(id) ? t("This is the published text. Change it here.") : t("This is a published text. It is not added again."),
-        canTell && t("If you only know its language, choose it above."),
+        canTell && t("If you only know its language, choose it below."),
       ];
     } else if (isLanguageTold(id)) sentences = [t("Only the language changes: it is then {language}.", { language })];
-    else if (!lang) sentences = [t("Choose the language of your texts above.")];
+    else if (!lang) sentences = [t("Choose the language of your texts below.")];
     else if (isGone) {
       sentences = [t("The published text that you have edited has changed or is gone. Yours is added in {language} and replaces none.", { language })];
     } else if (old.length > 0) {
@@ -1645,7 +1811,7 @@ function moveFound(id) {
   byId(id).value = moved.text;
   showContactBox();
   changed();
-  byId("contact-part").open = true;
+  openPart("place-contact");
   byId("found-said").textContent = t("Moved to “{label}”. Say whose contact it is, and tick the consent below it.", { label: nameOfField("place-contact") });
   byId("contact-role").focus();
 }
@@ -1674,45 +1840,16 @@ form.addEventListener("change", ({ target }) => {
   askAboutLeft();
 });
 
-// --- What the folded parts hold ---
-
-const checkedNames = (name, names) => namesFrom(names, [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(({ value }) => value));
-
-/** Beside the title of a folded part a few words on what is in it, published or new. */
-function showFilled() {
-  const { site } = current;
-  const altitude = control("altitude").value.trim();
-  const texts = publishedTexts("place-access", site).length;
-  const names = kept.otherNames.length + (control("other-name").value.trim() ? 1 : 0);
-  const channels = kept.radio.length + (byId("radio-channel").value.trim() ? 1 : 0);
-  const filled = {
-    access: [
-      texts > 0 && plural(texts, "{count} published text", "{count} published texts"), textIn("place-access") && t("your text"), checkedNames("accessBy", ACCESS_NAMES),
-      parkings.length > 0 && plural(parkings.length, "{count} parking place", "{count} parking places"),
-    ],
-    contact: [kept.contacts.length > 0 && plural(kept.contacts.length, "{count} contact", "{count} contacts"), isContactNew() && t("a new contact")],
-    more: [
-      names > 0 && plural(names, "{count} other name", "{count} other names"), altitude && metresText(altitude),
-      !isFormWithoutCountry() && control("country").value && countryNames.of(control("country").value),
-      { yes: t("official place"), no: t("not an official place") }[control("place-official").value],
-      checkedNames("surface", SURFACE_NAMES), checkedNames("amenities", AMENITY_NAMES),
-      channels > 0 && plural(channels, "{count} radio channel", "{count} radio channels"),
-      [...kept.level.map(levelName), levelValue()].filter(Boolean).join(", "),
-    ],
-  };
-  for (const [name, facts] of Object.entries(filled)) byId(`${name}-filled`).textContent = facts.filter(Boolean).join(" · ");
-}
-
 /** After any change of the form: what the page says about it, and the draft. */
 function refresh() {
   if (!current) return;
-  current.isOnGithub = false;
   if (current.action !== "gone") {
     showEffects();
-    showFilled();
     showCounts();
   }
   updateFound();
+  updateDragging();
+  showRows();
   clearTimeout(draftTimer);
   current.isTouched = true;
   draftTimer = setTimeout(keepDraft, DRAFT_DELAY_MS);
@@ -1754,22 +1891,34 @@ function formChanges() {
   return Object.fromEntries(names.filter((name) => (now[name] ?? "") !== (state[name] ?? "")).map((name) => [name, now[name] ?? ""]));
 }
 /** Whether the form has input that is not sent yet. */
-const hasInput = () => Boolean(current?.state) && !current.isOnGithub && (Object.keys(formChanges()).length > 0 || hasContact());
+const hasInput = () => Boolean(current?.state) && (Object.keys(formChanges()).length > 0 || hasContact());
+
+/** The changes for a draft. Its page can have another language than the one that goes on with it. */
+function draftChanges() {
+  const changes = formChanges();
+  for (const [id, isFilled] of [["text-language", filledTexts().length > 0], ["other-name-language", control("other-name").value.trim() !== ""]]) {
+    if (isFilled) changes[`text ${id}`] = control(id).value;
+  }
+  return changes;
+}
+
+/** Whether something of the form would be gone with it: a contact is in no draft, and a browser can keep none. */
+function isLostByLeaving() {
+  if (!hasInput()) return false;
+  keepDraft({ isPrepared: true });
+  return hasContact() || !readDrafts().some(({ id }) => id === current.draftId);
+}
 
 /** Keeps what the person has changed in this tab since the last time; `isPrepared`: also without that, before it is sent. */
 function keepDraft({ isPrepared = false } = {}) {
   clearTimeout(draftTimer);
   if (!current?.state || current.isSent || !(current.isTouched || isPrepared)) return;
-  const { action, kind, site, draftId, start, isOnGithub = false } = current;
-  const changes = formChanges();
-  // Its page can have another language than the one that goes on with it.
-  for (const [id, isFilled] of [["text-language", filledTexts().length > 0], ["other-name-language", control("other-name").value.trim() !== ""]]) {
-    if (isFilled) changes[`text ${id}`] = control(id).value;
-  }
+  const { action, kind, site, draftId, start } = current;
+  const changes = draftChanges();
   // It was searched, not typed into the form, so it is no change there.
   if (current.name) changes[`text ${control("site-name").id}`] ??= current.name;
   const name = site ? nameOf(site) : control("site-name").value.trim() || positionText(formPlace());
-  saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${t(ACTIONS[action](kind))}: ${name}`, isOnGithub, isWithoutContact: hasContact() || current.lacksContact, changes, isPublicIn: publicTests(changedValues(), site?.texts) });
+  saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${t(ACTIONS[action](kind))}: ${name}`, isWithoutContact: hasContact() || current.lacksContact, changes, isPublicIn: publicTests(changedValues(), site?.texts) });
   current.isTouched = false;
 }
 addEventListener("pagehide", () => keepDraft());
@@ -1777,18 +1926,15 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") keepDraft();
 });
 
-/** The contribution is sent, or the person goes on after GitHub has opened: the draft is not needed any more. */
+/** The contribution is sent: the draft is not needed any more. */
 function forgetDraft() {
   current.isSent = true;
   clearTimeout(draftTimer);
   endDraft(current.draftId);
 }
-function leaveSent() {
-  if (current?.isOnGithub) forgetDraft();
-}
 
 /** Puts the changes of a draft into the form that was just opened. What the page or the place no longer has is left out. */
-function applyDraft({ changes, isWithoutContact }) {
+function applyDraft({ changes }) {
   current.isCountryChosen = `text ${control("country").id}` in changes;
   const marks = Object.fromEntries(Object.entries(wind.get()).flatMap(([state, directions]) => directions.map((direction) => [direction, state])));
   const isRemoved = (name) => changes[name] === "";
@@ -1828,43 +1974,52 @@ function applyDraft({ changes, isWithoutContact }) {
     showKept(name);
   }
   showLevelFields();
-  if (control("place-status").value === "restricted") byId("contact-part").open = true;
   const place = readPosition(control("position").value);
   if (place && placeMarker) {
     placeMarker.setLatLng([place.lat, place.lon]);
     map.panTo([place.lat, place.lon]);
   }
-  if (isWithoutContact) byId("form-intro").append(" ", make("strong", {}, t("The contact was not kept. Give or remove it once more.")));
 }
 
 /**
  * Opens the form of a draft again. Returns whether its place is there; undefined when the person has opened something else
- * while it was loaded.
+ * while it was loaded. `form` is what the history has of a form that comes back.
  */
-async function continueDraft({ id: draftId, action, kind, site: id, place }) {
+async function continueDraft({ id: draftId, action, kind, site: id, place }, form) {
   const isLatest = latest();
   // Also for a new place: the launches close to it tell the country.
   await loadAround(place);
   if (!isLatest()) return undefined;
   if (!id) {
-    openForm(action, kind, { place: { ...place } }, draftId);
+    openForm(action, kind, { place: { ...place } }, draftId, form);
     return true;
   }
   const site = sitesNear(kind, place).map((entry) => entry.site).find((it) => it.id === id || it.members?.includes(id));
-  if (site) openForm(action, kind, { site }, draftId);
+  if (site) openForm(action, kind, { site }, draftId, form);
   return Boolean(site);
+}
+
+/** Goes on with a draft, up to `part`; what is not kept or wrong stops before the last step. Returns as `continueDraft` does when the person is signed in. */
+function startDraft(draft, part) {
+  const { id: draftId, action, kind, site: id, place: { lat, lon }, title } = draft;
+  return signInFirst({ action, kind, id, lat, lon, draftId, part }, async () => {
+    const isFound = await continueDraft(draft);
+    if (!isFound || part !== "send" || !current.isFromDraft || current.lacksContact) return isFound;
+    if (current.part !== "check") openPart("check");
+    if (problemsNow().length === 0) openPart("send");
+    return isFound;
+  }, title.slice(title.indexOf(":") + 1).trim());
 }
 
 /** What the person is asked about a draft: the text and its two buttons. */
 function draftQuestion(draft, onDiscard) {
   const text = make("p", {}, t("{title}, {date}. Continue?", { title: draft.title, date: new Date(draft.time).toLocaleDateString(LANGUAGE, { dateStyle: "medium" }) }));
-  const github = draft.isOnGithub ? [make("p", { className: "hint" }, t("You have opened it on GitHub. If you have sent it there, discard it here."))] : [];
   const problem = make("p", { className: "problem" });
   problem.setAttribute("role", "alert");
   const proceed = actionButton(t("Continue"), async () => {
     problem.textContent = "";
     for (const button of [proceed, discard]) button.disabled = true;
-    const isFound = await continueDraft(draft);
+    const isFound = await startDraft(draft);
     for (const button of [proceed, discard]) button.disabled = false;
     if (isFound === false) problem.textContent = t("This place could not be loaded, or it is no longer published. Try again later, or discard this.");
   });
@@ -1873,7 +2028,7 @@ function draftQuestion(draft, onDiscard) {
     onDiscard();
   });
   for (const button of [proceed, discard]) button.setAttribute("aria-label", `${button.textContent}: ${draft.title}`);
-  return [text, ...github, make("div", { className: "row" }, proceed, discard), problem];
+  return [text, make("div", { className: "row" }, proceed, discard), problem];
 }
 
 /** The forms for a place that are not finished, for the view of it: also after a reload the person finds them. */
@@ -1899,16 +2054,23 @@ function showDrafts() {
   }))));
 }
 
-/** Opens a form; when one for the same place and action is not finished, the person decides first. */
-function startForm(action, kind, about) {
+/** Opens a form, or a part of it, for somebody who is signed in. */
+function startForm(action, kind, about, part) {
+  const { site, place = site, name, isLanding } = about;
+  const { lat, lon } = place;
+  signInFirst({ action, kind, id: site?.id, lat, lon, part, name, isLanding }, () => decideForm(action, kind, about, part), site ? nameOf(site) : name);
+}
+/** When a form for the same place and action is not finished, the person decides first. */
+function decideForm(action, kind, about, part) {
   const draft = draftFor({ action, kind, ...about });
   if (!draft) {
     openForm(action, kind, about);
+    if (part) openPart(part);
     return;
   }
   reset();
   byId("place-title").textContent = t("Not finished yet");
-  byId("place-details").replaceChildren(...draftQuestion(draft, () => startForm(action, kind, about)));
+  byId("place-details").replaceChildren(...draftQuestion(draft, () => decideForm(action, kind, about, part)));
   byId("place-share").hidden = true;
   byId("place-actions").replaceChildren();
   show("place", byId("place-title"));
@@ -1916,59 +2078,40 @@ function startForm(action, kind, about) {
 
 /**
  * `name` and `isLanding` are what the person has asked for with a new place, `from` is the id of the draft that this form goes on
- * with.
+ * with, and `form` what the entry of the history has of it, when the page is there already.
  */
-function openForm(action, kind, { site, place, name, isLanding }, from) {
+function openForm(action, kind, { site, place, name, isLanding }, from, form) {
   choice = {};
-  openStep(site ? stepOf(site) : { lat: place.lat, lon: place.lon, name, isLanding }, { isForm: true });
+  const hasSignIn = Boolean(asked?.hasSignIn || opened?.hasSignIn);
+  if (!form) openStep(site ? stepOf(site) : { lat: place.lat, lon: place.lon, name, isLanding }, { isForm: true });
   placing.end();
   const draftId = crypto.randomUUID();
   const draft = from && takeDraft(from, draftId);
-  const target = site ?? { ...place, name, sports: ["paragliding"] };
-  if (site) removeMarker();
+  const target = site ?? { ...place, name, sports: ["paragliding"], country: countryNear(place) };
+  removeMarker();
   map.closePopup();
-  fillForm(target);
   const { lat, lon } = target;
-  current = { action, kind, site, initial: {}, start: { lat, lon }, draftId, name, isFromDraft: Boolean(draft), lacksContact: Boolean(draft?.isWithoutContact) };
-  for (const name of Object.keys(KEPT_LISTS)) {
-    kept[name] = [...(target[name] ?? [])];
-    showKept(name);
-  }
-  if (action !== "gone") for (const parking of target.parking ?? []) showPublishedParking(parking);
-  landingIds = landingIdsOf(target);
-  if (action === "add") {
-    control("country").value = countryNear(place);
-  } else {
-    current.initial = formValues();
-  }
-  byId("form-title").textContent = site ? `${t(ACTIONS[action](kind))}: ${nameOf(site)}` : t(ACTIONS[action](kind));
-  byId("form-intro").textContent = {
-    add: "",
-    correct: t("Change what is wrong. Only your changes are sent; a field that you empty changes nothing."),
-    gone: t("Say when you saw it and what has changed, for example that the place is overgrown or built over."),
-  }[action];
-  form.dataset.action = action;
-  form.dataset.kind = kind;
+  current = {
+    action, kind, site, target, initial: {}, start: { lat, lon }, draftId, name, isFromDraft: Boolean(draft), lacksContact: Boolean(draft?.isWithoutContact),
+    ...(form ? { ...form, part: partToRestore(form.part, draft?.isWithoutContact) } : { key: crypto.randomUUID(), hasSignIn, part: draft && action === "add" ? "list" : firstPart(action), isFirst: action === "add" && !draft, depth: 0 }),
+  };
+  byId("form").dataset.action = action;
+  byId("form").dataset.kind = kind;
   byId("status-label").textContent = STATUS_QUESTIONS[kind];
-  showContactBox();
-  byId("data-fields").hidden = action === "gone";
-  byId("near").hidden = action === "correct";
-  byId("near").replaceChildren();
-  showProblems([]);
-  askedTexts.clear();
-  updateFound();
   if (action !== "gone") {
-    map.setView([target.lat, target.lon], Math.max(map.getZoom(), PLACE_ZOOM));
-    placeMarker?.remove();
-    placeMarker = dragMarker([target.lat, target.lon], kind === "landing" ? "pin landing" : "pin", { launch: t("Position of the launch"), landing: t("Position of the landing place") }[kind], (moved) => {
+    map.setView([lat, lon], Math.max(map.getZoom(), PLACE_ZOOM));
+    placeMarker = dragMarker([lat, lon], kind === "landing" ? "pin landing" : "pin", { launch: t("Position of the launch"), landing: t("Position of the landing place") }[kind], (moved) => {
       control("position").value = positionText(moved);
     });
   }
-  showHint();
+  fillAll();
+  if (action !== "add") current.initial = formValues();
+  byId("near").replaceChildren();
+  showProblems([]);
+  askedTexts.clear();
   current.state = formState();
   if (draft) applyDraft(draft);
-  else if (from) byId("form-intro").append(" ", make("strong", {}, t("What you had begun is not here any more: it was sent, discarded or continued in another tab. The form starts anew.")));
-  byId("wind-reminder").replaceChildren();
+  current.notice = from && !draft ? t("What you had begun is not here any more: it was sent, discarded or continued in another tab. The form starts anew.") : "";
   refresh();
   // Until now it is the page that has filled the form.
   clearTimeout(draftTimer);
@@ -1976,7 +2119,40 @@ function openForm(action, kind, { site, place, name, isLanding }, from) {
   updateNear();
   byId("landing-near").replaceChildren();
   showLandings();
-  show("form", byId("form-title"));
+  saveStep();
+  showPart();
+}
+
+/** Puts what is published of the place into the form, or what is known of a new one. */
+function fillAll() {
+  const { action, site, target } = current;
+  fillForm(target);
+  wind.start(action === "add" ? undefined : (site.wind ?? {}));
+  for (const name of Object.keys(KEPT_LISTS)) {
+    kept[name] = [...(target[name] ?? [])];
+    showKept(name);
+  }
+  if (action !== "gone") for (const parking of target.parking ?? []) showPublishedParking(parking);
+  landingIds = landingIdsOf(target);
+  placeMarker?.setLatLng([target.lat, target.lon]);
+  showContactBox();
+}
+
+/** Takes the changes of a topic back: the form is filled anew, with all others. */
+function undo(topic) {
+  const changes = withoutTopic(draftChanges(), topic);
+  if (filledTexts().every((id) => id === topic)) delete changes[`text ${LANGUAGE_FIELDS[0]}`];
+  const contact = { kept: kept.contacts, values: CONTACT_FIELDS.map((id) => byId(id).value), hasConsent: byId("contact-consent").checked };
+  fillAll();
+  applyDraft({ changes });
+  if (topic !== "place-contact") {
+    kept.contacts = contact.kept;
+    showKept("contacts");
+    CONTACT_FIELDS.forEach((id, index) => (byId(id).value = contact.values[index]));
+    showContactBox();
+    byId("contact-consent").checked = contact.hasConsent;
+  }
+  return changed();
 }
 
 /** The nearest launch tells the country, close to a border perhaps the wrong one: the person sees it in the form. */
@@ -1995,8 +2171,9 @@ function fillCountry(place) {
   if (!found || found === country.value || current.isCountryChosen || !byId("send").hidden) return;
   country.value = found;
   // It is no change of the person.
+  current.target.country = country.value;
   current.state[`text ${country.id}`] = country.value;
-  showFilled();
+  showRows();
 }
 
 /** What of the same kind is close to the place of the form, without itself: `{ near, isChecked }`. */
@@ -2008,7 +2185,6 @@ async function sitesNearForm(kind, place, id) {
 /** Shows which places of the same kind are close to a new one, again when it has moved, or to one that is gone. */
 async function updateNear() {
   const about = current;
-  if (about) control("country").closest(".field").hidden = isFormWithoutCountry();
   const place = about?.action === "gone" ? about.site : readPosition(control("position").value);
   if (!about || about.action === "correct" || !place) return;
   const { near, isChecked } = await sitesNearForm(about.kind, place, about.site?.id);
@@ -2039,7 +2215,6 @@ async function showNext(about, values) {
       actionButton(t("Add its landing place"), () => addNext({ isLanding: true })),
     );
   }
-  byId("send").append(byId("send-next"));
   if (about.action !== "gone") {
     const here = readPosition(values.position ?? "") ?? about.start;
     const others = ["launch", "landing"].flatMap((kind) => sitesNear(kind, here, MORE_METRES)).filter(({ site }) => site.id !== about.site?.id)
@@ -2076,7 +2251,7 @@ function changedValues() {
 }
 
 /**
- * What the form sends, the one source for the list of changes, the queue and GitHub: without contact data in the texts, and
+ * What the form sends, the one source for the list of changes and the queue: without contact data in the texts, and
  * without a name or contact that is published already, also when it was removed and entered again. Returns
  * `{ values, fields, problems }`: `fields` are the values as the check reads them.
  */
@@ -2097,7 +2272,9 @@ function contributionNow() {
 /** What stands in the way of sending the form as it is now. */
 function problemsNow() {
   const { fields, problems: found } = contributionNow();
-  const problems = found.map((problem) => ({ field: problem.field, text: problemText(problem) }));
+  // That nothing is changed the list says itself.
+  const isUnchanged = ({ field }) => field === "site-name" && current.action === "correct" && control(field).value.trim() === (current.site.name ?? "");
+  const problems = found.filter((problem) => !isUnchanged(problem)).map((problem) => ({ field: problem.field, text: problemText(problem) }));
   const add = (problem) => problems.push({ field: problem.field, text: problemText(problem) });
   if (current.action === "correct" && lacksRules(fields, current.site)) add(RULES_PROBLEM);
   const isFarLanding = (id) => {
@@ -2119,11 +2296,8 @@ function problemsNow() {
 
 const describedBy = (element) => (element.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
 
-/** Takes the message away from a field, and out of the list above the button. */
+/** Takes the message away from a field. */
 function removeProblem(id) {
-  const list = byId("problems");
-  list.querySelector(`[data-field="${id}"]`)?.remove();
-  if (!list.querySelector("li")) list.replaceChildren();
   byId(`problem-${id}`)?.remove();
   const element = byId(id);
   if (!element) return;
@@ -2142,103 +2316,97 @@ function updateProblems() {
   const now = new Map(problemsNow().map(({ field, text }) => [field, text]));
   for (const [id] of shownProblems) {
     if (!now.has(id)) removeProblem(id);
-    else for (const element of [byId(`problem-${id}`), byId("problems").querySelector(`[data-field="${id}"]`)]) {
-      if (element && element.textContent !== now.get(id)) element.textContent = now.get(id);
-    }
+    else if (byId(`problem-${id}`).textContent !== now.get(id)) byId(`problem-${id}`).textContent = now.get(id);
   }
   shownProblems = shownProblems.filter(([id]) => now.has(id));
 }
 
-/** Each problem stands at its field, and all of them above the button. */
+/** Each problem stands at its field, and the first of them gets the focus. */
 function showProblems(problems) {
   for (const [id] of shownProblems) removeProblem(id);
   shownProblems = [...new Map(problems.map(({ field, text }) => [field, text]))];
-  if (shownProblems.length === 0) return;
   for (const [id, text] of shownProblems) {
     const element = byId(id);
-    if (!element) continue;
-    const details = element.closest("details");
-    if (details) details.open = true;
     element.setAttribute("aria-invalid", "true");
-    element.closest(".field")?.append(make("p", { className: "problem", id: `problem-${id}` }, text));
+    element.closest(".field").append(make("p", { className: "problem", id: `problem-${id}` }, text));
     element.setAttribute("aria-describedby", [...describedBy(element), `problem-${id}`].join(" "));
   }
-  const items = shownProblems.map(([id, text]) => {
-    const item = make("li", {}, text);
-    item.dataset.field = id;
-    return item;
-  });
-  byId("problems").replaceChildren(make("p", {}, t("It cannot be sent like this:")), make("ul", {}, ...items));
+  if (shownProblems.length > 0) byId(shownProblems[0][0]).focus();
 }
 
-/** Once, when no direction of a launch has a mark. Whoever has cleared the wind has seen it. */
-function remindOfWind() {
-  const { action, kind, site, isReminded } = current;
-  byId("wind-reminder").replaceChildren();
-  if (isReminded || kind !== "launch" || action === "gone" || hasWind(wind.get()) || hasWind(site?.wind)) return false;
-  current.isReminded = true;
-  byId("send").hidden = true;
-  byId("wind-reminder").append(
-    make("p", {}, t("No wind direction is marked. Do you know with which wind one can launch here? If not, just press “Continue to sending” again.")),
-    actionButton(t("Go to the wind"), () => goBackTo(byId("wind-good"))),
-  );
-  byId("wind-reminder").scrollIntoView({ block: "nearest" });
-  return true;
+// --- The parts of the form: the list, one topic at a time, the check ---
+
+/** The name of a landing place with its distance from the launch: others close to it can have the same name. */
+function landingText(id, launch) {
+  const site = loadedLanding(id);
+  if (!site) return id;
+  return launch.lat === undefined ? landingName(site) : `${landingName(site)}, ${distanceText(map.distance(launch, site))}`;
 }
 
-/** The fields of a correction in the words of the form: how it shows them, and how two values are compared. */
-const SHOWN_FIELDS = [
-  [t("Name"), ({ name }) => name],
-  [t("Another name"), ({ otherNames }) => otherNames?.map(otherNameText).join("; ")],
-  [t("Position"), positionText],
-  [t("Sports"), ({ sports }) => namesFrom(SPORT_NAMES, sports)],
-  [t("How to launch"), ({ launchBy }) => namesFrom(METHOD_NAMES, launchBy)],
-  [t("Wind"), (site) => windText(site.wind), (site) => windLines(site.wind)],
-  [STATUS_QUESTIONS, ({ status }) => STATUS_NAMES[status]],
-  [t("Landing place"), ({ landings }) => landings?.map(({ id }) => landingName(loadedLanding(id) ?? { id, name: id })).join("; ")],
-  [t("How to get there"), ({ accessBy }) => namesFrom(ACCESS_NAMES, accessBy)],
-  [t("Parking"), ({ parking }) => parking?.map(positionText).join("; ")],
-  [t("Whom to ask before flying"), ({ contacts }) => contacts?.map(contactText).join("; ")],
-  [t("Altitude"), ({ elevation }) => (elevation === undefined ? "" : metresText(elevation))],
-  [t("Country"), ({ country }) => country && countryNames.of(country)],
-  [t("Is it an official place?"), (site) => ({ yes: t("Yes"), no: t("No") })[officialOf(site)]],
-  [t("Surface"), ({ surface }) => namesFrom(SURFACE_NAMES, surface)],
-  [t("What is there"), ({ amenities }) => namesFrom(AMENITY_NAMES, amenities)],
-  [t("Radio"), ({ radio }) => radio?.map(channelText).join("; ")],
-  [t("Pilot level"), ({ level }) => level?.map(levelName).join("; ")],
-];
+/** Each topic in the words of the form: its name, its value as text, and how that is shown. The free texts have `rowOfText`. */
+const TOPICS = {
+  "site-name": [t("Name"), ({ name }) => name],
+  position: [t("Position"), (place) => (place.lat === undefined ? "" : positionText(place))],
+  sports: [t("Sports"), ({ sports }) => namesFrom(SPORT_NAMES, sports)],
+  "launch-type": [t("How to launch"), ({ launchBy }) => namesFrom(METHOD_NAMES, launchBy)],
+  wind: [t("Wind"), (place) => windText(place.wind), (place) => windRose(place.wind, { isSmall: true })],
+  "place-status": [STATUS_QUESTIONS, ({ status }) => STATUS_NAMES[status]],
+  "place-landings": [t("Landing place"), ({ landings, lat, lon }) => landings?.map(({ id }) => landingText(id, { lat, lon })).join("; ")],
+  "place-access-by": [t("How to get there"), ({ accessBy }) => namesFrom(ACCESS_NAMES, accessBy)],
+  "place-parking": [t("Parking"), ({ parking }) => parking?.map(positionText).join("; ")],
+  "place-contact": [t("Whom to ask before flying"), ({ contacts }) => contacts?.map(contactText).join("; ")],
+  "other-name": [t("Another name"), ({ otherNames }) => otherNames?.map(otherNameText).join("; ")],
+  altitude: [t("Altitude"), ({ elevation }) => (elevation === undefined ? "" : metresText(elevation))],
+  country: [t("Country"), ({ country }) => country && countryNames.of(country)],
+  "place-official": [t("Is it an official place?"), (place) => ({ yes: t("Yes"), no: t("No") })[officialOf(place)]],
+  "place-surface": [t("Surface"), ({ surface }) => namesFrom(SURFACE_NAMES, surface)],
+  "place-amenities": [t("What is there"), ({ amenities }) => namesFrom(AMENITY_NAMES, amenities)],
+  "place-radio": [t("Radio"), ({ radio }) => radio?.map(channelText).join("; ")],
+  "pilot-level": [t("Pilot level"), ({ level }) => level?.map(levelName).join("; ")],
+};
+const topicLabel = (topic) => (TOPICS[topic] ? (TOPICS[topic][0][current.kind] ?? TOPICS[topic][0]) : nameOfField(topic));
 
 /**
- * Before a correction is sent: every change as it was and as it will be. A contact in it is published already, or has its
- * consent; it is only shown here, not kept.
+ * What the form has about each topic, as `{ topic, label, isGiven, isChanged, before, after, note, hints }`: `before` and `after`
+ * are texts or elements, empty when there is nothing, and `note` says in short what has changed. What is changed the values say
+ * that are sent, never those texts: two places can have the same name. A contact in it is published
+ * already, or has its consent; it is only shown here, not kept.
  */
-function showChanges({ values, fields }) {
-  const { action, kind, site } = current;
-  byId("changes").hidden = action !== "correct";
-  byId("change-list").replaceChildren();
-  if (action !== "correct") return;
-  const { otherNames, parking, landings, radio, level, contacts, ...simple } = fields;
-  const none = { added: [], removed: [] };
-  const next = {
-    ...site, ...simple, ...simple.position,
-    parking: changedLists("parking", parking ?? none, [site], { isSame: isSamePosition, receiverOf: () => site }).get(site.id),
-    landings: landingIds.map((id) => ({ id })),
-    ...Object.fromEntries(Object.entries({ otherNames, radio, level, contacts }).map(([name, change]) => [name, entryLists(name, change ?? none, [site]).get(site.id)])),
-  };
-  const items = SHOWN_FIELDS.filter(([, textOf]) => (textOf(site) || "") !== (textOf(next) || "")).map(([label, textOf, show = textOf]) =>
-    changeItem(label[kind] ?? label, show(site), show(next)));
-  const { value: lang } = control("text-language");
-  for (const id of filledTexts()) {
-    const old = replacedBy(id);
-    const before = old.length > 0 ? old.map(({ text }) => text).join("\n\n") : "";
-    const stays = publishedTexts(id, site).filter((entry) => !old.includes(entry));
-    const item = changeItem(`${nameOfField(id)} (${languageName(lang)})`, before, values[id]);
-    if (old.some((entry) => !isSameLanguage(entry.lang, lang))) item.append(make("p", { className: "hint" }, t("The language of the published text was not known. Now it is {language}.", { language: languageName(lang) })));
-    if (stays.length > 0) item.append(make("p", { className: "hint" }, staysText(stays, old.length > 0)));
-    items.push(item);
-  }
-  byId("change-list").append(...items);
+function rowsNow() {
+  const { kind, site } = current;
+  const { values, fields, problems } = contributionNow();
+  const sent = changedTopics(values);
+  const unread = new Set(problems.map(({ field }) => topicOfField(field)));
+  const place = site ?? { id: "" };
+  const next = placeAfter(place, fields, landingIds);
+  return topicsFor(kind).filter((topic) => topic !== "country" || !isFormWithoutCountry()).map((topic) => {
+    if (Object.hasOwn(TEXT_TOPICS, topic)) return rowOfText(topic, values[topic]);
+    const [, textOf, show = textOf] = TOPICS[topic];
+    const [before, after] = [place, next].map((it) => textOf(it) || "");
+    const isChanged = sent.has(topic) && (before !== after || !unread.has(topic));
+    const note = topic === "wind" && before ? windChanges(place.wind, next.wind) : before && `${t("Before")}: ${before}`;
+    return { topic, label: topicLabel(topic), isGiven: Boolean(before || after), isChanged, before: before && show(place), after: after && show(next), note: isChanged ? note : "", hints: topic === "wind" && note ? [note] : [] };
+  });
 }
+
+/** The same for a free text: the published ones are many, and most often a new one comes beside them. */
+function rowOfText(topic, text) {
+  const { site } = current;
+  const label = nameOfField(topic);
+  const texts = publishedTexts(topic, site);
+  if (!filledTexts().includes(topic)) return { topic, label, isGiven: texts.length > 0, isChanged: false, before: "", after: make("span", {}, ...texts.map(textLine)), hints: [] };
+  const { value: lang } = control("text-language");
+  const old = replacedBy(topic);
+  const stays = texts.filter((entry) => !old.includes(entry));
+  const hints = [
+    lang && old.some((entry) => !isSameLanguage(entry.lang, lang)) && t("The language of the published text was not known. Now it is {language}.", { language: languageName(lang) }),
+    stays.length > 0 && staysText(stays, old.length > 0),
+  ].filter(Boolean);
+  const before = old.map((entry) => entry.text).join("\n\n");
+  return { topic, label: lang ? `${label} (${languageName(lang)})` : label, isGiven: true, isChanged: true, before, after: text, note: before ? `${t("Before")}: ${before}` : hints[0], hints };
+}
+const textLine = ({ source, sources = [source], lang, text }) =>
+  make("span", { className: "text-line" }, make("span", { className: "origin" }, `${[sources.join(", "), isLanguageKnown(lang) && languageName(lang)].filter(Boolean).join(", ")}: `), make("span", { dir: "auto" }, text));
 
 /** Which published texts stay beside a new one; `isOther`: another one is replaced. */
 function staysText(stays, isOther) {
@@ -2247,14 +2415,206 @@ function staysText(stays, isOther) {
   return stays.length > 1 ? t("The published texts stay ({languages}).", { languages }) : t("The published text stays ({languages}).", { languages });
 }
 
-function changeItem(label, before, after) {
-  const line = (className, name, value) => make("div", { className: `change ${className}` }, make("span", { className: "when" }, name), make("div", { dir: "auto" }, value || t("not given")));
-  return make("li", {}, make("strong", {}, label), line("before", t("Before"), before), line("after", t("After"), after));
+/** A new place needs some of its topics. */
+const canUndo = (topic) => current.action === "correct" || !["site-name", "position", "sports", "country"].includes(topic);
+function undoButton({ topic, label }) {
+  const button = actionButton(t("Undo"), () => {
+    undo(topic);
+    // Without a change there is nothing to check.
+    if (current.part === "check" && current.action === "correct" && !rowsNow().some(({ isChanged }) => isChanged)) history.back();
+    else byId("task-title").focus({ preventScroll: true });
+  }, "link");
+  button.setAttribute("aria-label", `${t("Undo")}: ${label}`);
+  return button;
 }
 
-/** What was prepared for sending is old once something changes. The promise ends when the landing places are shown anew. */
+/** A topic in the list: what is published or, marked, what the person has made of it. */
+function rowItem(row) {
+  const { topic, label, isChanged, before, after, note } = row;
+  const isMarked = isChanged && current.action === "correct";
+  const button = actionButton("", () => openPart(topic), "open");
+  button.dataset.row = topic;
+  button.append(
+    make("span", { className: "label" }, label, isMarked ? make("strong", { className: "tag" }, before ? t("Changed") : t("Added")) : ""),
+    make("span", { className: isChanged ? "value text-line" : "value", dir: "auto" }, after || t("not given")),
+    isMarked && note ? make("span", { className: "was text-line" }, note) : "",
+  );
+  return make("li", { className: isMarked ? "changed" : "" }, button, isMarked ? undoButton(row) : "");
+}
+
+/** A change as it was and as it will be; of a new place only what is given. */
+function changeItem(row, hasActions) {
+  const { topic, label, before, after, hints } = row;
+  const line = (className, name, value) => make("div", { className: `change ${className}` }, make("span", { className: "when" }, name), make("div", { dir: "auto" }, value || t("not given")));
+  const values = current.action === "add" ? [make("div", { className: "given", dir: "auto" }, after)]
+    : before ? [line("before", t("Before"), before), line("after", t("After"), after)] : [line("after", t("Added"), after)];
+  const item = make("li", {}, make("strong", {}, label), ...values, ...hints.map((hint) => make("p", { className: "hint" }, hint)));
+  if (!hasActions) return item;
+  const change = actionButton(t("Change"), () => openPart(topic), "link");
+  change.dataset.row = topic;
+  change.setAttribute("aria-label", `${t("Change")}: ${label}`);
+  item.append(make("div", { className: "acts" }, change, canUndo(topic) ? undoButton(row) : ""));
+  return item;
+}
+/** The changes for the last look at them, before or after they are sent. A place that is gone has none. */
+const changeItems = (hasActions) => rowsNow().filter(({ isChanged }) => isChanged).map((row) => changeItem(row, hasActions));
+
+/** The topics with a field to type in: it gets the focus. */
+const TYPED_TOPICS = ["site-name", "altitude", ...Object.keys(TEXT_TOPICS)];
+
+const isRequired = (id) => id === "observed" || current.action !== "add";
+
+/** What the open part shows of the form as it is now, and what the bar below it says. */
+function showRows() {
+  const { action, part } = current;
+  for (const id of ["form-notice", "send-notice"]) byId(id).textContent = noticeNow();
+  const rows = action === "gone" ? [] : rowsNow();
+  const count = rows.filter(({ isChanged }) => isChanged).length;
+  // A list that is made anew loses the focus.
+  const focused = document.activeElement?.dataset.row;
+  if (part === "list") {
+    byId("rows").replaceChildren(...rows.filter(({ isGiven }) => isGiven).map(rowItem));
+    const missing = rows.filter(({ isGiven }) => !isGiven);
+    byId("missing").hidden = missing.length === 0;
+    byId("missing-list").replaceChildren(...missing.map(({ topic, label }) => {
+      const button = actionButton(label, () => openPart(topic));
+      button.dataset.row = topic;
+      return make("li", {}, button);
+    }));
+  }
+  if (part === "check") byId("change-list").replaceChildren(...changeItems(true));
+  if (focused) form.querySelector(`[data-row="${focused}"]`)?.focus({ preventScroll: true });
+
+  const [topic] = topicsIn(part);
+  const row = rows.find((it) => it.topic === topic);
+  const isEmptied = action === "correct" && row && !row.isChanged && Object.keys(formChanges()).some((name) => topicOfEntry(name) === topic);
+  byId("empty-said").textContent = isEmptied && !problemsNow().some(({ field }) => topicOfField(field) === topic) ? t("An empty field changes nothing: what is published stays.") : "";
+  const needed = ["observed", "basis"].filter((id) => isRequired(id) && !byId(id).value.trim());
+  const nothing = t("Nothing is sent yet.");
+  const text = topic ? "" : part === "check" ? (needed.length > 0 ? t("Still needed: {names}", { names: needed.map(nameOfField).join(", ") }) : nothing)
+    : action === "add" ? nothing : count > 0 ? plural(count, "{count} change", "{count} changes") : t("Nothing is changed yet.");
+  if (byId("form-count").textContent !== text) byId("form-count").textContent = text;
+  byId("cancel").hidden = part !== "list" && current.depth > 0;
+  byId("undo").hidden = current.isFirst || !row?.isChanged || !canUndo(topic);
+  byId("next").hidden = part === "list" && action === "correct" && count === 0;
+}
+
+const STEP_NAMES = { "sign-in": t("Sign in"), change: t("Change"), check: t("Check"), send: t("Send") };
+function showSteps({ action, part, hasSignIn }, isSent = false) {
+  byId("steps").hidden = false;
+  byId("steps").replaceChildren(...stepsOf(action, part, { isSent, hasSignIn }).map(([name, state]) => {
+    const item = make("li", { className: state }, make("span", {}, name === "change" && action === "add" ? t("Fill in") : STEP_NAMES[name]));
+    if (state === "now") item.setAttribute("aria-current", "step");
+    return item;
+  }));
+}
+
+const formTitle = () => titleOf(current, current.site && nameOf(current.site));
+/** What the person has to know wherever they are: that the browser has not kept the contact, until it is given again. */
+const noticeNow = () => (current.lacksContact && !hasContact() ? t("The contact was not kept. Give or remove it once more.") : current.notice);
+
+/** A marker moves only while the form asks where it is: elsewhere a change would go unseen. */
+function updateDragging() {
+  const { part } = current;
+  placeMarker?.dragging[isPlacedIn("position", part) ? "enable" : "disable"]();
+  for (const { marker, input } of parkings) if (input) marker?.dragging[isPlacedIn("place-parking", part) ? "enable" : "disable"]();
+}
+
+/** Shows the part of the form that is current. `from` is the topic from which the person comes back to it. */
+function showPart(from) {
+  byId("task-title").textContent = formTitle();
+  // account.js gives the last step its title.
+  if (current.part === "send" && !prepare()) current.part = "check";
+  const { action, kind, part, isFirst } = current;
+  updateDragging();
+  today();
+  const topics = topicsIn(part);
+  const isTopic = topics.length > 0;
+  if (isTopic && part !== BASICS) byId("task-title").textContent = topicLabel(part);
+  byId("task-back").hidden = false;
+  showSteps(current);
+  byId("steps").hidden = isTopic && !isFirst;
+  for (const group of form.querySelectorAll("[data-topic]")) group.hidden = !group.dataset.topic.split(" ").some((topic) => topics.includes(topic));
+  form.dataset.part = isTopic && part !== BASICS ? "topic" : part;
+  byId("fields").hidden = !isTopic;
+  byId("list").hidden = part !== "list";
+  byId("check").hidden = part !== "check";
+  const intro = {
+    list: action === "add" ? t("Tap what you know more about.") : t("Tap what is wrong. Only your changes are sent."),
+    check: action === "gone" ? t("Say when you saw it and what has changed, for example that the place is overgrown or built over.") : "",
+  }[part] ?? "";
+  byId("form-intro").textContent = intro;
+  byId("form-place").hidden = part !== BASICS;
+  if (part === BASICS) byId("form-place").querySelector("span").textContent = t("At {position}", { position: positionText(formPlace()) });
+  byId("near").hidden = part !== (action === "gone" ? "check" : BASICS);
+  byId("change-title").textContent = action === "gone" ? "" : action === "add" ? t("What you add") : t("What you change");
+  byId("next").textContent = isFirst ? (nextPart(current, kind) === "wind" ? t("Next: the wind") : t("Next")) : { list: t("Check"), check: t("Next") }[part] ?? t("Done");
+  showRows();
+  show(part === "send" ? "send" : "form", byId("task-title"));
+  if (placeMarker && MAP_PARTS.includes(part)) map.panTo(placeMarker.getLatLng(), { animate: false });
+  const row = !isTopic && from && form.querySelector(`[data-row="${from}"]`);
+  if (row) {
+    row.focus({ preventScroll: true });
+    if (row.getBoundingClientRect().bottom > innerHeight * 0.8) row.scrollIntoView({ block: "center" });
+  } else if (isTopic) {
+    const field = byId(topics[0]);
+    if (TYPED_TOPICS.includes(topics[0]) && !from) field.focus({ preventScroll: true });
+  }
+}
+
+/** Opens a part of the form: one entry more in the history, so Back closes it. */
+function openPart(part, isFirst = false) {
+  byId("notice").replaceChildren();
+  leavePart();
+  saveStep();
+  Object.assign(current, { part, isFirst, depth: current.depth + 1 });
+  step += 1;
+  history.pushState(...currentStep());
+  showPart();
+}
+
+/** A part is left, perhaps by Back: what cannot be used or changes nothing is as it was published. */
+function leavePart() {
+  pick?.stop?.();
+  closeChoice();
+  showProblems([]);
+  const [topic] = topicsIn(current.part);
+  if (!topic || current.action !== "correct" || rowsNow().find((row) => row.topic === topic)?.isChanged) return;
+  if (!Object.keys(formChanges()).some((name) => topicOfEntry(name) === topic)) return;
+  const problem = problemsNow().find(({ field }) => topicOfField(field) === topic && field !== "place-rules");
+  if (problem) notify(problem.text);
+  undo(topic);
+}
+
+/** The topic in which a problem is solved; undefined for the date and the reason, which the check asks for. */
+const topicOfProblem = ({ field }) => (field === "text-language" ? (Object.hasOwn(TEXT_TOPICS, current.part) && textIn(current.part) ? current.part : filledTexts()[0]) : topicOfField(field));
+
+/** The main button: what is wrong in this part is said first. */
+function goOn() {
+  const { part, kind, isFirst } = current;
+  const topics = topicsIn(part);
+  const isTopic = topics.length > 0;
+  askAbout(isTopic ? topics : TEXT_FIELDS);
+  // That a permission has no rules yet is said when the person goes on from the list.
+  const isHere = (problem) => topics.includes(topicOfProblem(problem)) && !(problem.field === "place-rules" && textIn("place-rules") === "");
+  const found = problemsNow();
+  const problems = isTopic ? found.filter(isHere) : found.filter((problem) => part === "check" || topicOfProblem(problem));
+  const elsewhere = isTopic ? undefined : problems.map(topicOfProblem).find(Boolean);
+  if (elsewhere) {
+    openPart(elsewhere);
+    askAbout(TEXT_FIELDS);
+    showProblems(problems.filter((problem) => topicOfProblem(problem) === elsewhere));
+    return;
+  }
+  if (part !== "list") showProblems(problems);
+  if (problems.length > 0) return;
+  const next = nextPart(current, kind);
+  if (next) openPart(next, isFirst && next !== "list");
+  else history.back();
+}
+
+/** Something has changed. The promise ends when the landing places are shown anew. */
 function changed() {
-  byId("send").hidden = true;
   updateProblems();
   refresh();
   updateNear();
@@ -2270,10 +2630,6 @@ form.addEventListener("input", ({ target }) => {
   }
   updateProblems();
   refresh();
-  byId("send").hidden = true;
-});
-control("place-status").addEventListener("change", ({ target }) => {
-  if (target.value === "restricted") byId("contact-part").open = true;
 });
 control("position").addEventListener("change", () => {
   // Written in another way, or as the link of a map, it is shown as it is sent.
@@ -2286,90 +2642,79 @@ control("position").addEventListener("change", () => {
   showLandings();
 });
 byId("cancel").addEventListener("click", leave);
-
+byId("undo").addEventListener("click", () => {
+  undo(current.part);
+  byId("task-title").focus({ preventScroll: true });
+});
+/** As Back of the browser: what would be lost keeps the form open. */
+byId("task-back").addEventListener("click", () => ({ part: () => history.back(), stay: sayStillOpen, leave })[wayBack(current?.depth, () => isLostByLeaving())]());
+byId("form-place").querySelector("button").addEventListener("click", () => openPart("position"));
+/** The day of now: the page can be open for days. */
+const today = () => (control("observed").max = new Date().toLocaleDateString("sv"));
+byId("today").addEventListener("click", () => {
+  byId("observed").value = today();
+  changed();
+});
+byId("send-about").querySelector("button").addEventListener("click", () => history.back());
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  const contribution = contributionNow();
-  const { values } = contribution;
-  const problems = problemsNow();
-  showProblems(problems);
-  askAbout(TEXT_FIELDS);
-  if (problems.length > 0) {
-    byId("send").hidden = true;
-    byId(problems[0].field)?.focus();
-    return;
-  }
-  if (remindOfWind()) return;
-  const { action, kind, site } = current;
-  keepDraft({ isPrepared: true });
-  showChanges(contribution);
-  const title = `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}`;
-  const { url, omitted } = issueUrl(values, title);
-  byId("open-issue").href = url;
-  showStatement("consent", CONSENT);
-  byId("copy-result").textContent = "";
-  byId("copy").onclick = () => copy(asText(values));
-  byId("omitted").replaceChildren(
-    ...omitted.map((id) =>
-      make("p", {}, t("“{label}” is too long for the address. Copy it and paste it into this field on GitHub.", { label: labelOf(id) }), " ", actionButton(t("Copy “{label}”", { label: nameOfField(id) }), () => copy(issueText(values[id])))),
-    ),
-  );
-  showNext(current, values);
-  show("send", byId("send-title"));
-  // account.js offers to send them without GitHub.
-  byId("send").dispatchEvent(new CustomEvent("prepared", { detail: { values, title, draftId: current.draftId, hasContact: hasContact() } }));
+  goOn();
 });
+
+/** Makes the contribution ready for the last step. Returns false when something is still wrong with it. */
+function prepare() {
+  if (problemsNow().length > 0) return false;
+  const { action, kind, site } = current;
+  const { values } = contributionNow();
+  keepDraft({ isPrepared: true });
+  const changes = changeItems(false);
+  byId("sent-list").replaceChildren(...changes);
+  byId("sent-list").previousElementSibling.hidden = changes.length === 0;
+  const [about, count] = byId("send-about").children;
+  about.textContent = site ? formTitle() : `${formTitle()}: ${values["site-name"] ?? values.position}`;
+  count.textContent = action === "correct" ? `· ${plural(changes.length, "{count} change", "{count} changes")}` : "";
+  const title = `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}`;
+  showStatement("consent", CONSENT);
+  showNext(current, values);
+  // account.js sends them, and says in the title how far it is.
+  const { lat, lon } = current.start;
+  const ask = { action, kind, id: site?.id, lat, lon, draftId: current.draftId, part: "send" };
+  byId("send").dispatchEvent(new CustomEvent("prepared", { detail: { values, title, ask, hasContact: hasContact() } }));
+  return true;
+}
 
 /** account.js has sent it: the form is done, and the map is free for the next place. */
 byId("send").addEventListener("sent", () => {
-  form.hidden = true;
-  byId("send-next").hidden = false;
-  // It comes before the list of the contributions.
-  byId("send-state").after(byId("send-next"));
-  byId("changes").hidden = true;
+  const { depth, site } = current;
+  showSteps(current, true);
+  byId("task-back").hidden = true;
   forgetDraft();
   reset();
-  byId("send-title").focus({ preventScroll: true });
-  byId("send-title").scrollIntoView({ block: "start" });
-});
-/**
- * The link of an e-mail has opened this page and the person is signed in: the form comes back from its draft, and what
- * needs nothing more is ready to be sent.
- */
-byId("send").addEventListener("continue", async ({ detail: { draftId } }) => {
-  const draft = readDrafts().find(({ id }) => id === draftId);
-  goToStart();
-  if (!draft || !(await continueDraft(draft))) return;
-  current.isReminded = true;
-  if (current.isFromDraft && !current.lacksContact) form.requestSubmit();
-});
-/** Whether it was sent there only the person knows. */
-byId("open-issue").addEventListener("click", () => {
+  show("send", byId("task-title"));
   byId("send-next").hidden = false;
-  if (current) current.isOnGithub = true;
-  keepDraft({ isPrepared: true });
+  endEntries(depth, () => {
+    opened = site ? stepOf(site) : null;
+    isFormStep = false;
+    saveStep();
+  });
 });
-byId("another").addEventListener("click", () => {
-  leaveSent();
-  goToStart();
-});
+byId("another").addEventListener("click", goToStart);
 /** One more contribution, of its own. */
-function addNext(asked) {
-  leaveSent();
+function addNext(place) {
   goToStart();
-  startPlacing(asked);
+  startPlacing(place);
 }
 byId("add-more").addEventListener("click", () => addNext());
 byId("add-place").addEventListener("click", () => startPlacing());
 byId("placing-cancel").addEventListener("click", leave);
 
-async function copy(text, result = byId("copy-result")) {
+async function copy(text, result) {
   try {
     await navigator.clipboard.writeText(text);
     result.textContent = t("Copied");
   } catch {
     // Without the right to the clipboard the person copies it by hand.
-    const area = make("textarea", { value: text, readOnly: true, rows: result.id === "copy-result" ? 8 : 3 });
+    const area = make("textarea", { value: text, readOnly: true, rows: 3 });
     area.setAttribute("aria-label", t("The text to copy"));
     result.replaceChildren(t("Copy this text:"), area);
     area.select();
@@ -2404,10 +2749,17 @@ for (const [id, [name, texts]] of Object.entries(CHECKED_LISTS)) {
   byId(`${id}-list`).append(...Object.entries(texts).map(([value, text]) =>
     make("label", { className: "check" }, make("input", { type: "checkbox", name, value }), text)));
 }
-// The link of an e-mail brings back its form when the person is signed in, see account.js.
-if (!isEmailLink()) showDrafts();
-control("observed").max = new Date().toLocaleDateString("sv");
+// Each view says itself where the page begins.
+history.scrollRestoration = "manual";
+showDrafts();
 // Without an address of its own the first entry remembers its view; a link to a place says itself where the map goes.
 if (!Number.isInteger(history.state?.step)) history.replaceState({ step, view: readAddress(location.hash).id ? undefined : currentView() }, "");
-if (!isEmailLink() && (readAddress(location.hash).id || history.state.opened)) restoreStep();
-updateMap();
+/**
+ * What the page shows first. account.js, which imports this file, calls it when it can answer: that is the only order that holds
+ * in each language, because the texts are loaded in between. `pressed` is what the person goes on with, if it is not in the history.
+ */
+export function openFirst(pressed) {
+  if (pressed) openPressed(pressed);
+  else if (!isEmailLink() && (readAddress(location.hash).id || history.state.opened)) restoreStep();
+  updateMap();
+}

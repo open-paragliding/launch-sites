@@ -9,7 +9,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { asText, CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, issueUrl, levelText, ORGANISATION_CONSENT, otherNameKey, readValues, textKey } from "../site/contribute/form.js";
+import { CONSENT, CONSENT_LABEL, CONTACT_CONSENT, contactKey, FIELDS, levelText, ORGANISATION_CONSENT, otherNameKey, readValues, textKey } from "../site/contribute/form.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "../site/contribute/languages.js";
 import { entryLists } from "../site/contribute/lists.js";
 import { contactProblems, withoutContacts } from "../site/contribute/personal-data.js";
@@ -466,8 +466,8 @@ test("no text of an issue mentions somebody, names an issue or leaves its code b
 
 test("a line of a text that looks like a heading of the form stays in its text", () => {
   const text = "Hill\n### Parking\nAt the gate\n### Warnings";
-  const filled = Object.fromEntries(new URL(issueUrl({ ...ADD, "place-description": text }, "Title").url).searchParams);
-  const { problems, files } = plan(filled);
+  // The queue writes an invisible character into it.
+  const { problems, files } = plan({ ...ADD, "place-description": text.replaceAll("#", "$&\u200b") });
   assert.deepEqual(problems, []);
   assert.deepEqual(JSON.parse(files.get("sources/own/sites/12.json"))[0].texts, { description: [{ source: "own", lang: "und", text }] });
 });
@@ -749,8 +749,7 @@ test("what goes to GitHub has no contact data in its texts, and contact data in 
   const values = { ...ADD, "place-description": "Ask fly@example.org", "other-name": "Berg +43 660 1234567", basis: "Tel. +43 660 1234567", "contact-phone": "+43 660 7654321" };
   const { values: cleaned, changed } = withoutContacts(values);
   assert.deepEqual(changed, ["other-name", "place-description", "basis"]);
-  const { url } = issueUrl(cleaned, "Add a launch");
-  assert.doesNotMatch(decodeURIComponent(url) + asText(cleaned), /example\.org|1234567/u);
+  assert.doesNotMatch(JSON.stringify({ ...cleaned, "contact-phone": "" }), /example\.org|1234567/u);
   assert.equal(cleaned["contact-phone"], values["contact-phone"]);
   assert.deepEqual(withoutContacts(cleaned), { values: cleaned, changed: [] });
   assert.deepEqual(contactProblems({ radio: { added: [{ channel: "143.9875 MHz" }], removed: [] } }), []);
@@ -886,18 +885,6 @@ test("a launch that is gone is removed with all its records", () => {
   });
 });
 
-test("the address fills the form; a text that does not fit is left out for the person to paste", () => {
-  const { url, omitted } = issueUrl({ ...ADD, "place-access": "a & b" }, "Title");
-  const query = Object.fromEntries(new URL(url).searchParams);
-  assert.deepEqual(omitted, []);
-  assert.deepEqual(readValues(query, NOW).problems, []);
-  assert.equal(query["place-access"], "a & b");
-  const long = issueUrl({ ...ADD, "place-description": "ж".repeat(3000), "place-access": "short" }, "Title");
-  assert.deepEqual(long.omitted, ["place-description"]);
-  assert.ok(encodeURIComponent(long.url).length < 7500);
-  assert.equal(new URL(long.url).searchParams.get("place-access"), "short");
-});
-
 // --- The pull request, with a fake API ---
 
 const BRANCH = "contribution/12";
@@ -924,6 +911,8 @@ async function propose({ pulls = [], current = {}, owners = {}, reviews = [], mi
       const number = name.slice(7);
       return { user: { id: owners[number] ?? USER.id }, closed_by: { login: closers[number] ?? "maintainer" } };
     }
+    // The others are asked for one by one, as those that are closed or gone.
+    if (method === "GET" && name === "issues") return [1, 3].map((number) => ({ number, user: { id: owners[number] ?? USER.id } }));
     if (method === "GET" && name === "pulls") {
       const head = new URLSearchParams(query).get("head");
       return pulls.filter(({ state, head: { ref } }) => (head ? head === `owner:${ref}` : state === "open"));
@@ -1108,6 +1097,7 @@ test("contributions from the queue count for the contributor, not for the accoun
   const bot = { id: 1, login: "github-actions[bot]" };
   const open = await openPullsByPerson(async (method, path) => {
     if (path.startsWith("pulls?")) return five;
+    if (path.startsWith("issues?")) return [];
     const number = Number(path.slice(7));
     return { user: bot, title: contributorTitle({ action: "add", kind: "launch" }, number < 4 ? 7 : 8, number) };
   });

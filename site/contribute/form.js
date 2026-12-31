@@ -4,9 +4,6 @@
 import { LANGUAGES } from "./languages.js";
 import { POSITION_HINT, readPosition } from "./positions.js";
 
-const NEW_ISSUE_URL = "https://github.com/open-paragliding/launch-sites/issues/new";
-const TEMPLATE = "launch.yml";
-
 /** The statements are stored as they are here, in English, also when the page has shown them in another language too. */
 export const CONSENT = "I collected this data myself or have the right to share it. I license it under CC BY-SA 4.0 or ODbL 1.0, at the choice of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under other free and open licences.";
 export const CONSENT_LABEL = "Licence";
@@ -475,36 +472,4 @@ export function readValues(values, now = new Date(), published = {}) {
     for (const field of FIELDS.filter(isOther)) problem(field.id, "Leave “{label}” empty for a place that is gone.");
   }
   return { contribution, problems };
-}
-
-/** The contribution for reading and for sending in another way. */
-export function asText(values) {
-  const lines = FIELDS.filter(({ id }) => values[id]).map(({ id, label, isLong }) => `${label}:${isLong ? "\n" : " "}${values[id]}`);
-  return `${lines.join("\n")}\n\n${CONSENT}\n`;
-}
-
-/**
- * GitHub refuses an address that is too long. Somebody who is not signed in is first sent to the sign-in page, with the
- * address encoded once more, so that length counts.
- */
-const MAX_URL_LENGTH = 7500;
-
-/** A text for a field of the issue form: a line in it that looks like a heading gets an invisible character, which the check drops. */
-export const issueText = (text) => text.replace(/^###/gmu, "$&\u200b");
-
-/**
- * The address of the issue form, filled. Returns `{ url, omitted }`; `omitted` are the ids of the long texts that did not
- * fit, the longest first: a person pastes them.
- */
-export function issueUrl(values, title) {
-  const long = FIELDS.filter(({ id, isLong }) => isLong && values[id]).map(({ id }) => id);
-  long.sort((a, b) => encodeURIComponent(values[b]).length - encodeURIComponent(values[a]).length);
-  const texts = Object.fromEntries(Object.entries(values).filter(([, text]) => text).map(([id, text]) => [id, issueText(text)]));
-  for (let count = 0; ; count += 1) {
-    const omitted = long.slice(0, count);
-    const query = new URLSearchParams({ template: TEMPLATE, title });
-    for (const { id, isBox } of FIELDS) if (texts[id] && !isBox && !omitted.includes(id)) query.set(id, texts[id]);
-    const url = `${NEW_ISSUE_URL}?${query}`;
-    if (encodeURIComponent(url).length <= MAX_URL_LENGTH || count === long.length) return { url, omitted };
-  }
 }

@@ -3,10 +3,12 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 
-import { isToResume, LOOK_EVERY_MS, LOOK_FOR_MS, openEmailWay, PAUSE_MS, readStored, store } from "../site/contribute/email-way.js";
+import { endLink, isToResume, linkOnWay, LOOK_EVERY_MS, LOOK_FOR_MS, openEmailWay, PAUSE_MS, readStored, store } from "../site/contribute/email-way.js";
 
 const FRESH_MS = 5 * 60 * 1000;
 const ADDRESS = "anna@example.org";
+/** What somebody has pressed and signs in for. */
+const [ASK_1, ASK_2] = ["a:1", "a:2"].map((id) => ({ action: "correct", kind: "launch", id, lat: 47, lon: 11 }));
 const fail = (code) => {
   throw Object.assign(new Error(code), { code: `auth/${code}` });
 };
@@ -15,6 +17,7 @@ const fail = (code) => {
 function fakeFirebase() {
   const accounts = new Map();
   const mails = [];
+  const links = [];
   const faults = {};
   let last = 0;
   const reach = (name) => {
@@ -74,6 +77,10 @@ function fakeFirebase() {
         reach("mail");
         mails.push(email);
       },
+      async sendSignInLinkToEmail(_, email, { url }) {
+        reach("link");
+        links.push([email, url]);
+      },
       async deleteUser({ uid }) {
         reach("delete");
         if (Date.now() - accounts.get(uid).signedIn > FRESH_MS) fail("requires-recent-login");
@@ -91,7 +98,7 @@ function fakeFirebase() {
     const way = openEmailWay({ sdk, auth, page, onChange: ({ user, ...change }) => changes.push({ email: user?.email, ...change }) });
     return { way, auth, calls, changes, show, signIn, setUser };
   }
-  return { accounts, mails, faults, find, open, confirm: (email = ADDRESS) => (find(email).isVerified = true) };
+  return { accounts, mails, links, faults, find, open, confirm: (email = ADDRESS) => (find(email).isVerified = true) };
 }
 
 let stored;
@@ -121,7 +128,7 @@ async function pass(ms) {
 
 test("a new address gets an account that waits, one e-mail, and is signed in when it is confirmed", async () => {
   const { way, changes, calls } = firebase.open();
-  assert.equal(await way.begin(ADDRESS, "draft-1"), true);
+  assert.equal(await way.begin(ADDRESS, ASK_1), true);
   assert.deepEqual([way.isWaiting, way.mail, way.isMailing, firebase.mails], [true, "sent", false, [ADDRESS]]);
   assert.ok(readStored().password.length >= 32);
   await pass(LOOK_EVERY_MS);
@@ -134,7 +141,7 @@ test("a new address gets an account that waits, one e-mail, and is signed in whe
     { email: ADDRESS, isWaiting: false, isConfirmed: true },
   ]);
   assert.equal((await way.user.getIdTokenResult()).claims.email_verified, true, "the rules read the token");
-  assert.deepEqual(readStored(), { draftId: "draft-1" }, "the address and the password are forgotten");
+  assert.deepEqual(readStored(), { ask: ASK_1 }, "the address and the password are forgotten");
   await pass(10 * LOOK_EVERY_MS);
   assert.equal(calls.reload, 2, "nothing is asked any more");
 });
@@ -156,7 +163,7 @@ test("the page asks only while it is in view, at once when it comes back, and no
 });
 
 test("a page that is loaded anew goes on with the account, also when the address was confirmed meanwhile", async () => {
-  await firebase.open().way.begin(ADDRESS, "draft-1");
+  await firebase.open().way.begin(ADDRESS, ASK_1);
   assert.equal(isToResume(), true);
   for (const isVerified of [false, true]) {
     const { way, signIn, changes } = firebase.open();
@@ -164,7 +171,7 @@ test("a page that is loaded anew goes on with the account, also when the address
     await way.settle();
     firebase.find(ADDRESS).isVerified = isVerified;
     assert.equal(await way.look(), !isVerified);
-    assert.deepEqual([changes.at(-1).isConfirmed, readStored().draftId], [isVerified, "draft-1"]);
+    assert.deepEqual([changes.at(-1).isConfirmed, readStored().ask], [isVerified, ASK_1]);
   }
   assert.equal(isToResume(), false);
   store({ email: ADDRESS, password: "x", mailed: Date.now() - 25 * 60 * 60 * 1000 });
@@ -186,43 +193,43 @@ test("an address with an account whose password is not here is left as it is, fo
   await firebase.open().way.begin(ADDRESS);
   stored.clear();
   const { way, changes } = firebase.open();
-  assert.equal(await way.begin(ADDRESS.toUpperCase(), "draft-1"), false);
-  assert.deepEqual([way.isWaiting, changes, readStored(), firebase.mails.length], [false, [], { draftId: "draft-1" }, 1]);
+  assert.equal(await way.begin(ADDRESS.toUpperCase(), ASK_1), false);
+  assert.deepEqual([way.isWaiting, changes, readStored(), firebase.mails.length], [false, [], { ask: ASK_1 }, 1]);
 });
 
-test("a second try after the page was loaded anew keeps the draft, for a new address and for one with an account", async () => {
+test("a second try after the page was loaded anew keeps what was pressed, for a new address and for one with an account", async () => {
   firebase.faults.create = "network-request-failed";
-  await assert.rejects(firebase.open().way.begin(ADDRESS, "draft-1"));
+  await assert.rejects(firebase.open().way.begin(ADDRESS, ASK_1));
   delete firebase.faults.create;
   const { way } = firebase.open();
   await way.begin(ADDRESS);
-  assert.equal(readStored().draftId, "draft-1");
+  assert.deepEqual(readStored().ask, ASK_1);
   assert.equal(await way.giveUp(), ADDRESS);
   await way.begin("anna@example.com");
   firebase.confirm("anna@example.com");
   await way.look();
-  assert.deepEqual(readStored(), { draftId: "draft-1" });
+  assert.deepEqual(readStored(), { ask: ASK_1 });
 
   // A link was asked for, and it is too old.
-  store({ email: "anna@example.com", draftId: "draft-2" });
+  store({ email: "anna@example.com", ask: ASK_2 });
   assert.equal(await firebase.open().way.begin("anna@example.com"), false);
-  assert.deepEqual(readStored(), { email: "anna@example.com", draftId: "draft-2" });
+  assert.deepEqual(readStored(), { email: "anna@example.com", ask: ASK_2 });
 });
 
 test("this browser gets back into the account that it has begun, by the same address", async () => {
   const { way, setUser } = firebase.open();
-  await way.begin(ADDRESS, "draft-1");
+  await way.begin(ADDRESS, ASK_1);
   setUser(null);
   await way.settle();
-  assert.equal(await way.begin("Anna@Example.org", "draft-2"), true);
+  assert.equal(await way.begin("Anna@Example.org", ASK_2), true);
   assert.deepEqual([way.isWaiting, firebase.mails.length, firebase.accounts.size], [true, 1, 1], "no second e-mail within the pause");
-  assert.equal(readStored().draftId, "draft-2");
+  assert.deepEqual(readStored().ask, ASK_2);
 
   setUser(null);
   await way.settle();
   firebase.confirm();
   assert.equal(await way.begin(ADDRESS), true);
-  assert.deepEqual([way.isWaiting, readStored()], [false, { draftId: "draft-2" }]);
+  assert.deepEqual([way.isWaiting, readStored()], [false, { ask: ASK_2 }]);
 });
 
 test("a lost answer does not lock the person out", async () => {
@@ -299,10 +306,10 @@ test("an address that is refused leaves nothing behind", async () => {
   const { way } = firebase.open();
   await assert.rejects(way.begin("anna@example"), { code: "auth/invalid-email" });
   assert.deepEqual(readStored(), {});
-  store({ email: "old@example.org", draftId: "draft-1" });
+  store({ email: "old@example.org", ask: ASK_1 });
   firebase.faults.create = "too-many-requests";
   await assert.rejects(way.begin(ADDRESS), { code: "auth/too-many-requests" });
-  assert.deepEqual(readStored(), { email: "old@example.org", draftId: "draft-1" }, "a link that is on its way still works");
+  assert.deepEqual(readStored(), { email: "old@example.org", ask: ASK_1 }, "a link that is on its way still works");
 });
 
 test("accounts that came by a link, Google or GitHub do not wait", async () => {
@@ -333,4 +340,41 @@ test("a browser that stores nothing goes on while the page is open", async () =>
   assert.equal(await way.begin(ADDRESS), true);
   assert.equal(await way.giveUp(), ADDRESS);
   assert.deepEqual(readStored(), {});
+});
+
+test("a link to sign in has the pause of the other e-mails, also after the page was loaded anew and for another address", async () => {
+  const url = "https://example.org/?ask=add";
+  assert.equal(await firebase.open().way.sendLink(ADDRESS, url), 0);
+  assert.deepEqual([linkOnWay(), isToResume(), firebase.links], [ADDRESS, true, [[ADDRESS, url]]]);
+  mock.timers.tick(20_000);
+  const { way } = firebase.open();
+  for (const email of [ADDRESS, ADDRESS.toUpperCase(), "bert@example.org"]) assert.equal(await way.sendLink(email, url), PAUSE_MS - 20_000, email);
+  assert.equal(firebase.links.length, 1);
+  mock.timers.tick(PAUSE_MS - 20_000);
+  assert.equal(await way.sendLink(ADDRESS, url), 0);
+  assert.equal(firebase.links.length, 2);
+});
+
+test("who takes another way does not wait for the link, and its pause stays", async () => {
+  const { way } = firebase.open();
+  await way.sendLink(ADDRESS, "x");
+  endLink();
+  assert.deepEqual([linkOnWay(), isToResume()], ["", false]);
+  await way.begin("bert@example.org");
+  assert.equal(await way.giveUp(), "bert@example.org");
+  assert.equal(await way.sendLink("bert@example.org", "x"), PAUSE_MS);
+  assert.equal(linkOnWay(), "", "to this address nothing was sent");
+  assert.equal(await way.sendLink(ADDRESS, "x"), PAUSE_MS);
+  assert.equal(linkOnWay(), ADDRESS, "the one before is still good");
+});
+
+test("a link that was refused starts no pause, and one of yesterday is not awaited", async () => {
+  const { way } = firebase.open();
+  firebase.faults.link = "quota-exceeded";
+  await assert.rejects(way.sendLink(ADDRESS, "x"), { code: "auth/quota-exceeded" });
+  assert.equal(linkOnWay(), "");
+  delete firebase.faults.link;
+  assert.equal(await way.sendLink(ADDRESS, "x"), 0);
+  mock.timers.tick(25 * 60 * 60 * 1000);
+  assert.deepEqual([linkOnWay(), isToResume()], ["", false]);
 });

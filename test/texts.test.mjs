@@ -206,3 +206,11 @@ test("a text of the page goes into the HTML that Leaflet reads only with its cha
   assert.equal(source.match(/\.add(?:BaseLayer|Overlay)\(/gu).length, 3);
   assert.doesNotMatch(source, /attribution: (?:t|plural)\(|control\.layers\(\{|html: (?:t|plural)\(|setContent\((?:t|plural)?\(?[`"]/u);
 });
+
+test("the page has one script of its own, which starts the other when the texts of the language are there", async () => {
+  // i18n.js waits for the texts of every language but English: two scripts, or an event of the page, would come in any order.
+  const [html, account, form] = [await readHtml(), await readPageFile("account.js"), await readPageFile("contribute.js")];
+  assert.deepEqual([...html.matchAll(/<script src="([^"]+)" type="module">/gu)].map(([, src]) => src), ["account.js"]);
+  assert.match(account, /import \{[^}]*\bopenFirst\b[^}]*\} from "\.\/contribute\.js";/u);
+  for (const source of [account, form]) assert.doesNotMatch(source, /DOMContentLoaded|readyState/u);
+});

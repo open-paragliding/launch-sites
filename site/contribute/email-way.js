@@ -7,9 +7,10 @@
 // in this browser with the address, and forgotten as soon as the address is confirmed or given up.
 
 /**
- * `{ email, draftId }` for a link to sign in. While an address waits for its confirmation also `password`, `mailed`, the time of
- * the last e-mail, and `tried`, that of the last one of which nobody knows whether it was sent. `draftId` is the one record of
- * the draft for which somebody signs in: it stays when the address goes. The form itself is only in drafts.js.
+ * While an address waits for its confirmation `email`, `password`, `mailed`, the time of
+ * the last e-mail, and `tried`, that of the last one of which nobody knows whether it was sent. `ask` is what
+ * somebody has pressed and signs in for, see steps.js: it stays when the address goes. `link` is `{ email, mailed, isOver }` of the
+ * last link to sign in: Firebase sends few a day, for all people together, so it is remembered when the page is loaded anew. A form that is filled in is only in drafts.js.
  */
 const STORED = "launch-sites-sign-in";
 /** Between two e-mails. Firebase has a limit of its own. */
@@ -41,15 +42,27 @@ export function store(value) {
   }
 }
 
-/** Forgets the address and its password, not the draft. */
+/** Forgets the address and its password, not what somebody signs in for. */
 export function forgetAddress() {
-  const { draftId } = readStored();
-  store(draftId ? { draftId } : null);
+  const { ask, link } = readStored();
+  store(ask || link ? { ask, link } : null);
 }
 
-/** Whether an e-mail was sent lately and its address was not confirmed when the page was left. */
+/** The address to which a link to sign in is on its way; empty when there is none. */
+export function linkOnWay() {
+  const { link } = readStored();
+  return link && !link.isOver && Date.now() - link.mailed < RESUME_MS ? link.email : "";
+}
+/** The person does not wait for the link any more. When it was sent is still remembered. */
+export function endLink() {
+  const { link, ...stored } = readStored();
+  if (link) store({ ...stored, link: { ...link, isOver: true } });
+}
+
+/** Whether an e-mail was sent lately and its link was not opened when the page was left. */
 export function isToResume() {
   const { password, mailed, tried } = readStored();
+  if (linkOnWay()) return true;
   return Boolean(password) && Date.now() - (mailed ?? tried) < RESUME_MS;
 }
 
@@ -130,12 +143,12 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
     watch();
   });
 
-  /** How long the person has to wait for one more e-mail, in milliseconds. */
-  const pauseLeft = () => Math.min(PAUSE_MS, Math.max(0, (readStored().mailed ?? 0) + PAUSE_MS - Date.now()));
+  /** How long the person has to wait for one more e-mail after the one of this time, in milliseconds. */
+  const pauseLeft = (mailed = 0) => Math.min(PAUSE_MS, Math.max(0, mailed + PAUSE_MS - Date.now()));
 
   /** Sends the e-mail unless one has just been sent. Returns how long to wait for one more, 0 when it is sent. */
   async function sendMail() {
-    const left = pauseLeft();
+    const left = pauseLeft(readStored().mailed);
     if (left > 0) return left;
     const { user } = state;
     const { tried } = readStored();
@@ -155,6 +168,22 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
     return 0;
   }
 
+  /**
+   * Sends a link to sign in, which leads to `url`, for an address that has an account. Returns as `sendMail`: within the pause of
+   * the link before nothing is sent, also to another address.
+   */
+  async function sendLink(email, url) {
+    const { link } = readStored();
+    const left = pauseLeft(link?.mailed);
+    if (left > 0) {
+      if (isSameAddress(link.email, email)) store({ ...readStored(), link: { ...link, isOver: undefined } });
+      return left;
+    }
+    await sdk.sendSignInLinkToEmail(auth, email, { url, handleCodeInApp: true });
+    store({ ...readStored(), link: { email, mailed: Date.now() } });
+    return 0;
+  }
+
   /** Signs in with the password that this browser has kept; false when the account has another one now. */
   async function signInAgain(email, password) {
     try {
@@ -168,22 +197,22 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
 
   /**
    * Makes the account and sends the e-mail. Returns false when the address has an account whose password is not here: only a
-   * link to sign in leads into it. Without a `draftId` the draft stays the one that is stored.
+   * link to sign in leads into it. Without `ask` the one that is stored stays.
    */
-  async function begin(email, draftId = readStored().draftId) {
+  async function begin(email, ask = readStored().ask) {
     isMailing = true;
     try {
-      return await makeAccount(email, draftId);
+      return await makeAccount(email, ask);
     } finally {
       isMailing = false;
     }
   }
-  async function makeAccount(email, draftId) {
+  async function makeAccount(email, ask) {
     const stored = readStored();
     const isKnown = Boolean(stored.password) && isSameAddress(stored.email, email);
     const password = isKnown ? stored.password : randomPassword();
     // Before the account is made: when the answer is lost, the next try gets into it.
-    store({ ...(isKnown && stored), email, password, draftId });
+    store({ ...(isKnown && stored), email, password, ask, link: stored.link });
     try {
       await sdk.createUserWithEmailAndPassword(auth, email, password);
     } catch (error) {
@@ -193,7 +222,7 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
         throw error;
       }
       if (!isKnown || !(await signInAgain(email, password))) {
-        store(isKnown ? { draftId } : { ...stored, draftId });
+        store(isKnown ? { ask, link: stored.link } : { ...stored, ask });
         return false;
       }
     }
@@ -242,6 +271,7 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
     begin,
     look,
     sendMail,
+    sendLink,
     giveUp,
     settle,
   };
