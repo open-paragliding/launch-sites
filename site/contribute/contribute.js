@@ -11,7 +11,7 @@ import { LANGUAGE_NAMES, LANGUAGES } from "./languages.js";
 import { changedLists, entryLists, isSamePosition } from "./lists.js";
 import { isWithoutCountry } from "./no-country.js";
 import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts } from "./personal-data.js";
-import { ADD_ZOOM, keepMiddle, placer } from "./placing.js";
+import { ADD_ZOOM, keepMiddle, ON_METRES, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
 import { publishedText, readableText, topicName, topicsOf } from "./texts.js";
@@ -43,8 +43,6 @@ const NEAR_METRES = 300;
 const MORE_METRES = 1000;
 const MORE_COUNT = 4;
 const COUNTRY_METRES = 25_000;
-/** Closer than this the ring is on a place: three pixels at the zoom at which one is added, and as exact as a phone knows it. */
-const ON_METRES = 10;
 const CENTRE_COUNTS = { launch: 6, landing: 4 };
 const START = { zoom: MIN_ZOOM, centre: [30, 10] };
 

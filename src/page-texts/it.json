@@ -613,6 +613,6 @@
     "Correct the OpenStreetMap entry": "Correggi la voce di OpenStreetMap",
     "Write what you know yourself, and copy nothing from OpenStreetMap.": "Scrivi quello che sai tu e non copiare nulla da OpenStreetMap.",
     "OpenStreetMap has these places close to it. You can add yours as well.": "OpenStreetMap ha questi luoghi qui vicino. Puoi comunque aggiungere il tuo.",
-    "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates.": "Scegli tu il luogo: sposta la mappa finché l’anello non è nel punto giusto, usa «La mia posizione» o scrivi le coordinate."
+    "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates. If it is right here, move the map away and back.": "Scegli tu il luogo: sposta la mappa finché l’anello non è nel punto giusto, usa «La mia posizione» o scrivi le coordinate. Se è proprio qui, sposta la mappa e poi torna indietro."
   }
 }

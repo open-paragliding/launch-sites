@@ -5,12 +5,14 @@ import { t } from "./i18n.js";
 
 /** From this zoom on the ring is exact enough: a pixel is 3 m in the Alps. */
 export const ADD_ZOOM = 15;
+/** Closer than this the ring is on a place: three pixels at that zoom, and as exact as a phone knows it. */
+export const ON_METRES = 10;
+/** A new size of the map shifts the middle by up to two pixels, and from far away one is already more than that. */
+const DRIFT_PIXELS = 3;
 /** How far an arrow key moves the map, in pixels: usually, and while the ring sets a place. */
 const KEY_STEPS = { usual: 80, exact: 16 };
 /** The question looks for what is close to the ring when the map has rested so long. */
 const REST_MS = 300;
-/** A move of the person is at least so long; the shortest drag has three pixels, counted along both sides. */
-const MOVED_PIXELS = 2;
 const DOUBLE_TAP_MS = 300;
 /** With a bad connection the form opens after this time without what is close. */
 const WAIT_MS = 10_000;
@@ -24,7 +26,7 @@ function setText(element, text) {
 /**
  * Makes `map.getCenter` give what is in the middle of the map. Leaflet itself gives an old middle when the map is moved, zoomed
  * and moved back. `map.setMiddle` puts a place there, which stays exact, not rounded to pixels, as long as it is there: Leaflet
- * moves the map only by whole pixels.
+ * moves the map only by whole pixels. `pan` are options of Leaflet's `panBy`.
  */
 export function keepMiddle(map) {
   let middle = map.getCenter();
@@ -38,17 +40,21 @@ export function keepMiddle(map) {
     else if (!isSeen(middle)) middle = seen;
     return middle;
   };
-  map.setMiddle = ({ lat, lng }, zoom) => {
+  map.setMiddle = ({ lat, lng }, zoom, pan) => {
+    // It moves in two steps, and whoever hears of the first may want to set a place too.
+    if (set) return;
     // The end of a zoom that is still running would move the map away again.
     map._onZoomTransitionEnd();
     set = Object.assign(middle.clone(), { lat, lng });
-    map.setView(set, zoom, { animate: false });
+    map.setView(set, zoom, { animate: false, pan });
     // Leaflet cuts the pixels off instead of rounding them.
     const rest = map.project(set).subtract(map.project(seenThere())).round();
-    if (rest.x || rest.y) map.panBy(rest, { animate: false });
+    if (rest.x || rest.y) map.panBy(rest, { ...pan, animate: false });
     middle = set;
     set = null;
   };
+  // For two fingers Leaflet takes the middle from whole pixels, and a part of one is many pixels some zooms further in.
+  map.getContainer().addEventListener("touchstart", () => (map.touchZoom._startLatLng = map.getCenter()));
 }
 
 /**
@@ -62,8 +68,8 @@ export function keepMiddle(map) {
  */
 export function placer(map, { positionText, personText, lookAround, onUnlock, onPress, onAdd }) {
   /**
-   * What the person adds: `{ kinds, buttons, isLocked }`; null while they do not. A locked ring is where the page has put it, and
-   * nothing can be added there until the person chooses a place.
+   * What the person adds: `{ kinds, buttons, lockedAt }`; null while they do not. A locked ring is where the page has put it, and
+   * nothing can be added until the person has moved it away from there or gives a position.
    */
   let asked = null;
   /** The position for which the question shows what is close; empty while it is looked for. */
@@ -76,9 +82,6 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
   let waitsFor = null;
   /** The last tap: `{ latlng, time }`. */
   let tapped = null;
-  let isDragged = false;
-  /** The middle of the map before the person began to move it for a locked ring. */
-  let movedFrom = null;
   let timer;
 
   const isClose = () => map.getZoom() >= ADD_ZOOM;
@@ -90,14 +93,14 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
   /** While the ring is close enough or locked, zooming keeps the place below it; otherwise it goes where the person points. */
   function aim() {
     const isExact = Boolean(asked) && isClose();
-    for (const name of ["scrollWheelZoom", "touchZoom"]) map.options[name] = isExact || asked?.isLocked ? "center" : true;
+    for (const name of ["scrollWheelZoom", "touchZoom"]) map.options[name] = isExact || asked?.lockedAt ? "center" : true;
     // The first of two taps moves the map already, see `tap`.
     map.doubleClickZoom[asked ? "disable" : "enable"]();
     map.keyboard._setPanDelta(isExact ? KEY_STEPS.exact : KEY_STEPS.usual);
     // The button that zooms goes away, and the next press of the key must not add the place.
     if (isExact && document.activeElement?.classList.contains("zoom")) byId("placing-title").focus({ preventScroll: true });
     byId("placing").toggleAttribute("data-far", !isExact);
-    byId("placing").toggleAttribute("data-locked", Boolean(asked?.isLocked));
+    byId("placing").toggleAttribute("data-locked", Boolean(asked?.lockedAt));
   }
 
   function showButtons() {
@@ -116,27 +119,26 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
     }
   }
 
-  /** The person has chosen a place. Zooming is no choice: it leaves the ring about where it was. */
+  /** The person has chosen a place. */
   function unlock() {
-    if (!asked?.isLocked) return;
-    asked.isLocked = false;
+    if (!asked?.lockedAt) return;
+    asked.lockedAt = null;
     aim();
     onUnlock();
   }
 
-  /** The end of a zoom that is still running would undo what the person does now. */
-  function endZoom() {
-    if (asked) map._onZoomTransitionEnd();
+  /** How far a locked ring is from its place, in pixels. */
+  const pixelsOff = () => map.project(asked.lockedAt).distanceTo(map.project(map.getCenter()));
+
+  /** What the page has shifted is put back at once, or it would add up. That is no move of the person: `movestart` would end what waits. */
+  function putBack() {
+    if (asked?.lockedAt && pixelsOff() > 0 && pixelsOff() < DRIFT_PIXELS) map.setMiddle(asked.lockedAt, map.getZoom(), { noMoveStart: true });
   }
 
-  /** The wheel starts its zoom a little later, and that can still undo a move: what counts is where the map rests. */
   function rest() {
-    if (isDragged) return;
-    if (movedFrom && map.project(movedFrom).distanceTo(map.project(map.getCenter())) >= MOVED_PIXELS) unlock();
-    movedFrom = null;
+    if (asked.lockedAt && !map.dragging.moving() && pixelsOff() >= DRIFT_PIXELS && map.distance(asked.lockedAt, map.getCenter()) >= ON_METRES) unlock();
     look();
   }
-  const beginMove = () => (movedFrom ??= map.getCenter());
 
   function tellPerson() {
     if (asked) setText(byId("placing-me"), personText(place()));
@@ -158,7 +160,7 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
     const about = asked;
     const looked = place();
     const text = positionText(looked);
-    if (!isClose() || asked.isLocked || (text === lookedAt && isComplete)) return;
+    if (!isClose() || asked.lockedAt || (text === lookedAt && isComplete)) return;
     const { content, said, near, isChecked } = await lookAround(looked, about.kinds);
     if (asked !== about || positionText(place()) !== text) return;
     lookedAt = text;
@@ -192,23 +194,12 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
     clearTimeout(timer);
     giveUp();
   });
-  // Before Leaflet looks at the press: it does not drag a map that zooms.
-  map.getContainer().addEventListener("pointerdown", endZoom, { capture: true, passive: true });
-  map.on("dragstart", () => {
-    isDragged = true;
-    beginMove();
-  });
-  map.on("dragend", () => (isDragged = false));
-  // With a second finger the person zooms.
-  map.getContainer().addEventListener("touchstart", ({ touches }) => {
-    if (touches.length > 1) movedFrom = null;
-  }, { capture: true, passive: true });
-  map.on("keydown", ({ originalEvent: { key, target, altKey, ctrlKey, metaKey } }) => {
-    // In the list of the layers and with these keys the arrows do not move the map.
-    if (!/^Arrow/u.test(key) || target !== map.getContainer() || altKey || ctrlKey || metaKey) return;
-    endZoom();
-    beginMove();
-  });
+  // Leaflet does not drag a map that zooms, and the end of the zoom would undo a tap.
+  map.getContainer().addEventListener("pointerdown", () => {
+    if (asked) map._onZoomTransitionEnd();
+  }, { capture: true });
+  map.on("resize", putBack);
+  map.on("moveend", putBack);
   // A set place that is less than a pixel away does not move the map.
   for (const event of ["move", "moveend"]) {
     map.on(event, () => {
@@ -247,9 +238,8 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
       const buttons = Object.fromEntries(kinds.map((kind) => [kind, buttonFor({ className: "add" }, () => add(kind, { name, isLanding }))]));
       const zoom = buttonFor({ className: "zoom primary" }, () => map.setZoom(Math.min(map.getZoom() + 3, ADD_ZOOM)));
       zoom.textContent = t("Zoom in");
-      asked = { kinds, buttons, isLocked };
+      asked = { kinds, buttons, lockedAt: isLocked ? map.getCenter() : null };
       tapped = null;
-      movedFrom = null;
       byId("placing-title").textContent = isLanding ? t("Where is the landing place?") : name ? t("Where is “{name}”?", { name }) : t("Where is the new place?");
       byId("placing-position").textContent = positionText(place());
       byId("placing-actions").replaceChildren(...Object.values(buttons), zoom);
@@ -274,7 +264,6 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
       // Not every browser counts the taps of a finger.
       if (detail > 1 || timeStamp - tapped?.time < DOUBLE_TAP_MS) return;
       tapped = { latlng, time: timeStamp };
-      beginMove();
       if (isClose()) map.panTo(latlng);
       else map.setView(latlng, Math.min(map.getZoom() + 3, ADD_ZOOM));
     },

@@ -26,6 +26,8 @@ function fakeMap() {
     seen: place(0, 0),
     getCenter: () => map.seen,
     _onZoomTransitionEnd() {},
+    touchZoom: {},
+    getContainer: () => ({ addEventListener: (name, listener) => (map.touch = listener) }),
     getSize: () => ({ divideBy: () => "middle" }),
     containerPointToLatLng: () => map.seen,
     project: ({ lat, lng }) => point(lng * map.scale, lat * map.scale),
@@ -42,8 +44,18 @@ test("the middle of the map is what is seen there, and exact when it was set", (
   map.setMiddle({ lat: 47.123956, lng: 11.500987 }, 15);
   assert.deepEqual(middle(), [47.123956, 11.500987]);
   assert.ok(Math.abs(map.seen.lat - 47.123956) <= 0.00051 && Math.abs(map.seen.lng - 11.500987) <= 0.00051, "and the map is as near as whole pixels allow");
+  const { panBy } = map;
+  map.panBy = (by) => {
+    panBy(by);
+    map.setMiddle({ lat: 1, lng: 1 }, 15);
+  };
+  map.setMiddle({ lat: 47.123956, lng: 11.500987 }, 15);
+  assert.deepEqual(middle(), [47.123956, 11.500987], "whoever hears of the move does not change it");
+  map.panBy = panBy;
   map.setMiddle({ lat: 47.1238, lng: 11.5011 }, 15);
   assert.deepEqual(middle(), [47.1238, 11.5011], "also when that is the same pixel");
+  map.touch();
+  assert.deepEqual([map.touchZoom._startLatLng.lat, map.touchZoom._startLatLng.lng], middle(), "two fingers zoom around it");
   map.scale = 1;
   map.getCenter();
   map.scale = 1000;
@@ -94,16 +106,18 @@ function fakePage(t, asked = {}) {
     options: {}, doubleClickZoom: { enable() {}, disable() {} }, keyboard: { _setPanDelta() {} },
     on: (name, listener) => listeners.push([name, listener]),
     fire: (event, value) => listeners.forEach(([name, listener]) => name === event && listener(value)),
-    getContainer: () => container, getZoom: () => 15, getBoundsZoom: () => 18, distance: () => 0,
-    zoomEnds: 0,
-    _onZoomTransitionEnd: () => (map.zoomEnds += 1),
+    getContainer: () => container, getZoom: () => 15, getBoundsZoom: () => 18, _onZoomTransitionEnd() {},
+    dragging: { moving: () => map.isDragged }, isDragged: false,
+    distance: (from, to) => Math.hypot(from.lat - to.lat, from.lng - to.lng) * 111_000,
     getCenter() {
       const { middle } = map;
       return { ...middle, wrap: () => middle };
     },
-    project: ({ lat, lng }) => ({ lat, lng, distanceTo: (to) => Math.hypot(lat - to.lat, lng - to.lng) * 1e5 }),
-    setMiddle(middle) {
-      for (const event of ["movestart", "move", "moveend"]) {
+    project: ({ lat, lng }) => ({ lat, lng, distanceTo: (to) => Math.hypot(lat - to.lat, lng - to.lng) * map.scale }),
+    /** The pixels of a degree: at first one is about a metre. */
+    scale: 111_000,
+    setMiddle(middle, zoom, pan) {
+      for (const event of ["movestart", "move", "moveend"].slice(pan?.noMoveStart ? 1 : 0)) {
         if (event === "move") map.middle = middle;
         map.fire(event);
       }
@@ -173,88 +187,65 @@ test("a second press of the button for the position counts while the first is st
   assert.equal(map.middle.lat, 46);
 });
 
-/** What a person does with the map, as Leaflet tells it, and the zooming that is no choice of a place. */
-const move = (map) => map.setMiddle({ lat: map.middle.lat + 0.001, lng: map.middle.lng });
-const key = (map, changes) => map.fire("keydown", { originalEvent: { key: "ArrowUp", target: map.getContainer(), ...changes } });
+const north = (map, metres) => ({ lat: map.middle.lat + metres / 111_000, lng: map.middle.lng });
 
-test("a locked ring is not unlocked by zooming, whatever that does to the middle", async (t) => {
+test("a locked ring is unlocked where it rests at least ten metres and three pixels away, and stays so", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { map, section, loads, added } = fakePage(t, { isLocked: true });
-  assert.deepEqual([map.options.scrollWheelZoom, map.options.touchZoom], ["center", "center"], "zooming keeps the middle");
-  // The wheel, the buttons and two fingers.
-  map.fire("zoomstart");
-  move(map);
-  map.fire("zoomend");
-  // The second finger comes a little later than the first.
-  map.fire("dragstart");
-  move(map);
-  map.getContainer().dispatch("touchstart", { touches: [1, 2] });
-  map.fire("dragend");
-  map.fire("zoomstart");
-  move(map);
-  map.fire("zoomend");
-  for (const changes of [{ key: "+" }, { key: "Enter" }, { target: {} }, { ctrlKey: true }]) key(map, changes);
-  t.mock.timers.tick(1000);
-  assert.deepEqual([section.attributes["data-locked"], loads.length, added], [true, 0, []]);
-});
-
-test("a locked ring is unlocked by a drag, a tap, an arrow key and the position of the person, which take nothing else along", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const ways = {
-    drag({ map }) {
-      map.fire("dragstart");
-      move(map);
-      map.fire("dragend");
-    },
-    tap: ({ placing }) => placing.tap({ lat: 47.1, lng: 11 }, { detail: 1, timeStamp: 5 }),
-    key({ map }) {
-      key(map);
-      move(map);
-    },
-    here({ here, answer }) {
-      here.click();
-      answer(46, 8);
-    },
-  };
-  for (const [name, choose] of Object.entries(ways)) {
-    const page = fakePage(t, { isLocked: true });
-    choose(page);
+  const isLockedAfter = (metres, scale = 111_000) => {
+    const { map, section } = fakePage(t, { isLocked: true });
+    map.scale = scale;
+    map.setMiddle(north(map, metres));
+    assert.equal(section.attributes["data-locked"], true, "not before it rests");
     t.mock.timers.tick(300);
-    assert.equal(page.section.attributes["data-locked"], false, name);
-    const { lat, lng: lon } = page.map.middle;
-    page.launch.click();
-    await page.load();
-    assert.deepEqual(page.added, ["unlocked", ["launch", { lat, lon }, NOTHING_ASKED]], name);
-  }
-});
-
-test("a move that a running zoom undoes does not unlock the ring, the next one does", (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { map, section, placing } = fakePage(t, { isLocked: true });
+    return section.attributes["data-locked"];
+  };
+  assert.deepEqual([9.9, 10.1].map((metres) => isLockedAfter(metres)), [true, false]);
+  assert.deepEqual([290, 310].map((metres) => isLockedAfter(metres, 1110)), [true, false], "a pixel is a hundred metres");
+  const { map, section, added } = fakePage(t, { isLocked: true });
   const start = map.middle;
-  placing.tap({ lat: 47.1, lng: 11 }, { detail: 1, timeStamp: 1000 });
-  t.mock.timers.tick(200);
-  map.fire("movestart");
-  t.mock.timers.tick(250);
-  map.setMiddle(start);
-  t.mock.timers.tick(300);
-  assert.equal(section.attributes["data-locked"], true, "tap");
-  // The wheel zooms while the map is dragged, and the person holds it.
-  map.fire("dragstart");
-  move(map);
+  map.isDragged = true;
+  map.setMiddle(north(map, 50));
   t.mock.timers.tick(1000);
-  assert.equal(section.attributes["data-locked"], true, "not before the drag has ended");
-  map.setMiddle(start);
-  map.fire("dragend");
+  assert.equal(section.attributes["data-locked"], true, "it is still dragged");
+  map.isDragged = false;
   map.fire("moveend");
   t.mock.timers.tick(300);
-  assert.equal(section.attributes["data-locked"], true, "drag");
-  map.getContainer().dispatch("pointerdown");
-  key(map);
-  assert.equal(map.zoomEnds, 2, "a press and an arrow key end the zoom that runs");
-  move(map);
+  map.setMiddle(start);
   t.mock.timers.tick(300);
-  assert.equal(section.attributes["data-locked"], false);
+  assert.deepEqual([section.attributes["data-locked"], added], [false, ["unlocked"]], "moved back");
+});
+
+test("what a new size of the map shifts is put back, does not add up and cancels no position that is awaited", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { map, section, here, answer } = fakePage(t, { isLocked: true });
+  assert.deepEqual([map.options.scrollWheelZoom, map.options.touchZoom], ["center", "center"], "zooming keeps the middle");
+  const start = map.middle;
+  map.scale = 1110;
+  here.click();
+  let ends = 0;
+  map.on("moveend", () => (ends += 1));
+  for (const event of ["moveend", "resize", "moveend"]) {
+    map.middle = north(map, 200);
+    map.fire(event);
+    assert.deepEqual([map.middle.lat, map.middle.lng], [start.lat, start.lng], event);
+  }
+  assert.equal(ends, 5, "each is put back once");
+  t.mock.timers.tick(1000);
+  assert.equal(section.attributes["data-locked"], true);
+  answer(46, 8);
+  assert.deepEqual([map.middle.lat, section.attributes["data-locked"]], [46, false]);
+});
+
+test("the position of the person unlocks the ring also where it is, and nothing else goes along", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { map, launch, here, answer, load, loads, added } = fakePage(t, { isLocked: true });
+  assert.equal(loads.length, 0);
+  here.click();
+  answer(47, 11);
+  const { lat, lng: lon } = map.middle;
+  launch.click();
+  await load();
+  assert.deepEqual(added, ["unlocked", ["launch", { lat, lon }, NOTHING_ASKED]]);
 });
 
 test("a position that comes after the person has gone on does not unlock the ring", (t) => {
