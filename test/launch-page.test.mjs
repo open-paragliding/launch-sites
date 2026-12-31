@@ -37,13 +37,14 @@ test("every text is shown for itself: translated into the language of the page b
   const list = (lang, translations, machineTranslations) => ({ lang, translations, machineTranslations });
   const german = list("de", { a: "Person" }, { a: "Maschine", b: "Maschine" });
   const english = list("en", { c: "Person" }, { a: "Machine", b: "Machine", c: "Machine", d: "Machine" });
-  const shown = (id, dictionaries = [german, english]) => translationOf({ id }, dictionaries);
+  const shown = (id, lang = "fr", dictionaries = [german, english]) => translationOf({ id, lang }, dictionaries, "de");
   assert.deepEqual(shown("a"), { lang: "de", text: "Person", isByPerson: true });
   assert.deepEqual(shown("b"), { lang: "de", text: "Maschine", isByPerson: false });
   assert.deepEqual(shown("c"), { lang: "en", text: "Person", isByPerson: true });
   assert.deepEqual(shown("d"), { lang: "en", text: "Machine", isByPerson: false });
   for (const id of ["e", undefined]) assert.equal(shown(id), undefined);
-  assert.equal(shown("a", []), undefined);
+  assert.equal(shown("a", "fr", []), undefined);
+  for (const id of ["a", "d"]) assert.equal(shown(id, "de-AT"), undefined, "the reader has it in the original");
 });
 
 test("the page loads its language for the area and the sources of the set, English only for a text without one, and each file once", async () => {
@@ -69,7 +70,7 @@ test("the page loads its language for the area and the sources of the set, Engli
   const shown = async (entries, language = "de", from = set) => {
     let found = [];
     await load(from, "44_6_2", entries, language, (lists) => { found = lists; });
-    return entries.map((entry) => translationOf(entry, found)?.text);
+    return entries.map((entry) => translationOf(entry, found, language)?.text);
   };
 
   broken.add("translations/de/index.json").add("translations/en/index.json");

@@ -87,7 +87,7 @@ are too far from their launch, `dropped.tsv` has the records that are neither.
 ## Languages of texts
 
 ParaglidingEarth does not say in which language a text is, so the source gives it as `und`. `languages/<source>.json` has
-the languages that a machine has found, by the ids of the words; they can be wrong. Such a mark only takes the place of
+the languages that a machine has found, by the ids of the texts; they can be wrong. Such a mark only takes the place of
 `und`: a language that the source or a person tells wins, and `npm run check` names the marks that do nothing for this
 reason. English texts are marked too. A text without words or in several languages has no mark and stays `und`.
 
@@ -105,9 +105,9 @@ node src/update-languages.mjs unused           # lists those whose text is gone;
 
 Add the languages first, then the translations: a text in an unknown language gets none by a machine.
 
-The two folders have different ids. In `languages/` it is the start of the SHA-256 of the words alone, as the file tells their language. In
-`translations/` and in the published files it is that of the language, a line feed and the words: “NO” in French is another text than
-“NO” in English.
+The two folders have different ids. In `languages/` it is the start of the SHA-256 of the text alone, as it is written: the
+file tells its language. In `translations/` and in the published files it is that of the language, a line feed and the words with single spaces: “NO” in French is
+another text than “NO” in English, and other white space makes no other text.
 
 ## Translations
 
@@ -118,6 +118,7 @@ of the place, in all sets but `osm`. Today there are English ones. One language 
 `translations/<lang>/people/<source>.json` has those by people: `"<id>": { "text", "date", "issue" }`. They count more than those of
 the machine and can be there for any text in another language, also for one in `und` and one of OpenStreetMap. They are found by the
 id in the files of all sources, so they stay when an import brings the words of a correction. Of several the latest counts.
+Without one the translation of the machine is published, that of the first source that has the text and wants it translated.
 
 [Languages and translations](translating.md) says how to add or repair them. The scripts translate nothing, they only keep the files,
 apart from the data of the sources. A translation ends by itself when an import, a correction or a mark changes the words or the
@@ -130,13 +131,15 @@ node src/update-translations.mjs unused <lang>            # lists those whose te
 node src/update-translations.mjs compare <lang> [<file>]  # lists those with other numbers than their original, to be read
 ```
 
-`missing` leaves out what a person has translated. Those by people whose text is gone stay in their files.
+`missing` leaves out what a person has translated, and `compare` without a file reads what is published by the machine.
+Those by people whose text is gone stay in their files.
 
 They are published once for all sets, by language, source and area, as [the format](v2/format.md#translations) says.
 [`src/formats/translations.mjs`](../src/formats/translations.mjs) makes the areas from the texts of all sources: squares of 64 degrees, cut in four
 while the originals in one are longer than 270 kB, down to the size of a tile. So a change of one source can change the
-manifests of all sets, and `generatedAt` is the same in all of them. A translation of a correction is in the files of the source whose
-place it corrects.
+manifests of all sets, and `generatedAt` is the same in all of them. A translation is in the file of each source
+that has the text, for every area where the source or a joined place with one of its places has it; one of a correction is in that of
+the source whose place it corrects.
 
 ## Layout
 
@@ -148,7 +151,7 @@ place it corrects.
 | `sources/<source>/LICENSE.md` | licence of this data and of the changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
 | `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contributed data](contributing-data.md) |
-| `languages/<source>.json` | the languages that a machine has found for texts of a source, by the ids of the words, under [their licence](../languages/LICENSE.md) |
+| `languages/<source>.json` | the languages that a machine has found for texts of a source, by the ids of the texts, under [their licence](../languages/LICENSE.md) |
 | `translations/<lang>/<source>.json` | machine translations of the texts of a source, by the ids of the published files, under [their licence](../translations/LICENSE.md) |
 | `translations/<lang>/people/<source>.json` | the same by people, each with its date and its issue |
 | `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |

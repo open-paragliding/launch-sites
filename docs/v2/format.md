@@ -132,9 +132,9 @@ two. The first one is `source`, whose spelling `text` is. Only white space and t
 When one source tells the language and another does not, `lang` is the known one. The same words in two known languages
 are two entries. Without `sources` the text is only from `source`.
 
-`id` names the words in their language: the same text has the same `id` everywhere, and “NO” in French has another one than “NO” in
-English. It is 16 hexadecimal digits, the start of the SHA-256 of `lang`, a line feed and `text` in UTF-8.
-[Translations](#translations) are found by it, and nothing else has to be compared.
+`id` names the words in their language, white space aside: the same text has the same `id` everywhere, and “NO” in French has another
+one than “NO” in English. Take it as it is given, 16 hexadecimal digits; an app need not compute it. [Translations](#translations) are
+found by it.
 
 ## Translations
 
@@ -155,7 +155,7 @@ and that file:
 - The files serve all sets. Take those whose `source` is among the `sources` of your manifest.
 - An area is a part of the map with several tiles, the same for all languages and sources. A tile whose places have texts names its
   own in `area`. The name is only a name, and the division can change with the data. An area without translations has no file.
-- Any text can be without a translation. By a machine there is none of a text in `und` and of OpenStreetMap, and mostly none where
+- Any text can be without a translation. No machine has translated those in `und` and those of OpenStreetMap, and mostly none where
   the source has a text in that language in the same topic. People can translate all of them.
 
 **A machine translation is unreliable.** One language model has made it and another one has checked it; no person has.
@@ -166,8 +166,8 @@ translation. With every translation keep the original at hand.
 
 For every text on its own, not for the whole place, the first of these:
 
-1. the original, if it is in the language of the reader;
-2. its translation into that language, by a person, else by a machine;
+1. the original, if it is in a language of the reader, whatever translations there are;
+2. its translation into the language of the reader, by a person, else by a machine;
 3. English: the original, else its translation by a person, else by a machine;
 4. the original, with its language.
 
@@ -191,8 +191,13 @@ async function translationsInto(lang, manifest, manifestUrl, area) {
   };
 }
 
-/** What to show of a text; `lists` are the translations of the reader's language and of English, in this order. */
-function textFor({ id, lang, text }, lists) {
+/**
+ * What to show of a text. `languages` are those that the reader reads, such as ["de"]; `lists` are the translations into the
+ * language of the reader and into English, in this order.
+ */
+function textFor({ id, lang, text }, languages, lists) {
+  const base = (tag) => tag.split("-")[0];
+  if (languages.some((it) => base(it) === base(lang))) return { lang, text };
   for (const { lang: into, people, machine } of lists) {
     if (people[id]) return { lang: into, text: people[id] };
     if (machine[id]) return { lang: into, text: machine[id], isMachine: true };
@@ -203,7 +208,7 @@ function textFor({ id, lang, text }, lists) {
 
 A list is `{ lang: "de", ...(await translationsInto("de", manifest, manifestUrl, tile.area)) }`.
 
-A text has no translation into its own language. A file of another version does no harm: a text whose words or language have
+A file of another version does no harm: a text whose words or language have
 changed has another `id`, so it is without a translation until the new file is there, and never gets that of other words.
 
 ### The whole world

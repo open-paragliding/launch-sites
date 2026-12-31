@@ -6,7 +6,7 @@
 //        node src/update-translations.mjs unused <lang>             lists the translations whose text is gone
 //        node src/update-translations.mjs remove-unused <lang>      removes them
 //        node src/update-translations.mjs compare <lang> [<file>]   lists those with other numbers than their original, to be read;
-//                                                                   with a file as for "add" those in it, else all that are stored
+//                                                                   with a file as for "add" those in it, else those that are published
 
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -15,21 +15,21 @@ import { numberDifferences } from "./compare-translations.mjs";
 import { cleanText } from "./model.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
 import { addEntries, missingEntries, readTextFiles, runCommand, unusedEntries } from "./text-files.mjs";
-import { assertLanguage, hasOtherContact, machineFiles, peopleFiles, wantedTexts } from "./translations.mjs";
+import { assertLanguage, chooseTranslations, hasOtherContact, machineFiles, peopleFiles } from "./translations.mjs";
 
+/** The texts that a machine should translate, what is stored of it, and the choice that the published files are made with. */
 async function stateOf(root, lang, input) {
   assertLanguage(lang);
-  return { sources: input.sources, wanted: wantedTexts(makeSets(input), lang), stored: await readTextFiles(root, machineFiles(lang), input.sources) };
+  const [stored, people] = await Promise.all([machineFiles(lang), peopleFiles(lang)].map((kind) => readTextFiles(root, kind, input.sources)));
+  return { sources: input.sources, stored, ...chooseTranslations(makeSets(input), lang, { machine: stored, people }) };
 }
 
 const readState = async (root, lang) => stateOf(root, lang, await readSources(root));
 
-/** The texts without a translation into a language. `input` is what readSources gives. One by a person needs none by a machine. */
+/** The texts for a machine that have no translation into a language yet. `input` is what readSources gives. */
 export async function missingTranslationsIn(root, lang, input) {
-  const { stored, ...state } = await stateOf(root, lang, input);
-  const people = await readTextFiles(root, peopleFiles(lang), input.sources);
-  const byPeople = Object.assign({}, ...people.values());
-  return missingEntries({ ...state, stored: new Map([...stored].map(([key, entries]) => [key, { ...entries, ...byPeople }])) });
+  const { wanted, choose } = await stateOf(root, lang, input);
+  return missingEntries({ wanted: wanted.filter((text) => !choose(text)), stored: new Map() });
 }
 export const missingTranslations = async (root, lang) => missingTranslationsIn(root, lang, await readSources(root));
 
@@ -46,16 +46,20 @@ export async function addTranslations(root, lang, list) {
 /** Unused is also one whose text has one of its source in this language beside it, or no longer a known language. */
 export const unusedTranslations = async (root, lang, options) => unusedEntries(root, machineFiles(lang), await readState(root, lang), options);
 
-/** The translations of `list`, or all that are stored, with other numbers than their original: `{ id, lost, added, original, translation }`. */
+/**
+ * The translations by a machine with other numbers than their original, of `list` or else those that are published:
+ * `{ id, lost, added, original, translation }`.
+ */
 export async function comparedTranslations(root, lang, list) {
-  const { wanted, stored } = await readState(root, lang);
+  const { wanted, choose } = await readState(root, lang);
   const given = list && new Map(list.map(({ id, text }) => [id, text]));
-  return wanted.flatMap(({ id, text, sources, lang: from }) => {
-    const translations = given ? [given.get(id)] : [...sources].map((key) => stored.get(key)?.[id]);
-    return [...new Set(translations)].filter((it) => typeof it === "string").flatMap((translation) => {
-      const { lost, added } = numberDifferences(text, translation, { from, into: lang });
-      return lost.length + added.length > 0 ? [{ id, lost, added, original: text, translation }] : [];
-    });
+  const published = (entry) => [choose(entry)].find((it) => it && !it.isByPerson)?.text;
+  return wanted.flatMap((entry) => {
+    const { id, text, lang: from } = entry;
+    const translation = given ? given.get(id) : published(entry);
+    if (typeof translation !== "string") return [];
+    const { lost, added } = numberDifferences(text, translation, { from, into: lang });
+    return lost.length + added.length > 0 ? [{ id, lost, added, original: text, translation }] : [];
   });
 }
 

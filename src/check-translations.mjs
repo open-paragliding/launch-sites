@@ -9,7 +9,7 @@ import { isDeepStrictEqual } from "node:util";
 import { isSameLanguage } from "../site/contribute/form.js";
 import { TRANSLATIONS } from "./formats/translations.mjs";
 import { ARCHIVE_LANGUAGE, KINDS } from "./formats/v2.mjs";
-import { sourceOf } from "./model.mjs";
+import { sourceOf, wordsOf } from "./model.mjs";
 import { isMissing } from "./source.mjs";
 import { idInLanguage } from "./text-files.mjs";
 import { sha256 } from "./tiles.mjs";
@@ -42,7 +42,7 @@ function checkAreas(sets, errors) {
       for (const { id, lang, text } of texts) {
         if (id !== idInLanguage({ lang, text })) errors.push(`${set}: ${tile.path} has a text with a wrong id`);
         const known = words.get(id) ?? { lang, text };
-        if (known.lang !== lang || known.text !== text) errors.push(`${set}: two texts have the id ${id}`);
+        if (known.lang !== lang || wordsOf(known.text) !== wordsOf(text)) errors.push(`${set}: two texts have the id ${id}`);
         words.set(id, known);
       }
       if ((texts.length > 0) !== (tile.area !== undefined)) errors.push(`${set}: ${tile.path} has ${tile.area ? "an area without texts" : "texts without an area"}`);
@@ -61,12 +61,12 @@ function checkAreas(sets, errors) {
       add(inArea, `${set} ${tile.area}`, id);
     }
   }
-  const known = (id) => [...inSource.values()].some((ids) => ids.has(id));
-  // A joined place can be in another area than the record that has the text, and its text can be the spelling of one record with the
-  // language of another.
-  for (const { tiles } of sets.filter((it) => it.kind === "combined")) {
+  // A joined place can be in another area than the member that has the text.
+  for (const { id: set, tiles } of sets.filter((it) => it.kind === "combined")) {
     for (const { tile, places } of tiles) for (const place of places) for (const { id } of textsOf(place)) {
-      for (const source of new Set(place.members.map((member) => sourceOf({ id: member })))) if (inSource.get(source)?.has(id) || !known(id)) add(inArea, `${source} ${tile.area}`, id);
+      const holders = [...new Set(place.members.map((member) => sourceOf({ id: member })))].filter((source) => inSource.get(source)?.has(id));
+      if (holders.length === 0) errors.push(`${set}: ${place.id} has the text ${id}, which none of its sources has`);
+      for (const source of holders) add(inArea, `${source} ${tile.area}`, id);
     }
   }
   return { inArea, words };
@@ -105,36 +105,32 @@ function additionsOf(id, files, lang) {
   return byMachine === undefined ? {} : { machineTranslations: { [lang]: byMachine } };
 }
 
-/** Every text has one translation, whichever files of the sources of a set a reader takes: those of the area, or all. */
-function checkEverywhere(lang, files, sets, errors) {
+/** Every text has one translation, and it is in the file of each source and area with the text: a reader may take one area or all. */
+function checkEverywhere(lang, files, inArea, errors) {
   const known = new Map();
-  for (const { machine, people } of files) for (const [id, text] of [...Object.entries(machine), ...Object.entries(people)]) {
+  const entriesOf = ({ machine, people }) => [...Object.entries(machine), ...Object.entries(people).map(([id, text]) => [id, `by a person: ${text}`])];
+  for (const [id, text] of files.flatMap(entriesOf)) {
     if ((known.get(id) ?? text) !== text) errors.push(`${TRANSLATIONS}/${lang}: ${id} has two translations`);
     known.set(id, text);
   }
-  for (const { id: set, sources, tiles } of sets) {
-    const own = files.filter(({ source }) => sources.includes(source));
-    const everywhere = new Set(own.flatMap(({ machine, people }) => [...Object.keys(machine), ...Object.keys(people)]));
-    const lost = tiles.flatMap(({ tile, places }) => {
-      const here = own.filter(({ area }) => area === tile.area);
-      return places.flatMap(textsOf).filter(({ id }) => everywhere.has(id) && !isDeepStrictEqual(additionsOf(id, here, lang), additionsOf(id, own, lang))).map(({ id }) => `${id} in ${tile.path}`);
-    });
-    if (lost.length > 0) errors.push(`${set}: ${lost.length} texts have another translation into ${lang} in their area than in the whole world, such as ${lost[0]}`);
+  const byName = new Map(files.map((file) => [`${file.source} ${file.area}`, new Set(entriesOf(file).map(([id]) => id))]));
+  for (const [name, ids] of inArea) {
+    const lost = [...ids].filter((id) => known.has(id) && !byName.get(name)?.has(id));
+    if (lost.length > 0) errors.push(`${TRANSLATIONS}/${lang}: ${name} lacks ${lost.length} translations that other files have, such as ${lost[0]}`);
   }
 }
-
-/** The places of a GeoJSON file, by their ids. */
-const featuresOf = (text) => new Map(JSON.parse(text).features.map((feature) => [feature.id, feature]));
 
 /** The GeoJSON file of a set has the texts of its tiles, with the same ids. */
 async function checkGeoJson({ id: set, folder, manifest, tiles }, errors) {
   for (const kind of KINDS) {
     const file = manifest[kind].geojson.path;
-    const features = featuresOf(await readFile(path.join(folder, file), "utf8"));
+    const { features } = JSON.parse(await readFile(path.join(folder, file), "utf8"));
+    const byId = new Map(features.map((feature) => [feature.id, feature]));
     const places = tiles.filter((it) => it.kind === kind).flatMap((it) => it.places);
-    if (features.size !== places.length) errors.push(`${set}: ${file} has other ${kind} than the tiles`);
-    for (const { properties } of features.values()) for (const entry of textsOf(properties)) if (entry.id !== idInLanguage(entry)) errors.push(`${set}: ${file} has a text with a wrong id`);
-    for (const { id, texts } of places) if (!isDeepStrictEqual(features.get(id)?.properties.texts, texts)) errors.push(`${set}: ${file} has other texts of ${id} than its tile`);
+    if (byId.size !== features.length) errors.push(`${set}: ${file} has two features with one id`);
+    if (features.length !== places.length) errors.push(`${set}: ${file} has other ${kind} than the tiles`);
+    for (const { properties } of features) for (const entry of textsOf(properties)) if (entry.id !== idInLanguage(entry)) errors.push(`${set}: ${file} has a text with a wrong id`);
+    for (const { id, texts } of places) if (!isDeepStrictEqual(byId.get(id)?.properties.texts, texts)) errors.push(`${set}: ${file} has other texts of ${id} than its tile`);
   }
 }
 
@@ -192,7 +188,7 @@ export async function checkPublishedTranslations(dir, sets) {
       if (content) files.push(checkFile(line, { lang, content, words, ids: inArea.get(`${line.source} ${line.area}`) }, errors));
     }
     byLanguage.set(lang, files);
-    checkEverywhere(lang, files, sets, errors);
+    checkEverywhere(lang, files, inArea, errors);
     for (const { id, sources, manifest } of sets) {
       const hasTexts = index.files.some(({ source }) => sources.includes(source));
       if (hasTexts !== manifest.translations.some((it) => it.lang === lang)) errors.push(`${id}: the manifest ${hasTexts ? "does not name" : "names"} the translations into ${lang}`);

@@ -46,7 +46,7 @@ export function translationLoader(readJson) {
   return async function loadTranslations(set, area, entries, language, onFound) {
     const found = [];
     for (const into of new Set([language, SECOND_LANGUAGE])) {
-      const isOpen = (entry) => ![language, into].some((lang) => isSameLanguage(entry.lang, lang)) && !translationOf(entry, found);
+      const isOpen = (entry) => ![language, into].some((lang) => isSameLanguage(entry.lang, lang)) && !translationOf(entry, found, language);
       if (!entries.some(isOpen)) continue;
       const dictionary = await dictionaryOf(set, area, into).catch(() => undefined);
       if (!dictionary) continue;

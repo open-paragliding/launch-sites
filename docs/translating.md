@@ -16,7 +16,7 @@ Pilots decide by these texts whether they may fly. A ban that is lost in transla
 | `translations/<lang>/<source>.json` | the translation of a text by a machine: `"<id>": "Steep meadow"` |
 | `translations/<lang>/people/<source>.json` | that by a person: `"<id>": { "text": "Steep meadow", "date": "2027-01-15", "issue": 123 }`. It is published instead of the one by a machine, which is not wanted then |
 
-The id is made from the published text: in `languages/` from the words, in `translations/` from the language and the words. So when the
+The id is made from the published text: in `languages/` from the text as it is, in `translations/` from the language and the words without a look at white space. So when the
 source changes a text, its old language and translation end by themselves, and the new text is listed as missing. A translation also ends
 when the language is repaired. The same text in many places needs only one entry. Take the ids from the lists of the commands.
 
@@ -72,7 +72,7 @@ are examples. Keep them outside the repository.
    node src/update-translations.mjs compare en ../translations.json
    ```
 
-   Without a file it compares all machine translations that are stored, and none by people. It does not compare wind directions: too many hits were
+   Without a file it compares the machine translations that are published, and none by people. It does not compare wind directions: too many hits were
    false, such as the French word “NE”. The second model has to look at them; “O” in French is “W” in English.
 6. Let the second model read every text and correct the errors.
 7. Add the translations and check the files. `add` refuses markup, contacts that the original does not have, and signs

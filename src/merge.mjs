@@ -135,7 +135,7 @@ export function groupTexts(entries) {
 }
 
 /** One text of a group: that of the first source, with the known language and all sources. */
-export function joinedText(group) {
+function joinedText(group) {
   const [first] = group;
   if (group.length === 1) return first;
   const sources = unique(group.map(({ source }) => source));

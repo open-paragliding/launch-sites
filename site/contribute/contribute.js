@@ -598,7 +598,7 @@ function translateTexts(site, shown) {
   loadTranslations(layer, area, shown.map(({ entry }) => entry), PAGE_LANGUAGE, (dictionaries) => {
     if (!isLatest()) return;
     open = open.filter(({ entry, element }) => {
-      const translation = translationOf(entry, dictionaries);
+      const translation = translationOf(entry, dictionaries, PAGE_LANGUAGE);
       if (!translation) return true;
       const next = element.nextElementSibling;
       const button = next?.classList.contains("unfold") ? next : undefined;

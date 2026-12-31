@@ -15,7 +15,7 @@ import { makeSets, readSources } from "../src/pipeline.mjs";
 import { planEntry } from "../src/queue-worker.mjs";
 import { formatJson } from "../src/source.mjs";
 import { checkTextFiles, idInLanguage, idOfWords, textFileErrors } from "../src/text-files.mjs";
-import { readTranslations, translationChoice } from "../src/translations.mjs";
+import { chooseTranslations, readTranslations } from "../src/translations.mjs";
 import { addLanguages, missingLanguages, unusedLanguages } from "../src/update-languages.mjs";
 import { addTranslations, missingTranslations } from "../src/update-translations.mjs";
 import { issueBody, repository, site } from "./sites.mjs";
@@ -161,7 +161,7 @@ test("English texts of ParaglidingEarth take no translation away from the texts 
     sites.map((it) => (it.texts ? { ...it, texts: Object.fromEntries(Object.entries(it.texts).map(([topic, list]) => [topic, list.map((text) => ({ ...text, lang: "en" }))])) } : it));
   const sources = input.sources.map((source) => (source.key === "pge" ? { ...source, launches: inEnglish(source.launches), landings: inEnglish(source.landings) } : source));
   const sets = makeSets({ ...input, sources });
-  const choose = translationChoice(sets.filter(({ kind }) => kind === "source"), "en", english);
+  const { choose } = chooseTranslations(sets.filter(({ kind }) => kind === "source"), "en", english);
   for (const id of ["ffvl", "combined-by-sa"]) {
     const { launches, landings } = sets.find((set) => set.id === id);
     const entries = [...launches, ...landings].flatMap(({ texts = {} }) => Object.values(texts).flat()).filter(({ source }) => source === "ffvl");

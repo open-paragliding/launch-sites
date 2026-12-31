@@ -190,7 +190,7 @@ export function buildFiles(given, { sourceCommit, translations = buildTranslatio
   const [licence, notice] = [licenceText(set), noticeText(set, languages)];
   let archive;
   if (set.kind === "combined") {
-    const english = translations.textsFor(keys, ARCHIVE_LANGUAGE);
+    const english = translations.translationsInto(ARCHIVE_LANGUAGE);
     archive = zipOf(new Map([
       ...KINDS.map((kind) => [`${kind}.geojson`, buildGeoJson(translatedPlaces(set[kind], ARCHIVE_LANGUAGE, english))]),
       ["LICENSE.txt", licence],

@@ -5,12 +5,12 @@
 // The areas are one division of the map, made from the originals of all sources together: every tile is inside one, whatever
 // the language, the source and the set.
 
-import { groupTexts, joinedText } from "../merge.mjs";
-import { sourceOf } from "../model.mjs";
+import { joinTexts } from "../merge.mjs";
+import { sourceOf, wordsOf } from "../model.mjs";
 import { formatJson } from "../source.mjs";
 import { idInLanguage } from "../text-files.mjs";
 import { sha256, TILE_SIZE_DEGREES, tileIndexOf } from "../tiles.mjs";
-import { isTranslated, translationChoice } from "../translations.mjs";
+import { chooseTranslations } from "../translations.mjs";
 
 /** The folder beside those of the sets, so no set can have this name. */
 export const TRANSLATIONS = "translations";
@@ -32,31 +32,23 @@ function collect(sets) {
     const { latIndex, lonIndex } = tileIndexOf(lat, lon);
     return `${latIndex * TILE_SIZE_DEGREES - 90} ${lonIndex * TILE_SIZE_DEGREES - 180}`;
   };
-  const note = (place, { lang, text }) => {
-    const id = idInLanguage({ lang, text });
-    const known = texts.get(id) ?? { lang, text };
-    if (known.lang !== lang || known.text !== text) throw new Error(`Two texts have the id ${id}. The ids need more digits`);
-    texts.set(id, known);
-    const cell = cellOf(place);
-    cells.set(cell, (cells.get(cell) ?? new Set()).add(id));
-    return { id, cell };
-  };
-  const use = (used, { id, cell }) => used.set(id, (used.get(id) ?? new Set()).add(cell));
-
   const sources = new Map(sets.filter(({ kind }) => kind === "source").map((set) => [set.id, { set, used: new Map() }]));
-  for (const { set, used } of sources.values()) {
-    for (const place of placesOf(set)) for (const entry of Object.values(place.texts ?? {}).flat()) use(used, note(place, entry));
-  }
-  // A joined place can be in another cell than its members, and a joined text can be one that no source has: the spelling of one
-  // with the language of another. It is in the files of the source that has the spelling.
-  for (const place of sets.filter(({ kind }) => kind === "combined").flatMap(placesOf)) {
-    const members = [...new Set(place.members.map((id) => sourceOf({ id })))].flatMap((key) => sources.get(key) ?? []);
-    for (const group of Object.values(place.texts ?? {}).flatMap(groupTexts)) {
-      const noted = note(place, joinedText(group));
-      const holders = members.filter(({ used }) => used.has(noted.id));
-      const spelled = members.filter(({ used }) => used.has(idInLanguage(group[0])));
-      for (const { used } of holders.length > 0 ? holders : spelled.slice(0, 1)) use(used, noted);
+  /** Notes the texts of a place for those of some sources that `has` accepts. */
+  const note = (place, keys, has) => {
+    const cell = cellOf(place);
+    for (const entry of Object.values(place.texts ?? {}).flat()) {
+      const id = idInLanguage(entry);
+      const known = texts.get(id) ?? entry;
+      if (known.lang !== entry.lang || wordsOf(known.text) !== wordsOf(entry.text)) throw new Error(`Two texts have the id ${id}. The ids need more digits`);
+      texts.set(id, known);
+      cells.set(cell, (cells.get(cell) ?? new Set()).add(id));
+      for (const { used } of keys.flatMap((key) => sources.get(key) ?? [])) if (has(used, id)) used.set(id, (used.get(id) ?? new Set()).add(cell));
     }
+  };
+  for (const { set } of sources.values()) for (const place of placesOf(set)) note(place, [set.id], () => true);
+  // A joined place can be in another cell than the member that has the text.
+  for (const place of sets.filter(({ kind }) => kind === "combined").flatMap((set) => placesOf(joinTexts(set)))) {
+    note(place, [...new Set(place.members.map((id) => sourceOf({ id })))], (used, id) => used.has(id));
   }
   return { texts, cells, sources };
 }
@@ -133,15 +125,16 @@ export function buildTranslations(sets = [], stored = new Map()) {
   const order = new Map([...new Set(areas.values())].map((area) => [area, area.split("_").map(Number)]).sort(([, a], [, b]) => a[0] - b[0] || a[1] - b[1]).map(([area], index) => [area, index]));
   const files = new Map();
   const languages = [];
-  /** The translations by the ids of the texts, by language and source. */
+  /** The translations of all texts by their ids, by language. */
   const chosen = new Map();
   for (const lang of [...stored.keys()].sort(compare)) {
-    const choose = translationChoice([...sources.values()].map(({ set }) => set), lang, stored.get(lang));
-    const all = new Map([...texts].map(([id, entry]) => [id, choose(entry)]).filter(([, translation]) => translation));
+    const { choose } = chooseTranslations(sets, lang, stored.get(lang));
+    // A machine gives back what was in the language already.
+    const isNew = ([id, translation]) => translation && (translation.isByPerson || wordsOf(translation.text) !== wordsOf(texts.get(id).text));
+    const translations = new Map([...texts].map(([id, entry]) => [id, choose(entry)]).filter(isNew));
+    chosen.set(lang, translations);
     const listed = [];
     for (const [source, { used }] of sources) {
-      const translations = new Map([...used.keys()].filter((id) => all.has(id) && isTranslated(source, all.get(id))).map((id) => [id, all.get(id)]));
-      chosen.set(`${lang} ${source}`, translations);
       const byArea = new Map();
       for (const [id, places] of used) {
         const translation = translations.get(id);
@@ -166,6 +159,6 @@ export function buildTranslations(sets = [], stored = new Map()) {
     files,
     areaOf: ({ south, west }) => areas.get(`${south} ${west}`),
     languages,
-    textsFor: (keys, lang) => new Map(keys.flatMap((key) => [...(chosen.get(`${lang} ${key}`) ?? [])])),
+    translationsInto: (lang) => chosen.get(lang) ?? new Map(),
   };
 }

@@ -12,14 +12,18 @@ import path from "node:path";
 import process from "node:process";
 
 import { isObject } from "./fields.mjs";
+import { wordsOf } from "./model.mjs";
 import { formatJson, isMissing, readJson } from "./source.mjs";
 import { sha256 } from "./tiles.mjs";
 
 const shortHash = (text) => sha256(text).slice(0, 16);
-/** The id in languages/: of the words, whatever their language. */
+/** The id in languages/: of the text as it is written, whatever its language. */
 export const idOfWords = (text) => shortHash(text);
-/** The id in translations/ and in the published files: “NO” in French is another text than “NO” in English. */
-export const idInLanguage = ({ lang, text }) => shortHash(`${lang}\n${text}`);
+/**
+ * The id in translations/ and in the published files, of the words in their language: “NO” in French is another text than “NO”
+ * in English. White space makes no difference, so a joined text has the id of the member with its language.
+ */
+export const idInLanguage = ({ lang, text }) => shortHash(`${lang}\n${wordsOf(text)}`);
 
 export const textFile = ({ folder }, key) => `${folder}/${key}.json`;
 
