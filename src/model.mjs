@@ -18,6 +18,9 @@ export function cleanText(value) {
   return /[\p{L}\p{N}]/u.test(text) ? text : undefined;
 }
 
+/** The words of a text, to compare texts: equal for signs in another Unicode form and for other white space. */
+export const wordsOf = (text) => text.normalize("NFC").replace(/\s+/gu, " ").trim();
+
 /** Position from numbers or texts; undefined when it is missing, 0/0 or impossible. */
 export function positionOf(latitude, longitude) {
   if (latitude === "" || longitude === "" || latitude == null || longitude == null) return undefined;
@@ -80,8 +83,9 @@ export function freeTexts({ name, otherNames, level, radio, texts }) {
   return found.filter(([, text]) => typeof text === "string").map(([field, text]) => ({ field, text }));
 }
 
-/** Whether a list of `texts` has a machine translation. People write no such entry, see docs/v2/format.md. */
-export const isTranslated = (entries) => Array.isArray(entries) && entries.some((entry) => entry?.machineTranslations !== undefined);
+/** Whether a list of `texts` has what only the build adds. People write no such entry, see docs/v2/format.md. */
+export const hasAdditions = (entries) =>
+  Array.isArray(entries) && entries.some((entry) => entry?.machineTranslations !== undefined || entry?.sources !== undefined);
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const isList = (check) => (value) => Array.isArray(value) && value.length > 0 && value.every(check);
@@ -97,9 +101,12 @@ const hasOnly = (value, names) => isObject(value) && Object.keys(value).every((n
 
 /** An entry of `texts`. `text` is the original; the translations are texts by the tags of their languages. */
 const isTextEntry = (entry) =>
-  hasOnly(entry, ["source", "lang", "text", "machineTranslations"]) &&
+  hasOnly(entry, ["source", "sources", "lang", "text", "machineTranslations"]) &&
   isFilled(entry.source) && isLanguage(entry.lang) && isFilled(entry.text) &&
+  isMissingOr(areSourcesWith(entry.source))(entry.sources) &&
   isMissingOr(areTranslations(entry.lang))(entry.machineTranslations);
+const areSourcesWith = (first) => (value) =>
+  isList(isSourceKey)(value) && value.length > 1 && value[0] === first && new Set(value).size === value.length;
 const areTranslations = (original) => (value) =>
   isObject(value) && Object.keys(value).length > 0 &&
   Object.entries(value).every(([lang, text]) => isLanguage(lang) && !["und", original].includes(lang) && isFilled(text));

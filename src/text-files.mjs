@@ -114,6 +114,12 @@ export async function addEntries(root, kind, { sources, wanted, stored }, given,
   return [...given.keys()].filter((id) => !known.has(id));
 }
 
+/** Adds entries to the file of one source, without a look at the texts. */
+export async function putEntries(root, kind, key, added) {
+  const stored = await readTextFiles(root, kind, [{ key }]);
+  await write(root, kind, { key }, { ...stored.get(key), ...added });
+}
+
 /** The entries that no text can have any more, as `{ source, id }`; `isRemoved` also takes them out of the files. */
 export async function unusedEntries(root, kind, { sources, wanted, stored }, { isRemoved = false } = {}) {
   const unused = [];

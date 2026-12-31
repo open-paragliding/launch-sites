@@ -13,8 +13,8 @@ is in [Contacts](contacts.md#have-your-contact-or-name-removed).
 [
   { "id": "pge:1", "field": "elevation", "was": 900, "value": 950, "reason": "read on the map board", "date": "2027-02-01", "issue": 12 },
   { "id": "pge:1", "field": "landings", "was": [{ "id": "pge:landing-1" }], "value": [{ "id": "pge:landing-1" }, { "id": "ffvl:landing-8" }], "reason": "I land there", "date": "2027-02-01", "issue": 12 },
-  { "id": "pge:2", "gone": true, "reason": "overgrown", "date": "2027-02-01", "issue": 13 },
-  { "id": "pge:landing-3", "gone": true, "reason": "built over", "date": "2027-02-01", "issue": 14 }
+  { "id": "pge:2", "gone": true, "reason": "overgrown", "date": "2027-02-01", "issue": 13, "textHash": "0a1b2c3d4e5f" },
+  { "id": "pge:landing-3", "gone": true, "reason": "built over", "date": "2027-02-01", "issue": 14, "textHash": "5f4e3d2c1b0a" }
 ]
 ```
 
@@ -31,12 +31,22 @@ source changes one of them, a person has to read the text again, and `outdated.t
 that replaces a value of the source (`was` has one) still counts: without it a closed place would be open again. One
 that fills an empty field (`was` is `null`) no longer counts.
 
-The weekly import puts these corrections, and new texts with words such as “closed”, into the issue “Changed texts to
-check”, or into a comment on it while it is open, before the import is merged. When that fails, the pull request of the
+When the source has taken over the corrected value, the import removes the correction in the same pull request, and
+its summary lists it. Else the correction would count again when the source returns to the old value. Of a text only
+the words are compared; when the source does not tell its language, the one that a person has told goes into
+[`languages/`](data.md#languages-of-texts). A correction that only tells a language is never removed. A correction stays when the source has written something else, or no longer has the record,
+which can be a passing fault.
+
+A removal has a `textHash` too, of the name, the texts, the status and the position of the record. When the source
+changes one of them, the place stays hidden and a person looks again: it can be open again, or the source has given
+the number to another place. If it is still gone, renew the hash; if not, delete the removal.
+
+The weekly import puts all these cases, corrections that count again, and new texts with words such as “closed”,
+into the issue “Changed texts to check”, or into a comment on it while it is open, before the import is merged. When that fails, the pull request of the
 import is closed, and the next import brings the list again. Read the texts, correct the marks or write new hashes with
 `node src/renew-text-hashes.mjs pge:1`, and close the issue with the pull request (`Closes #…`); it does not close by
-itself. The command takes the present texts, also for a new correction. When our own rules change the texts, `npm run check`
-fails, and the same command without an id renews the hashes.
+itself. The command takes the present texts, also for a new correction or removal. When our own rules change the
+texts, `npm run check` fails, and the same command without an id renews the hashes.
 
 A landing place that is gone also disappears from the launches that name it. For a launch or landing place with several
 `members`, each record needs its own correction; the page takes care of that.
@@ -58,7 +68,8 @@ which is `{}` as `value`. Bad directions that a contribution does not mention st
 A new text has the language that the person has chosen and is added to the published texts of its topic: it replaces
 none, in whatever language, and the same text is not added twice. “Edit this text” on the page names one text by a hash
 of it under “Published texts to replace”, and only this one is replaced, if it is in the same language or in an unknown
-one (`und`). A text that has got its [language from us](data.md#languages-of-texts) since the page was opened is still
+one (`und`). When several sources have the same text, it is replaced in the records of all of them. A text that has got
+its [language from us](data.md#languages-of-texts) since the page was opened is still
 found. When only the language of such a text is told, it stays the text of its source. When the edited text has
 changed or is gone, nothing is replaced: the new text comes beside the others, and the pull request says so. An added
 text goes into a record of the place that has no text of this topic, if there is one, so a change of the source does not

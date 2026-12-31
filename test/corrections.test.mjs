@@ -242,7 +242,7 @@ test("the check tells a text that an import has changed from one that our own ru
       dir: path.join(root, "sources/paraglidingearth"),
       adapter: pge,
       answer: { raw: geoJson([{ ...closed, flight_rules: text }]), date: new Date(Date.parse("2026-01-02T03:04:05.678Z") + days * 86_400_000) },
-      corrections: await readCorrections(root, "pge"),
+      root,
     });
   // As after a change of the rules.
   assert.match((await errors()).join(), /^pge:1 has other texts/u);

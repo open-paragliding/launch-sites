@@ -12,13 +12,16 @@ import { LANGUAGE_FILES, unknownTexts, unmarkedPlaces } from "./languages.mjs";
 import { readSources } from "./pipeline.mjs";
 import { addEntries, collectTexts, missingEntries, runCommand, unusedEntries } from "./text-files.mjs";
 
-async function readState(root) {
-  const { sources, languages } = await readSources(root);
+function stateOf({ sources, languages }) {
   const wanted = collectTexts(unmarkedPlaces(sources), unknownTexts, ({ topic, place }) => ({ topic, country: place.country }));
   return { sources, wanted, stored: languages };
 }
 
-export const missingLanguages = async (root) => missingEntries(await readState(root));
+const readState = async (root) => stateOf(await readSources(root));
+
+/** `input` is what readSources gives. */
+export const missingLanguagesIn = (input) => missingEntries(stateOf(input));
+export const missingLanguages = async (root) => missingLanguagesIn(await readSources(root));
 
 /** Returns the ids that no text in an unknown language has; with an error nothing is written. */
 export const addLanguages = async (root, list) =>

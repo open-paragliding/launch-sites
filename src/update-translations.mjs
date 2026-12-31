@@ -16,12 +16,15 @@ import { makeSets, readSources } from "./pipeline.mjs";
 import { addEntries, missingEntries, readTextFiles, runCommand, unusedEntries } from "./text-files.mjs";
 import { hasOtherContact, TRANSLATION_FILES, wantedTexts } from "./translations.mjs";
 
-async function readState(root) {
-  const input = await readSources(root);
+async function stateOf(root, input) {
   return { sources: input.sources, wanted: wantedTexts(makeSets(input)), stored: await readTextFiles(root, TRANSLATION_FILES, input.sources) };
 }
 
-export const missingTranslations = async (root) => missingEntries(await readState(root));
+const readState = async (root) => stateOf(root, await readSources(root));
+
+/** `input` is what readSources gives. */
+export const missingTranslationsIn = async (root, input) => missingEntries(await stateOf(root, input));
+export const missingTranslations = async (root) => missingTranslationsIn(root, await readSources(root));
 
 /** Returns the ids that no text has; with an error nothing is written. */
 export async function addTranslations(root, list) {

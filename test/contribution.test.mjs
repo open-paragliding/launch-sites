@@ -15,7 +15,7 @@ import { entryLists } from "../site/contribute/lists.js";
 import { contactProblems, withoutContacts } from "../site/contribute/personal-data.js";
 import { planContribution } from "../src/contribution.mjs";
 import { answerIssue, answerText, contributorTitle, openPullsByPerson, proposeContribution, withdrawContribution } from "../src/contribution-pull-request.mjs";
-import { applyCorrections, correctionErrors, correctionsFileErrors } from "../src/corrections.mjs";
+import { applyCorrections, correctionErrors, correctionsFileErrors, placeHashOf } from "../src/corrections.mjs";
 import { mergeSites } from "../src/merge.mjs";
 import { launchErrors } from "../src/model.mjs";
 import { makeSets } from "../src/pipeline.mjs";
@@ -617,10 +617,13 @@ test("a text has its language: it comes beside the published texts and replaces 
   assert.match(planWith({ "place-rules": "Steep", "replaced-texts": "rules 00000000" }).problems.join(), /these values already/u);
   // The edited text alone is replaced, also beside another one in its language.
   assert.deepEqual(rulesAfter(inputWith([entry("pge", "fr", "Pente")], [french]), { "text-language": "fr", ...edit(french) }), [entry("pge", "fr", "Pente"), mine("fr")]);
-  // The same words of another source or in another language are another text.
+  // The same words of another source are the same text, which is published once: whichever is named, all records get the new one.
   const twins = inputWith([entry("pge", "und", "Steep")], [entry("ffvl", "en", "Steep")]);
-  assert.deepEqual(rulesAfter(twins, { "text-language": "en", ...edit(entry("ffvl", "en", "Steep")) }), [entry("pge", "und", "Steep"), mine("en")]);
-  assert.deepEqual(rulesAfter(twins, { "text-language": "en", ...edit(entry("pge", "und", "Steep")) }), [mine("en"), entry("ffvl", "en", "Steep")]);
+  assert.deepEqual(rulesAfter(twins, { "text-language": "en", ...edit(entry("ffvl", "en", "Steep")) }), [mine("en")]);
+  for (const lang of ["und", "en"]) assert.deepEqual(rulesAfter(twins, { "text-language": "en", ...edit(entry("pge", lang, "Steep")) }), [mine("en")]);
+  // In two known languages they are two texts.
+  const apart = inputWith([entry("pge", "de", "Start")], [entry("ffvl", "en", "Start")]);
+  assert.deepEqual(rulesAfter(apart, { "text-language": "en", ...edit(entry("ffvl", "en", "Start")) }), [entry("pge", "de", "Start"), mine("en")]);
   // One that has changed meanwhile is not found: the new text comes beside it, also when there are others in its language.
   assert.deepEqual(rulesAfter(both, { "text-language": "fr", "replaced-texts": "rules 00000000" }), [unknown, german, mine("fr"), french]);
   assert.deepEqual(rulesAfter(both, { "text-language": "en", "replaced-texts": "rules 00000000" }), [unknown, german, mine("en"), french]);
@@ -876,10 +879,10 @@ test("a report about a launch that is gone names the launches close to it in oth
 
 test("a launch that is gone is removed with all its records", () => {
   const files = correctionsOf(plan({ ...GONE, "place-id": "pge:1" }));
-  const removal = { gone: true, reason: "I flew there", date: "2026-08-15", issue: 12 };
+  const removalOf = ([place]) => ({ id: place.id, gone: true, reason: "I flew there", date: "2026-08-15", issue: 12, textHash: placeHashOf(place) });
   assert.deepEqual(files, {
-    "corrections/pge.json": [{ id: "pge:1", ...removal }],
-    "corrections/ffvl.json": [{ id: "ffvl:7", ...removal }],
+    "corrections/pge.json": [removalOf(PGE.launches)],
+    "corrections/ffvl.json": [removalOf(FFVL.launches)],
   });
 });
 
