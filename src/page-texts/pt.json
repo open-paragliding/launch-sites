@@ -608,11 +608,11 @@
     "A person looks at what you send before it is published.": "Uma pessoa analisa os dados antes da publicação.",
     "Is something wrong at one of these as well?": "Há algo errado em algum destes também?",
     "Move the map until the ring is on the place": "Mova o mapa até o anel ficar sobre o local",
-    "Describe this launch yourself": "Descrever esta decolagem com minhas palavras",
-    "Describe this landing place yourself": "Descrever este pouso com minhas palavras",
+    "Add your own launch": "Adicionar minha própria decolagem",
+    "Add your own landing place": "Adicionar meu próprio pouso",
     "Correct the OpenStreetMap entry": "Corrigir o registro do OpenStreetMap",
-    "Write what you know yourself, and copy nothing from OpenStreetMap.": "Escreva o que você mesmo sabe e não copie nada do OpenStreetMap.",
-    "OpenStreetMap has these places close to it. You can add yours as well.": "O OpenStreetMap tem estes locais por perto. Você pode adicionar o seu mesmo assim.",
+    "This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.": "Este registro do OpenStreetMap fica separado dos outros dados. Você mesmo conhece um local aqui? Adicione-o com o que você sabe, não a partir deste registro.",
+    "The places of OpenStreetMap are hidden while you add yours.": "Os locais do OpenStreetMap ficam ocultos enquanto você adiciona o seu.",
     "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates. If it is right here, move the map away until the buttons appear, then back.": "Escolha você mesmo o local: mova o mapa até o anel ficar sobre ele, use “Minha localização” ou digite as coordenadas. Se for bem aqui, mova o mapa até os botões aparecerem e volte."
   }
 }

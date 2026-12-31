@@ -608,11 +608,11 @@
     "A person looks at what you send before it is published.": "Une personne relit les données avant publication.",
     "Is something wrong at one of these as well?": "Y a-t-il aussi une erreur sur l’un de ces sites ?",
     "Move the map until the ring is on the place": "Déplace la carte pour placer l’anneau sur le site",
-    "Describe this launch yourself": "Décrire ce décollage moi-même",
-    "Describe this landing place yourself": "Décrire cet atterrissage moi-même",
+    "Add your own launch": "Ajouter mon propre décollage",
+    "Add your own landing place": "Ajouter mon propre atterrissage",
     "Correct the OpenStreetMap entry": "Corriger la fiche OpenStreetMap",
-    "Write what you know yourself, and copy nothing from OpenStreetMap.": "Écris ce que tu sais toi-même et ne copie rien d’OpenStreetMap.",
-    "OpenStreetMap has these places close to it. You can add yours as well.": "OpenStreetMap contient ces sites à proximité. Tu peux quand même ajouter le tien.",
+    "This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.": "Cette fiche d’OpenStreetMap reste séparée des autres données. Tu connais toi-même un site ici ? Ajoute-le d’après ce que tu sais, pas d’après cette fiche.",
+    "The places of OpenStreetMap are hidden while you add yours.": "Les sites d’OpenStreetMap sont masqués pendant que tu ajoutes le tien.",
     "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates. If it is right here, move the map away until the buttons appear, then back.": "Choisis toi-même le site : déplace la carte pour placer l’anneau dessus, utilise « Ma position » ou saisis les coordonnées. S’il est juste ici, déplace la carte jusqu’à ce que les boutons apparaissent, puis reviens."
   }
 }

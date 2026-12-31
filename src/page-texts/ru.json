@@ -620,11 +620,11 @@
     "A person looks at what you send before it is published.": "Перед публикацией данные просматривает человек.",
     "Is something wrong at one of these as well?": "В каком-то из этих мест тоже есть ошибка?",
     "Move the map until the ring is on the place": "Двигайте карту, пока кольцо не окажется на нужном месте",
-    "Describe this launch yourself": "Описать этот старт самому",
-    "Describe this landing place yourself": "Описать эту посадку самому",
+    "Add your own launch": "Добавить свой старт",
+    "Add your own landing place": "Добавить свою посадку",
     "Correct the OpenStreetMap entry": "Исправить запись OpenStreetMap",
-    "Write what you know yourself, and copy nothing from OpenStreetMap.": "Пишите то, что знаете сами, и ничего не переписывайте из OpenStreetMap.",
-    "OpenStreetMap has these places close to it. You can add yours as well.": "Рядом есть места из OpenStreetMap. Своё место всё равно можно добавить.",
+    "This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.": "Эта запись OpenStreetMap хранится отдельно от остальных данных. Вы сами знаете место здесь? Добавьте его по своим данным, а не по этой записи.",
+    "The places of OpenStreetMap are hidden while you add yours.": "Места OpenStreetMap скрыты, пока вы добавляете своё.",
     "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates. If it is right here, move the map away until the buttons appear, then back.": "Выберите место сами: двигайте карту, пока кольцо не окажется на нём, нажмите «Где я» или введите координаты. Если оно прямо здесь, сдвиньте карту, пока не появятся кнопки, и верните назад."
   }
 }
