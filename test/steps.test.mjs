@@ -74,8 +74,8 @@ test("what was pressed comes back from the storage or an address as it was", () 
     { action: "gone", kind: "landing", id: "pge:landing-1", ...place },
     { action: "correct", kind: "launch", id: "pge:1", ...place, part: "send", draftId: "x" },
     { action: "add", kind: "launch", ...place, name: "Hill" },
-    { action: "add", isRing: true, view, name: "Hill", isLanding: true, isLocked: false },
-    { action: "add", isRing: true, lat: 47, lon: 11, view, name: "", isLanding: false, isLocked: true },
+    { action: "add", isRing: true, view, name: "Hill", isLanding: true, isAnew: false },
+    { action: "add", isRing: true, lat: 47, lon: 11, view, name: "", isLanding: false, isAnew: true },
   ];
   for (const value of all) assert.deepEqual(read(value), value);
 });

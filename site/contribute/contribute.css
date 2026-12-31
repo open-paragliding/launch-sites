@@ -236,9 +236,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 #placing-actions { margin-bottom: 0; }
 #placing #find { padding: 0; }
 #place-details .own { margin-bottom: 1rem; }
-#placing[data-far] :is(#placing-actions .add, #placing-intro, #placing-position, #placing-near), #placing:not([data-far]) :is(.zoom, #placing-far) { display: none; }
-#placing[data-locked] :is(#placing-actions .add, #placing-intro, #placing-position, #placing-near), #placing:not([data-locked]) :is(#placing-own, #placing-point, #find) { display: none; }
-[data-form-ring] #placing-own, body:not([data-form-ring]) #placing-point { display: none; }
+#placing[data-far] :is(#placing-actions .add, #placing-intro, #placing-position, #placing-near), #placing:not([data-far]) :is(.zoom, #placing-far, #placing-own, #find), #placing:not([data-anew]) #placing-own, #placing[data-anew] #placing-far { display: none; }
+#placing[data-locked] :is(#placing-actions .add, #placing-intro, #placing-position, #placing-near), #placing:not([data-locked]) #placing-point { display: none; }
 .placing #contributions { display: none; }
 /* On a phone the map and the question fill the screen. The question keeps its height, so the map keeps its own while the list of
    what is close comes and goes; the buttons stay at the lower edge. */

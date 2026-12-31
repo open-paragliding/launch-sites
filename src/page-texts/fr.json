@@ -2,7 +2,7 @@
   "name": "Français",
   "texts": {
     "Launches": "Décollages",
-    "Launches of OpenStreetMap": "Décollages OpenStreetMap",
+    "Places of OpenStreetMap": "Sites d’OpenStreetMap",
     "Landing places": "Atterrissages",
     "{metres} m": "{metres} m",
     "{kilometres} km": "{kilometres} km",
@@ -559,7 +559,7 @@
     "Correct the OpenStreetMap entry": "Corriger la fiche OpenStreetMap",
     "This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.": "Cette fiche d’OpenStreetMap reste séparée des autres données. Tu connais toi-même un site ici ? Ajoute-le d’après ce que tu sais, pas d’après cette fiche.",
     "The places of OpenStreetMap are hidden while you add yours.": "Les sites d’OpenStreetMap sont masqués pendant que tu ajoutes le tien.",
-    "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates. If it is right here, move the map away until the buttons appear, then back.": "Choisis toi-même le site : déplace la carte pour placer l’anneau dessus, utilise « Ma position » ou saisis les coordonnées. S’il est juste ici, déplace la carte jusqu’à ce que les boutons apparaissent, puis reviens.",
+    "Describe the place from what you know. Find it on the map yourself.": "Décris le site d’après ce que tu sais. Trouve-le toi-même sur la carte.",
     "Edit wind": "Modifier le vent",
     "Correct": "Corriger",
     "If you only know its language, choose it below.": "Si tu connais seulement la langue du texte, choisis-la ci-dessous.",

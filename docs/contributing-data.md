@@ -88,14 +88,22 @@ within 3 km the pull request says so. Up to 50 m from a published landing place,
 it is linked, no record is made, and the pull request says so. A launch of OpenStreetMap gets none: its set has no records of
 ours. An edit of the issue can give the points other numbers, but only until the merge.
 
+The map shows the places of OpenStreetMap, launches and landing places, only when the person switches them on, and their files are
+loaded only then. One that a link names opens all the same, alone.
+
 Where OpenStreetMap has a place, a person can add their own, for the sets that OpenStreetMap is not in. It comes from what the
 person knows: the form is empty and names no place of OpenStreetMap, and from the ring to the sent form the map does not show
-the places of OpenStreetMap, so nobody can trace them. A ring that starts within 10 m of one could pass its position
-on, so it is locked until the person moves it at least 10 m away, types a position or uses “My position”. Seen from far away,
-where a pixel is more than that, it has to be three pixels: a new size of the page shifts the map by one or two. After that they
-can also move it back. The ring for a new landing place of a launch does the same, also in a correction, where the places of
-OpenStreetMap are hidden as soon as the form asks for a tap on the map. Both places stay on the map, as nothing compares the
-two sets. The pull request still lists the launches of OpenStreetMap close by; there the same place is no reason to refuse it.
+the places of OpenStreetMap, so nobody can trace them. When one of them is open, or the ring would start within 10 m of one, the
+map goes out to about 40 km and 5 to 10 km to a random side, so that the person looks for their place anew.
+
+The ring for a new landing place of a launch starts on the launch. So that nobody sends that by mistake, it is locked until the person
+moves it at least 10 m away or uses “My position”. Seen from far away, where a pixel is more than that, it has to be three pixels: a
+new size of the page shifts the map by one or two. After that they can also move it back. A tap within 10 m of a place of
+OpenStreetMap that was shown before locks it too. In a correction the places of OpenStreetMap are hidden as soon as the form asks
+for a tap on the map.
+
+Both places stay on the map, as nothing compares the two sets. The pull request still lists the launches of OpenStreetMap close by;
+there the same place is no reason to refuse it.
 
 The pull request of a contribution is open only while its issue is open and valid. After five for one issue start the
 next one: `gh workflow run contribution.yml -R open-paragliding/launch-sites -f issue=12`.

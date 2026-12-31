@@ -61,10 +61,9 @@ export function keepMiddle(map) {
  * @param lookAround gives for a place and the kinds a promise of `{ content, said, near, isSame, isChecked }`: the elements to show, the
  * same in a sentence, the kinds of which something is close, whether that is so close that the button takes it, and whether all
  * could be looked at
- * @param onUnlock is called when the person has chosen a place for a ring that was locked
  * @param onAdd is called with the kind, the place and what was asked for
  */
-export function placer(map, { positionText, personText, lookAround, onUnlock, onAdd }) {
+export function placer(map, { positionText, personText, lookAround, onAdd }) {
   /**
    * What the person adds: `{ kinds, buttons, lockedAt }`; null while they do not. A locked ring is where the page has put it, and
    * nothing can be added until the person has moved it away from there or gives a position.
@@ -117,7 +116,6 @@ export function placer(map, { positionText, personText, lookAround, onUnlock, on
     if (!asked?.lockedAt) return;
     asked.lockedAt = null;
     aim();
-    onUnlock();
   }
 
   /** How far a locked ring is from its place, in pixels. */

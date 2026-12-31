@@ -30,12 +30,14 @@ const ROOT = new URL("../", import.meta.url);
 /** The parts of the sets on the map: `kind` is the list in the manifest and in a tile. Those with one `entry` share a switch. */
 const LAYERS = [
   { id: "combined-by-sa", kind: "launches", entry: "launches", title: t("Launches"), color: "--launch" },
-  { id: "osm", kind: "launches", entry: "launches-osm", title: t("Launches of OpenStreetMap"), color: "--launch-osm" },
+  { id: "osm", kind: "launches", entry: "osm", title: t("Places of OpenStreetMap"), color: "--launch-osm" },
   { id: "combined-by-sa", kind: "landings", entry: "landings", title: t("Landing places"), color: "--landing" },
-  { id: "osm", kind: "landings", entry: "landings", title: t("Landing places"), color: "--landing" },
+  { id: "osm", kind: "landings", entry: "osm", title: t("Places of OpenStreetMap"), color: "--landing" },
 ];
 /** The set whose names are searched. */
 const SEARCHED_SET = "combined-by-sa";
+/** So far from a place of OpenStreetMap the ring starts: a phone shows 40 km in the Alps, and the spot is not below the ring. */
+const ANEW = { zoom: 10, minMetres: 5000, maxMetres: 10_000 };
 /** From this zoom on the launches or landing places are loaded. */
 const MIN_ZOOMS = { launches: 7, landings: 10 };
 /** The map goes at least so close to a place that it shows. */
@@ -131,11 +133,6 @@ const placing = placer(map, {
   positionText,
   personText: (place) => person.textAt(place),
   lookAround: (place, kinds) => (current ? lookAroundPoint(place) : lookAround(place, kinds)),
-  onUnlock() {
-    if (current) return;
-    opened = { ...opened, isLocked: false };
-    saveStep();
-  },
   onAdd(kind, place, asked) {
     if (current) {
       setPoint(place);
@@ -148,8 +145,11 @@ const placing = placer(map, {
   },
 });
 
-/** The entries of LAYERS that are published, with `manifestUrl, sources, translations, tiles, loads, group, sites, markers`. */
+/** The entries of LAYERS that are loaded, with `manifestUrl, sources, translations, tiles, loads, group, sites, markers`. */
 const layers = [];
+/** What each switch shows, by `entry`. The places of OpenStreetMap are off until the person switches them on. */
+const groups = new Map(LAYERS.map(({ id, entry }) => [entry, id === "osm" ? L.layerGroup() : L.layerGroup().addTo(map)]));
+const isOsmOn = () => map.hasLayer(groups.get("osm"));
 /** Whether places are missing on the map because a file could not be loaded. */
 let isIncomplete = false;
 let isLoading = false;
@@ -165,43 +165,45 @@ async function load(url) {
 const readJson = async (url) => (await load(url)).json();
 const readText = async (url) => (await load(url)).text();
 
-/** Loads the lists of the tiles. Returns whether all of them are there. */
-async function loadCatalog() {
-  let isComplete = true;
-  const { sets } = await readJson(new URL("index.json", ROOT));
-  const credits = [];
-  const groups = new Map();
-  for (const id of new Set(LAYERS.map((layer) => layer.id))) {
-    const entry = sets.find((set) => set.id === id);
-    if (!entry) continue;
-    const manifestUrl = new URL(entry.formats[FORMAT], ROOT);
-    const manifest = await readJson(manifestUrl).catch(() => null);
-    if (!manifest) {
-      isComplete = false;
-      continue;
-    }
-    credits.push(entry.attributionShort);
-    if (id === SEARCHED_SET) {
-      searchFiles = Object.fromEntries(Object.values(LISTS).map((kind) => [
-        kind, Object.fromEntries(["names", "otherNames", "ids"].map((name) => [name, new URL(manifest[kind][name].path, manifestUrl)])),
-      ]));
-    }
-    for (const layer of LAYERS.filter((it) => it.id === id)) {
-      if (!groups.has(layer.entry)) groups.set(layer.entry, L.layerGroup().addTo(map));
-      const { tiles } = manifest[layer.kind];
-      const sources = manifest.sources.map(({ key }) => key);
-      layers.push({ ...layer, manifestUrl, sources, translations: manifest.translations ?? [], tiles, loads: new Map(), group: groups.get(layer.entry), sites: new Map(), markers: L.layerGroup() });
-    }
+/** Loads the list of the tiles of a set, as index.json names it. */
+async function loadSet({ id, formats }) {
+  const manifestUrl = new URL(formats[FORMAT], ROOT);
+  const manifest = await readJson(manifestUrl);
+  if (id === SEARCHED_SET) {
+    searchFiles = Object.fromEntries(Object.values(LISTS).map((kind) => [
+      kind, Object.fromEntries(["names", "otherNames", "ids"].map((name) => [name, new URL(manifest[kind][name].path, manifestUrl)])),
+    ]));
+  }
+  for (const layer of LAYERS.filter((it) => it.id === id)) {
+    const { tiles } = manifest[layer.kind];
+    const sources = manifest.sources.map(({ key }) => key);
+    layers.push({ ...layer, manifestUrl, sources, translations: manifest.translations ?? [], tiles, loads: new Map(), group: groups.get(layer.entry), sites: new Map(), markers: L.layerGroup() });
   }
   showOsm();
-  byId("credits").textContent = t("Launches and landing places: {credits}", { credits: credits.join("; ") });
-  // The launches first.
-  for (const { entry, title, kind, color } of new Map(LAYERS.map((layer) => [layer.entry, layer])).values()) {
-    if (groups.has(entry)) layerControl.addOverlay(groups.get(entry), `<span class="key ${kind} ${color.slice(2)}"></span> ${escapeHtml(title)}`);
+}
+
+/** The set of OpenStreetMap in index.json, if it is published. */
+let osmSet;
+/** Loads what the map needs at first. Returns whether all of it is there. */
+async function loadCatalog() {
+  const { sets } = await readJson(new URL("index.json", ROOT));
+  const published = [...new Set(LAYERS.map(({ id }) => id))].map((id) => sets.find((set) => set.id === id)).filter(Boolean);
+  osmSet = published.find(({ id }) => id === "osm");
+  byId("credits").textContent = t("Launches and landing places: {credits}", { credits: published.map(({ attributionShort }) => attributionShort).join("; ") });
+  for (const [entry, group] of groups) {
+    const parts = LAYERS.filter((layer) => layer.entry === entry && published.some(({ id }) => id === layer.id));
+    const keys = parts.map(({ kind, color }) => `<span class="key ${kind} ${color.slice(2)}"></span>`).join("");
+    if (parts.length > 0) layerControl.addOverlay(group, `${keys} ${escapeHtml(parts[0].title)}`);
   }
-  return isComplete;
+  await Promise.all(published.filter((set) => set !== osmSet).map(loadSet));
+  return true;
 }
 const catalog = loadCatalog().catch(() => false);
+/** The set of OpenStreetMap is loaded only when its places are switched on or one of them is open. */
+const loadOsm = once(async () => {
+  await catalog;
+  if (osmSet) await loadSet(osmSet);
+});
 
 /** A square on the canvas of the map, for landing places. Leaflet has only circles of a fixed size there. */
 const SquareMarker = L.CircleMarker.extend({
@@ -217,7 +219,7 @@ const SquareMarker = L.CircleMarker.extend({
 
 const markerStyle = ({ color }) => ({ radius: 7, weight: 2, color: cssColor("--launch-line"), fillColor: cssColor(color), fillOpacity: 1 });
 
-/** Where the translations of the texts of a loaded place are: `{ layer, area }`. */
+/** Where the translations of the texts of a loaded place are, and its marker: `{ layer, area, marker }`. */
 const homes = new WeakMap();
 const loadTranslations = translationLoader(readJson);
 
@@ -226,7 +228,6 @@ async function loadTile(layer, tile) {
   const Marker = layer.kind === "landings" ? SquareMarker : L.CircleMarker;
   for (const site of content[layer.kind]) {
     layer.sites.set(site.id, site);
-    homes.set(site, { layer, area: tile.area });
     for (const { id } of site.landings ?? []) {
       if (!launchesOf.has(id)) launchesOf.set(id, new Map());
       launchesOf.get(id).set(site.id, site);
@@ -241,6 +242,7 @@ async function loadTile(layer, tile) {
       if (!current) openSite(site);
     });
     layer.markers.addLayer(marker);
+    homes.set(site, { layer, area: tile.area, marker });
   }
   raiseLaunches();
 }
@@ -252,6 +254,8 @@ function raiseLaunches() {
   }
 }
 
+/** The marker of the open place of OpenStreetMap: it is there also while the others are switched off. */
+let osmMarker = null;
 /**
  * A person sets a new place from what they know, not from OpenStreetMap: until it is sent, the map is without its places, also while a
  * tap on it can be the spot of a new landing place.
@@ -262,19 +266,25 @@ function showOsm() {
     if (id === "osm" && isHidden) group.removeLayer(markers);
     else if (!group.hasLayer(markers)) group.addLayer(markers);
   }
+  if (!isOsmOn()) osmMarker?.remove();
+  osmMarker = !isHidden && opened?.id && isOfOsm(opened) ? homes.get(loadedSite(opened.id))?.marker : null;
+  osmMarker?.addTo(map);
   map.getContainer().toggleAttribute("data-without-osm", isHidden);
   raiseLaunches();
 }
-map.on("overlayadd", raiseLaunches);
-map.on("overlayadd overlayremove", () => showHint());
+map.on("overlayadd overlayremove", () => {
+  showOsm();
+  updateMap();
+});
 
 /**
- * Loads the launches and landing places of an area, or only those of some kinds. Returns whether all of them are there; a
- * file that fails is tried again the next time.
+ * Loads the launches and landing places of an area, or only those of some kinds, with those of OpenStreetMap or without. Returns
+ * whether all of them are there; a file that fails is tried again the next time.
  */
-async function loadArea({ south, west, north, east }, kinds = ["launches", "landings"]) {
-  const hasCatalog = await catalog;
-  const loads = layers.filter(({ kind }) => kinds.includes(kind)).flatMap((layer) =>
+async function loadArea({ south, west, north, east }, hasOsm, kinds = ["launches", "landings"]) {
+  const hasOwn = await catalog;
+  const hasCatalog = (!hasOsm || (await loadOsm().then(() => true, () => false))) && hasOwn;
+  const loads = layers.filter(({ id, kind }) => (hasOsm || id !== "osm") && kinds.includes(kind)).flatMap((layer) =>
     layer.tiles
       .filter((tile) => tile.south <= north && tile.north >= south && tile.west <= east && tile.east >= west)
       .map((tile) => {
@@ -365,7 +375,7 @@ async function updateMap() {
   if (kinds.length > 0) {
     const bounds = map.getBounds();
     const area = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
-    isIncomplete = !(await loadArea(area, kinds));
+    isIncomplete = !(await loadArea(area, isOsmOn(), kinds));
   }
   // The map has moved on: the newer update shows its own state.
   if (update !== lastUpdate) return;
@@ -374,7 +384,7 @@ async function updateMap() {
   const { lat, lng } = map.getCenter().wrap();
   let isEmpty = true;
   for (const [kind, limit] of Object.entries(CENTRE_COUNTS)) {
-    const nearest = kinds.includes(LISTS[kind]) ? sitesNear(kind, { lat, lon: lng }).slice(0, limit) : [];
+    const nearest = kinds.includes(LISTS[kind]) ? listed(sitesNear(kind, { lat, lon: lng })).slice(0, limit) : [];
     byId(`centre-${LISTS[kind]}`).replaceChildren(...siteList(nearest));
     byId(`centre-${LISTS[kind]}`).previousElementSibling.hidden = nearest.length === 0;
     if (nearest.length > 0) isEmpty = false;
@@ -418,15 +428,15 @@ function show(id, title) {
   byId("task").hidden = !isTask;
   document.body.dataset.view = id;
   document.body.toggleAttribute("data-map", MAP_PARTS.includes(current?.part));
-  document.body.toggleAttribute("data-form-ring", current?.part === RING);
   byId("contributions").hidden = isTask;
   // While a form is open, the map is for its places.
   byId("here").hidden = isTask;
   byId("add-place").hidden = id !== "start";
   byId("find").hidden = !["start", "place"].includes(id);
   // Here the person can also type where the place is; above the map a phone has no room for it.
-  const isAsked = id === "placing" && opened.isLocked;
-  if (isAsked) {
+  const isAnew = id === "placing" && Boolean(opened.isAnew);
+  byId("placing").toggleAttribute("data-anew", isAnew);
+  if (isAnew) {
     byId("find").hidden = false;
     byId("placing-own").after(byId("find"));
   } else if (byId("placing").contains(byId("find"))) document.querySelector("main").prepend(byId("find"));
@@ -466,17 +476,30 @@ function showRing(asks, at) {
   map.getContainer().focus({ preventScroll: true });
 }
 
-/** The position of a place of OpenStreetMap must not get into a contribution unnoticed, so a ring that starts on one is locked. */
+/** The position of a place of OpenStreetMap must not get into a contribution unnoticed. Who was never shown one here has not looked at it. */
 const isOnOsm = (place) => Object.keys(LISTS).some((kind) => sitesNear(kind, place, ON_METRES).some(({ site }) => isOfOsm(site)));
 
+/** The place of OpenStreetMap that is open or in the middle of the map. */
+const osmPlaceHere = () => (opened?.id && isOfOsm(opened) ? opened : isOnOsm(currentView()) ? currentView() : undefined);
+
+/** The map goes out and to a random side, so that the person finds their place without the one of OpenStreetMap. */
+function goAway({ lat, lon }) {
+  const metres = ANEW.minMetres + Math.random() * (ANEW.maxMetres - ANEW.minMetres);
+  const angle = Math.random() * 2 * Math.PI;
+  const degrees = metres / 111_195;
+  map.setMiddle(L.latLng(lat + degrees * Math.cos(angle), lon + (degrees * Math.sin(angle)) / Math.cos((lat * Math.PI) / 180)), ANEW.zoom);
+}
+
 /**
- * The person adds a place, perhaps one that they have searched, or a landing place beside one of OpenStreetMap. Without `at` the ring
- * starts in the middle of the map.
+ * The person adds a place, perhaps one that they have searched. The ring starts at `at`, else in the middle of the map, but far `from` a
+ * place of OpenStreetMap: then they look for theirs anew.
  */
-function startPlacing({ name = "", isLanding = false, at, isLocked = !at && (Boolean(opened?.isLocked) || isOnOsm(currentView())) } = {}) {
-  const asks = { name: cleanName(name), isLanding, isLocked };
-  signInFirst({ action: "add", isRing: true, lat: at?.lat, lon: at?.lon, view: currentView(), ...asks }, () => {
+function startPlacing({ name = "", isLanding = false, at, from = at || opened?.isAnew ? undefined : osmPlaceHere() } = {}) {
+  const asks = { name: cleanName(name), isLanding, isAnew: Boolean(from || opened?.isAnew) };
+  const { lat, lon } = from ?? at ?? {};
+  signInFirst({ action: "add", isRing: true, lat, lon, view: currentView(), ...asks }, () => {
     openStep({ ...asks, hasSignIn: Boolean(asked?.hasSignIn) });
+    if (from) goAway(from);
     showPlacing(at);
     saveStep();
   });
@@ -559,8 +582,8 @@ function signInFirst(ask, open, name = ask.name) {
     },
   };
   if (account?.isSignedIn()) return open();
-  const { id, lat, lon, isLanding, isLocked } = ask;
-  openStep({ id, lat, lon, name: ask.name, isLanding, isLocked }, { isForm: true, ask: { ...ask, hasSignIn: Boolean(asked?.hasSignIn) } });
+  const { id, lat, lon, isLanding, isAnew } = ask;
+  openStep({ id, lat, lon, name: ask.name, isLanding, isAnew }, { isForm: true, ask: { ...ask, hasSignIn: Boolean(asked?.hasSignIn) } });
   reset();
   map.closePopup();
   byId("task-title").textContent = ask.part === "wind" ? `${t("Edit wind")}${name ? `: ${name}` : ""}` : titleOf(ask, name);
@@ -574,12 +597,12 @@ function signInFirst(ask, open, name = ask.name) {
 }
 
 /** What the person has pressed, once more: the page was loaded anew, or the link of an e-mail has opened it. */
-async function askAgain({ action, kind, part, draftId, id, lat, lon, name, isLanding, isLocked, isRing, view, isFromLink }) {
+async function askAgain({ action, kind, part, draftId, id, lat, lon, name, isLanding, isAnew, isRing, view, isFromLink }) {
   const draft = readDrafts().find((it) => it.id === draftId);
   if (draft) startDraft(draft, part);
   else if (isRing) {
     if (view) map.setMiddle(L.latLng([view.lat, view.lon]), view.zoom);
-    startPlacing({ name, isLanding, isLocked, at: lat === undefined ? undefined : { lat, lon } });
+    startPlacing({ name, isLanding, ...(lat !== undefined && { [isAnew ? "from" : "at"]: { lat, lon } }) });
   } else if (!id) startForm(action, kind, { place: { lat, lon }, name, isLanding });
   else {
     showLoading();
@@ -643,7 +666,7 @@ async function lookAround(place, kinds) {
   const found = kinds.map((kind) => [kind, sitesNear(kind, place, NEAR_METRES)]);
   const lists = found.map(([kind, sites]) => [kind, withoutOsm(sites)]).filter(([, sites]) => sites.length > 0);
   // They are in a set of their own, so the same place is no duplicate in the others.
-  const hasOsm = found.some(([, sites]) => sites.some(({ site }) => isOfOsm(site)));
+  const hasOsm = found.some(([, sites]) => listed(sites).some(({ site }) => isOfOsm(site)));
   const metres = NEAR_METRES;
   const nothing = kinds.length > 1 ? t("No launch or landing place is known within {metres} m.", { metres }) : t("No landing place is known within {metres} m.", { metres });
   const isFree = isChecked && lists.length === 0 && !hasOsm;
@@ -662,6 +685,8 @@ async function lookAround(place, kinds) {
 const NEAR_QUESTIONS = { launch: t("These launches are close to it. Is it one of them?"), landing: t("These landing places are close to it. Is it one of them?") };
 const HIDDEN_OSM = t("The places of OpenStreetMap are hidden while you add yours.");
 const withoutOsm = (entries) => entries.filter(({ site }) => !isOfOsm(site));
+/** Without the places of OpenStreetMap when they are switched off, unless the list is about one of them, `id`. */
+const listed = (entries, id = "") => (isOsmOn() || isOfOsm({ id }) ? entries : withoutOsm(entries));
 
 /** A free spot of the map: says where it is, and offers to add a place there. */
 function showSpot(place) {
@@ -680,7 +705,6 @@ function showSpot(place) {
 function showPosition(place) {
   if (placing.isOn()) {
     map.setMiddle(L.latLng(place), Math.max(map.getZoom(), ADD_ZOOM));
-    placing.unlock();
     byId("placing-title").focus({ preventScroll: true });
     return;
   }
@@ -864,7 +888,7 @@ function showSite(site) {
     isLimited ? make("p", { className: `status ${site.status}` }, STATUS_NAMES[site.status] ?? site.status) : "",
     isOfOsm(site)
       ? make("div", { className: "own" },
-          actionButton({ launch: t("Add your own launch"), landing: t("Add your own landing place") }[kind], () => startPlacing({ isLanding: kind === "landing", at: site, isLocked: true }), "primary"),
+          actionButton({ launch: t("Add your own launch"), landing: t("Add your own landing place") }[kind], () => startPlacing({ isLanding: kind === "landing", from: site }), "primary"),
           make("p", { className: "hint" }, t("This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.")))
       : "",
     ...topicTexts([...warnings, ...others.filter(isUrgent)], shownTexts),
@@ -917,7 +941,7 @@ function showSite(site) {
   translateTexts(site, shownTexts);
   // The other end of a link can lie in a tile that the map has not needed yet.
   const isLatest = latest();
-  if (kind === "landing" || !linkedSites(site).every(({ site: it }) => it)) loadAround(site).then(() => isLatest() && showLinked(true));
+  if (kind === "landing" || !linkedSites(site).every(({ site: it }) => it)) loadAround(site, site.id).then(() => isLatest() && showLinked(true));
 }
 
 function actionButton(text, onClick, className = "") {
@@ -938,10 +962,13 @@ new IntersectionObserver(([{ intersectionRatio }]) => byId("place-more").setAttr
 const UNCHECKED = t("What is close to it could not be checked. Reload the page to try again.");
 const uncheckedNotice = () => make("p", { className: "problem" }, UNCHECKED);
 
-/** Loads what is around a place, wide enough for the landing places of a launch: at least 27 km to each side. */
-function loadAround({ lat, lon }) {
+/**
+ * Loads what is around a place, wide enough for the landing places of a launch: at least 27 km to each side. The places of
+ * OpenStreetMap come along when they are switched on, or when it is for one of them, `id`.
+ */
+function loadAround({ lat, lon }, id = "") {
   const width = Math.min(180, 0.25 / Math.cos((lat * Math.PI) / 180));
-  return loadArea({ south: lat - 0.25, north: lat + 0.25, west: lon - width, east: lon + width });
+  return loadArea({ south: lat - 0.25, north: lat + 0.25, west: lon - width, east: lon + width }, isOsmOn() || isOfOsm({ id }));
 }
 
 const isTouch = ({ pointerType }) => (pointerType ? pointerType === "touch" : matchMedia("(pointer: coarse)").matches);
@@ -1050,7 +1077,7 @@ const SAVE_DELAY_MS = 300;
 let saveTimer;
 /**
  * What the page shows: `{ id, lat, lon }` of a published place, which the address names too, or null at the start. For a new place
- * `{ name, isLanding, isLocked, hasSignIn }`: it is in the middle of the map, and only when its form is open it has its own `lat, lon`.
+ * `{ name, isLanding, isAnew, hasSignIn }`: it is in the middle of the map, and only when its form is open it has its own `lat, lon`.
  */
 let opened = null;
 /**
@@ -1168,7 +1195,7 @@ const loadedSite = (id) => {
  * Returns `{ site, isChecked }`.
  */
 async function findSite(id, at) {
-  let isChecked = await loadAround(at);
+  let isChecked = await loadAround(at, id);
   if (loadedSite(id)) return { site: loadedSite(id), isChecked };
   const kind = kindOf({ id });
   try {
@@ -1246,8 +1273,8 @@ function restoreStep() {
   else if (asked) askAgain(asked);
   else if (id) showById(id, { keepsView: Boolean(state?.view) });
   else if (opened) {
-    const { lat: ownLat, lon: ownLon, name = "", isLanding = false, isLocked = false, hasSignIn = false } = opened;
-    opened = { name, isLanding, isLocked, hasSignIn };
+    const { lat: ownLat, lon: ownLon, name = "", isLanding = false, isAnew = false, hasSignIn = false } = opened;
+    opened = { name, isLanding, isAnew, hasSignIn };
     showPlacing(ownLat === undefined ? undefined : { lat: ownLat, lon: ownLon });
   } else showStart();
 }
@@ -1597,7 +1624,7 @@ async function lookAroundPoint(place) {
   const isChecked = await loadAround(place);
   const found = sitesNear("landing", place, NEAR_METRES);
   const near = withoutOsm(found);
-  const hasOsm = near.length < found.length;
+  const hasOsm = near.length < listed(found).length;
   const problem = distanceToForm(place) > MAX_LANDING_METRES ? problemText(FAR_LANDING_PROBLEM) : "";
   const text = near.length > 0 ? NEAR_QUESTIONS.landing : isChecked && !hasOsm ? t("No landing place is known within {metres} m.", { metres: NEAR_METRES }) : "";
   return {
@@ -1662,7 +1689,7 @@ async function showLandings({ reach } = {}) {
   if (isOpen && byId("landing-near").children.length === 0) byId("landing-state").textContent = t("Looking for landing places …");
   byId("landing-new").hidden = !canHavePoints();
   showOsm();
-  const isChecked = !isOpen && landingIds.every(landingOf) ? true : await loadAround(formPlace());
+  const isChecked = !isOpen && landingIds.every(landingOf) ? true : await loadAround(formPlace(), current.site?.id);
   if (current !== about) return;
 
   const place = formPlace();
@@ -2274,7 +2301,7 @@ async function continueDraft({ id: draftId, action, kind, site: id, place }, for
     openForm(action, kind, { place: { ...place } }, draftId, form);
     return true;
   }
-  await loadAround(place);
+  await loadAround(place, id);
   if (!isLatest()) return undefined;
   const site = sitesNear(kind, place).map((entry) => entry.site).find((it) => it.id === id || it.members?.includes(id));
   if (site) openForm(action, kind, { site }, draftId, form);
@@ -2440,8 +2467,8 @@ function undo(topic) {
 
 /** What of the same kind is close to the place of the form, without itself: `{ near, isChecked }`. */
 async function sitesNearForm(kind, place, id) {
-  const isChecked = await loadAround(place);
-  return { near: sitesNear(kind, place, NEAR_METRES).filter(({ site }) => site.id !== id), isChecked };
+  const isChecked = await loadAround(place, id);
+  return { near: listed(sitesNear(kind, place, NEAR_METRES), id).filter(({ site }) => site.id !== id), isChecked };
 }
 
 /** The last question, `{ at }`: an answer to an earlier one comes too late. */
@@ -2482,7 +2509,7 @@ async function showNext(about, values) {
   byId("send-near").replaceChildren();
   if (about.action !== "gone") {
     const here = readPosition(values.position ?? "") ?? about.start;
-    const others = ["launch", "landing"].flatMap((kind) => sitesNear(kind, here, MORE_METRES)).filter(({ site }) => site.id !== about.site?.id)
+    const others = ["launch", "landing"].flatMap((kind) => listed(sitesNear(kind, here, MORE_METRES), about.site?.id)).filter(({ site }) => site.id !== about.site?.id)
       .sort((a, b) => a.distance - b.distance).slice(0, MORE_COUNT);
     if (others.length > 0) byId("send-near").append(make("p", {}, t("Is something wrong at one of these as well?")), make("ul", { className: "sites" }, ...siteList(others)));
     return;

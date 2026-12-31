@@ -2,7 +2,7 @@
   "name": "Русский",
   "texts": {
     "Launches": "Старты",
-    "Launches of OpenStreetMap": "Старты из OpenStreetMap",
+    "Places of OpenStreetMap": "Места из OpenStreetMap",
     "Landing places": "Посадки",
     "{metres} m": "{metres} м",
     "{kilometres} km": "{kilometres} км",
@@ -566,7 +566,7 @@
     "Correct the OpenStreetMap entry": "Исправить запись OpenStreetMap",
     "This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.": "Эта запись OpenStreetMap хранится отдельно от остальных данных. Вы сами знаете место здесь? Добавьте его по своим данным, а не по этой записи.",
     "The places of OpenStreetMap are hidden while you add yours.": "Места OpenStreetMap скрыты, пока вы добавляете своё.",
-    "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates. If it is right here, move the map away until the buttons appear, then back.": "Выберите место сами: двигайте карту, пока кольцо не окажется на нём, нажмите «Где я» или введите координаты. Если оно прямо здесь, сдвиньте карту, пока не появятся кнопки, и верните назад.",
+    "Describe the place from what you know. Find it on the map yourself.": "Опишите место по своим данным. Найдите его на карте сами.",
     "Edit wind": "Изменить ветер",
     "Correct": "Исправить",
     "If you only know its language, choose it below.": "Если вы хотите указать только язык этого текста, выберите его ниже.",
