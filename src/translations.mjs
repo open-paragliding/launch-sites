@@ -1,34 +1,25 @@
-// Machine translations into English of the texts that exist only in French. They are ours and not the source's, so they are
-// apart from its data: translations/en/<source>.json has one on a line, by the id of the published text, which is a hash of
-// it. So a translation ends by itself when its text changes. src/update-translations.mjs writes the files; nothing here
-// translates.
+// Machine translations into English of the texts that their source does not have in English. They are ours and not the
+// source's, so they are apart from its data: translations/en/<source>.json has them by the ids of the texts, see
+// src/text-files.mjs. src/update-translations.mjs writes the files; nothing here translates. A text in an unknown language
+// has none: src/languages.mjs has to know it first.
 //
 // They are added to the finished sets, and nowhere before: contributions and corrections are compared with sets that have
 // none.
 
-import path from "node:path";
-
-import { isSameLanguage } from "../site/contribute/form.js";
+import { isSameLanguage, UNKNOWN_LANGUAGE } from "../site/contribute/form.js";
 import { fieldsWithContact } from "../site/contribute/personal-data.js";
 import { isPlain } from "./clean.mjs";
-import { isObject } from "./fields.mjs";
 import { cleanText } from "./model.mjs";
 import { isOfOrganisation } from "./organisation-contacts.mjs";
-import { isMissing, readJson } from "./source.mjs";
-import { sha256 } from "./tiles.mjs";
+import { collectTexts, textFile, textId } from "./text-files.mjs";
 
-const FROM = "fr";
 const TO = "en";
-export const TRANSLATIONS_FOLDER = `translations/${TO}`;
-export const translationsFile = (key) => `${TRANSLATIONS_FOLDER}/${key}.json`;
 /** The sets that get no translations. */
 const UNTRANSLATED_SETS = ["osm"];
 /** Any tag, also those that no source has: "<15 km/h" is none. */
 const TAG = /<[a-z/!]/iu;
 /** Control characters but the end of a line and the tab, private ones, and the one for a letter that was lost. */
 const BAD_SIGN = /(?![\n\t])\p{Cc}|\p{Co}|\uFFFD/u;
-
-export const textId = (text) => sha256(text).slice(0, 16);
 
 /** Checks a translation as the texts of the sources are checked. The errors do not repeat it: it can hold a contact. */
 export function translationTextErrors(text) {
@@ -47,35 +38,19 @@ export function hasOtherContact(text, original) {
   return fieldsWithContact([{ field: "text", text }], (contact) => bare(original).includes(bare(contact))).length > 0;
 }
 
-/** Checks the content of a file. An entry whose text is gone is no error: an import changes texts every week. */
-export function translationErrors(translations) {
-  if (!isObject(translations)) return ["is not an object"];
-  const ids = Object.keys(translations);
-  return [
-    ...(ids.some((id, index) => index > 0 && ids[index - 1] > id) ? ["is not in the order of the ids"] : []),
-    ...ids.filter((id) => !/^[\da-f]{16}$/u.test(id)).map((id) => `has an invalid id: ${JSON.stringify(id)}`),
-    ...ids.flatMap((id) => translationTextErrors(translations[id]).map((error) => `${id} ${error}`)),
-  ];
-}
+export const TRANSLATION_FILES = { folder: `translations/${TO}`, valueErrors: translationTextErrors };
+export const translationsFile = (key) => textFile(TRANSLATION_FILES, key);
 
-/** The translations of all sources, by the key of the source and the id of the text. */
-export async function readTranslations(root, sources) {
-  const read = async ({ key }) => {
-    const file = path.join(root, translationsFile(key));
-    const translations = await readJson(file).catch((error) => {
-      if (isMissing(error)) return {};
-      throw error;
-    });
-    const errors = translationErrors(translations);
-    if (errors.length > 0) throw new Error(`${translationsFile(key)} ${errors.slice(0, 20).join("; ")}`);
-    return [key, translations];
-  };
-  return new Map(await Promise.all(sources.map(read)));
+/**
+ * The texts of a topic in a known language other than English, of each source that has none in English there. Another source
+ * does not count: its text can say something else. In a combined set the joined places of one source are one place, so an
+ * English text of one of them takes the translation from the others, which they have in the set of their source. A text such as "S" or "R.A.S." has no words to translate.
+ */
+function textsToTranslate(entries) {
+  const isEnglish = ({ lang }) => isSameLanguage(lang, TO);
+  const withEnglish = entries.filter(isEnglish).map(({ source }) => source);
+  return entries.filter(({ source, lang, text }) => lang !== UNKNOWN_LANGUAGE && !withEnglish.includes(source) && /\p{L}{2}/u.test(text));
 }
-
-/** The French texts of a topic, when it has none in English. A text such as "S" or "R.A.S." has no words to translate. */
-const textsToTranslate = (entries) =>
-  entries.some(({ lang }) => isSameLanguage(lang, TO)) ? [] : entries.filter(({ lang, text }) => isSameLanguage(lang, FROM) && /\p{L}{2}/u.test(text));
 
 /** The sets with the translations; `translated` is the number of texts in a set that have one. */
 export function translateSets(sets, translations) {
@@ -102,17 +77,8 @@ export function translateSets(sets, translations) {
   });
 }
 
-/** The texts that need a translation, each once, as `{ id, lang, topic, text, sources }`; `sources` are the keys of those that have it. */
+/** The texts that need a translation, as `{ id, lang, topic, text, sources }`, see collectTexts. */
 export function wantedTexts(sets) {
-  const wanted = new Map();
-  for (const { launches, landings } of sets.filter(({ id }) => !UNTRANSLATED_SETS.includes(id))) {
-    for (const [topic, entries] of [...launches, ...landings].flatMap(({ texts = {} }) => Object.entries(texts))) {
-      for (const { source, lang, text } of textsToTranslate(entries)) {
-        const id = textId(text);
-        if (!wanted.has(id)) wanted.set(id, { id, lang, topic, text, sources: new Set() });
-        wanted.get(id).sources.add(source);
-      }
-    }
-  }
-  return [...wanted.values()];
+  const places = sets.filter(({ id }) => !UNTRANSLATED_SETS.includes(id)).flatMap(({ launches, landings }) => [...launches, ...landings]);
+  return collectTexts(places, textsToTranslate, ({ topic, entry }) => ({ lang: entry.lang, topic }));
 }

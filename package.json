@@ -2,7 +2,7 @@
   "name": "launch-sites",
   "version": "1.0.0",
   "private": true,
-  "description": "Launch site data of CloudbasePredictor and the scripts that build its published files",
+  "description": "Open database of paragliding launches and landing places, and the scripts that build its published files",
   "license": "MIT",
   "type": "module",
   "engines": {

@@ -2,7 +2,7 @@
 
 This file covers the data in this folder.
 
-CloudbasePredictor launch-sites contributors
+launch-sites contributors
 
 The translations are made for this repository. They are not from the sources and not checked by them. As far as there
 are rights of ours in them, they are licensed under each of these, at the choice of the recipient:
@@ -17,3 +17,5 @@ published set are released there under the licence of that set.
 
 What they translate stays under the licence of its source, see [LICENSE-DATA.md](../LICENSE-DATA.md): name the source
 when you use them.
+
+[Languages and translations of the texts](../docs/translating.md) says how they are made and how to add some.
