@@ -416,6 +416,14 @@ test("the check of the build finds wrong, missing, foreign and lost translations
     await writeFile(file, JSON.stringify(content));
     await edit("own/manifest.json", ({ launches }) => Object.assign(launches.geojson, { bytes: Buffer.byteLength(JSON.stringify(content)), sha256: sha256(JSON.stringify(content)) }));
   }), /two features with one id[^]*has a text with a wrong id/u);
+  // Another place instead of one of the tiles; without texts nothing else tells the two apart.
+  assert.match(await errorsAfter(async ({ at, edit }) => {
+    const file = at("own/launches.geojson");
+    const content = JSON.parse(await readFile(file, "utf8"));
+    content.features[0].id = "own:999";
+    await writeFile(file, JSON.stringify(content));
+    await edit("own/manifest.json", ({ launches }) => Object.assign(launches.geojson, { bytes: Buffer.byteLength(JSON.stringify(content)), sha256: sha256(JSON.stringify(content)) }));
+  }), /own: launches\.geojson lacks launches of the tiles/u);
 });
 
 test("the file of the translations is checked, and the message does not repeat a contact", async (t) => {

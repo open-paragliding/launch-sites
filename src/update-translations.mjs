@@ -12,7 +12,7 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { numberDifferences } from "./compare-translations.mjs";
-import { cleanText } from "./model.mjs";
+import { cleanText, wordsOf } from "./model.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
 import { addEntries, missingEntries, readTextFiles, runCommand, unusedEntries } from "./text-files.mjs";
 import { assertLanguage, chooseTranslations, hasOtherContact, machineFiles, peopleFiles } from "./translations.mjs";
@@ -53,7 +53,8 @@ export const unusedTranslations = async (root, lang, options) => unusedEntries(r
 export async function comparedTranslations(root, lang, list) {
   const { wanted, choose } = await readState(root, lang);
   const given = list && new Map(list.map(({ id, text }) => [id, text]));
-  const published = (entry) => [choose(entry)].find((it) => it && !it.isByPerson)?.text;
+  // What the machine has given back as it was is not published.
+  const published = (entry) => [choose(entry)].find((it) => it && !it.isByPerson && wordsOf(it.text) !== wordsOf(entry.text))?.text;
   return wanted.flatMap((entry) => {
     const { id, text, lang: from } = entry;
     const translation = given ? given.get(id) : published(entry);

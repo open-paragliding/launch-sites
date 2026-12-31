@@ -142,7 +142,7 @@ The places have only the originals. The translations of each language, English t
 the languages that it needs. `translations` in the manifest lists the languages with the index of each. A line of an index:
 
 ```json
-{ "source": "ffvl", "area": "44_6_2", "path": "ffvl/44_6_2.json", "count": 974, "bytes": 198933, "sha256": "…" }
+{ "source": "ffvl", "area": "44_6_2", "path": "ffvl/44_6_2.json", "count": 972, "bytes": 198682, "sha256": "…" }
 ```
 
 and that file:

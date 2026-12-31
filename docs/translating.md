@@ -88,7 +88,7 @@ are examples. Keep them outside the repository.
    languages and translations are new, and how many translations the check has corrected, by severity.
 
 **To repair one**, `add` the better language or translation with the same id: it replaces the old one. To find the id, search
-the file for the words of the translation. To see the original, delete that line: `missing` then lists the text again.
+the file for the words of the translation. To see the original, delete the lines with that id in the files of all sources: `missing` then lists the text again.
 After a new language, `node src/update-translations.mjs unused en` lists machine translations that are not needed any more, and
 `remove-unused en` removes them. Those by people stay.
 

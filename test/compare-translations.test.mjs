@@ -58,12 +58,13 @@ test("the signs in numbers are those of the two languages", () => {
 
 test("the script compares what is stored, or a list that is not added yet", async (t) => {
   const idIn = (text) => idInLanguage({ lang: "fr", text });
-  const [far, near] = ["à 1,5 km", "à 300 m du déco"];
-  const texts = { rules: [{ source: "own", lang: "fr", text: far }], access: [{ source: "own", lang: "fr", text: near }] };
+  const [far, near, same] = ["à 1,5 km", "à 300 m du déco", "Parking 2,5 km"];
+  const texts = { rules: [{ source: "own", lang: "fr", text: far }], access: [near, same].map((text) => ({ source: "own", lang: "fr", text })) };
   const root = await repository(t, {
     "sources/own/sites/12.json": [{ id: "12", place: "launch", lat: 48, lon: 12, observed: "2026-08-15", texts, issue: 12 }],
-    "translations/en/own.json": Object.fromEntries([[idIn(far), "1,5 km away"], [idIn(near), "300 m away"]].sort()),
+    "translations/en/own.json": Object.fromEntries([[idIn(far), "1,5 km away"], [idIn(near), "300 m away"], [idIn(same), same]].sort()),
   });
+  // The third one came back from the machine as it was, so it is not published.
   assert.deepEqual(await comparedTranslations(root, "en"), [{ id: idIn(far), lost: ["1,5"], added: ["1,5"], original: far, translation: "1,5 km away" }]);
   const list = [{ id: idIn(far), text: "1.5 km away" }, { id: idIn(near), text: "30 m away" }, { id: "0".repeat(16), text: "9" }];
   assert.deepEqual((await comparedTranslations(root, "en", list)).map(({ id }) => id), [idIn(near)]);

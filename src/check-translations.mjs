@@ -130,6 +130,7 @@ async function checkGeoJson({ id: set, folder, manifest, tiles }, errors) {
     if (byId.size !== features.length) errors.push(`${set}: ${file} has two features with one id`);
     if (features.length !== places.length) errors.push(`${set}: ${file} has other ${kind} than the tiles`);
     for (const { properties } of features) for (const entry of textsOf(properties)) if (entry.id !== idInLanguage(entry)) errors.push(`${set}: ${file} has a text with a wrong id`);
+    if (places.some(({ id }) => !byId.has(id))) errors.push(`${set}: ${file} lacks ${kind} of the tiles`);
     for (const { id, texts } of places) if (!isDeepStrictEqual(byId.get(id)?.properties.texts, texts)) errors.push(`${set}: ${file} has other texts of ${id} than its tile`);
   }
 }
