@@ -91,7 +91,7 @@ export function planEntry({ content, consent }, { input, now }) {
   const { contribution, problems: wrong } = readValues(sent, now);
   if (wrong.length > 0) return { problems: wrong.map(({ text }) => text) };
   const sets = makeSets(input);
-  const { values, changed } = withoutContacts(cleanValues(sent), publishedTexts(sets, contribution));
+  const { values, changed } = withoutContacts(cleanValues(sent), publishedTexts(input, sets, contribution));
   const body = issueBody(values, consent);
   // The number of the issue is not known yet; it changes nothing in the checks.
   const { problems } = planContribution({ body, issue: 1, input, sets, now });

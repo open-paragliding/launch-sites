@@ -24,7 +24,8 @@ import { makeSets, readSources } from "./pipeline.mjs";
 import { contributePages, LANDING, placePage } from "./site-pages.mjs";
 import { formatJson } from "./source.mjs";
 import { scriptTexts } from "./text-keys.mjs";
-import { readTranslations, translateSets } from "./translations.mjs";
+import { readTextFiles } from "./text-files.mjs";
+import { TRANSLATION_FILES, translateSets } from "./translations.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -138,7 +139,7 @@ async function main() {
   const input = await readSources(ROOT);
   const sets = translateSets(
     makeSets({ ...input, changedAt: (paths) => commitTime(ROOT, paths) }),
-    await readTranslations(ROOT, input.sources),
+    await readTextFiles(ROOT, TRANSLATION_FILES, input.sources),
   );
   await copyStatic(path.join(ROOT, "site"), outputDir);
   const languages = await offeredLanguages();

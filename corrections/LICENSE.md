@@ -2,7 +2,7 @@
 
 This file covers the data in this folder.
 
-CloudbasePredictor launch-sites contributors
+launch-sites contributors
 
 The corrections with an `issue` are licensed under each of these, at the choice of the recipient:
 

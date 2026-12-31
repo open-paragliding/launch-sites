@@ -7,3 +7,4 @@ Creative Commons Attribution-ShareAlike 3.0 ([CC BY-SA 3.0](https://creativecomm
 
 Changes made here: broken letters in some texts are repaired, and the sites are arranged in files by country.
 For format 2 the fields are brought into another form, contact data of persons is removed from the texts, and values that say nothing or are impossible are left out.
+The language of a text is added where a machine has found it, and can be wrong.

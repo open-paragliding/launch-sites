@@ -1,6 +1,6 @@
 // Checks the folders of the sources: source.json, import.json, the fields of every site by the adapter of the source,
 // unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/,
-// translations/, the decisions about duplicates and the minimum numbers in sets.json; readSources stops at contact data in a text.
+// languages/, translations/, the decisions about duplicates and the minimum numbers in sets.json; readSources stops at contact data in a text.
 //
 // Usage: node src/check-data.mjs [<source folder> ...]     without a folder all in sources/
 
@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 
 import { CORRECTIONS_FOLDER, correctionsFileErrors, idsWithChangedTexts } from "./corrections.mjs";
 import { count, day, fieldErrors, filledText, isObject, matches, optional, text, timestamp, valueErrors } from "./fields.mjs";
+import { LANGUAGE_FILES, needlessMarks } from "./languages.mjs";
 import { positionNotices } from "./merge.mjs";
 import { sourceOf } from "./model.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
@@ -28,7 +29,8 @@ import {
   SOURCE_FILE,
   SOURCES_DIR,
 } from "./source.mjs";
-import { TRANSLATIONS_FOLDER, translationErrors } from "./translations.mjs";
+import { checkTextFiles } from "./text-files.mjs";
+import { TRANSLATION_FILES } from "./translations.mjs";
 
 const MAX_PRINTED_ERRORS = 50;
 
@@ -195,22 +197,6 @@ export async function checkCorrections(dir, keys) {
   return errors;
 }
 
-/** Checks the machine translations. `keys` are the keys of the sources. */
-export async function checkTranslations(dir, keys) {
-  const errors = [];
-  for (const name of (await readdir(dir)).sort()) {
-    if (!keys.some((key) => name === `${key}.json`)) {
-      errors.push(`${name} is not of a source`);
-      continue;
-    }
-    const content = await readFile(path.join(dir, name), "utf8");
-    const translations = JSON.parse(content);
-    const found = [...translationErrors(translations), ...(formatJson(translations) === content ? [] : ["is not in the canonical formatting"])];
-    errors.push(...found.map((error) => `${name} ${error}`));
-  }
-  return errors;
-}
-
 /**
  * An import may change the text of a correction, and then names the place in import.json. Any other difference comes from
  * a change of our own, such as a cleaning rule: nobody would know that the text is to be read again, or a mark would end.
@@ -263,7 +249,7 @@ async function main() {
   const root = path.join(SOURCES_DIR, "..");
   const keys = sources.map(({ key }) => key);
   printResult(CORRECTIONS_FOLDER, await checkCorrections(path.join(root, CORRECTIONS_FOLDER), keys));
-  printResult(TRANSLATIONS_FOLDER, await checkTranslations(path.join(root, TRANSLATIONS_FOLDER), keys));
+  for (const kind of [LANGUAGE_FILES, TRANSLATION_FILES]) printResult(kind.folder, await checkTextFiles(root, kind, keys));
   printResult("sets.json", minimumErrors(await readJson(path.join(root, "sets.json")), sources));
   if (process.exitCode) return;
   const input = await readSources(root);
@@ -274,7 +260,8 @@ async function main() {
   }
   const errors = decisionErrors(input.decisions, keys);
   printResult("matching/decisions.json", errors);
-  // Only notices: an import can cause them.
+  // Only notices: an import or a contribution can cause them.
+  for (const notice of needlessMarks(input.sources, input.languages)) console.warn(`  - ${LANGUAGE_FILES.folder}/${notice}`);
   if (errors.length === 0) for (const notice of makeSets(input).flatMap(positionNotices)) console.warn(`  - ${notice}`);
 }
 

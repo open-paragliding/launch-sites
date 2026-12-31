@@ -58,7 +58,8 @@ which is `{}` as `value`. Bad directions that a contribution does not mention st
 A new text has the language that the person has chosen and is added to the published texts of its topic: it replaces
 none, in whatever language, and the same text is not added twice. “Edit this text” on the page names one text by a hash
 of it under “Published texts to replace”, and only this one is replaced, if it is in the same language or in an unknown
-one (`und`). When only the language of such a text is told, it stays the text of its source. When the edited text has
+one (`und`). A text that has got its [language from us](data.md#languages-of-texts) since the page was opened is still
+found. When only the language of such a text is told, it stays the text of its source. When the edited text has
 changed or is gone, nothing is replaced: the new text comes beside the others, and the pull request says so. An added
 text goes into a record of the place that has no text of this topic, if there is one, so a change of the source does not
 end it. Without a language, as in a contribution made before the form asked for it, the text is `und` and is added as

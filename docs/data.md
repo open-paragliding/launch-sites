@@ -9,10 +9,10 @@
 | 2 Normalise | the adapter of the source turns its notation into the common fields and removes contact data of persons | [`src/sources/`](../src/sources/) |
 | 3 Clean | rules for all sources remove junk: HTML tags, texts that say nothing such as “n/a” or “null”, notes about an old import, impossible altitudes | [`src/clean.mjs`](../src/clean.mjs) |
 | 4 Correct | corrections of people are applied; they come after the rules and win | [`src/corrections.mjs`](../src/corrections.mjs) |
-| 5 Link and check | launches are linked with their landing places; a contact left in a text stops the build | [`src/pipeline.mjs`](../src/pipeline.mjs) |
+| 5 Check, mark and link | a contact left in a text stops the build; texts in an unknown language get the one that a machine has found, see [below](#languages-of-texts); launches are linked with their landing places | [`src/pipeline.mjs`](../src/pipeline.mjs), [`src/languages.mjs`](../src/languages.mjs) |
 | 6 Deduplicate | records of the same place are grouped | [`src/match.mjs`](../src/match.mjs) |
 | 7 Merge | each group becomes one launch or landing place | [`src/merge.mjs`](../src/merge.mjs) |
-| 8 Translate | machine translations of French texts are added, see [below](#machine-translations) | [`src/translations.mjs`](../src/translations.mjs) |
+| 8 Translate | English machine translations of texts in other languages are added, see [below](#machine-translations) | [`src/translations.mjs`](../src/translations.mjs) |
 | 9 Write | the files of the sets and the reports are written | [`src/build-site.mjs`](../src/build-site.mjs), [`src/formats/`](../src/formats/) |
 
 The page for people at the root of the site is filled from the built sets by
@@ -83,17 +83,38 @@ The open cases are published in `/reports/combined-by-sa/`, in `launches/` and `
 the same place) and `conflicts.tsv` (values that differ a lot). `landings/unlinked.tsv` has the landing places that
 are too far from their launch, `dropped.tsv` has the records that are neither.
 
+## Languages of texts
+
+ParaglidingEarth does not say in which language a text is, so the source gives it as `und`. `languages/<source>.json` has
+the languages that a machine has found, by the ids of the texts; they can be wrong. Such a mark only takes the place of
+`und`: a language that the source or a person tells wins, and `npm run check` names the marks that do nothing for this
+reason. English texts are marked too. A text without words or in several languages has no mark and stays `und`.
+
+The marks are put on after the corrections, as the id is made from the published text. They stay out of
+`corrections/`: to correct a wrong one, `add` the right language. [Languages and translations](translating.md) has the rules.
+
+```sh
+node src/update-languages.mjs missing <file>   # writes the texts in an unknown language: [{ id, topic, country, text }]
+node src/update-languages.mjs add <file>       # takes languages, also better ones: [{ id, lang }]
+node src/update-languages.mjs unused           # lists those whose text is gone; remove-unused removes them
+```
+
+Add the languages first, then the translations: a text in an unknown language gets none.
+
 ## Machine translations
 
-A French text without an English one beside it gets a machine translation, in all sets but `osm`. It is made by one
-language model and checked by another; no person has checked it. The scripts translate nothing, they only keep the
-files in `translations/`, apart from the data of the sources. The id of a text is the start of its SHA-256, so a translation ends by itself when an import or a correction
-changes the text. That stops neither the import nor the build.
+A text in a known language other than English gets an English machine translation when the same source has no English
+text in that topic of the place, in all sets but `osm`. One language model makes it and another one checks it; no person
+does. [Languages and translations](translating.md) says how to add or repair them. The scripts translate nothing, they
+only keep the files in `translations/`, apart from the data of the sources. The id of a text is the start of its
+SHA-256, so a translation ends by itself when an import or a correction changes the text. That stops neither the import
+nor the build.
 
 ```sh
 node src/update-translations.mjs missing <file>   # writes the texts without a translation: [{ id, lang, topic, text }]
 node src/update-translations.mjs add <file>       # takes translations, also better ones: [{ id, en }]
 node src/update-translations.mjs unused           # lists those whose text is gone; remove-unused removes them
+node src/update-translations.mjs compare [<file>] # lists those with other numbers than their original, to be read
 ```
 
 ## Layout
@@ -106,7 +127,8 @@ node src/update-translations.mjs unused           # lists those whose text is go
 | `sources/<source>/LICENSE.md` | licence of this data and our changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
 | `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contributed data](contributing-data.md) |
-| `translations/en/<source>.json` | our machine translations of the French texts of a source, by the ids of the texts, under [our licence](../translations/LICENSE.md) |
+| `languages/<source>.json` | the languages that a machine has found for texts of a source, by the ids of the texts, under [our licence](../languages/LICENSE.md) |
+| `translations/en/<source>.json` | our English machine translations of the texts of a source, by the ids of the texts, under [our licence](../translations/LICENSE.md) |
 | `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: the page of the contributions, styles, scripts and pictures |
 | `hosting/` | settings of the copy of the site on Cloudflare |

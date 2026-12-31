@@ -43,6 +43,11 @@ The form asks for your consent to this text:
 > of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under
 > other free and open licences.
 
+## Languages and translations of the texts
+
+The language of a text or its English machine translation is wrong or missing? [Languages and translations of the
+texts](docs/translating.md) says how you or your AI agent add or repair them, in a pull request.
+
 ## Scripts and pages
 
 Open a pull request. `npm test`, `npm run check`, `npm run build` and `npm run check-build` have to pass. The scripts are

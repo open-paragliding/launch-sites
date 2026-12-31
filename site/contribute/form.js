@@ -276,6 +276,9 @@ function keyOf(...values) {
 export const contactKey = ({ role, name, phone, email, url, note }) => keyOf(role, name, phone, email, url, note);
 export const otherNameKey = ({ name, lang }) => keyOf(name, lang);
 export const textKey = ({ source, lang, text }) => keyOf(source, lang, text);
+/** The text that a draft names by its key, also when its language was unknown then and is told now. */
+export const textOfKey = (texts, key) =>
+  texts.find((entry) => textKey(entry) === key) ?? texts.find((entry) => textKey({ ...entry, lang: UNKNOWN_LANGUAGE }) === key);
 
 const readLanguage = (text) => LANGUAGES.find((code) => code === text.toLowerCase());
 /** The keys of the texts that a person has edited, by their topics, from a text such as "description 1a2b3c4d; rules 5e6f7a8b". */

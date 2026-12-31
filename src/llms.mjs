@@ -112,7 +112,7 @@ ${alone.map((entry) => `- [${entry.title}, launches.geojson](${SITE_URL}${entry.
 [${REPOSITORY_URL.replace("https://", "")}](${REPOSITORY_URL}) has all that the published files are built from, also the combined database:
 
 - \`sources/<source>/sites/\`: the records of every source, with its licence in \`sources/<source>/LICENSE.md\`
-- \`corrections/\` and \`translations/\`: what is changed and added here
+- \`corrections/\`, \`languages/\` and \`translations/\`: what is changed and added here
 - \`src/\`: the scripts, under the MIT licence. \`npm run build\` makes all files of the site; it needs only Node.js.
 - [docs/data.md](${FILES_URL}docs/data.md): how the data is imported, joined and built
 - [LICENSE-DATA.md](${FILES_URL}LICENSE-DATA.md): the licence of each folder

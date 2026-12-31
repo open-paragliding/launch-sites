@@ -9,6 +9,7 @@ import { isDeepStrictEqual } from "node:util";
 import { ANSWERS } from "../site/contribute/answers.js";
 import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, isSameLanguage, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, readValues, replacedTexts, RULES_PROBLEM, TEXT_TOPICS, textKey, UNKNOWN_LANGUAGE, visibleText } from "../site/contribute/form.js";
 import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, valueOf, withValue } from "./corrections.mjs";
+import { seenBy } from "./languages.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
 import { sourceOf, withoutEmpty } from "./model.mjs";
 import { changedLists, entryLists, isSamePosition, LIST_KEYS } from "../site/contribute/lists.js";
@@ -85,7 +86,8 @@ export function readIssue(body, now = new Date(), textsOf = () => undefined) {
   if (!["x", "X"].some((mark) => found.get(CONSENT_LABEL) === `- [${mark}] ${CONSENT}`)) {
     wrong.push(`Tick the box below “${CONSENT_LABEL}” and leave its text as it is. Without this consent the data cannot be used.`);
   }
-  return { contribution, problems: wrong, notes: wrong.length > 0 ? [] : cleanContribution(contribution, textsOf(contribution)) };
+  if (wrong.length > 0) return { contribution, problems: wrong, notes: [] };
+  return { contribution, problems: [], notes: cleanContribution(contribution, textsOf(contribution)) };
 }
 
 /** Removes contact data from the texts, in place. Returns what was done, for the contributor. `published` as in withoutContacts. */
@@ -164,8 +166,20 @@ function publishedPlaces(sets, kind) {
 
 const placeWith = (places, id) => places.find((site) => site.id === id || site.members?.includes(id));
 const publishedPlace = (sets, { kind, id }) => placeWith(publishedPlaces(sets, kind).map(({ site }) => site), id);
-/** The published texts of the place that a contribution corrects. */
-export const publishedTexts = (sets, contribution) => (contribution.action === "correct" ? publishedPlace(sets, contribution)?.texts : undefined);
+/** The records of a published place, before the marks of src/languages.mjs: a contribution must not take one for what a person says. */
+const recordsOf = (place, kind, sources) =>
+  (place.members ?? [place.id]).map((id) => {
+    const source = sources.find(({ key }) => key === sourceOf({ id }));
+    return (source.unmarked ?? source)[LISTS[kind]].find((site) => site.id === id);
+  });
+/** The published texts of the place that a contribution corrects, by their topics, in the languages that the person has seen. */
+export function publishedTexts({ sources, languages = new Map() }, sets, contribution) {
+  const place = contribution.action === "correct" ? publishedPlace(sets, contribution) : undefined;
+  if (!place) return undefined;
+  const records = recordsOf(place, contribution.kind, sources);
+  const textsOf = (topic) => records.flatMap(({ texts }) => texts?.[topic] ?? []).map(seenBy(contribution.replaced[topic], languages));
+  return Object.fromEntries(Object.values(TEXT_TOPICS).map((topic) => [topic, textsOf(topic)]));
+}
 const UNKNOWN_LANDING =
   `“${labelOf("place-landings")}” has an id that is not one of a published landing place in the same set as the launch.`;
 /** The id of the record of a source in a published place. */
@@ -207,14 +221,20 @@ function contactLists({ added, removed }, members) {
  * text again in the joined place, and all others stay. A text that replaces none goes into a record without this topic, if
  * there is one: there it does not depend on a text of the source. The same text is not added twice, in whatever language.
  */
-function textLists(topic, text, { language, replaced }, members) {
+function textLists(topic, text, { language, replaced }, members, languages) {
   const lists = new Map(members.map((member) => [member.id, valueOf(member, CORRECTION_FIELDS[topic]) ?? []]));
-  const old = replacedTexts([...lists.values()].flat(), { lang: language, key: replaced[topic] });
+  // The person decides by the language on the page, which can be a mark, but only a language that somebody tells is kept.
+  const asSeen = seenBy(replaced[topic], languages);
+  const old = [...lists.values()].flat().filter((entry) => replacedTexts([asSeen(entry)], { lang: language, key: replaced[topic] }).length > 0);
   // The published tag of the same language can say more, such as pt-BR.
   const lang = old.find((entry) => language && isSameLanguage(entry.lang, language))?.lang ?? language;
   // Only the language of a published text is told: it stays the text of its source.
   const isUnchanged = (entry) => visibleText(entry.text).trim() === text;
-  const newEntry = (entry) => (isUnchanged(entry) ? { ...entry, lang: lang ?? entry.lang } : textEntry(text, lang));
+  const isTold = (entry) => asSeen(entry).lang === UNKNOWN_LANGUAGE;
+  const newEntry = (entry) => {
+    if (!isUnchanged(entry)) return textEntry(text, lang);
+    return isTold(entry) ? { ...entry, lang: lang ?? entry.lang } : entry;
+  };
   if (old.length === 0) {
     if ([...lists.values()].flat().some(isUnchanged)) return lists;
     const receiver = members.find(({ id }) => lists.get(id).length === 0) ?? members[0];
@@ -295,7 +315,7 @@ function withContacts(site, contacts) {
   return [`sources/${own.folder}/sites/${own.fileOf(record)}`, formatJson([record])];
 }
 
-function changePlace({ contribution, issue, sources, sets }) {
+function changePlace({ contribution, issue, sources, languages = new Map(), sets }) {
   const { action, kind, id, fields, observed, basis } = contribution;
   const place = publishedPlace(sets, contribution);
   if (!place) return { problems: [`“Id” is not the id of a published ${KINDS[kind]}.`] };
@@ -308,7 +328,7 @@ function changePlace({ contribution, issue, sources, sets }) {
     const { landings } = applyCorrections({ launches, landings: [] }, corrections.filter((entry) => entry.id === site.id), key).launches[0];
     return withoutEmpty({ ...site, landings });
   };
-  const published = (place.members ?? [place.id]).map((member) => siteIn(sourceOfId(member), member));
+  const published = recordsOf(place, kind, sources);
   const members = fields.landings ? published.map(withNamedLandings) : published;
   const originalOf = (member) => siteIn(sourceOfId(member).originals, member);
   const storedOf = (member) => siteIn(sourceOfId(member).stored, member);
@@ -358,9 +378,9 @@ function changePlace({ contribution, issue, sources, sets }) {
   };
   for (const [name, field] of Object.entries(CORRECTION_FIELDS)) {
     if (!fields[name]) continue;
-    lists[field] = textLists(name, fields[name], contribution, members);
+    lists[field] = textLists(name, fields[name], contribution, members, languages);
     const key = contribution.replaced[name];
-    if (key && !members.some((site) => valueOf(site, field)?.some((entry) => textKey(entry) === key))) {
+    if (key && !members.some((site) => valueOf(site, field)?.map(seenBy(key, languages)).some((entry) => textKey(entry) === key))) {
       result.notes.push(`The published text that was edited for “${labelOf(TEXT_SOURCES[name])}” is not there any more, or has changed. The new text is added and replaces none: check whether one of the others has to go.`);
     }
   }
@@ -483,9 +503,9 @@ function summaryWith({ issue, kind, places, near, nearIntro, notes }, lines) {
  */
 export function planContribution({ body, issue, input, sets = makeSets(input), now }) {
   if (!Number.isSafeInteger(issue) || issue <= 0) throw new Error("Not a number of an issue");
-  const { contribution, problems, notes } = readIssue(body, now, (it) => publishedTexts(sets, it));
+  const { contribution, problems, notes } = readIssue(body, now, (it) => publishedTexts(input, sets, it));
   if (problems.length > 0) return { problems };
-  const plan = (contribution.action === "add" ? addPlace : changePlace)({ contribution, issue, sets, sources: input.sources });
+  const plan = (contribution.action === "add" ? addPlace : changePlace)({ contribution, issue, sets, sources: input.sources, languages: input.languages });
   if (plan.problems) return plan;
   const all = [...notes, ...(plan.notes ?? [])];
   return { problems: [], files: plan.files, title: plan.title, summary: summaryOf({ issue, kind: contribution.kind, ...plan, notes: all }), notes: all };

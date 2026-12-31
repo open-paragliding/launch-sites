@@ -3,7 +3,7 @@
 
 import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
-import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
+import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textOfKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
 import { finder } from "./finder.js";
 import { personOnMap } from "./here.js";
 import { LANGUAGE, parts, plural, t } from "./i18n.js";
@@ -1725,7 +1725,8 @@ function applyDraft({ changes, isWithoutContact }) {
     else if (type === "parking" && value !== "") newParkingRow(value);
     else if (type === "landing" && value !== "" && isLandingId(rest) && !landingIds.includes(rest)) landingIds.push(rest);
     else if (type === "edited" && value !== "" && Object.hasOwn(TEXT_TOPICS, rest)) {
-      editedTexts[rest] = { key: value, entry: publishedTexts(rest, current.site).find((it) => textKey(it) === value) };
+      const entry = textOfKey(publishedTexts(rest, current.site), value);
+      editedTexts[rest] = { key: entry ? textKey(entry) : value, entry };
     } else if (type === "language" && editedTexts[rest]) {
       const { entry } = editedTexts[rest];
       if (entry) editedTexts[rest].told = value;

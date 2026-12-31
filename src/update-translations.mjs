@@ -4,86 +4,67 @@
 //        node src/update-translations.mjs add <file>       takes translations: [{ id, en }], new ones and better ones
 //        node src/update-translations.mjs unused           lists the translations whose text is gone
 //        node src/update-translations.mjs remove-unused    removes them
+//        node src/update-translations.mjs compare [<file>] lists those with other numbers than their original, to be read;
+//                                                          with a file as for "add" those in it, else all that are stored
 
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { numberDifferences } from "./compare-translations.mjs";
 import { cleanText } from "./model.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
-import { formatJson, readJson } from "./source.mjs";
-import { hasOtherContact, readTranslations, TRANSLATIONS_FOLDER, translationsFile, translationTextErrors, wantedTexts } from "./translations.mjs";
+import { addEntries, missingEntries, readTextFiles, runCommand, unusedEntries } from "./text-files.mjs";
+import { hasOtherContact, TRANSLATION_FILES, wantedTexts } from "./translations.mjs";
 
-async function readAll(root) {
+async function readState(root) {
   const input = await readSources(root);
-  return { sources: input.sources, wanted: wantedTexts(makeSets(input)), translations: await readTranslations(root, input.sources) };
+  return { sources: input.sources, wanted: wantedTexts(makeSets(input)), stored: await readTextFiles(root, TRANSLATION_FILES, input.sources) };
 }
 
-/** Writes the file of a source in the order of the ids. */
-async function write(root, { key }, translations) {
-  const sorted = Object.entries(translations).sort(([a], [b]) => (a < b ? -1 : 1));
-  await mkdir(path.join(root, TRANSLATIONS_FOLDER), { recursive: true });
-  await writeFile(path.join(root, translationsFile(key)), formatJson(Object.fromEntries(sorted)), "utf8");
-}
+export const missingTranslations = async (root) => missingEntries(await readState(root));
 
-export async function missingTranslations(root) {
-  const { wanted, translations } = await readAll(root);
-  return wanted
-    .filter(({ id, sources }) => [...sources].some((key) => translations.get(key)?.[id] === undefined))
-    .map(({ sources, ...text }) => text)
-    .sort((a, b) => (`${a.topic} ${a.text}` < `${b.topic} ${b.text}` ? -1 : 1));
-}
-
-/** Adds translations to the files of all sources that have the text. Returns the ids that no text has; with an error nothing is written. */
+/** Returns the ids that no text has; with an error nothing is written. */
 export async function addTranslations(root, list) {
   const given = new Map(list.map(({ id, en }) => [id, typeof en === "string" ? cleanText(en) : undefined]));
-  const errors = [...given].flatMap(([id, text]) => translationTextErrors(text).map((error) => `${id} ${error}`));
-  const { sources, wanted, translations } = await readAll(root);
-  for (const { id, text } of wanted) {
-    if (given.get(id) && hasOtherContact(given.get(id), text)) errors.push(`${id} has a contact that its original does not have`);
-  }
-  if (errors.length > 0) throw new Error(`Nothing is written:\n  - ${errors.join("\n  - ")}`);
-  for (const source of sources) {
-    const added = wanted.filter((text) => given.has(text.id) && text.sources.has(source.key)).map(({ id }) => [id, given.get(id)]);
-    if (added.length > 0) await write(root, source, { ...translations.get(source.key), ...Object.fromEntries(added) });
-  }
-  const known = new Set(wanted.map(({ id }) => id));
-  return [...given.keys()].filter((id) => !known.has(id));
+  const state = await readState(root);
+  const errors = state.wanted
+    .filter(({ id, text }) => given.get(id) && hasOtherContact(given.get(id), text))
+    .map(({ id }) => `${id} has a contact that its original does not have`);
+  return addEntries(root, TRANSLATION_FILES, state, given, errors);
 }
 
-/** The translations whose text is gone or has an English one beside it, as `{ source, id }`; `isRemoved` also takes them out of the files. */
-export async function unusedTranslations(root, { isRemoved = false } = {}) {
-  const { sources, wanted, translations } = await readAll(root);
-  const unused = [];
-  for (const source of sources) {
-    const used = new Set(wanted.filter((text) => text.sources.has(source.key)).map(({ id }) => id));
-    const entries = Object.entries(translations.get(source.key));
-    const kept = entries.filter(([id]) => used.has(id));
-    unused.push(...entries.filter(([id]) => !used.has(id)).map(([id]) => ({ source: source.key, id })));
-    if (isRemoved && kept.length < entries.length) await write(root, source, Object.fromEntries(kept));
-  }
-  return unused;
+/** Unused is also one whose text has an English one of its source beside it, or no longer a known language. */
+export const unusedTranslations = async (root, options) => unusedEntries(root, TRANSLATION_FILES, await readState(root), options);
+
+/** The translations of `list`, or all that are stored, with other numbers than their original: `{ id, lost, added, original, translation }`. */
+export async function comparedTranslations(root, list) {
+  const { wanted, stored } = await readState(root);
+  const given = list && new Map(list.map(({ id, en }) => [id, en]));
+  return wanted.flatMap(({ id, text, sources }) => {
+    const translations = given ? [given.get(id)] : [...sources].map((key) => stored.get(key)?.[id]);
+    return [...new Set(translations)].filter((it) => typeof it === "string").flatMap((translation) => {
+      const { lost, added } = numberDifferences(text, translation);
+      return lost.length + added.length > 0 ? [{ id, lost, added, original: text, translation }] : [];
+    });
+  });
 }
 
-async function main() {
-  const root = fileURLToPath(new URL("..", import.meta.url));
-  const [command, file] = process.argv.slice(2);
-  if (command === "missing" && file) {
-    const texts = await missingTranslations(root);
-    await writeFile(file, formatJson(texts), "utf8");
-    console.log(`${texts.length} texts have no translation`);
-  } else if (command === "add" && file) {
-    const list = await readJson(file);
-    const unknown = await addTranslations(root, list);
-    console.log(`${list.length - unknown.length} translations are written`);
-    if (unknown.length > 0) console.log(`No text has these ids: ${unknown.join(", ")}`);
-  } else if (["unused", "remove-unused"].includes(command)) {
-    const isRemoved = command === "remove-unused";
-    const unused = await unusedTranslations(root, { isRemoved });
-    for (const { source, id } of unused) console.log(`${source} ${id}`);
-    console.log(`${unused.length} translations ${isRemoved ? "were unused and are removed" : "are unused"}`);
-  } else throw new Error("Usage: node src/update-translations.mjs missing <file> | add <file> | unused | remove-unused");
+async function comparedLines(root, list) {
+  const found = await comparedTranslations(root, list);
+  const blocks = found.map(
+    ({ id, lost, added, original, translation }) =>
+      `${id}  only in the original: ${lost.join(" ") || "-"}  only in the translation: ${added.join(" ") || "-"}\n${original}\n=>\n${translation}\n`,
+  );
+  return [...blocks, `${found.length} translations to read: their numbers differ, or are not written in the English way`];
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await runCommand(fileURLToPath(new URL("..", import.meta.url)), {
+    script: "update-translations.mjs",
+    name: "translations",
+    missing: missingTranslations,
+    add: addTranslations,
+    unused: unusedTranslations,
+    compare: comparedLines,
+  });
+}
