@@ -8,6 +8,10 @@ on:
       - master
   workflow_dispatch:
 
+# A fork that wants no signatures sets this to "false". Any other value signs, and then nothing is published without the key.
+env:
+  SIGN_DATA: "true"
+
 permissions:
   contents: read
 
@@ -78,14 +82,24 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/site"
           tar -xf "$RUNNER_TEMP/unsigned/artifact.tar" -C "$RUNNER_TEMP/site"
+      # In the shell, because a comparison in an expression takes "False" for "false".
+      - name: See whether to sign
+        id: signing
+        run: |
+          if [ "$SIGN_DATA" = "false" ]; then
+            echo "::warning::SIGN_DATA is false: the files are published without signatures."
+            echo "off=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Sign
+        if: steps.signing.outputs.off != 'true'
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: node src/signatures.mjs sign "$RUNNER_TEMP/site"
       - name: Check the signatures
+        if: steps.signing.outputs.off != 'true'
         run: node src/signatures.mjs verify "$RUNNER_TEMP/site"
       # One name per attempt: deploy-pages refuses to choose between two artifacts with the same name.
-      - name: Upload the signed site
+      - name: Upload the site to publish
         uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages-${{ github.run_attempt }}

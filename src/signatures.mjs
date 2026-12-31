@@ -6,13 +6,15 @@
 // Usage: node src/signatures.mjs verify <folder of the site, or of one set>
 //        SIGNING_KEY=<private key, PEM> node src/signatures.mjs sign <folder of the site>
 //
-// The exit code of verify is 0 only when every file is right.
+// The exit code of verify is 0 only when every file that should be signed is right. It names those that are not signed.
 
-import { createHash, createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
+import { realpathSync } from "node:fs";
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 const KEYS_DIR = fileURLToPath(new URL("../keys", import.meta.url));
 /** A signature by either of them counts. */
@@ -21,8 +23,11 @@ const KEY_TYPE = "ed25519";
 const INDEX = "index.json";
 const MANIFEST = "manifest.json";
 const signatureOf = (file) => `${file}.sig`;
-/** The files of a set that its manifest does not list. */
-const UNLISTED = [MANIFEST, signatureOf(MANIFEST), "LICENSE.txt", "NOTICE.txt"];
+const FORMAT = "v2";
+const SCHEMA_VERSION = 2;
+/** Files of a set, and documents beside the sets, that no signature covers. */
+const UNSIGNED = ["LICENSE.txt", "NOTICE.txt"];
+const DOCUMENTS = ["format.txt", "caching.txt", "contract.json"].map((file) => `${FORMAT}/${file}`);
 
 /** The key in a PEM text; undefined when there is none. The reason stays untold: it could show a part of the text. */
 function keyIn(create, pem) {
@@ -54,7 +59,12 @@ const manifestsOf = (index) => index.sets.map((entry) => entry.formats.v2);
 
 /** Signs index.json and the manifest of every set. Returns the signed files. */
 export async function signSite(dir, pem, publicKeys) {
-  if (!pem) throw new Error("SIGNING_KEY is empty: the environment “signing” has no such secret");
+  if (!pem) {
+    throw new Error(
+      "SIGNING_KEY is empty. Put the private key into the secret SIGNING_KEY of the environment “signing”, " +
+        "or turn signing off in a fork: SIGN_DATA in .github/workflows/publish.yml",
+    );
+  }
   const key = keyIn(createPrivateKey, pem);
   if (!key) throw new Error("SIGNING_KEY is no Ed25519 private key in PEM without a password");
   if (!publicKeys.some((publicKey) => publicKey.equals(createPublicKey(key)))) {
@@ -85,54 +95,97 @@ async function readSigned(dir, file, publicKeys, errors) {
   return undefined;
 }
 
-/** Checks the files of a set against its manifest. Returns how many are right, and which are missing. */
+/** The signed manifest of a set; undefined, with an error, when it is not right. */
+async function readManifest(dir, file, publicKeys, errors) {
+  const manifest = await readSigned(dir, file, publicKeys, errors);
+  if (!manifest || manifest.schemaVersion === SCHEMA_VERSION) return manifest;
+  errors.push(`${file} has the schemaVersion ${manifest.schemaVersion}, not ${SCHEMA_VERSION}`);
+  return undefined;
+}
+
+/** The paths of all files in a folder and below it, with "/" between the names. A link counts as a file. */
+async function filesIn(dir) {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  return entries.filter((entry) => !entry.isDirectory()).map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
+}
+
+/** Checks the files of a set against its manifest. Returns how many are right, which are missing, and which are not signed. */
 async function checkFiles(dir, manifest, errors) {
   const listed = new Map();
   for (const { tiles, ...files } of [manifest.launches, manifest.landings]) {
     for (const entry of [...tiles, ...Object.values(files)]) if (entry.sha256) listed.set(entry.path, entry.sha256);
   }
   let right = 0;
-  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
-    if (entry.isDirectory()) continue;
-    const file = path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/");
-    if (UNLISTED.includes(file)) continue;
+  const files = await filesIn(dir);
+  for (const file of files) {
+    if ([MANIFEST, signatureOf(MANIFEST), ...UNSIGNED].includes(file)) continue;
     const sha256 = listed.get(file);
     listed.delete(file);
     if (!sha256) errors.push(`${file} is not in the manifest, so nothing says where it is from`);
     else if (createHash("sha256").update(await readFile(path.join(dir, file))).digest("hex") !== sha256) errors.push(`${file} does not match its hash in the manifest`);
     else right += 1;
   }
-  return { right, missing: [...listed.keys()] };
+  return { right, missing: [...listed.keys()], unsigned: files.filter((file) => UNSIGNED.includes(file)) };
 }
 
 /**
  * Checks a folder with the whole site, where every file must be there, or with one set, of which some files are enough.
- * Returns `{ errors, lines }`.
+ * Returns `{ errors, lines, unsigned }`; `unsigned` names what is there and has no signature by design.
  */
 export async function verifyFolder(dir, publicKeys) {
   const errors = [];
   const lines = [];
+  const unsigned = [];
   const lineOf = ({ set, generatedAt }, right) => `${set}: the manifest of ${generatedAt} is signed, ${right} files match it`;
   if (!(await readBytes(path.join(dir, INDEX))) && (await readBytes(path.join(dir, MANIFEST)))) {
-    const manifest = await readSigned(dir, MANIFEST, publicKeys, errors);
+    const manifest = await readManifest(dir, MANIFEST, publicKeys, errors);
     if (manifest) {
-      const { right, missing } = await checkFiles(dir, manifest, errors);
+      const { right, missing, ...rest } = await checkFiles(dir, manifest, errors);
       lines.push(`${lineOf(manifest, right)}, ${missing.length} are not in this folder`);
+      unsigned.push(...rest.unsigned);
     }
-    return { errors, lines };
+    return { errors, lines, unsigned };
   }
   const index = await readSigned(dir, INDEX, publicKeys, errors);
-  for (const { id, generatedAt, formats } of index?.sets ?? []) {
-    const manifest = await readSigned(dir, formats.v2, publicKeys, errors);
+  if (!index) return { errors, lines, unsigned };
+  for (const { id, generatedAt, formats } of index.sets) {
+    const manifest = await readManifest(dir, formats.v2, publicKeys, errors);
     if (!manifest) continue;
     if (manifest.set !== id) errors.push(`${formats.v2} is the manifest of the set ${manifest.set}, not of ${id}`);
     if (manifest.generatedAt !== generatedAt) errors.push(`${formats.v2} is of ${manifest.generatedAt}, ${INDEX} says ${generatedAt}`);
     const found = [];
-    const { right, missing } = await checkFiles(path.join(dir, path.dirname(formats.v2)), manifest, found);
+    const folder = path.posix.dirname(formats.v2);
+    const { right, missing, ...rest } = await checkFiles(path.join(dir, folder), manifest, found);
+    unsigned.push(...rest.unsigned.map((file) => `${folder}/${file}`));
     errors.push(...[...found, ...missing.map((file) => `${file} is missing`)].map((error) => `${id}: ${error}`));
     lines.push(lineOf(manifest, right));
   }
-  return { errors, lines };
+  // The files of the sets are checked above. No set may stand beside them that the index does not know.
+  const folders = index.sets.map((entry) => `${path.posix.dirname(entry.formats.v2)}/`);
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (entry.name !== FORMAT) {
+      if (![INDEX, signatureOf(INDEX)].includes(entry.name)) unsigned.push(entry.isDirectory() ? `${entry.name}/` : entry.name);
+      continue;
+    }
+    for (const file of (await filesIn(path.join(dir, FORMAT))).map((name) => `${FORMAT}/${name}`)) {
+      if (DOCUMENTS.includes(file)) unsigned.push(file);
+      else if (!folders.some((folder) => file.startsWith(folder))) errors.push(`${file} belongs to no set in ${INDEX}, so nothing says where it is from`);
+    }
+  }
+  return { errors, lines, unsigned };
+}
+
+/** Signs a copy of a built site with a key made for this only, and checks it. Returns the errors; the site stays as it is. */
+export async function rehearseSigning(dir) {
+  const { privateKey, publicKey } = generateKeyPairSync(KEY_TYPE);
+  const copy = await mkdtemp(path.join(os.tmpdir(), "launch-sites-signing-"));
+  try {
+    await cp(dir, copy, { recursive: true });
+    await signSite(copy, privateKey.export({ type: "pkcs8", format: "pem" }), [publicKey]);
+    return (await verifyFolder(copy, [publicKey])).errors;
+  } finally {
+    await rm(copy, { recursive: true, force: true });
+  }
 }
 
 async function main() {
@@ -144,14 +197,16 @@ async function main() {
     console.log(`Signed ${files.join(", ")}`);
     return;
   }
-  const { errors, lines } = await verifyFolder(dir, publicKeys);
+  const { errors, lines, unsigned } = await verifyFolder(dir, publicKeys);
   for (const line of lines) console.log(line);
   for (const error of errors.slice(0, 50)) console.error(`  - ${error}`);
   if (errors.length > 0) throw new Error(`${dir} has ${errors.length} errors: do not trust these files`);
-  console.log("Everything is right. LICENSE.txt, NOTICE.txt and the pages of the site are not signed.");
+  console.log("Everything that is signed is right.");
+  if (unsigned.length > 0) console.log(`Not signed, so not checked: ${unsigned.sort().join(", ")}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Both without links: a check that is started through one must not end in silence, which reads as "right".
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   await main().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;

@@ -149,7 +149,7 @@ Node 20.12 or later, no packages, no network.
 npm test             # tests of the scripts
 npm run check        # of the data: fields, coordinates, ids, files, order, formatting, contacts left in texts
 npm run build        # the site to publish, into build/site/
-npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers, contract of the format
+npm run check-build  # of the built files: tiles, hashes, fields, licences, minimum numbers, contract of the format, and the signing with a throwaway key
 npm run check-contract  # compares the contract of the format with the one on origin/master
 ```
 
@@ -189,6 +189,17 @@ workflow could read it then. Without a key that belongs to one of the two in `ke
 
 Do not run an old publication again to take a change back: its `generatedAt` is older, and apps refuse it. Revert the
 change in a new commit.
+
+#### Signatures in a fork
+
+A fork cannot sign with my keys. It has two ways:
+
+- **Without signatures:** set `SIGN_DATA` at the top of [`publish.yml`](../.github/workflows/publish.yml) to `"false"`. No other
+  change is needed to publish. Then take [Who published the files](v2/format.md#who-published-the-files) out of the format
+  page, with the links to it: the keys there are mine.
+- **With own keys:** make two pairs as in step 3 below. Put the public keys into `keys/working.pem` and `keys/spare.pem` and into
+  the format page, also into its example. Make the environment `signing`, allow only master there, and put the private key of
+  the first pair into its secret `SIGNING_KEY`.
 
 #### Change to the spare key
 

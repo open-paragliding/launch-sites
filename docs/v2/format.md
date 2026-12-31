@@ -184,7 +184,8 @@ this page there: who can change the data there can change the keys too. A librar
 ### In an app
 
 1. Load `manifest.json` and `manifest.json.sig`. Check the signature over the bytes as they came, before you parse them.
-2. `set` in the manifest must be the set that you asked for. Else somebody has put the signed manifest of another set there.
+2. `schemaVersion` in the manifest must be `2`, and `set` the set that you asked for. Else somebody has put another signed
+   manifest there.
 3. If `generatedAt` is older than in your stored manifest, this is an old copy. Keep yours. In the published files
    `generatedAt` never goes back.
 4. Compare each data file with its `sha256` in the manifest, as in [Loading the data in an app](caching.md#step-by-step).
@@ -209,13 +210,17 @@ async function isSigned(bytes, signature) {
   return false;
 }
 
-/** The new manifest, or the stored one when the new one is not right. */
+/** The new manifest, or the stored one when the new one is not right. Throws when one cannot be loaded: keep the stored one. */
 async function loadManifest(set, stored) {
-  const load = async (file) => (await fetch(`${SITE}v2/${set}/${file}`)).arrayBuffer();
+  const load = async (file) => {
+    const response = await fetch(`${SITE}v2/${set}/${file}`);
+    if (!response.ok) throw new Error(`${file}: ${response.status}`);
+    return response.arrayBuffer();
+  };
   const [bytes, signature] = await Promise.all([load("manifest.json"), load("manifest.json.sig")]);
   if (!(await isSigned(bytes, signature))) return stored;
   const manifest = JSON.parse(new TextDecoder().decode(bytes));
-  if (manifest.set !== set) return stored;
+  if (manifest.schemaVersion !== 2 || manifest.set !== set) return stored;
   if (stored && Date.parse(manifest.generatedAt) < Date.parse(stored.generatedAt)) return stored;
   return manifest;
 }
@@ -234,7 +239,7 @@ grep -B 2 "$(sha256sum < launches.geojson | cut -c 1-64)" manifest.json
 If the first line fails, try `keys/spare.pem`. Look at `set` and `generatedAt` in the manifest too.
 
 With Node.js, one command checks all files in a folder. The folder has the whole site, or some files of one set with their
-manifest and its signature. The exit code is 0 only when all of them are right:
+manifest and its signature. The exit code is 0 only when all of them are right. It names the files that are not signed:
 
 ```sh
 node src/signatures.mjs verify <folder>

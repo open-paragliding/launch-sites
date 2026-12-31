@@ -1,19 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { generateKeyPairSync } from "node:crypto";
-import { appendFile, copyFile, cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { appendFile, copyFile, cp, mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { buildSite, writeSite } from "../src/build-site.mjs";
 import { readContract, siteErrors } from "../src/contract.mjs";
-import { readPublicKeys, signSite, verifyFolder } from "../src/signatures.mjs";
+import { readPublicKeys, rehearseSigning, signSite, verifyFolder } from "../src/signatures.mjs";
 import { smallSets } from "./small-sets.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const readText = (file) => readFile(path.join(ROOT, file), "utf8");
+
+const WORKFLOW = await readText(".github/workflows/publish.yml");
+/** A fork that does not sign takes my keys out of the documentation, so nothing about them can be tested there. */
+const NOT_SIGNED = /^ {2}SIGN_DATA: "?false"?$/mu.test(WORKFLOW) && "signing is turned off";
 
 /** Keys that live only as long as the test: the private one as PEM, the public one as a key and as PEM. */
 function newPair(type = "ed25519") {
@@ -37,6 +41,13 @@ async function signedSite(t) {
   return dir;
 }
 
+/** Changes a manifest and signs it again with the working key. */
+async function signChanged(file, change) {
+  const bytes = Buffer.from(JSON.stringify({ ...JSON.parse(await readFile(file, "utf8")), ...change }));
+  await writeFile(file, bytes);
+  await writeFile(`${file}.sig`, sign(null, bytes, WORKING.pem));
+}
+
 test("a signed site is right, with the working key and with the spare one", async (t) => {
   const dir = await signedSite(t);
   const { errors, lines } = await verifyFolder(dir, KEYS);
@@ -57,6 +68,10 @@ test("a changed, foreign, missing or cut file or signature is found", async (t) 
     "a changed data file": [(at) => appendFile(at("v2/test/launches.csv"), "x"), ["test: launches.csv does not match its hash in the manifest"]],
     "a missing data file": [(at) => rm(at("v2/test/launches.csv")), ["test: launches.csv is missing"]],
     "a file that nobody has listed": [(at) => writeFile(at("v2/test/launches/1.json"), "{}"), ["test: launches/1.json is not in the manifest, so nothing says where it is from"]],
+    "a set that the index does not know": [(at) => cp(at("v2/test"), at("v2/evil"), { recursive: true }), /^v2\/evil\/\S+ belongs to no set in index\.json/u],
+    "a file beside the sets": [(at) => writeFile(at("v2/index.json.sig"), ""), ["v2/index.json.sig belongs to no set in index.json, so nothing says where it is from"]],
+    "a signature that nobody expects": [(at) => writeFile(at("v2/test/launches/manifest.json.sig"), ""), ["test: launches/manifest.json.sig is not in the manifest, so nothing says where it is from"]],
+    "a signed manifest of another format": [(at) => signChanged(at(manifest), { schemaVersion: 3 }), [`${manifest} has the schemaVersion 3, not 2`]],
     "a changed manifest": [(at) => appendFile(at(manifest), " "), [`${manifest} is not signed by this project`]],
     "a changed index": [(at) => appendFile(at("index.json"), " "), ["index.json is not signed by this project"]],
     "a foreign key": [(at) => signSite(at("."), FOREIGN.pem, [FOREIGN.publicKey]), ["index.json is not signed by this project"]],
@@ -69,8 +84,20 @@ test("a changed, foreign, missing or cut file or signature is found", async (t) 
     await rm(dir, { recursive: true, force: true });
     await cp(original, dir, { recursive: true });
     await change((file) => path.join(dir, file));
-    assert.deepEqual((await verifyFolder(dir, KEYS)).errors, expected, name);
+    const { errors } = await verifyFolder(dir, KEYS);
+    if (Array.isArray(expected)) assert.deepEqual(errors, expected, name);
+    else assert.ok(errors.length > 0 && errors.every((error) => expected.test(error)), name);
   }
+});
+
+test("what is not signed by design is named", async (t) => {
+  const dir = await signedSite(t);
+  for (const folder of ["v1", "reports"]) await mkdir(path.join(dir, folder), { recursive: true });
+  await writeFile(path.join(dir, "v2/format.txt"), "");
+  const { errors, unsigned } = await verifyFolder(dir, KEYS);
+  assert.deepEqual(errors, []);
+  for (const file of ["v1/", "reports/", "llms.txt", "index.html", "v2/format.txt", "v2/test/LICENSE.txt", "v2/all/NOTICE.txt"]) assert.ok(unsigned.includes(file), file);
+  assert.ok(!unsigned.some((file) => /index\.json|manifest|launches\.csv/u.test(file)));
 });
 
 test("the signed manifest of another set or of another time does not pass", async (t) => {
@@ -94,6 +121,9 @@ test("some files of one set are enough, with their manifest and its signature", 
   const { errors, lines } = await verifyFolder(some, KEYS);
   assert.deepEqual(errors, []);
   assert.match(lines[0], /, 1 files match it, \d+ are not in this folder$/u);
+  await writeFile(path.join(some, "index.json.sig"), "");
+  assert.deepEqual((await verifyFolder(some, KEYS)).errors, ["index.json.sig is not in the manifest, so nothing says where it is from"]);
+  await rm(path.join(some, "index.json.sig"));
   await appendFile(path.join(some, "launches.geojson"), " ");
   assert.deepEqual((await verifyFolder(some, KEYS)).errors, ["launches.geojson does not match its hash in the manifest"]);
 });
@@ -102,7 +132,7 @@ test("without the right private key nothing is signed, and the message does not 
   const dir = path.join(await temporaryFolder(t), "site");
   await writeSite(dir, buildSite({ sets: smallSets() }));
   const cut = WORKING.pem.slice(0, 60);
-  for (const [pem, message] of [[undefined, /is empty/u], ["", /is empty/u], [cut, /is no Ed25519/u], [newPair("ed448").pem, /is no Ed25519/u], [FOREIGN.pem, /belongs to none/u]]) {
+  for (const [pem, message] of [[undefined, /is empty.*environment “signing”.*SIGN_DATA/u], ["", /is empty/u], [cut, /is no Ed25519/u], [newPair("ed448").pem, /is no Ed25519/u], [FOREIGN.pem, /belongs to none/u]]) {
     const error = await signSite(dir, pem, KEYS).catch((reason) => reason);
     assert.match(error.message, message);
     if (pem) assert.ok(!`${error.stack}${error.cause}`.includes(pem.split("\n")[1]));
@@ -155,7 +185,7 @@ test("in a copy of the project the spare key takes over, as docs/data.md says", 
   assert.match(refused.stderr, /belongs to none/u);
 });
 
-test("the documentation has the public keys of the repository, once to read and once in the example", async () => {
+test("the documentation has the public keys of the repository, once to read and once in the example", { skip: NOT_SIGNED }, async () => {
   const format = await readText("docs/v2/format.md");
   await readPublicKeys();
   for (const file of ["keys/working.pem", "keys/spare.pem"]) {
@@ -166,9 +196,49 @@ test("the documentation has the public keys of the repository, once to read and 
   assert.equal(format.match(/MCowBQYDK2Vw/gu).length, 4);
 });
 
+test("a check that is started through a link is not silent", async (t) => {
+  const link = path.join(await temporaryFolder(t), "link");
+  await symlink(ROOT, link);
+  const run = (...options) => spawnSync(process.execPath, [...options, path.join(link, "src/signatures.mjs"), "verify", path.join(link, "test")], { encoding: "utf8" });
+  for (const { status, stderr } of [run(), run("--preserve-symlinks-main")]) {
+    assert.equal(status, 1);
+    assert.match(stderr, /index\.json is missing/u);
+  }
+});
+
+test("the example in the documentation takes only the right manifest", { skip: NOT_SIGNED }, async (t) => {
+  const dir = await signedSite(t);
+  const [, example] = (await readText("docs/v2/format.md")).match(/```js\n(const SITE[^]*?)```/u);
+  const lineOf = ({ publicPem }) => publicPem.split("\n")[1];
+  const keys = [WORKING, SPARE].map(lineOf);
+  const code = example.replace(/"MCow[^"]*"/gu, () => JSON.stringify(keys.shift()));
+  const { loadManifest } = await import(`data:text/javascript,${encodeURIComponent(`${code}export { loadManifest };`)}`);
+  t.mock.method(globalThis, "fetch", async (address) => {
+    const bytes = await readFile(path.join(dir, address.replace("https://openlaunches.org/", ""))).catch(() => undefined);
+    return new Response(bytes ?? "Not found", { status: bytes ? 200 : 404 });
+  });
+  const file = path.join(dir, "v2/test/manifest.json");
+  const old = { generatedAt: "2025-01-01T00:00:00.000Z" };
+  const newer = { generatedAt: "2027-01-01T00:00:00.000Z" };
+  assert.equal((await loadManifest("test")).set, "test");
+  assert.equal((await loadManifest("test", old)).set, "test");
+  assert.equal(await loadManifest("test", newer), newer);
+  await assert.rejects(loadManifest("nothing", old), /404/u);
+  for (const change of [{ schemaVersion: 3 }, { schemaVersion: 2, set: "all" }]) {
+    await signChanged(file, change);
+    assert.equal(await loadManifest("test", old), old);
+  }
+  await signChanged(file, { set: "test" });
+  assert.equal((await loadManifest("test", old)).set, "test");
+  await appendFile(file, " ");
+  assert.equal(await loadManifest("test", old), old);
+  await rm(`${file}.sig`);
+  await assert.rejects(loadManifest("test", old), /manifest\.json\.sig: 404/u);
+});
+
 const OPENSSL = spawnSync("openssl", ["version"], { encoding: "utf8" }).stdout ?? "";
 
-test("the check with OpenSSL in the documentation works", { skip: !OPENSSL.startsWith("OpenSSL 3") && "needs OpenSSL 3" }, async (t) => {
+test("the check with OpenSSL in the documentation works", { skip: NOT_SIGNED || (!OPENSSL.startsWith("OpenSSL 3") && "needs OpenSSL 3") }, async (t) => {
   const [, commands] = (await readText("docs/v2/format.md")).match(/```sh\n(openssl [^`]*)```/u);
   const [signature, hash] = commands.trim().split("\n");
   const dir = path.join(await signedSite(t), "v2/test");
@@ -183,22 +253,63 @@ test("the check with OpenSSL in the documentation works", { skip: !OPENSSL.start
   assert.throws(() => run(signature));
 });
 
-test("only the step that signs gets the private key, and only signed files are published", async () => {
-  const workflow = await readText(".github/workflows/publish.yml");
-  const jobs = new Map(workflow.split("\njobs:\n")[1].split(/^ {2}(?=[\w-]+:$)/mu).slice(1).map((text) => [text.slice(0, text.indexOf(":")), text]));
-  assert.equal(workflow.match(/secrets\.SIGNING_KEY/gu).length, 1);
-  assert.doesNotMatch(workflow, /secrets: inherit|toJSON\(secrets\)/u);
-  const steps = jobs.get("sign").split(/^ {6}- /mu);
-  assert.match(steps[0], /\n {4}environment: signing\n/u);
+test("the rehearsal finds a file that nobody signs, and leaves the built site as it was", async (t) => {
+  const dir = path.join(await temporaryFolder(t), "site");
+  await writeSite(dir, buildSite({ sets: smallSets() }));
+  const before = await readdir(dir, { recursive: true });
+  assert.deepEqual(await rehearseSigning(dir), []);
+  assert.deepEqual(await readdir(dir, { recursive: true }), before);
+  await writeFile(path.join(dir, "v2/new.json"), "{}");
+  assert.deepEqual(await rehearseSigning(dir), ["v2/new.json belongs to no set in index.json, so nothing says where it is from"]);
+  // Every pull request has it, without a secret.
+  const check = await readText(".github/workflows/check.yml");
+  assert.match(check, /^ {8}run: npm run check-build$/mu);
+  assert.doesNotMatch(check, /secrets/u);
+  assert.match(await readText("src/check-build.mjs"), /await rehearseSigning\(dir\)/u);
+});
+
+const JOBS = new Map(WORKFLOW.split("\njobs:\n")[1].split(/^ {2}(?=[\w-]+:$)/mu).slice(1).map((text) => [text.slice(0, text.indexOf(":")), text]));
+const [SIGN_HEAD, ...SIGN_STEPS] = JOBS.get("sign").split(/^ {6}- /mu).map((step) => step.replace(/^ *#.*\n/gmu, ""));
+const stepOf = (name) => SIGN_STEPS.find((step) => step.startsWith(`name: ${name}\n`));
+const IF_ON = "        if: steps.signing.outputs.off != 'true'\n";
+
+test("only the step that signs gets the private key", () => {
+  assert.equal(WORKFLOW.match(/secrets\.SIGNING_KEY/gu).length, 1);
+  assert.doesNotMatch(WORKFLOW, /secrets: inherit|toJSON\(secrets\)/u);
+  assert.match(SIGN_HEAD, /\n {4}environment: signing\n/u);
   assert.equal(
-    steps.find((step) => step.includes("secrets.")),
-    'name: Sign\n        env:\n          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}\n        run: node src/signatures.mjs sign "$RUNNER_TEMP/site"\n',
+    stepOf("Sign"),
+    `name: Sign\n${IF_ON}        env:\n          SIGNING_KEY: \${{ secrets.SIGNING_KEY }}\n        run: node src/signatures.mjs sign "$RUNNER_TEMP/site"\n`,
   );
-  const names = steps.map((step) => step.match(/^name: (.*)$/mu)?.[1]);
-  assert.deepEqual(names.slice(-3), ["Sign", "Check the signatures", "Upload the signed site"]);
+});
+
+test("nothing is published when the signing or its check fails", () => {
+  assert.doesNotMatch(WORKFLOW, /continue-on-error|always\(\)|failure\(\)|cancelled\(\)/u);
+  assert.equal(stepOf("Check the signatures"), `name: Check the signatures\n${IF_ON}        run: node src/signatures.mjs verify "$RUNNER_TEMP/site"\n`);
+  const names = SIGN_STEPS.map((step) => step.match(/^name: (.*)$/mu)[1]);
+  assert.deepEqual(names.slice(-4), ["See whether to sign", "Sign", "Check the signatures", "Upload the site to publish"]);
+  // No other step and no job after the build has a condition of its own.
+  assert.deepEqual(SIGN_STEPS.filter((step) => /^ *if:/mu.test(step)), [stepOf("Sign"), stepOf("Check the signatures")]);
+  assert.doesNotMatch(SIGN_HEAD, /^ *if:/mu);
+  assert.match(SIGN_HEAD, /\n {4}needs: build\n/u);
   for (const job of ["deploy", "cloudflare"]) {
-    assert.match(jobs.get(job), /\n {4}needs: sign\n/u);
-    assert.match(jobs.get(job), /needs\.sign\.outputs\.artifact/u);
-    assert.doesNotMatch(jobs.get(job), /needs\.build/u);
+    assert.match(JOBS.get(job), /\n {4}needs: sign\n/u);
+    assert.match(JOBS.get(job), /needs\.sign\.outputs\.artifact/u);
+    assert.doesNotMatch(JOBS.get(job), /needs\.build|^ *if:/mu);
   }
+});
+
+test("only the exact value false turns signing off, and the log says so", async (t) => {
+  assert.equal(WORKFLOW.match(/SIGN_DATA: /gu).length, 1);
+  assert.match(WORKFLOW, /\nenv:\n {2}SIGN_DATA: /u);
+  const script = stepOf("See whether to sign").split("run: |\n")[1];
+  const output = path.join(await temporaryFolder(t), "output");
+  const run = async (value) => {
+    await writeFile(output, "");
+    const env = { PATH: process.env.PATH, GITHUB_OUTPUT: output, ...(value !== undefined && { SIGN_DATA: value }) };
+    const log = execFileSync("bash", ["-e", "-c", script], { env, encoding: "utf8" });
+    return [await readFile(output, "utf8"), log];
+  };
+  assert.deepEqual(await run("false"), ["off=true\n", "::warning::SIGN_DATA is false: the files are published without signatures.\n"]);
+  for (const value of ["true", "", undefined, "False", "FALSE", "flase", " false", "0", "no"]) assert.deepEqual(await run(value), ["", ""], String(value));
 });
