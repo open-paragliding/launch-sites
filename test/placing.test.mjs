@@ -136,7 +136,6 @@ function fakePage(t, asked = {}) {
     positionText: ({ lat, lon }) => `${lat}, ${lon}`,
     personText: () => "",
     lookAround: () => new Promise((resolve) => loads.push(() => resolve({ content: [], said: "", isChecked: true, ...found }))),
-    onUnlock: () => added.push("unlocked"),
     onAdd: (kind, place, given) => { person.goOn(); added.push([kind, place, given]); placing.end(); },
   });
   placing.start({ name: "", ...asked });
@@ -200,7 +199,7 @@ test("a locked ring is unlocked where it rests at least ten metres and three pix
   };
   assert.deepEqual([9.9, 10.1].map((metres) => isLockedAfter(metres)), [true, false]);
   assert.deepEqual([290, 310].map((metres) => isLockedAfter(metres, 1110)), [true, false], "a pixel is a hundred metres");
-  const { map, section, added } = fakePage(t, { isLocked: true });
+  const { map, section } = fakePage(t, { isLocked: true });
   const start = map.middle;
   map.isDragged = true;
   map.setMiddle(north(map, 50));
@@ -211,7 +210,7 @@ test("a locked ring is unlocked where it rests at least ten metres and three pix
   t.mock.timers.tick(300);
   map.setMiddle(start);
   t.mock.timers.tick(300);
-  assert.deepEqual([section.attributes["data-locked"], added], [false, ["unlocked"]], "moved back");
+  assert.equal(section.attributes["data-locked"], false, "moved back");
 });
 
 test("what a new size of the map shifts is put back, does not add up and cancels no position that is awaited", (t) => {
@@ -244,7 +243,7 @@ test("the position of the person unlocks the ring also where it is, and nothing 
   const { lat, lng: lon } = map.middle;
   launch.click();
   await load();
-  assert.deepEqual(added, ["unlocked", ["launch", { lat, lon }, NOTHING_ASKED]]);
+  assert.deepEqual(added, [["launch", { lat, lon }, NOTHING_ASKED]]);
 });
 
 test("a position that comes after the person has gone on does not unlock the ring", (t) => {

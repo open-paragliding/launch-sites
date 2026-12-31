@@ -2,7 +2,7 @@
   "name": "Italiano",
   "texts": {
     "Launches": "Decolli",
-    "Launches of OpenStreetMap": "Decolli di OpenStreetMap",
+    "Places of OpenStreetMap": "Luoghi di OpenStreetMap",
     "Landing places": "Atterraggi",
     "{metres} m": "{metres} m",
     "{kilometres} km": "{kilometres} km",
@@ -571,7 +571,7 @@
     "Correct the OpenStreetMap entry": "Correggi la voce di OpenStreetMap",
     "This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.": "Questa voce di OpenStreetMap resta separata dagli altri dati. Conosci di persona un luogo qui? Aggiungilo in base a quello che sai, non a questa voce.",
     "The places of OpenStreetMap are hidden while you add yours.": "I luoghi di OpenStreetMap sono nascosti mentre aggiungi il tuo.",
-    "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates. If it is right here, move the map away until the buttons appear, then back.": "Scegli tu il luogo: sposta la mappa finché l’anello non è nel punto giusto, usa «La mia posizione» o scrivi le coordinate. Se è proprio qui, sposta la mappa finché non compaiono i pulsanti, poi torna indietro.",
+    "Describe the place from what you know. Find it on the map yourself.": "Descrivi il luogo in base a quello che sai. Trovalo tu sulla mappa.",
     "Edit wind": "Modifica il vento",
     "Correct": "Correggi",
     "If you only know its language, choose it below.": "Se sai solo in che lingua è scritto, selezionala sotto.",

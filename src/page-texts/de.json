@@ -2,7 +2,7 @@
   "name": "Deutsch",
   "texts": {
     "Launches": "Startplätze",
-    "Launches of OpenStreetMap": "Startplätze in OpenStreetMap",
+    "Places of OpenStreetMap": "Plätze in OpenStreetMap",
     "Landing places": "Landeplätze",
     "{metres} m": "{metres} m",
     "{kilometres} km": "{kilometres} km",
@@ -571,7 +571,7 @@
     "Correct the OpenStreetMap entry": "OpenStreetMap-Eintrag korrigieren",
     "This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.": "Dieser Eintrag aus OpenStreetMap bleibt von den anderen Daten getrennt. Kennst du hier selbst einen Platz? Trag ihn nach deinem eigenen Wissen ein, nicht nach diesem Eintrag.",
     "The places of OpenStreetMap are hidden while you add yours.": "Die Plätze aus OpenStreetMap sind ausgeblendet, während du deinen hinzufügst.",
-    "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates. If it is right here, move the map away until the buttons appear, then back.": "Wähle den Platz selbst: Verschiebe die Karte, bis der Ring darauf liegt, nutze „Mein Standort“ oder gib die Koordinaten ein. Liegt er genau hier, verschiebe die Karte, bis die Schaltflächen erscheinen, und dann zurück.",
+    "Describe the place from what you know. Find it on the map yourself.": "Beschreibe den Platz nach deinem eigenen Wissen. Such ihn selbst auf der Karte.",
     "Edit wind": "Wind ändern",
     "Correct": "Korrigieren",
     "If you only know its language, choose it below.": "Wenn du nur die Sprache kennst, wähle sie unten aus.",

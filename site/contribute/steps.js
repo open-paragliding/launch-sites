@@ -30,14 +30,15 @@ const isPlace = (place) => Math.abs(place?.lat) <= 90 && Math.abs(place?.lon) <=
 /**
  * What somebody has pressed before they had to sign in, as the storage of the browser or an address gives it; undefined when it is
  * no such thing. It is `{ action, kind, lat, lon }` with the `id` of a published place, the `part` to open, `draftId` of a draft, and
- * for a new place `name` and `isLanding`. With `isRing` the ring asks where the place is: `view` is then the map, and `kind` is open.
+ * for a new place `name` and `isLanding`. With `isRing` the ring asks where the place is: `view` is then the map, and `kind` is open; with
+ * `isAnew` its position is that of a place of OpenStreetMap, which the ring keeps away from.
  */
 export function readPressed(value) {
-  const { action, kind, id, lat, lon, part, draftId, name = "", isLanding = false, isRing = false, isLocked = false, view } = value ?? {};
+  const { action, kind, id, lat, lon, part, draftId, name = "", isLanding = false, isRing = false, isAnew = false, view } = value ?? {};
   if (typeof name !== "string") return undefined;
   if (isRing) {
     if (action !== "add" || !(isPlace(view) && Number.isFinite(view.zoom)) || (lat !== undefined && !isPlace({ lat, lon }))) return undefined;
-    return { action, isRing: true, lat, lon, view, name, isLanding: Boolean(isLanding), isLocked: Boolean(isLocked) };
+    return { action, isRing: true, lat, lon, view, name, isLanding: Boolean(isLanding), isAnew: Boolean(isAnew) };
   }
   if (!Object.hasOwn(ACTIONS, action ?? "") || !Object.hasOwn(KINDS, kind ?? "") || !isPlace({ lat, lon })) return undefined;
   const isPublished = typeof id === "string" && readId(id) !== undefined && isLandingId(id) === (kind === "landing");
