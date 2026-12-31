@@ -21,6 +21,7 @@ import { landingPage, MAP_FILE } from "./landing-page.mjs";
 import { documentPages, LLMS_FILE, llmsText } from "./llms.mjs";
 import { joinTexts, positionNotices } from "./merge.mjs";
 import { offeredLanguages } from "./page-texts.mjs";
+import { writeVersions } from "./page-versions.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
 import { contributePages, LANDING, placePage } from "./site-pages.mjs";
 import { formatJson } from "./source.mjs";
@@ -148,6 +149,7 @@ async function main() {
   await writeAll(outputDir, await documentPages());
   const site = buildSite({ sets, stored, sources: input.sources, sourceCommit: git(ROOT, "rev-parse", "HEAD"), languages });
   await writeSite(outputDir, site);
+  await writeVersions(outputDir);
   for (const { id, report, ...set } of sets) {
     for (const kind of KINDS) {
       const { candidates, conflicts, vetoed } = report?.[kind] ?? {};

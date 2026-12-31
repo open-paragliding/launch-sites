@@ -1,4 +1,5 @@
 # What GitHub Pages sends too: any website may read the files, and a copy is used for ten minutes without asking again.
+# Cloudflare makes four hours of it for scripts and styles; src/page-versions.mjs gives those a new address with each change.
 /*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=600
