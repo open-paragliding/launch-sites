@@ -1,10 +1,9 @@
 // Signing in, sending, and what became of the contributions before: Firebase and the queue. Looking at the map works without this file
 // and without Firebase, which is loaded only when somebody begins a contribution, wants to sign in, or comes back from an e-mail
-// or to an address that is not confirmed yet. How an address is confirmed is in email-way.js. This is the script of the page: it
-// imports contribute.js and starts it at the end, so each finds the other ready.
+// or to an address that is not confirmed yet. How an address is confirmed is in email-way.js. contribute.js, the script of the page,
+// loads this file when the map is there and calls what it exports; what this file needs of the page it gets in `start`.
 
 import { readAddress } from "./address.js";
-import { currentView, openFirst, saveStep } from "./contribute.js";
 import { endLink, forgetAddress, isToResume, linkOnWay, openEmailWay, readStored, store } from "./email-way.js";
 import { FIREBASE } from "./firebase-config.js";
 import { ACTIONS, CONSENT, KINDS, labelOf, TEXT_FIELDS } from "./form.js";
@@ -12,7 +11,7 @@ import { LANGUAGE, parts, t } from "./i18n.js";
 import { REMOVED_NOTE, removedNote } from "./personal-data.js";
 import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, sendEntry, withdrawEntry } from "./queue.js";
 import { checkReach, isFault } from "./reach.js";
-import { askOfLink, linkOf, readPressed, sendState } from "./steps.js";
+import { linkOf, readPressed, sendState } from "./steps.js";
 
 const SDK = "./firebase-13.5.1/";
 const REPOSITORY = "https://github.com/open-paragliding/launch-sites/";
@@ -53,6 +52,8 @@ const TROUBLES = {
   unsent: [t("It could not be sent."), t("Try again.")],
 };
 
+/** What contribute.js gives: `{ goOnWith, endLink, onSent }`. */
+let page;
 let firebase;
 let auth;
 let queue;
@@ -373,7 +374,7 @@ function showPerson({ user, isWaiting, isConfirmed }) {
   if (user && !isWaiting) showEntries().catch(showError);
 }
 
-const isSignedIn = () => Boolean(emailWay?.user) && !emailWay.isWaiting;
+export const isSignedIn = () => Boolean(emailWay?.user) && !emailWay.isWaiting;
 
 /** The person is signed in: what they have pressed opens. */
 function goOn() {
@@ -410,12 +411,9 @@ function remember(ask) {
   store(Object.keys(next).length > 0 ? next : null);
 }
 
-byId("ask").addEventListener("ask", (event) => {
-  if (isSignedIn()) {
-    event.preventDefault();
-    return;
-  }
-  asking = event.detail;
+/** The page to sign in is open for what the person has pressed; `next` is `{ ask, onNeeded, goOn }`. */
+export function ask(next) {
+  asking = next;
   remember(asking.ask);
   // What was said about a link is about this page.
   if (!isReopened) {
@@ -427,7 +425,7 @@ byId("ask").addEventListener("ask", (event) => {
   check();
   decide();
   render();
-});
+}
 byId("trouble-again").addEventListener("click", () => {
   if (trouble === "unloaded") {
     location.reload();
@@ -470,19 +468,10 @@ async function beginWithEmail(email) {
   if (asking || draft) scrollTo(0, 0);
 }
 
-/** Takes away what a link has said, not the choice of the language. */
-function cleanAddress() {
-  const url = new URL(location.href);
-  for (const name of ["mode", "oobCode", "apiKey", "lang", "continueUrl", "ask", "place"]) url.searchParams.delete(name);
-  history.replaceState(history.state, "", url);
-}
-
 /** The link works once; from here on the form sends a new one. */
 function forgetLink() {
   cameByLink = false;
-  cleanAddress();
-  // With the address of the place.
-  saveStep();
+  page.endLink();
   byId("email-button").textContent = t("E-mail me the link");
 }
 
@@ -511,12 +500,12 @@ function showSignedIn() {
   if (byId("account").closest("#contributions")) report(t("You are signed in."));
 }
 
-byId("account-open").addEventListener("click", () =>
+/** The person wants to sign in under “Your contributions”. */
+export const open = () =>
   run(async () => {
     await loadFirebase();
     render();
-  }),
-);
+  });
 /** In the last step Firebase is there already, unless it could not be loaded: a window that opens late is blocked. */
 const signIn = (action) => run(() => (auth ? action() : loadFirebase().then(action)));
 byId("sign-in-google").addEventListener("click", () => signIn(() => signInWith(new firebase.GoogleAuthProvider())));
@@ -557,7 +546,8 @@ byId("sign-out").addEventListener("click", () =>
 
 // --- Sending ---
 
-byId("send").addEventListener("prepared", ({ detail }) => {
+/** The contribution is ready for the last step: `{ values, title, ask, hasContact }`. */
+export function prepare(detail) {
   const isSame = JSON.stringify(detail.values) === JSON.stringify(draft?.values);
   draft = { ...(isSame ? draft : { isSent: false }), ...detail };
   if (!isSame) byId("agree").checked = false;
@@ -569,7 +559,7 @@ byId("send").addEventListener("prepared", ({ detail }) => {
   // Who is signed in here already goes on at once. What fails is said after a press.
   if (!auth) decide();
   render();
-});
+}
 byId("agree").addEventListener("change", render);
 /** The page to sign in or the last step is left: the account goes back to the end of the panel. */
 const leaving = new MutationObserver(() => {
@@ -613,7 +603,7 @@ byId("queue-send").addEventListener("click", () => {
     draft = { ...draft, isSent: true };
     store(null);
     render();
-    byId("send").dispatchEvent(new CustomEvent("sent"));
+    page.onSent();
     await showEntries().catch(() => showProblem(t("It is sent, but the list of your contributions cannot be loaded now.")));
   }).then(() => {
     // A button that was switched off meanwhile has lost the focus.
@@ -637,53 +627,38 @@ byId("delete-account").addEventListener("click", () => {
   });
 });
 
-// The page before kept the whole contribution there.
-if (readStored().draft) store(null);
-render();
-const stored = readPressed(readStored().ask);
-const named = askOfLink(new URLSearchParams(location.search), currentView());
-/** What the address names. This browser can know more about the same: where a new place is, or a form that is filled in. */
-const byAddress = named && (stored && linkOf(stored) === linkOf(named) ? stored : { ...named, isFromLink: true });
-if (cameByLink) {
-  isReopened = Boolean(byAddress);
-  openFirst(byAddress);
-  if (!byAddress) {
+/** The page is there: goes on with what this browser remembers, and with the link of an e-mail. */
+export function start(given) {
+  page = given;
+  // The page before kept the whole contribution there.
+  if (readStored().draft) store(null);
+  render();
+  const isResumed = !cameByLink && isToResume();
+  const isAsked = page.goOnWith(readPressed(readStored().ask), isResumed);
+  if (!cameByLink && !isResumed) return;
+  isReopened = cameByLink && isAsked;
+  if (!isAsked) {
     byId("contributions").open = true;
-    byId("account").scrollIntoView({ block: "center" });
+    if (cameByLink || !readAddress(location.hash).id) byId("account").scrollIntoView({ block: "center" });
   }
-  run(async () => {
+  // The page was closed or loaded anew before the link in the e-mail was opened, or that link has opened it.
+  run(cameByLink ? finishWithLink : async () => {
     await loadFirebase();
     render();
-    const { link, email: before } = readStored();
-    const email = emailWay.isWaiting ? emailWay.user.email : (link?.email ?? before);
-    if (isSignedIn()) showSignedIn();
-    else if (email) await finishLink(email);
-    else {
-      byId("email-button").textContent = t("Finish");
-      report(t("This is not the browser in which you asked for the link. Open it there, or write your e-mail address once more to sign in here."));
-      byId("email").focus();
-    }
+    if (emailWay.isWaiting) await emailWay.look();
   });
-} else {
-  // An address with another place is opened for that place.
-  const { ask, form, opened } = history.state ?? {};
-  const { id } = readAddress(location.hash);
-  const isKnown = Boolean(ask || form);
-  const isResumed = isToResume();
-  const isSame = isResumed && stored && (id ? id === stored.id : !opened);
-  const pressed = isKnown ? undefined : (byAddress ?? (isSame ? stored : undefined));
-  if (named) cleanAddress();
-  openFirst(pressed);
-  if (isResumed) {
-    // The page was closed or loaded anew before the link in the e-mail was opened.
-    if (!isKnown && !pressed) {
-      byId("contributions").open = true;
-      if (!id) byId("account").scrollIntoView({ block: "center" });
-    }
-    run(async () => {
-      await loadFirebase();
-      render();
-      if (emailWay.isWaiting) await emailWay.look();
-    });
+}
+
+async function finishWithLink() {
+  await loadFirebase();
+  render();
+  const { link, email: before } = readStored();
+  const email = emailWay.isWaiting ? emailWay.user.email : (link?.email ?? before);
+  if (isSignedIn()) showSignedIn();
+  else if (email) await finishLink(email);
+  else {
+    byId("email-button").textContent = t("Finish");
+    report(t("This is not the browser in which you asked for the link. Open it there, or write your e-mail address once more to sign in here."));
+    byId("email").focus();
   }
 }

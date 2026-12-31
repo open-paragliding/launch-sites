@@ -15,7 +15,7 @@ import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts
 import { ADD_ZOOM, keepMiddle, ON_METRES, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
-import { BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, stepsOf, topicsIn, wayBack } from "./steps.js";
+import { askOfLink, BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, stepsOf, topicsIn, wayBack } from "./steps.js";
 import { publishedText, topicName, topicsOf, translatedText, translationOf } from "./texts.js";
 import { translationLoader } from "./translations.js";
 import { WIND_STATES, windChanges, windControl, windRose, windText } from "./wind.js";
@@ -408,6 +408,7 @@ function show(id, title) {
   showHint();
   person.goOn();
   map.invalidateSize();
+  if (isAccountLost) showLost();
   title.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
@@ -453,6 +454,62 @@ function startPlacing({ name = "", isLanding = false, at, isLocked = !at && (Boo
 
 // --- Signing in comes first, see account.js ---
 
+/** The module account.js, once it is there: it is loaded after the page, which works without it. */
+let account = null;
+/** It could not be loaded: a blocker can take one of our own files by its name. */
+let isAccountLost = false;
+/** The newest that account.js has not heard yet: `{ tell, view }`. */
+let untold = null;
+/** Settled when account.js has started, or could not be loaded. */
+let accountStart;
+
+/** Tells account.js something, at once or when it is there, if the page still shows the same `view` then. */
+function tellAccount(tell, view) {
+  if (account) tell();
+  else untold = { tell, view };
+}
+
+async function loadAccount() {
+  try {
+    const module = await import("./account.js");
+    module.start({ goOnWith, endLink: () => { cleanAddress(); saveStep(); }, onSent });
+    account = module;
+  } catch (error) {
+    console.warn("Account:", error.name);
+    isAccountLost = true;
+    showLost();
+    if (!isEmailLink() || asked) return;
+    byId("contributions").open = true;
+    byId("trouble").scrollIntoView({ block: "center" });
+    return;
+  }
+  if (untold && (!untold.view || document.body.dataset.view === untold.view)) untold.tell();
+  untold = null;
+}
+
+/** Without account.js its place says so. A browser remembers that a script could not be loaded: only the page loaded anew asks again. */
+function showLost() {
+  const { view } = document.body.dataset;
+  const box = byId("trouble");
+  byId("trouble-title").textContent = t("The sign-in could not be loaded.");
+  byId("trouble-text").textContent = t("A blocker in the browser can be the reason: switch it off for this page.");
+  byId("trouble-kept").textContent = view !== "send" ? t("Nothing is lost.")
+    : hasContact() ? t("What you have filled in stays here, but not the contact: enter it once more after “Try again”.") : t("What you have filled in stays here.");
+  byId("trouble-ways").hidden = true;
+  byId("account-start").hidden = true;
+  for (const id of ["ask-state", "send-state", "account-result"]) byId(id).textContent = "";
+  if (view === "ask" || view === "send") byId(view === "ask" ? "ask" : "send-here").append(box);
+  else byId("account-title").after(box);
+  box.hidden = false;
+}
+byId("trouble-again").addEventListener("click", () => {
+  if (isAccountLost) location.reload();
+});
+byId("account-open").addEventListener("click", () => {
+  if (!account) byId("account-result").textContent = t("Loading …");
+  tellAccount(() => account.open());
+});
+
 const titleOf = ({ action, kind }, name) => (kind ? `${t(ACTIONS[action](kind))}${name ? `: ${name}` : ""}` : t("Add a place"));
 
 /**
@@ -471,16 +528,18 @@ function signInFirst(ask, open, name = ask.name) {
       if ((await open()) === false) showOwnPlace();
     },
   };
-  if (!byId("ask").dispatchEvent(new CustomEvent("ask", { cancelable: true, detail: answer }))) return open();
+  if (account?.isSignedIn()) return open();
   const { id, lat, lon, isLanding, isLocked } = ask;
   openStep({ id, lat, lon, name: ask.name, isLanding, isLocked }, { isForm: true, ask: { ...ask, hasSignIn: Boolean(asked?.hasSignIn) } });
   reset();
   map.closePopup();
-  byId("task-title").textContent = ask.part === "wind" ? `${t("Edit wind")}: ${name}` : titleOf(ask, name);
+  byId("task-title").textContent = ask.part === "wind" ? `${t("Edit wind")}${name ? `: ${name}` : ""}` : titleOf(ask, name);
   byId("task-back").hidden = false;
   byId("steps").hidden = !asked.hasSignIn;
   if (asked.hasSignIn) showSteps({ ...ask, part: "sign-in", hasSignIn: true });
+  if (!account) byId("ask-state").textContent = t("Loading …");
   show("ask", byId("task-title"));
+  tellAccount(() => account.ask(answer), "ask");
   return undefined;
 }
 
@@ -495,14 +554,25 @@ async function askAgain({ action, kind, part, draftId, id, lat, lon, name, isLan
   else {
     showLoading();
     const isLatest = latest();
-    const { site } = await findSite(id, { lat, lon });
+    const { site, isChecked } = await findSite(id, { lat, lon });
+    // What this browser knows about it can still come.
+    if (!site && isFromLink) await accountStart;
     if (!isLatest()) return;
     // The link says only the id: the map goes there now.
     if (site && isFromLink) map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
     if (site) startForm(action, kind, { site }, part === "send" ? undefined : part);
     else if (isFromLink) {
-      goToStart();
-      notify(t("The place could not be loaded"));
+      const goOn = () => {
+        goToStart();
+        notify(isChecked ? t("This place was not found. Choose it on the map.") : t("The place could not be loaded"));
+      };
+      if (!isEmailLink()) goOn();
+      else {
+        // The link of an e-mail signs the person in all the same.
+        signInFirst({ action, kind, id, lat, lon, part, isFromLink }, goOn);
+        opened = null;
+        saveStep();
+      }
     } else showOwnPlace();
   }
 }
@@ -515,12 +585,23 @@ function openPressed(ask) {
   saveStep();
   askAgain(asked);
 }
+/**
+ * What this browser remembers of what was pressed, for account.js: it can know more about it than a link does, where a new place is, or a
+ * form that is filled in. Without a link it is opened only `isToResume`, and if the page shows nothing else. Returns whether something
+ * that was pressed is open now.
+ */
+function goOnWith(ask, isToResume) {
+  const isLinked = Boolean(ask && linked && asked) && linkOf(asked) === linkOf(ask);
+  const isResumed = Boolean(ask) && isToResume && !asked && !isFormStep && (!opened || (Boolean(opened.id) && opened.id === ask.id));
+  if (isLinked || isResumed) openPressed({ ...ask, isFromLink: true });
+  return Boolean(asked) || isFormStep;
+}
 // In another language the person goes on with what they have pressed.
 document.addEventListener("click", ({ target }) => {
   const link = target.closest("#language a");
-  if (!link || !asked) return;
+  if (!link) return;
   const language = new URL(link.href).searchParams.get("language");
-  link.search = `${language ? `language=${language}&` : ""}${linkOf(asked)}`;
+  link.search = [language && `language=${language}`, asked && linkOf(asked)].filter(Boolean).join("&");
 });
 
 /** A name as the form takes it. */
@@ -954,9 +1035,15 @@ let step = Number.isInteger(history.state?.step) ? history.state.step : 0;
 function isEmailLink() {
   return new URLSearchParams(location.search).has("oobCode");
 }
+/** Takes away what a link has said, not the choice of the language. */
+function cleanAddress() {
+  const url = new URL(location.href);
+  for (const name of ["mode", "oobCode", "apiKey", "lang", "continueUrl", "ask", "place"]) url.searchParams.delete(name);
+  history.replaceState(history.state, "", url);
+}
 const stepOf = ({ id, lat, lon }) => ({ id, lat, lon });
 
-export function currentView() {
+function currentView() {
   const { lat, lng: lon } = map.getCenter().wrap();
   return { zoom: map.getZoom(), lat, lon };
 }
@@ -969,7 +1056,7 @@ function currentStep() {
 }
 
 /** Writes what the page shows into the current entry of the history. */
-export function saveStep() {
+function saveStep() {
   clearTimeout(saveTimer);
   history.replaceState(...currentStep());
 }
@@ -2679,12 +2766,17 @@ function prepare() {
   // account.js sends them, and says in the title how far it is.
   const { lat, lon } = current.start;
   const ask = { action, kind, id: site?.id, lat, lon, draftId: current.draftId, part: "send" };
-  byId("send").dispatchEvent(new CustomEvent("prepared", { detail: { values, title, ask, hasContact: hasContact() } }));
+  const detail = { values, title, ask, hasContact: hasContact() };
+  if (!account) {
+    byId("send-state").textContent = t("Loading …");
+    byId("send-bar").hidden = true;
+  }
+  tellAccount(() => account.prepare(detail), "send");
   return true;
 }
 
 /** account.js has sent it: the form is done, and the map is free for the next place. */
-byId("send").addEventListener("sent", () => {
+function onSent() {
   const { depth, site } = current;
   showSteps(current, true);
   byId("task-back").hidden = true;
@@ -2697,7 +2789,7 @@ byId("send").addEventListener("sent", () => {
     isFormStep = false;
     saveStep();
   });
-});
+}
 byId("another").addEventListener("click", goToStart);
 /** One more contribution, of its own. */
 function addNext(place) {
@@ -2754,12 +2846,12 @@ history.scrollRestoration = "manual";
 showDrafts();
 // Without an address of its own the first entry remembers its view; a link to a place says itself where the map goes.
 if (!Number.isInteger(history.state?.step)) history.replaceState({ step, view: readAddress(location.hash).id ? undefined : currentView() }, "");
-/**
- * What the page shows first. account.js, which imports this file, calls it when it can answer: that is the only order that holds
- * in each language, because the texts are loaded in between. `pressed` is what the person goes on with, if it is not in the history.
- */
-export function openFirst(pressed) {
-  if (pressed) openPressed(pressed);
-  else if (!isEmailLink() && (readAddress(location.hash).id || history.state.opened)) restoreStep();
-  updateMap();
-}
+/** What the link of an e-mail or of another language names, unless the history knows what was open. */
+const link = askOfLink(new URLSearchParams(location.search), currentView());
+const linked = isEmailLink() || !(history.state.ask || history.state.form) ? link : undefined;
+if (link && !isEmailLink()) cleanAddress();
+if (linked) openPressed({ ...linked, isFromLink: true });
+else if (!isEmailLink() && (readAddress(location.hash).id || history.state.opened)) restoreStep();
+updateMap();
+// The page is there. What signing in needs comes beside it: no file of it can hold back or stop the map.
+accountStart = loadAccount();

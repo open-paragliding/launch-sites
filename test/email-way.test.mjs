@@ -378,3 +378,15 @@ test("a link that was refused starts no pause, and one of yesterday is not await
   mock.timers.tick(25 * 60 * 60 * 1000);
   assert.deepEqual([linkOnWay(), isToResume()], ["", false]);
 });
+
+test("a clock that was ahead at the first e-mail leaves no pause", async () => {
+  const { way } = firebase.open();
+  mock.timers.setTime(Date.parse("2027-03-02T12:00:00Z"));
+  await way.sendLink(ADDRESS, "x");
+  await way.begin("bert@example.org");
+  mock.timers.setTime(Date.parse("2027-03-01T12:00:00Z"));
+  assert.equal(await way.sendMail(), 0);
+  assert.equal(await way.sendMail(), PAUSE_MS);
+  assert.equal(await way.sendLink(ADDRESS, "x"), 0);
+  assert.equal(await way.sendLink(ADDRESS, "x"), PAUSE_MS);
+});

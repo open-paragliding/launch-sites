@@ -648,6 +648,7 @@
     "An e-mail has just been sent. You can get another one in {time}.": "Se acaba de enviar un correo. Podrás pedir otro dentro de {time}.",
     "A slow connection: wait, then this message goes away.": "Una conexión lenta: espera y este mensaje desaparecerá.",
     "The link to sign in, in an e-mail.": "El enlace para iniciar sesión, en un correo.",
-    "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it does not say where that is.": "Indica lo que has pulsado, por ejemplo, «Corregir», y el identificador del lugar, para que funcione también en otro navegador. Si el lugar es nuevo, no dice dónde está."
+    "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it does not say where that is.": "Indica lo que has pulsado, por ejemplo, «Corregir», y el identificador del lugar, para que funcione también en otro navegador. Si el lugar es nuevo, no dice dónde está.",
+    "This place was not found. Choose it on the map.": "No se ha encontrado este lugar. Elígelo en el mapa."
   }
 }

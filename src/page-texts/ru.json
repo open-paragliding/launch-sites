@@ -656,6 +656,7 @@
     "An e-mail has just been sent. You can get another one in {time}.": "Письмо только что отправлено. До следующего осталось: {time}.",
     "A slow connection: wait, then this message goes away.": "Медленная связь: подождите, и это сообщение исчезнет.",
     "The link to sign in, in an e-mail.": "Ссылка для входа в письме.",
-    "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it does not say where that is.": "В ней указано, что вы нажали, например «Исправить», и идентификатор места, чтобы она работала и в другом браузере. Для нового места она не сообщает, где оно находится."
+    "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it does not say where that is.": "В ней указано, что вы нажали, например «Исправить», и идентификатор места, чтобы она работала и в другом браузере. Для нового места она не сообщает, где оно находится.",
+    "This place was not found. Choose it on the map.": "Это место не найдено. Выберите его на карте."
   }
 }

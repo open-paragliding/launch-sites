@@ -143,8 +143,8 @@ export function openEmailWay({ sdk, auth, onChange, page = document }) {
     watch();
   });
 
-  /** How long the person has to wait for one more e-mail after the one of this time, in milliseconds. */
-  const pauseLeft = (mailed = 0) => Math.min(PAUSE_MS, Math.max(0, mailed + PAUSE_MS - Date.now()));
+  /** How long the person has to wait for one more e-mail after the one of this time, in milliseconds. A clock that was wrong does not count. */
+  const pauseLeft = (mailed = 0) => (mailed > Date.now() ? 0 : Math.max(0, mailed + PAUSE_MS - Date.now()));
 
   /** Sends the e-mail unless one has just been sent. Returns how long to wait for one more, 0 when it is sent. */
   async function sendMail() {
