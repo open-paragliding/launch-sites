@@ -1,7 +1,7 @@
 # Glossary: into German
 
 For the models that translate texts on launches and landing places into German, for pilots in Germany, Austria and Switzerland.
-The English words among the German ones are conditions for you, never a part of the translation. Address the pilot with “du”.
+The English words among the German ones are conditions for you, never a part of the translation. **Address the pilot with “du”, never “Sie”.**
 
 ## Directions
 
@@ -66,7 +66,7 @@ The English words among the German ones are conditions for you, never a part of 
 - priorité, right of way → Vorrang; règles de priorité between pilots → Ausweichregeln; not “Vorfahrt”
 - glider, wing, aile, voile → Schirm, Gleitschirm; Drachen if it is a hang glider; Fluggerät only if both are meant; Segelflugzeug where sailplanes are meant: planeur, gliding club
 - hang glider, delta → Drachen; its pilot, deltiste → Drachenflieger; not “Hängegleiter”, which in Switzerland includes paragliders
-- vol libre, free flight → Gleitschirm- und Drachenfliegen; site de vol libre → Fluggelände; not “Freiflug”
+- vol libre, free flight → Gleitschirm- und Drachenfliegen; site de vol libre → Fluggelände; not “Freiflug”, “freies Fliegen”
 
 ## Airspace
 

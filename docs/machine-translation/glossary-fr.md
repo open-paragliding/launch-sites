@@ -1,7 +1,7 @@
 # Glossary: into French
 
 For models that translate texts about launches and landing places for paraglider and hang glider pilots.
-Address the reader as “vous”, or write instructions in the infinitive (“ne pas survoler”). A condition after “;” guides you and never goes into the translation.
+**Address the reader as “vous”, never “tu”**, or write instructions in the infinitive (“ne pas survoler”). A condition after “;” guides you and never goes into the translation.
 
 ## Directions and coordinates
 
