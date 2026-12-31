@@ -61,8 +61,8 @@ function simplified(ring, tolerance) {
 /** The files as a map from their names to `[code, ring, ring …]` for each area that they have. */
 export function borderFiles(areas) {
   const boxed = areas.flatMap(({ code, rings }, area) =>
-    // The last point repeats the first.
-    rings.map((ring) => ring.slice(0, -1)).map((ring) => {
+    // The last point repeats the first. At 180° the world goes on: what is on the other side is there once more.
+    rings.flatMap((ring) => [-360, 0, 360].map((turn) => ring.slice(0, -1).map(([lon, lat]) => [lon + turn, lat]))).map((ring) => {
       const [xs, ys] = [0, 1].map((axis) => ring.map((point) => point[axis]));
       const [west, east, south, north] = [xs, ys].flatMap((values) => [Math.min(...values), Math.max(...values)]);
       return { area, code, ring, west, east, south, north };

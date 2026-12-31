@@ -703,6 +703,32 @@ test("a place of our own that moves gets its country anew, in its record", () =>
   assert.deepEqual(moved("AT", { country: "DE" }, [old]), ["DE", null], "an older correction does not stand in its way");
 });
 
+test("no file of corrections is named that is neither there nor needed", () => {
+  const record = recordFrom({ position: AT_BORDER, country: "AT" });
+  const sites = { launches: [normalize(record)], landings: [] };
+  const filesOf = (values, pge, corrections = []) => {
+    const input = inputOf(pge);
+    input.sources.push(source("own", "CC-BY-SA-4.0", sites, { corrections }));
+    const { files, problems } = plan({ ...CORRECT, ...values }, { input });
+    assert.deepEqual(problems, []);
+    return Object.fromEntries([...files].map(([name, text]) => [name, text === null ? "deleted" : "written"]));
+  };
+  const file = "sources/own/sites/12.json";
+  assert.deepEqual(filesOf({ "place-id": "own:12", country: "DE" }), { [file]: "written" });
+  assert.deepEqual(filesOf({ "place-id": "own:12", ...WITH_CONTACT }), { [file]: "written" });
+  assert.deepEqual(filesOf({ "place-id": "own:12", country: "DE", ...WITH_CONTACT }), { [file]: "written" });
+  const old = { id: "own:12", field: "country", was: "DE", value: "AT", reason: "x", date: "2026-08-15", issue: 11 };
+  assert.deepEqual(filesOf({ "place-id": "own:12", country: "DE" }, undefined, [old]), { [file]: "written", "corrections/own.json": "deleted" });
+  // Joined with a record of a source at the same place.
+  const same = { name: record.name, lat: record.lat, lon: record.lon };
+  const joined = (country) => {
+    const launches = [launch("pge:1", { ...same, country })];
+    return { launches, landings: [], originals: { launches, landings: [] }, stored: { launches, landings: [] } };
+  };
+  assert.deepEqual(filesOf({ "place-id": "pge:1", country: "DE" }, joined("AT")), { [file]: "written", "corrections/pge.json": "written" });
+  assert.deepEqual(filesOf({ "place-id": "pge:1", country: "DE" }, joined("DE")), { [file]: "written" });
+});
+
 test("a published text with the contact of an organisation stays beside a new one", () => {
   const club = { source: "pge", lang: "und", text: "Club: +43 660 1234567" };
   const entry = { id: "pge:1", field: "texts.rules", was: [club], value: [club, own({ lang: "de", text: "Fragen" })], reason: "x", date: "2026-08-15", issue: 12 };

@@ -1320,7 +1320,8 @@ async function updateCountry() {
   try {
     if (!borderParts.has(name)) borderParts.set(name, loadBorders(name));
     const onMap = countryAt(place, await borderParts.get(name));
-    if (current !== about) return;
+    // The answer for an earlier place comes too late.
+    if (current !== about || positionText(formPlace()) !== positionText(place)) return;
     about.border = { at: positionText(place), onMap };
   } catch {
     // The next place tries it again.
@@ -1328,11 +1329,8 @@ async function updateCountry() {
     return;
   }
   showCountry();
-  // Such a form can come back from the history where the place has no choice any more.
-  if (about.part === "country" && !countryField()) {
-    about.part = "list";
-    showPart();
-  } else showRows();
+  if (about.part === "country" && !countryField()) showPart();
+  else showRows();
 }
 
 /**
@@ -2266,7 +2264,7 @@ function openForm(action, kind, { site, place, name, isLanding }, from, form) {
   }
   fillAll();
   if (action !== "add") current.initial = { ...formValues(), country: site.country ?? "" };
-  byId("near").replaceChildren();
+  showNear();
   showProblems([]);
   askedTexts.clear();
   current.state = formState();
@@ -2328,7 +2326,7 @@ async function updateNear() {
   const place = about?.action === "gone" ? about.site : readPosition(control("position").value);
   if (!about || about.action === "correct" || !place) return;
   const { near, isChecked } = await sitesNearForm(about.kind, place, about.site?.id);
-  if (current !== about) return;
+  if (current !== about || (about.action === "add" && positionText(formPlace()) !== positionText(place))) return;
   const intro = {
     add: { launch: t("Close to it are these launches. Add only a different one."), landing: t("Close to it are these landing places. Add only a different one.") },
     gone: {
@@ -2338,10 +2336,15 @@ async function updateNear() {
   }[about.action][about.kind];
   const others = about.action === "add" ? withoutOsm(near) : near;
   const texts = others.map(({ site, distance }) => make("li", {}, `${listedName(site)}, ${distanceText(distance)}`));
-  byId("near").replaceChildren(
+  showNear(
     ...(isChecked ? [] : [uncheckedNotice()]),
     ...(others.length > 0 ? [make("p", {}, intro), make("ul", {}, ...texts)] : []),
   );
+}
+/** In the form and in the last step. */
+function showNear(...content) {
+  byId("send-close").replaceChildren(...content.map((element) => element.cloneNode(true)));
+  byId("near").replaceChildren(...content);
 }
 
 /** What can follow: after a new launch its landing place, and what else is close to the place. */
@@ -2664,6 +2667,8 @@ function showPart(from) {
   byId("task-title").textContent = formTitle();
   // account.js gives the last step its title.
   if (current.part === "send" && !prepare()) current.part = "check";
+  // A form that comes back from the history may have no choice of a country any more, or not know it yet.
+  if (current.part === "country" && !countryField()) current.part = "list";
   const { action, kind, part, isFirst } = current;
   updateDragging();
   today();
@@ -2685,7 +2690,9 @@ function showPart(from) {
   byId("form-intro").textContent = intro;
   byId("form-place").hidden = part !== BASICS;
   if (part === BASICS) byId("form-place").querySelector("span").textContent = t("At {position}", { position: positionText(formPlace()) });
-  byId("near").hidden = part !== (action === "gone" ? "check" : BASICS);
+  // On a slow connection it comes only when the person has gone on: it is seen at the latest before sending.
+  byId("near").hidden = !(action === "gone" ? ["check"] : [BASICS, "check"]).includes(part);
+  byId("send-close").hidden = action !== "add";
   byId("change-title").textContent = action === "gone" ? "" : action === "add" ? t("What you add") : t("What you change");
   byId("next").textContent = isFirst ? (nextPart(current, kind) === "wind" ? t("Next: the wind") : t("Next")) : { list: t("Check"), check: t("Next") }[part] ?? t("Done");
   showRows();
@@ -2839,6 +2846,7 @@ function onSent() {
   showSteps(current, true);
   byId("task-back").hidden = true;
   forgetDraft();
+  showNear();
   reset();
   show("send", byId("task-title"));
   byId("send-next").hidden = false;

@@ -326,8 +326,9 @@ function correctionFiles(changes, sources) {
     const wrong = added.flatMap((entry) => correctionErrors(entry, key));
     if (wrong.length > 0) throw new Error(`The correction is not valid: ${wrong.join("; ")}`);
     const entries = [...kept, ...added].sort(compareCorrections);
-    // A null stands for a file that is not needed any more.
-    files.set(correctionsFile(key), entries.length > 0 ? formatJson(entries) : null);
+    // A null stands for a file that is not needed any more. One that was never there is not named.
+    if (entries.length > 0) files.set(correctionsFile(key), formatJson(entries));
+    else if (stored.length > 0) files.set(correctionsFile(key), null);
   }
   return files;
 }

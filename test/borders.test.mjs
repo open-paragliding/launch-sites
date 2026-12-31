@@ -17,6 +17,9 @@ const UNITS = [
   feature("CH", box(20, 9, 22, 10), box(21, 9.4, 21.2, 9.6)),
   { properties: { ISO_A2_EH: "LI" }, geometry: { type: "MultiPolygon", coordinates: [[box(18, 10, 20, 11)], [box(20, 10, 22, 11)]] } },
   feature("-99", box(21, 9.4, 21.2, 9.6)),
+  // On both sides of 180°.
+  feature("FJ", box(179, 9, 180, 10)),
+  feature("US", box(-180, 9, -179, 9.5)),
 ];
 const FILES = borderFiles(areasOf({ features: UNITS }, { features: [feature("AT", box(18, 9, 18.5, 9.5))] }));
 /** The answer in short, such as "AT" or "AT of AT CH". */
@@ -27,7 +30,7 @@ function answer(lat, lon) {
 
 test("a file has a part of the world, and its name says which", () => {
   assert.deepEqual([[47, 11], [-0.1, -0.1], [90, 180], [-90, -180]].map(([lat, lon]) => partOf({ lat, lon })), ["n30e0.json", "s10w20.json", "n70e160.json", "s90w180.json"]);
-  assert.deepEqual([...FILES.keys()].sort(), ["n10e0.json", "n10e20.json", "s10e0.json", "s10e20.json"]);
+  assert.deepEqual([...FILES.keys()].sort(), ["n10e0.json", "n10e160.json", "n10e20.json", "n10w180.json", "s10e0.json", "s10e160.json", "s10e20.json", "s10w180.json"]);
 });
 
 test("a place has the country around it, and a choice only within 3 km of another", () => {
@@ -47,6 +50,10 @@ test("off the coast the nearest land counts, up to 20 km", () => {
   assert.deepEqual([[8.95, 19], [8.83, 19], [8.81, 19], [0, 30]].map((at) => answer(...at)), ["AT", "AT", "none", "none"]);
   assert.equal(answer(8.99, 19.99), "AT of AT CH", "at the end of a border");
   assert.equal(answer(8.95, 18.2), "none", "the coast of an area without a country");
+});
+
+test("the world goes on at 180 degrees", () => {
+  assert.deepEqual([[9.2, 179.98], [9.2, -179.98], [9.7, -179.98]].map((at) => answer(...at)), ["FJ of FJ US", "US of FJ US", "FJ"]);
 });
 
 test("what a person says counts only where it is possible, and then what the place had", () => {
