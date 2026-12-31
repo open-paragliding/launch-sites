@@ -1,7 +1,9 @@
 // Sending without a GitHub account: sign-in with Firebase and the queue. The rest of the page works without this file and
-// without Firebase, which is loaded only when somebody wants to sign in or comes back from the link in an e-mail.
+// without Firebase, which is loaded only when somebody wants to sign in, or comes back from an e-mail or to an address that is
+// not confirmed yet. How an address is confirmed is in email-way.js.
 
 import { readDrafts } from "./drafts.js";
+import { isToResume, openEmailWay, readStored, store } from "./email-way.js";
 import { FIREBASE } from "./firebase-config.js";
 import { ACTIONS, CONSENT, KINDS, labelOf, TEXT_FIELDS } from "./form.js";
 import { LANGUAGE, parts, t } from "./i18n.js";
@@ -10,8 +12,6 @@ import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntr
 
 const SDK = "./firebase-13.5.1/";
 const REPOSITORY = "https://github.com/open-paragliding/launch-sites/";
-/** For the way through the e-mail: the address, and the id of the draft of the form. The form itself is only in drafts.js. */
-const STORED = "launch-sites-sign-in";
 /** Firebase deletes an account only shortly after a sign-in: within five minutes. */
 const FRESH_MS = 4 * 60 * 1000;
 
@@ -21,7 +21,7 @@ const PROBLEMS = {
   "auth/popup-blocked": t("The browser has blocked the window for signing in. Allow it for this page and try again."),
   "auth/popup-closed-by-user": t("The window for signing in was closed. Try again."),
   "auth/cancelled-popup-request": "",
-  "auth/quota-exceeded": t("Today no more links can be sent by e-mail. Sign in with Google or GitHub, or send it with a GitHub account instead."),
+  "auth/quota-exceeded": t("Today no more e-mails can be sent. Sign in with Google or GitHub, or send it with a GitHub account instead."),
   "auth/too-many-requests": t("There were too many tries. Sign in in another way, or try again later."),
   "auth/account-exists-with-different-credential": t("You have signed in with this e-mail address in another way before. Use that one."),
   "auth/invalid-email": t("This is not the e-mail address that the link was sent to, or it has a mistake."),
@@ -41,32 +41,17 @@ const UNREACHABLE = `${t("The sign-in cannot be reached. Try again later.")} ${G
 let firebase;
 let auth;
 let queue;
-/** What the form has prepared: `{ values, title, draftId, hasContact, isSending, isSent, isOnGithub }`. */
+/** Signing in by e-mail, and who is signed in, see email-way.js. */
+let emailWay;
+/** What the form has prepared: `{ values, title, draftId, hasContact, isSending, isSent, isOnGithub, isConfirmed }`. */
 let draft = null;
+/** The draft for which somebody signs in by e-mail, when its form is not open. */
+let draftToContinue;
 let cameByLink = isLink();
 
 function isLink() {
   const query = new URLSearchParams(location.search);
   return query.get("mode") === "signIn" && query.has("oobCode");
-}
-
-// --- Storage of the browser; it can be switched off ---
-
-function readStored() {
-  try {
-    return JSON.parse(localStorage.getItem(STORED)) ?? {};
-  } catch {
-    return {};
-  }
-}
-
-function store(value) {
-  try {
-    if (value) localStorage.setItem(STORED, JSON.stringify(value));
-    else localStorage.removeItem(STORED);
-  } catch {
-    // Then the page asks for the address again.
-  }
 }
 
 // --- What the page shows ---
@@ -94,6 +79,7 @@ async function run(action) {
     showError(error);
   } finally {
     for (const button of buttons) button.disabled = false;
+    render();
   }
 }
 
@@ -117,16 +103,36 @@ function stateOfDraft() {
     const text = t("It is sent when you have pressed the button at the end of the form there. Then GitHub shows it with a number.");
     return [t("Finish it on GitHub"), text];
   }
-  if (auth?.currentUser) return [t("Not sent yet"), t("Tick the box for the licence and press “Send”.")];
+  if (emailWay?.isWaiting) return [t("Not sent yet"), t("First confirm your e-mail address, below. Then you can send it here.")];
+  if (emailWay?.user) {
+    const text = t("Tick the box for the licence and press “Send”.");
+    return [t("Not sent yet"), draft.isConfirmed ? `${t("Address confirmed.")} ${text}` : text];
+  }
   return [t("Not sent yet"), t("Sign in to send it here, or open GitHub and send it there.")];
 }
 
+/** The address that waits for its confirmation. */
+function renderConfirmation() {
+  const isWaiting = Boolean(emailWay?.isWaiting);
+  byId("confirm").hidden = !isWaiting;
+  if (!isWaiting) return;
+  const { isMailed, isMailing } = emailWay;
+  const { email } = emailWay.user;
+  byId("confirm-text").textContent = isMailing ? t("Sending …")
+    : isMailed ? t("An e-mail from Open Launches is on its way to {email}. It asks you to confirm this address.", { email })
+    : t("No e-mail has been sent to {email} yet.", { email });
+  byId("confirm-how").hidden = !isMailed;
+  byId("confirm-look").hidden = !isMailed;
+  byId("confirm-again").textContent = isMailed ? t("Send the e-mail again") : t("Send the e-mail");
+}
+
 function render() {
-  const user = auth?.currentUser;
+  const user = emailWay?.isWaiting ? null : emailWay?.user;
   const isReady = Boolean(auth);
   byId("account-start").hidden = isReady;
-  byId("sign-in").hidden = !isReady || Boolean(user);
+  byId("sign-in").hidden = !isReady || Boolean(emailWay.user);
   byId("signed-in").hidden = !user;
+  renderConfirmation();
   byId("account-public").hidden = Boolean(user);
   const inForm = Boolean(draft);
   const [title, text] = draft ? stateOfDraft() : [];
@@ -137,14 +143,20 @@ function render() {
     byId("send-licence").hidden = draft.isSent;
   }
   byId("account-text").textContent = draft
-    ? t("Sign in with Google, GitHub or a link by e-mail.")
+    ? t("Sign in with Google, GitHub or your e-mail address.")
     : t("Sign in to see what became of a contribution that you have sent here.");
   byId("account-open").classList.toggle("primary", Boolean(draft));
   const isToSend = Boolean(user && draft && !draft.isSent);
   byId("draft").hidden = !draft || draft.isSent;
   // What goes wrong is said where the person looks: at the button that was pressed.
-  if (isToSend) byId("draft").append(byId("account-problem"));
-  else byId("account-title").after(byId("account-problem"));
+  if (isToSend) {
+    byId("account-title").after(byId("account-result"));
+    byId("draft").append(byId("account-problem"));
+  } else if (emailWay?.isWaiting) byId("confirm").append(byId("account-problem"), byId("account-result"));
+  else byId("account-title").after(byId("account-problem"), byId("account-result"));
+  const { draftId } = readStored();
+  const toContinue = draftToContinue ?? (emailWay?.isWaiting ? draftId : undefined);
+  byId("draft-continue").hidden = inForm || !readDrafts().some(({ id }) => id === toContinue);
   byId("send-github").hidden = inForm && draft.isSent;
   byId("email-contact").hidden = !draft?.hasContact || cameByLink;
   // Beside the prepared contribution, else at the end of the panel.
@@ -188,7 +200,7 @@ function paragraph(className, ...children) {
 }
 
 async function showEntries() {
-  const { uid } = auth.currentUser;
+  const { uid } = emailWay.user;
   const entries = await readEntries(queue, uid);
   if (auth.currentUser?.uid !== uid) return;
   const items = entries.map((entry) => {
@@ -231,17 +243,41 @@ async function loadFirebase() {
   // For the e-mail with the link and the windows of the services.
   if (LANGUAGE !== "en") loaded.languageCode = LANGUAGE;
   await loaded.authStateReady();
+  let first;
+  const onChange = (change) => (emailWay ? showPerson(change) : (first = change));
+  const way = openEmailWay({ sdk, auth: loaded, onChange });
+  await way.settle();
   auth = loaded;
+  emailWay = way;
   queue = openQueue({ projectId: FIREBASE.projectId, token: () => auth.currentUser.getIdToken() });
-  // Also when the link of the e-mail was opened in another tab: this one, with the form, is signed in as well.
-  auth.onAuthStateChanged((user) => {
-    if (user && draft) draft.isOnGithub = false;
-    render();
-    // Signing in is not sending: what is left to do comes into view.
-    if (user && draft && !draft.isSent) byId("send-title").scrollIntoView({ block: "start" });
-    byId("entries").replaceChildren();
-    if (user) showEntries().catch(showError);
-  });
+  if (first) showPerson(first);
+}
+
+/**
+ * Somebody has signed in or out, or the address is confirmed. Also when that was in another tab: this one, with the form, is
+ * signed in as well.
+ */
+function showPerson({ user, isWaiting, isConfirmed, draftId }) {
+  // The button with the focus goes away.
+  const hadFocus = byId("confirm").contains(document.activeElement);
+  // Who has gone to GitHub while the address was not confirmed is still there.
+  if (user && draft && !isConfirmed) draft.isOnGithub = false;
+  if (!user) draftToContinue = undefined;
+  if (isConfirmed) {
+    showProblem("");
+    if (draft) draft.isConfirmed = true;
+    else draftToContinue = draftId;
+  }
+  render();
+  if (isConfirmed) {
+    const isKept = !byId("draft-continue").hidden;
+    report(draft ? "" : isKept ? `${t("Address confirmed.")} ${t("Your contribution is not sent yet.")}` : t("Address confirmed."));
+    if (hadFocus) byId(draft ? "send-title" : "account-title").focus({ preventScroll: true });
+  }
+  // Signing in is not sending: what is left to do comes into view.
+  if (user && !isWaiting && draft && !draft.isSent) byId("send-title").scrollIntoView({ block: "start" });
+  byId("entries").replaceChildren();
+  if (user && !isWaiting) showEntries().catch(showError);
 }
 
 async function signInWith(provider) {
@@ -249,14 +285,28 @@ async function signInWith(provider) {
   store(null);
 }
 
+/** Only for an address that has an account already: Firebase sends few of these links a day. */
 async function sendLink(email) {
   await firebase.sendSignInLinkToEmail(auth, email, { url: `${location.origin}${location.pathname}`, handleCodeInApp: true });
-  store({ email, draftId: draft?.draftId ?? readStored().draftId });
+  store({ email, draftId: draft?.draftId ?? draftToContinue });
   const isKept = draft && readDrafts().some(({ id }) => id === draft.draftId);
   const next = !draft ? t("Then you are signed in here too.")
     : isKept ? t("Your contribution is sent only when you have pressed “Send” after that.")
     : t("This browser cannot keep the form, so leave this page open and send it from here after that.");
   report(`${t("The link is on its way. Open it in this browser.")} ${next}`);
+}
+
+async function beginWithEmail(email) {
+  try {
+    if (!(await emailWay.begin(email, draft?.draftId ?? draftToContinue))) return await sendLink(email);
+  } catch (error) {
+    if (error.code !== "auth/invalid-email") throw error;
+    showProblem(t("There is a mistake in this e-mail address."));
+    return;
+  }
+  // The form with the button is gone.
+  render();
+  if (emailWay.isWaiting) byId("confirm-title").focus();
 }
 
 /** The link works once; from here on the form sends a new one. */
@@ -271,17 +321,20 @@ async function finishLink(email) {
   try {
     await firebase.signInWithEmailLink(auth, email, location.href);
   } catch (error) {
-    if (["auth/invalid-action-code", "auth/expired-action-code"].includes(error.code)) forgetLink();
+    if (emailWay.isWaiting || ["auth/invalid-action-code", "auth/expired-action-code"].includes(error.code)) forgetLink();
     throw error;
   }
+  await emailWay.settle();
   continueAfterLink();
 }
 
 /** The person is signed in: the form for which the link was ordered comes back from its draft. */
 function continueAfterLink() {
-  const { draftId } = readStored();
+  // An address that has waited for its confirmation is confirmed by the link too.
+  const draftId = readStored().draftId ?? draftToContinue;
   forgetLink();
   store(null);
+  draftToContinue = undefined;
   render();
   byId("account").scrollIntoView({ block: "center" });
   if (!draftId) report(t("You are signed in."));
@@ -304,7 +357,37 @@ byId("sign-in-email").addEventListener("submit", (event) => {
   event.preventDefault();
   const email = byId("email").value.trim();
   if (email === "") showProblem(PROBLEMS["auth/missing-email"]);
-  else run(() => (cameByLink ? finishLink(email) : sendLink(email)));
+  else run(() => (cameByLink ? finishLink(email) : beginWithEmail(email)));
+});
+byId("confirm-look").addEventListener("click", () =>
+  run(async () => {
+    if (await emailWay.look()) showProblem(t("The address is not confirmed yet. Open the link in the e-mail first."));
+  }),
+);
+byId("confirm-again").addEventListener("click", () =>
+  run(async () => {
+    const seconds = Math.ceil((await emailWay.sendMail()) / 1000);
+    report(seconds > 0 ? t("The e-mail has just been sent. You can get another one in {seconds} s.", { seconds }) : t("The e-mail is sent."));
+  }),
+);
+byId("confirm-other").addEventListener("click", () =>
+  run(async () => {
+    const { draftId } = readStored();
+    const email = await emailWay.giveUp();
+    if (!email) return;
+    if (!draft) draftToContinue = draftId;
+    render();
+    // To correct it.
+    byId("email").value = email;
+    byId("email").focus();
+  }),
+);
+byId("draft-continue").addEventListener("click", () => {
+  const draftId = draftToContinue ?? readStored().draftId;
+  draftToContinue = undefined;
+  report("");
+  byId("send").dispatchEvent(new CustomEvent("continue", { detail: { draftId } }));
+  render();
 });
 byId("sign-out").addEventListener("click", () =>
   run(async () => {
@@ -321,7 +404,8 @@ byId("send").addEventListener("prepared", ({ detail }) => {
   if (!isSame) byId("agree").checked = false;
   // The link of the e-mail brings back what the form has now, not what it had when the link was ordered.
   const stored = readStored();
-  if (stored.email) store({ email: stored.email, draftId: draft.draftId });
+  if (stored.email) store({ ...stored, draftId: draft.draftId });
+  draftToContinue = undefined;
   showProblem("");
   report("");
   render();
@@ -345,7 +429,7 @@ byId("queue-send").addEventListener("click", () => {
     return;
   }
   run(async () => {
-    const { uid } = auth.currentUser;
+    const { uid } = emailWay.user;
     const { values, title } = draft;
     let result;
     setSending(true);
@@ -397,11 +481,11 @@ if (cameByLink) {
   run(async () => {
     await loadFirebase();
     render();
-    if (auth.currentUser) {
+    if (emailWay.user && !emailWay.isWaiting) {
       continueAfterLink();
       return;
     }
-    const { email } = readStored();
+    const email = emailWay.isWaiting ? emailWay.user.email : readStored().email;
     if (email) await finishLink(email);
     else {
       byId("email-button").textContent = t("Finish");
@@ -410,5 +494,14 @@ if (cameByLink) {
       );
       byId("email").focus();
     }
+  });
+} else if (isToResume()) {
+  // The page was closed or loaded anew before the address was confirmed.
+  byId("contributions").open = true;
+  byId("account").scrollIntoView({ block: "center" });
+  run(async () => {
+    await loadFirebase();
+    render();
+    if (emailWay.isWaiting) await emailWay.look();
   });
 }

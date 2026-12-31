@@ -355,11 +355,11 @@
 <details>
 <summary>How your data is used</summary>
 <ul>
-<li><strong>Firebase, not public.</strong> This service of Google signs you in and takes your contributions. It stores your e-mail address, the name and the address of the picture of your Google or GitHub account, when you signed in, your IP address in a log, your number, your contributions until they are on GitHub, and for a while what became of them. Only I can see it. Nothing goes there before you press “Sign in”.</li>
+<li><strong>Firebase, not public.</strong> This service of Google signs you in and takes your contributions. It stores your e-mail address, for signing in by e-mail also a random password that this page makes, the name and the address of the picture of your Google or GitHub account, when you signed in, your IP address in a log, your number, your contributions until they are on GitHub, and for a while what became of them. Only I can see it. Nothing goes there before you press “Sign in”.</li>
 <li><strong>GitHub, public.</strong> What you write in a contribution, and your number, for example “contributor 7”.</li>
-<li><strong>This browser.</strong> A form that you have not finished, for up to 30 days and without the contact, and your e-mail address until you open the link I send.</li>
+<li><strong>This browser.</strong> A form that you have not finished, for up to 30 days and without the contact. That you are signed in, until you sign out. When you sign in by e-mail, your address, and the random password until the address is confirmed.</li>
 </ul>
-<p>“Delete my account” deletes the account at once and what the database has about you by the next day. Only a ban stays, and what is on GitHub.</p>
+<p>“Delete my account” deletes the account at once and what the database has about you by the next day. Only a ban stays, and what is on GitHub. While your address is not confirmed, “Another address or way to sign in” deletes the account.</p>
 </details>
 
 <div id="account-start">
@@ -374,14 +374,26 @@
 <button type="button" id="sign-in-github" translate="no">GitHub</button>
 </div>
 <form id="sign-in-email" novalidate>
-<label for="email">Or get a link by e-mail</label>
-<p id="email-contact" class="hint" hidden>The browser does not keep the contact. After you have opened the link, enter or remove it once more, with its consent.</p>
+<label for="email">Or with your e-mail address</label>
+<p id="email-contact" class="hint" hidden>The browser does not keep the contact. If you close this page before you send, enter or remove the contact once more, with its consent.</p>
 <div class="row">
 <input id="email" type="email" autocomplete="email" maxlength="254">
 <button id="email-button">E-mail me the link</button>
 </div>
 </form>
 </div>
+
+<div id="confirm" hidden>
+<h4 id="confirm-title" tabindex="-1">Confirm your e-mail address</h4>
+<p id="confirm-text"></p>
+<p id="confirm-how">Open the link in it, on any device, then come back. This page may stay open. If the e-mail does not arrive, look in the spam folder.</p>
+<div class="row">
+<button type="button" id="confirm-look">I have opened the link</button>
+<button type="button" id="confirm-again">Send the e-mail again</button>
+<button type="button" id="confirm-other">Another address or way to sign in</button>
+</div>
+</div>
+<div id="draft-continue" class="row" hidden><button type="button">Continue with your contribution</button></div>
 
 <div id="signed-in" hidden>
 <p>Signed in as <strong id="account-name"></strong>. Others do not see this, only your contributor number.</p>

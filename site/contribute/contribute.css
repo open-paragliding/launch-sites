@@ -372,7 +372,8 @@ dd:has(> .wind-view) { grid-column: 1 / -1; }
 #send-next { margin-top: 1rem; }
 #send-state + #send-next { margin-bottom: 1rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--rule); }
 h3 { font-size: 1.1rem; margin: 1.25rem 0 0.5rem; }
-h3:focus { outline: none; }
+h4 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+:is(h3, h4):focus { outline: none; }
 #contributions { border-top: 1px solid var(--rule); margin-top: 1rem; }
 #contributions > summary { min-height: 2.75rem; padding-block: 0.6rem; color: var(--ink-soft); }
 #contributions #account-title { display: none; }
@@ -380,7 +381,9 @@ h3:focus { outline: none; }
 #account details ul { margin: 0.5rem 0; padding-left: 1.1rem; }
 #account details :is(p, li) { font-size: 0.9rem; margin-top: 0.5rem; }
 #account-result:empty { display: none; }
-#account-name { overflow-wrap: anywhere; }
+#account-name, #confirm-text { overflow-wrap: anywhere; }
+/* An open form is that contribution, or another one that would be closed. */
+#form:not([hidden]) ~ #contributions #draft-continue { display: none; }
 .entries { list-style: none; margin: 0 0 0.75rem; padding: 0; }
 .entries li { border-top: 1px solid var(--rule); padding: 0.5rem 0; overflow-wrap: anywhere; }
 .entries p { margin: 0; }

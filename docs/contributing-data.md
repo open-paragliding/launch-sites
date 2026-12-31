@@ -101,8 +101,8 @@ This and the weekly import need the setting “Allow GitHub Actions to create an
 
 The page keeps a form that is not finished only in the browser: five at most, for 30 days, without the fields of the
 contact and without what the removal of [contacts](contacts.md) finds in the texts, see
-[`drafts.js`](../site/contribute/drafts.js). The link of an e-mail for signing in brings the form back from there, so a
-contact is entered once more. Each open form has a draft of its own: going on with a draft moves it to the new form, and a
+[`drafts.js`](../site/contribute/drafts.js). A link to sign in, or a page that is loaded anew while an address is
+confirmed, brings the form back from there, so a contact is entered once more. Each open form has a draft of its own: going on with a draft moves it to the new form, and a
 tab that still has the old form keeps what it changes as another draft. The same contribution is one entry in the queue,
 from whichever tab it is sent, until it is withdrawn or refused. What the page shows before sending is what goes into
 the queue or to GitHub, with contact data already removed from the texts.
@@ -113,8 +113,21 @@ an issue, makes the issue under the number of the contributor and starts the wor
 [Contribution](../.github/workflows/contribution.yml), which makes the pull request. It takes 20 entries in 24 hours;
 an account sends five a day. [firestore.rules](../firestore.rules) decides what an account may do.
 
+Whoever signs in by e-mail confirms the address. The page makes an account with a random password and asks Firebase for the
+e-mail; the link in it can be opened on any device, and the page, which can stay open, notices it, see
+[`email-way.js`](../site/contribute/email-way.js). The rules refuse the account until then. Without a card at the project
+Firebase [sends](https://firebase.google.com/docs/auth/limits) 1000 of these e-mails a day. An address that has an account
+already, whose password is not in this browser, gets a link to sign in instead, to be opened in the same browser; of these
+Firebase sends only 5 a day.
+
 For maintainers:
 
+- **The e-mails:** the name of the sender is set under [Email address
+  verification](https://console.firebase.google.com/project/open-launches/authentication/emails). The page says that it is
+  “Open Launches”. The provider Email/Password must be enabled, with the e-mail link.
+- **An address that was never confirmed** keeps its account in the [list of
+  accounts](https://console.firebase.google.com/project/open-launches/authentication/users) when the person just leaves. It
+  can send nothing, and can be deleted there.
 - **See the queue:**
   [entries](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/data/~2Fqueue),
   [contributors](https://console.firebase.google.com/project/open-launches/firestore/databases/-default-/data/~2Fpeople).
