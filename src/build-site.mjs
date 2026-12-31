@@ -1,5 +1,5 @@
 // Builds the published site: the files of every set under /<format>/<set>/, the translations beside them, the reports of the combined sets,
-// index.json with the list of sets, a page for people, and llms.txt with the documents of the format for agents, with the
+// index.json with the list of sets, the pages for people, and llms.txt with the documents of the format for agents, with the
 // static files of site/ beside them.
 //
 // Usage: node src/build-site.mjs <output folder>
@@ -23,10 +23,11 @@ import { joinTexts, positionNotices } from "./merge.mjs";
 import { offeredLanguages } from "./page-texts.mjs";
 import { writeVersions } from "./page-versions.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
-import { contributePages, LANDING, placePage } from "./site-pages.mjs";
+import { contributePages, LANDING, placePage, TRANSLATED } from "./site-pages.mjs";
 import { formatJson } from "./source.mjs";
 import { scriptTexts } from "./text-keys.mjs";
 import { readTranslations } from "./translations.mjs";
+import { translationsPage } from "./translations-page.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -72,16 +73,24 @@ export function buildSite({ sets: separate, stored, sources = [], sourceCommit, 
   }
   folders.set("reports/cleaning", buildCleaningReport(sources));
   folders.set("reports/corrections", buildCorrectionReport(sources));
+  // The archives of the combined database, with how much of it is translated.
+  const main = separate.find((set) => set.kind === "combined");
+  const { archives: listed = [] } = main ? JSON.parse(folders.get(`${FORMAT}/${main.id}`).get("manifest.json")) : {};
+  const archives = listed.map(({ lang, path: file, bytes }) => ({
+    set: main.id, lang, file, address: `${FORMAT}/${main.id}/${file}`, bytes, percent: translations.percentOf(main, lang),
+    hasFiles: translations.files.has(`${lang}/index.json`),
+  }));
   const pages = new Map([
     ["index.json", formatJson({ catalogVersion: 1, sets: entries })],
-    [LLMS_FILE, llmsText({ entries, folders })],
+    [LLMS_FILE, llmsText({ entries, folders, archives })],
   ]);
   // The map shows the combined database only: no launch of a source outside it gets into the picture.
   const mapped = sets.find((set) => set.kind === "combined");
   if (mapped) pages.set(MAP_FILE, launchMap(mapped.launches));
   for (const [language, { texts } = {}] of [["en"], ...Object.entries(languages)]) {
-    const page = landingPage({ entries, sets, folders, hasMap: Boolean(mapped), language, texts });
-    pages.set(`${language === "en" ? "" : `${language}/`}index.html`, placePage(page, { page: LANDING, language, languages }));
+    const add = (page, text) => pages.set(`${language === "en" ? "" : `${language}/`}${page}index.html`, placePage(text, { page, language, languages }));
+    add(LANDING, landingPage({ entries, sets, folders, archives, hasMap: Boolean(mapped), language, texts }));
+    if (main) add(TRANSLATED, translationsPage({ archives, language, texts }));
   }
   return { folders, pages };
 }

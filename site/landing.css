@@ -1,4 +1,4 @@
-/* The landing page: a relief-map print. Paper, spruce ink and one vermilion for the wing and the markers. */
+/* The landing page and that of the translations: a relief-map print. Paper, spruce ink and one vermilion for the wing and the markers. */
 
 :root {
   color-scheme: light dark;
@@ -476,6 +476,7 @@ p {
 
 .downloads a {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.5em;
   min-height: 2.6rem;
@@ -725,6 +726,41 @@ p {
   }
 }
 
+/* The page of the translations */
+
+.top {
+  position: relative;
+  padding: 5rem max(var(--edge), (100vw - 74rem) / 2) 0;
+}
+
+.top h1 {
+  margin-top: 1rem;
+}
+
+.translations .band {
+  padding-bottom: 1rem;
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 2rem 3rem;
+}
+
+.notes h2 {
+  font-size: 1.45rem;
+}
+
+.notes :is(p, ul) {
+  margin: 0.8rem 0 0;
+  color: var(--ink-soft);
+}
+
+.notes ul {
+  padding-left: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
 /* Licences */
 
 #licences {
@@ -772,7 +808,7 @@ p {
 /* The button for the theme: a sun in the light theme, a moon in the dark one. */
 .theme { position: absolute; display: grid; flex: none; place-items: center; width: 40px; height: 40px; padding: 0;
   border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.hero > .theme:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+header > .theme:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .theme:focus-visible { outline: 2px solid currentColor; }
 .theme svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .theme span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -781,4 +817,4 @@ p {
   .theme .moon { display: block; }
   .theme .sun { display: none; }
 }
-.hero > .theme { z-index: 2; top: 0.8rem; right: 0.75rem; background: var(--paper); }
+header > .theme { z-index: 2; top: 0.8rem; right: 0.75rem; background: var(--paper); }

@@ -113,8 +113,9 @@ function licenceText(sources) {
  *
  * @param sets the sets of makeSets, before joinTexts
  * @param stored the translations of readTranslations
- * @returns `{ files, areaOf, languages, textsFor }`: the files by their path in the folder; the area of the tile that begins at
- *   `south` and `west`; `{ lang, sources, index }` of each language; the translations into a language for the texts of some sources
+ * @returns `{ files, areaOf, languages, translationsInto, percentOf }`: the files by their path in the folder; the area of the tile
+ *   that begins at `south` and `west`; `{ lang, sources, index }` of each language; the translations into a language by the ids of the
+ *   texts; how much of a set is translated into a language, of the texts that need it, in whole percent: 100 only when nothing is missing
  */
 export function buildTranslations(sets = [], stored = new Map()) {
   if (sets.some(({ id }) => id === TRANSLATIONS)) throw new Error(`No set can be called ${TRANSLATIONS}: the translations are in the folder of that name`);
@@ -125,8 +126,10 @@ export function buildTranslations(sets = [], stored = new Map()) {
   const languages = [];
   /** The translations of all texts by their ids, by language. */
   const chosen = new Map();
+  const choices = new Map();
   for (const lang of [...stored.keys()].sort(compare)) {
     const { choose } = chooseTranslations(sets, lang, stored.get(lang));
+    choices.set(lang, choose);
     // A machine gives back what was in the language already.
     const isNew = ([id, translation]) => translation && (translation.isByPerson || wordsOf(translation.text) !== wordsOf(texts.get(id).text));
     const translations = new Map([...texts].map(([id, entry]) => [id, choose(entry)]).filter(isNew));
@@ -158,5 +161,10 @@ export function buildTranslations(sets = [], stored = new Map()) {
     areaOf: ({ south, west }) => areas.get(`${south} ${west}`),
     languages,
     translationsInto: (lang) => chosen.get(lang) ?? new Map(),
+    percentOf: (set, lang) => {
+      const { wanted } = chooseTranslations([set], lang, { machine: new Map(), people: new Map() });
+      const ready = wanted.filter((text) => choices.get(lang)?.(text));
+      return wanted.length === 0 ? 100 : Math.floor((100 * ready.length) / wanted.length);
+    },
   };
 }

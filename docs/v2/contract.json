@@ -326,7 +326,12 @@
               "fields": {"lang": {"always": true, "type": "string"}, "index": {"always": true, "ref": "file"}}
             }
           },
-          "archive": {"always": "combined", "ref": "file"}
+          "archive": {"always": "combined", "ref": "file"},
+          "archives": {
+            "always": "combined",
+            "type": "list",
+            "of": {"type": "object", "include": ["file"], "fields": {"lang": {"always": true, "type": "string"}}}
+          }
         }
       }
     },
@@ -575,6 +580,7 @@
       ]
     },
     "archive": {"address": "v2/{set}/with-english.zip", "only": "combined", "kind": "zip"},
+    "archives": {"address": "v2/{set}/with-{language}.zip", "only": "combined", "kind": "zip"},
     "translationIndex": {
       "address": "v2/translations/{lang}/index.json",
       "kind": "json",

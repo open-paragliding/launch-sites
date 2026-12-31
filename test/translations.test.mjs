@@ -254,6 +254,43 @@ test("the archive has the places of the set with the English translations in the
   assert.deepEqual(readZip(zipOf(new Map([["a.txt", "ä"], ["b.txt", ""]]))), new Map([["a.txt", "ä"], ["b.txt", ""]]));
 });
 
+test("each language of the combined set has an archive that the manifest lists, and the first one is still the English one", async (t) => {
+  const root = await repository(t, {
+    ...FILES, "translations/de/own.json": { [textId(RULE)]: "Verboten bei Westwind." }, "translations/pt-BR/own.json": { [textId(RULE)]: "Proibido com vento oeste." },
+  });
+  const { dir, json, errors } = await published(t, root);
+  assert.deepEqual(await errors(), []);
+  const { archive, archives } = await json("all/manifest.json");
+  assert.deepEqual(archives.map(({ lang, path: file }) => [lang, file]), [["en", "with-english.zip"], ["de", "with-german.zip"], ["pt-BR", "with-portuguese-br.zip"]]);
+  assert.deepEqual({ lang: "en", ...archive }, archives[0]);
+  assert.equal((await json("own/manifest.json")).archives, undefined);
+  const places = JSON.parse(readZip(await readFile(path.join(dir, "v2/all/with-german.zip"))).get("launches.geojson")).features;
+  assert.deepEqual(places.find(({ id }) => id === "own:13").properties.texts.warnings[0].machineTranslations, { de: "Verboten bei Westwind." });
+
+  const manifest = await json("all/manifest.json");
+  const errorsWith = async (changed) => {
+    await writeFile(path.join(dir, "v2/all/manifest.json"), formatJson({ ...manifest, ...changed }));
+    return (await errors()).join();
+  };
+  assert.match(await errorsWith({ archives: archives.slice(0, 2) }), /archives for other languages than its translations/u);
+  assert.match(await errorsWith({ archive: { ...archive, bytes: 1 } }), /archive is not the English one/u);
+  assert.match(await errorsWith({ archives: [archives[0], { ...archives[2], lang: "de" }, { ...archives[1], lang: "pt-BR" }] }), /with-portuguese-br\.zip has other launches or translations/u);
+});
+
+test("how much is translated counts the texts that need it, and is whole only when nothing is missing", () => {
+  const texts = Array.from({ length: 200 }, (_, index) => `Interdit ${index}`);
+  const needless = [entry("de", "Wiese"), entry("und", "Steil"), entry("fr", "S")];
+  const set = { id: "own", kind: "source", sources: [], launches: [{ id: "own:1", lat: 48, lon: 12, texts: { rules: texts.map((text) => entry("fr", text)) } }, ...needless.map((it, index) => ({ id: `own:${index + 2}`, lat: 48, lon: 12, texts: { rules: [it] } }))], landings: [] };
+  const percentWith = (translated, people = {}) => buildTranslations([{ ...set, sources: [{ key: "own", licences: [] }] }], new Map([["de", {
+    machine: new Map([["own", Object.fromEntries(translated.map((text) => [textId(text), text]))]]), people: new Map([["own", people]]),
+  }]])).percentOf(set, "de");
+  assert.equal(percentWith(texts.slice(1)), 99);
+  // A machine that gives back the words has done its part, and a person counts too.
+  assert.equal(percentWith(texts), 100);
+  assert.equal(percentWith(texts.slice(1), { [textId(texts[0])]: byPerson("Verboten") }), 100);
+  assert.equal(percentWith([], { [textId("Steil", "und")]: byPerson("Steil!") }), 0);
+});
+
 test("the check asks for a translation in every area where a source or a joined place shows the text, and only from a source that has it", async (t) => {
   // One hill, just north and south of the border between two areas.
   const root = await repository(t, {
@@ -328,8 +365,9 @@ test("the archive, the page and the examples of the documents show the same for 
     assert.deepEqual(shown, expected);
   }
 
-  const { features } = await run(`${exampleOf(await readFile(path.join(dir, "llms.txt"), "utf8"), "const get =")}\nexport { features };`);
-  assert.deepEqual(inCases(features).map(({ english }) => english), expected);
+  const forGerman = exampleOf(await readFile(path.join(dir, "llms.txt"), "utf8"), 'const lang = "de";');
+  const { features } = await run(`${forGerman.replace('"de"', '"en"')}\nexport { features };`);
+  assert.deepEqual(inCases(features).map(({ translation }) => translation), expected);
 
   const load = translationLoader(fetched);
   const set = { manifestUrl, sources: manifest.sources.map(({ key }) => key), translations: manifest.translations };

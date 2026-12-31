@@ -9,7 +9,7 @@ import { CONSENT, CONTACT_CONSENT, licenceParts, LICENCES, ORGANISATION_CONSENT,
 import { translator } from "../site/contribute/i18n.js";
 import { buildSite } from "../src/build-site.mjs";
 import { languageErrors, readLanguages } from "../src/page-texts.mjs";
-import { CONTRIBUTE, contributePages, keysOfPage, LANDING, pageErrors, textsOfPage, translatePage } from "../src/site-pages.mjs";
+import { CONTRIBUTE, contributePages, keysOfPage, LANDING, pageErrors, textsOfPage, TRANSLATED, translatePage } from "../src/site-pages.mjs";
 import { ENGLISH_ONLY, literalsOf, markedTexts, PAGE_FILES, readPageFile, scriptTexts, SHARED_FILES, siteTexts, translationErrors, unmarkedTexts } from "../src/text-keys.mjs";
 import { DATASET } from "./sites.mjs";
 
@@ -157,19 +157,22 @@ test("each language has pages of its own that name the others and lead to files 
   assert.match(page, /href="\.\.\/\.\.\/contribute\/\?language=en" hreflang="en"/u);
   assert.match(pages.get("sitemap.xml"), /<loc>https:\/\/openlaunches\.org\/ru\/contribute\/<\/loc>/u);
   const landing = pages.get(`de/${LANDING}index.html`);
-  assert.match(landing, /href="\.\.\/de\/contribute\/"[^]*href="\.\.\/index\.json"/u);
+  assert.match(landing, /href="\.\.\/de\/contribute\/"[^]*href="\.\.\/de\/translations\/"[^]*href="\.\.\/index\.json"/u);
+  const translated = pages.get(`de/${TRANSLATED}index.html`);
+  assert.match(translated, /<a href="\.\.\/\.\.\/de\/" translate="no">Open Launches Database<\/a>[^]*<h3>Englisch<\/h3>[^]*<strong>100\s%<\/strong>[^]*href="\.\.\/\.\.\/v2\/all\/with-english\.zip"/u);
 
   // The line with both addresses leads to the same page in the same language.
-  for (const [file, end] of [["index.html", "?language=en"], ["de/index.html", "de/"], ["contribute/index.html", "contribute/?language=en"], ["ru/contribute/index.html", "ru/contribute/"]]) {
+  for (const [file, end] of [["index.html", "?language=en"], ["de/index.html", "de/"], ["contribute/index.html", "contribute/?language=en"], ["de/translations/index.html", "de/translations/"], ["ru/contribute/index.html", "ru/contribute/"]]) {
     for (const address of ["https://openlaunches.org/", "https://open-paragliding.github.io/launch-sites/"]) assert.ok(pages.get(file).split("<footer")[1].includes(`href="${address}${end}"`), `${file} ${address}`);
   }
 
   // Only names, numbers, addresses and the code example have Latin letters.
-  const names = /Open Launches Database|Cloudbase Predictor|Hill club|ODbL|GeoJSON|CSV|ZIP|LICENSE\.txt|NOTICE\.txt|index\.json|llms\.txt|v2\/all\/manifest\.json|openlaunches\.org|#sources|open-paragliding\.github\.io\/launch-sites|https:\/\/|GitHub Pages|launch-sites|Credit\.|Österreich|Schweiz|\b(?:all|a|b)\b/gu;
+  const names = /Open Launches Database|Cloudbase Predictor|Hill club|ODbL|GeoJSON|CSV|ZIP|LICENSE\.txt|NOTICE\.txt|index\.json|llms\.txt|v2\/all\/manifest\.json|openlaunches\.org|#sources|open-paragliding\.github\.io\/launch-sites|https:\/\/|GitHub Pages|launch-sites|Credit\.|Österreich|Schweiz|Englisch|\b(?:all|a|b)\b/gu;
   const isPlain = (text) => !/\p{Script=Latin}/u.test(text.replace(names, ""));
   const code = /<pre[^]*?<\/pre>/gu;
   assert.deepEqual(textsOfPage(landing.replace(code, "")).filter((text) => !isPlain(text)), []);
   assert.deepEqual(textsOfPage(page).filter((text) => !isPlain(text)), []);
+  assert.deepEqual(textsOfPage(translated.replaceAll("<code>id</code>", "")).filter((text) => !isPlain(text)), []);
 
   // Without another language nobody sees anything of it.
   assert.equal(contributePages(html, { languages: {}, scriptKeys: [] }).get("contribute/index.html"), html);

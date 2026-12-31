@@ -25,14 +25,14 @@ attributions and files; the [README](../../README.md#the-sets) says what is in t
 
 | File in `/v2/<set>/` | Content |
 |---|---|
-| `manifest.json` | licence, sources with attribution and date; under `launches` and `landings` the number, the files and tiles with their hashes; `translations`: the languages with their index; `archive` |
+| `manifest.json` | licence, sources with attribution and date; under `launches` and `landings` the number, the files and tiles with their hashes; `translations`: the languages with their index; `archives` |
 | `launches/<lat>/<lon>.json` | `{ "launches": [ ... ] }`, the launches of 2 by 2 degrees |
 | `launches/names.tsv` | id, position, country and name of every launch that has a name, for the search |
 | `launches/other-names.tsv` | combined set only: id and name, a line for each entry of `otherNames`, for the search; `names.tsv` has one line for an id |
 | `launches/ids.tsv` | combined set only: the launch that holds a record of a source |
 | `launches.geojson`, `launches.csv` | all launches in one file; the CSV has the main fields without the texts |
 | `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places |
-| `with-english.zip` | combined set only, `archive` in the manifest: `launches.geojson` and `landings.geojson` with the [English translations](#all-with-english) in the texts, `LICENSE.txt` and `NOTICE.txt` |
+| `with-<language>.zip`, such as `with-english.zip` | combined set only, `archives` in the manifest: `launches.geojson` and `landings.geojson` with the [translations into this language](#all-with-the-translations) in the texts, `LICENSE.txt` and `NOTICE.txt` |
 | `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and what was changed |
 | `manifest.json.sig` | signature of `manifest.json`, see [Who published the files](#who-published-the-files); `/index.json.sig` is that of `index.json` |
 
@@ -217,16 +217,17 @@ Take the originals of a set, `launches.geojson` and `landings.geojson` or all ti
 as `translationsInto` does without an area. The originals are needed once, whatever the number of languages: an app can have them
 inside and take a language when somebody needs it.
 
-### All with English
+### All with the translations
 
-`with-english.zip` has both GeoJSON files of the combined set with the English translations in the texts:
-`"machineTranslations": { "en": "…" }`, or `"translations": { "en": "…" }` by a person.
+For each language one archive has both GeoJSON files of the combined set with the translations in the texts:
+`"machineTranslations": { "de": "…" }`, or `"translations": { "de": "…" }` by a person. `archives` in the manifest lists them by `lang`;
+`archive` is the English one again. How much of each language is translated is on the [page of the translations](https://openlaunches.org/translations/).
 
 ### Licence of the translations
 
 A file has translations of the texts of one source. They have the licence of these texts, so name the source; those of
-ParaglidingEarth are under CC BY-SA 3.0 or 4.0, as you choose. `LICENSE.txt` in `translations/` names the licence of each source. The archive is
-under the licence of its set.
+ParaglidingEarth are under CC BY-SA 3.0 or 4.0, as you choose. `LICENSE.txt` in `translations/` names the licence of each source. The archives are
+under the licence of their set.
 
 ## How to read the files
 
