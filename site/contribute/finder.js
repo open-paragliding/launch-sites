@@ -5,14 +5,15 @@ import { plural, t } from "./i18n.js";
 import { isLikePosition, isNumberPair, positionProblem, readTypedPosition } from "./positions.js";
 import { fold, MIN_LETTERS } from "./search.js";
 
-const NOTHING_FOUND = t("No launch has this name. Is it missing? Find its place on the map and tap it there to add it.");
+const NOTHING_FOUND = t("No launch has this name.");
 
 /**
  * @param elements `form`, its `input` and `list`, `said` for what a list cannot show, `problem` for a wrong position
- * @param search gives for a text a promise of the options, `{ name, detail, open }`
- * @param openPosition is called with a position
+ * @param search gives for a text a promise of the options, `{ name, detail, open, className }`
+ * @param optionOfPosition gives the option for a position
+ * @param optionToAdd gives for a name the option to add it, and is told whether launches with such a name are there
  */
-export function finder({ form, input, list, said, problem }, { search, optionOfPosition }) {
+export function finder({ form, input, list, said, problem }, { search, optionOfPosition, optionToAdd }) {
   let options = [];
   let active = -1;
   /** The search for the text in the field. */
@@ -59,12 +60,13 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
     option.open();
   }
 
-  function show(next) {
+  function show(next, first = 0) {
     options = next;
-    list.replaceChildren(...options.map(({ name, detail }, index) => {
+    list.replaceChildren(...options.map(({ name, detail, className }, index) => {
       const item = document.createElement("li");
       item.id = `go-option-${index}`;
       item.setAttribute("role", "option");
+      if (className) item.className = className;
       const [title, more] = [document.createElement("span"), document.createElement("span")];
       title.append(name);
       title.dir = "auto";
@@ -78,7 +80,7 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
     list.scrollTop = 0;
     input.setAttribute("aria-expanded", "true");
     // Enter opens the first one, so it is marked.
-    mark(0);
+    mark(first);
   }
 
   async function update() {
@@ -103,15 +105,21 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
     // The person has typed on, or has left the field.
     if (newest !== own) return;
     newest = null;
+    const isName = !readId(text.trim()) && !isLikePosition(text);
     if (result?.length > 0) {
       say(plural(result.length, "{count} result", "{count} results"));
-      show(result);
+      show(isName ? [...result, optionToAdd(text, true)] : result);
       return;
     }
-    // Half a position is no name that is missing.
     if (!result) say(t("The names of the launches could not be loaded. Try again."), true);
     else if (readId(text.trim())) say(t("No launch has this id."), true);
-    else say(isLikePosition(text) ? "" : NOTHING_FOUND, true);
+    // Half a position is no name that is missing.
+    else if (!isName) say("");
+    else {
+      say(NOTHING_FOUND, true);
+      // Not marked: Enter alone adds nothing.
+      show([optionToAdd(text, false)], -1);
+    }
   }
   const start = () => {
     running = update();
@@ -134,7 +142,7 @@ export function finder({ form, input, list, said, problem }, { search, optionOfP
       tellProblem("");
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       const direction = event.key === "ArrowDown" ? 1 : -1;
-      if (!list.hidden) mark((active + direction + options.length) % options.length);
+      if (!list.hidden) mark((Math.max(active, direction > 0 ? -1 : 0) + direction + options.length) % options.length);
       else if (input.value !== "") start();
     } else return;
     event.preventDefault();

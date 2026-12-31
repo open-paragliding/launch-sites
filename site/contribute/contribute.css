@@ -63,10 +63,10 @@ h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.15; letter-
 h1 { font-size: 1.9rem; margin: 0.15rem 0 0; }
 h2 { font-size: 1.45rem; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
 h2:focus { outline: none; }
-#send-title, #account-title { scroll-margin-top: 1rem; }
+#send-title, #account { scroll-margin-top: 1rem; }
 h3 { font-size: 1rem; margin: 0 0 0.35rem; }
 p { margin: 0 0 0.75rem; }
-@media (max-width: 40rem) { h1 { font-size: 1.45rem; } }
+@media (max-width: 40rem) { h1 { font-size: 1.25rem; } }
 header, footer { padding: 0.75rem 1rem; }
 header:has(#language) { display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; }
 header:has(#language) h1 { grid-column: 1 / -1; }
@@ -87,6 +87,27 @@ footer p { margin: 0 0 0.25rem; }
   white-space: pre-line;
 }
 #map-hint:empty { display: none; }
+/* The button to add is on the map: in the corner on a wide screen, in reach of the thumb on a phone. It has the colour of the ring. */
+#add-place, #here { position: absolute; z-index: 2; right: 10px; box-shadow: 0 0.15rem 0.6rem #0005; }
+#add-place { bottom: 3.4rem; color: var(--paper); background: var(--ink); }
+#add-place::before { content: "+"; content: "+" / ""; margin-right: 0.45em; font-size: 1.3em; font-weight: 400; line-height: 1; }
+/* A round sign while a person looks, with its words while they add a place. */
+#here { bottom: 6.65rem; width: 2.75rem; padding: 0; background: var(--paper); }
+#here svg { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#here .dot { fill: var(--here); stroke: none; }
+#here.busy { cursor: progress; }
+#here.busy svg { opacity: 0.45; }
+#here span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.placing #here { bottom: 3.4rem; width: auto; gap: 0.4rem; padding: 0.4rem 1rem 0.4rem 0.7rem; }
+.placing #here span { position: static; width: auto; height: auto; clip-path: none; }
+/* The map that has the keys gets a quiet frame, not one that looks like a mistake. */
+#map:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+/* The ring in the middle of the map: the map moves below it. */
+#ring { position: absolute; z-index: 1; left: 50%; top: 50%; width: 30px; height: 30px; transform: translate(-50%, -50%); pointer-events: none; }
+#ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--new-place); }
+.spot p { margin: 0 0 0.5rem; color: var(--ink-soft); }
+.leaflet-popup-content:has(.spot) { margin: 0.7rem 0.8rem; }
+
 #panel { padding: 1rem; }
 #send { border-top: 1px solid var(--rule); padding-top: 1rem; margin-top: 1rem; }
 @media (min-width: 60rem) {
@@ -95,6 +116,10 @@ footer p { margin: 0 0 0.25rem; }
   #map-box { position: sticky; top: 0; grid-area: 1 / 1 / 3 / 2; }
   #find, #panel { grid-column: 2; }
   #map { height: calc(100vh - 5.5rem); }
+  #add-place { top: 10px; bottom: auto; }
+  #here { top: calc(10px + 3.25rem); bottom: auto; }
+  .placing #here { top: 10px; bottom: auto; }
+  #map-hint { right: 16rem; }
 }
 
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
@@ -173,6 +198,39 @@ dd { margin: 0; overflow-wrap: anywhere; }
 #go-list li > .detail { color: var(--ink-soft); font-size: 0.875rem; font-weight: 400; }
 #go-list li[aria-selected="true"], #go-list li:hover { background: var(--card); }
 #go-list li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* The offer to add what was searched stays in view below the others. */
+#go-list .add { position: sticky; bottom: -0.25rem; background: var(--field); }
+#go-list .add:not(:first-child) { margin-top: 0.25rem; border-top: 1px solid var(--rule); border-radius: 0 0 0.4rem 0.4rem; }
+#go-list .add > span:first-child { color: var(--accent); }
+#go-list .add > span:first-child::before { content: "+ "; content: "+ " / ""; }
+
+/* The question where a new place is. */
+#placing { position: relative; }
+#placing-title { padding-right: 6.5rem; }
+/* Beside the title, so the buttons below are only those that add. */
+#placing-cancel { position: absolute; top: -0.55rem; right: 0; padding: 0 0.25rem; border: 0; border-radius: 0.3rem; color: var(--accent); font-weight: 400; text-decoration: underline; }
+#placing-me { padding: 0.45rem 0.7rem; border-left: 4px solid var(--here); background: var(--card); }
+#placing-me:empty { display: none; }
+#placing-actions { margin-bottom: 0; }
+#placing[data-far] :is(.add, #placing-intro, #placing-position, #placing-near), #placing:not([data-far]) :is(.zoom, #placing-far) { display: none; }
+.placing #contributions { display: none; }
+/* On a phone the map and the question fill the screen. The question keeps its height, so the map keeps its own while the list of
+   what is close comes and goes; the buttons stay at the lower edge. */
+@media (max-width: 59.99rem) {
+  .placing { display: flex; flex-direction: column; height: 100vh; height: 100svh; }
+  .placing #map-box { flex: 1; min-height: 0; }
+  .placing #map { height: 100%; min-height: 0; }
+  .placing #panel { flex: none; height: 50vh; height: min(50svh, 24rem); padding-block: 0.75rem 0; overflow-y: auto; border-top: 1px solid var(--rule); }
+  .placing #placing { display: flex; flex-direction: column; min-height: 100%; }
+  .placing #placing-actions { position: sticky; bottom: 0; margin-top: auto; padding-block: 0.6rem; background: var(--paper); border-top: 1px solid var(--rule); }
+  .placing :is(#map-hint, #placing-position, #placing-intro span) { display: none; }
+  .placing #placing-intro:has(~ #placing-me:not(:empty)) { display: none; }
+  #placing-title { font-size: 1.25rem; }
+  #placing :is(#placing-intro, #placing-me, #placing-near p, .sites) { margin-bottom: 0.4rem; font-size: 0.95rem; }
+  #placing-near .sites button { min-height: 2.75rem; padding-block: 0.15rem; }
+  #placing-near .sites button > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
 
 /* A launch or a landing place to look at. */
 #place-nav { align-items: center; }
@@ -285,12 +343,6 @@ dd:has(> .wind-view) { grid-column: 1 / -1; }
   background: var(--card); color: var(--ink); border-color: var(--ink-soft); text-shadow: none;
 }
 .leaflet-bar a.leaflet-disabled { background: var(--paper); color: var(--ink-soft); }
-/* The button that centres the map on the person, below those for the zoom. */
-.here { display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 2px; background: var(--card); color: var(--ink); cursor: pointer; }
-.here:focus-visible { outline: 2px solid var(--accent); }
-.here svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.here .dot { fill: currentColor; stroke: none; }
-.here.busy { color: var(--accent); cursor: progress; }
 .leaflet-container .leaflet-control-layers-toggle { background-color: #f3ede0; border-radius: 4px; }
 /* On a phone the credits of the map take two lines: the switch and the scale stay above them. */
 @media (max-width: 40rem) { .leaflet-bottom.leaflet-left { bottom: 2.6rem; } }
@@ -303,10 +355,13 @@ dd:has(> .wind-view) { grid-column: 1 / -1; }
 
 /* The account and the queue, see account.js. */
 #send-near:not(:empty) { margin-bottom: 0.5rem; }
+#send-next { margin-top: 1rem; }
+#send-state + #send-next { margin-bottom: 1rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--rule); }
 h3 { font-size: 1.1rem; margin: 1.25rem 0 0.5rem; }
 h3:focus { outline: none; }
-#account { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 0.25rem; }
-#send-here #account { border-top: 0; margin-top: 0; padding-top: 0; }
+#contributions { border-top: 1px solid var(--rule); margin-top: 1rem; }
+#contributions > summary { min-height: 2.75rem; padding-block: 0.6rem; color: var(--ink-soft); }
+#contributions #account-title { display: none; }
 #account summary { color: var(--ink-soft); }
 #account details ul { margin: 0.5rem 0; padding-left: 1.1rem; }
 #account details :is(p, li) { font-size: 0.9rem; margin-top: 0.5rem; }

@@ -157,10 +157,8 @@ function hero(say) {
     <h1 translate="no">${TITLE}</h1>
     <p class="lead">${descriptionOf(say)}</p>
     <p class="actions">
-      <a class="button primary" href="contribute/">${t("See the map")}</a>
-      <a class="button" href="#apps">${t("Use it in an app")}</a>
-      <a class="button" href="#files">${t("Download the files")}</a>
-      <a class="button" href="contribute/">${t("Add a launch")}</a>
+      <a class="button primary" href="contribute/">${t("Find or add a launch")}</a>
+      <a class="button" href="#data">${t("Use the data")}</a>
     </p>
   </div>
 </header>`;
@@ -382,7 +380,7 @@ ${licenceNote(say, combined, alone)}
     <div>
       <h2 id="share-title">${t("You know a launch that is missing?")}</h2>
       <p class="intro">${t("Pilots know their hills best. Add a launch, correct one, or report one that is gone.")}</p>
-      <p class="actions"><a class="button primary" href="contribute/">${t("Share a launch")}</a></p>
+      <p class="actions"><a class="button primary" href="contribute/">${t("Add or correct a launch")}</a></p>
       <p class="talk">${parts("Questions and discussion: {group:Telegram group}.", { group: linkTo(GROUP_URL) })}
         ${t("Do you use the data in your project? Let me know there, so that I do not break it.")}</p>
     </div>

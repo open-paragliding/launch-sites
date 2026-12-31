@@ -98,7 +98,7 @@ async function run(action) {
 }
 
 /** All that could change or leave the contribution. */
-const OTHER_PARTS = ["map-box", "start", "place", "form", "send-github", "send-next"];
+const OTHER_PARTS = ["map-box", "start", "placing", "place", "form", "send-github", "send-next"];
 
 /** While it is sent nothing else can be used, so the answer finds the page as it was. */
 function setSending(isSending) {
@@ -148,7 +148,8 @@ function render() {
   byId("send-github").hidden = inForm && draft.isSent;
   byId("email-contact").hidden = !draft?.hasContact || cameByLink;
   // Beside the prepared contribution, else at the end of the panel.
-  const place = inForm ? byId("send-here") : byId("panel");
+  const place = inForm ? byId("send-here") : byId("contributions");
+  byId("contributions").hidden = inForm;
   if (byId("account").parentElement !== place) place.append(byId("account"));
   if (user) byId("account-name").textContent = user.email ?? user.displayName ?? t("a person without an e-mail address");
 }
@@ -282,7 +283,7 @@ function continueAfterLink() {
   forgetLink();
   store(null);
   render();
-  byId("account-title").scrollIntoView({ block: "center" });
+  byId("account").scrollIntoView({ block: "center" });
   if (!draftId) report(t("You are signed in."));
   else {
     const isKept = readDrafts().some(({ id }) => id === draftId);
@@ -391,7 +392,8 @@ byId("delete-account").addEventListener("click", () => {
 if (readStored().draft) store(null);
 render();
 if (cameByLink) {
-  byId("account-title").scrollIntoView({ block: "center" });
+  byId("contributions").open = true;
+  byId("account").scrollIntoView({ block: "center" });
   run(async () => {
     await loadFirebase();
     render();
