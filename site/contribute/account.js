@@ -1,72 +1,83 @@
-// Sending without a GitHub account: sign-in with Firebase and the queue. The rest of the page works without this file and
-// without Firebase, which is loaded only when somebody wants to sign in or comes back from the link in an e-mail.
+// Signing in, sending, and what became of the contributions before: Firebase and the queue. Looking at the map works without this file
+// and without Firebase, which is loaded only when somebody begins a contribution, wants to sign in, or comes back from an e-mail
+// or to an address that is not confirmed yet. How an address is confirmed is in email-way.js. contribute.js, the script of the page,
+// loads this file when the map is there and calls what it exports; what this file needs of the page it gets in `start`.
 
-import { readDrafts } from "./drafts.js";
+import { readAddress } from "./address.js";
+import { endLink, forgetAddress, isToResume, linkOnWay, openEmailWay, readStored, store } from "./email-way.js";
 import { FIREBASE } from "./firebase-config.js";
 import { ACTIONS, CONSENT, KINDS, labelOf, TEXT_FIELDS } from "./form.js";
 import { LANGUAGE, parts, t } from "./i18n.js";
 import { REMOVED_NOTE, removedNote } from "./personal-data.js";
 import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, sendEntry, withdrawEntry } from "./queue.js";
+import { checkReach, isFault } from "./reach.js";
+import { linkOf, readPressed, sendState } from "./steps.js";
 
 const SDK = "./firebase-13.5.1/";
 const REPOSITORY = "https://github.com/open-paragliding/launch-sites/";
-/** For the way through the e-mail: the address, and the id of the draft of the form. The form itself is only in drafts.js. */
-const STORED = "launch-sites-sign-in";
 /** Firebase deletes an account only shortly after a sign-in: within five minutes. */
 const FRESH_MS = 4 * 60 * 1000;
 
 const byId = (id) => document.getElementById(id);
-const GITHUB_WAY = t("You can send it with a GitHub account instead.");
+/** Google opens no sign-in in the browser inside another app. What the page hears of it is only that the window was closed or did not open. */
+const BY_EMAIL = t("Inside another app Google often refuses to sign in: by e-mail it works there.");
 const PROBLEMS = {
-  "auth/popup-blocked": t("The browser has blocked the window for signing in. Allow it for this page and try again."),
-  "auth/popup-closed-by-user": t("The window for signing in was closed. Try again."),
+  "auth/popup-blocked": `${t("The browser has blocked the window for signing in. Allow it for this page and try again.")} ${BY_EMAIL}`,
+  "auth/popup-closed-by-user": `${t("The window for signing in was closed. Try again.")} ${BY_EMAIL}`,
+  "auth/operation-not-supported-in-this-environment": BY_EMAIL,
+  "auth/web-storage-unsupported": BY_EMAIL,
   "auth/cancelled-popup-request": "",
-  "auth/quota-exceeded": t("Today no more links can be sent by e-mail. Sign in with Google or GitHub, or send it with a GitHub account instead."),
+  "auth/quota-exceeded": t("Today no more e-mails can be sent. Sign in with Google or GitHub, or try again tomorrow."),
   "auth/too-many-requests": t("There were too many tries. Sign in in another way, or try again later."),
-  "auth/account-exists-with-different-credential": t("You have signed in with this e-mail address in another way before. Use that one."),
+  "auth/account-exists-with-different-credential": t("This e-mail address is already in use here. Sign in in another way, for example by e-mail."),
   "auth/invalid-email": t("This is not the e-mail address that the link was sent to, or it has a mistake."),
   "auth/missing-email": t("Write your e-mail address."),
   "auth/invalid-action-code": t("This link has been used or is too old. Get a new one."),
   "auth/expired-action-code": t("This link is too old. Get a new one."),
   "auth/user-disabled": t("This account cannot send contributions."),
-  "auth/operation-not-allowed": `${t("This way to sign in is switched off.")} ${GITHUB_WAY}`,
-  "auth/unauthorized-domain": `${t("Signing in is switched off for this address.")} ${GITHUB_WAY}`,
+  "auth/operation-not-allowed": t("This way to sign in is switched off. Take another one."),
+  "auth/unauthorized-domain": t("Signing in is switched off for this address."),
   "auth/user-token-expired": t("Sign in again."),
   UNAUTHENTICATED: t("Sign in again."),
-  PERMISSION_DENIED: `${t("The queue does not take it.")} ${GITHUB_WAY}`,
-  RESOURCE_EXHAUSTED: `${t("The queue takes no more today.")} ${GITHUB_WAY}`,
+  PERMISSION_DENIED: t("The queue does not take it. Sign out and in again, then send it once more."),
+  RESOURCE_EXHAUSTED: t("The queue takes no more today. Try again tomorrow."),
 };
-const UNREACHABLE = `${t("The sign-in cannot be reached. Try again later.")} ${GITHUB_WAY}`;
+/** What is wrong when it is not the person who can solve it here, as `[title, text]`. */
+const TROUBLES = {
+  offline: [t("You are offline."), t("This page goes on by itself when the connection is back.")],
+  blocked: [t("The servers of Google cannot be reached from here."), t("Signing in and sending need them, with every way to sign in, also GitHub and e-mail.")],
+  fault: [t("The sign-in service has a fault at the moment."), t("Try again later.")],
+  unloaded: [t("The sign-in could not be loaded."), t("A blocker in the browser can be the reason: switch it off for this page.")],
+  failed: [t("That did not work."), t("Try again, or sign in in another way.")],
+  unsent: [t("It could not be sent."), t("Try again.")],
+};
 
+/** What contribute.js gives: `{ goOnWith, endLink, onSent }`. */
+let page;
 let firebase;
 let auth;
 let queue;
-/** What the form has prepared: `{ values, title, draftId, hasContact, isSending, isSent, isOnGithub }`. */
+/** Signing in by e-mail, and who is signed in, see email-way.js. */
+let emailWay;
+/** What the form has prepared: `{ values, title, ask, hasContact, isSending, isSent }`. */
 let draft = null;
+/** What the person has pressed and signs in for, with what follows, as contribute.js gives it: `{ ask, onNeeded, goOn }`. */
+let asking = null;
+/** A key of TROUBLES, or empty. */
+let trouble = "";
+let endCheck = () => {};
+/** The person has asked for the check. */
+let isChecking = false;
+/** The page to sign in is opened by an e-mail or for an address that waits, not by a press. */
+let isReopened = false;
+/** A browser remembers that a script could not be loaded: only the page loaded anew asks for it again. */
+let isUnloaded = false;
+let loading;
 let cameByLink = isLink();
 
 function isLink() {
   const query = new URLSearchParams(location.search);
   return query.get("mode") === "signIn" && query.has("oobCode");
-}
-
-// --- Storage of the browser; it can be switched off ---
-
-function readStored() {
-  try {
-    return JSON.parse(localStorage.getItem(STORED)) ?? {};
-  } catch {
-    return {};
-  }
-}
-
-function store(value) {
-  try {
-    if (value) localStorage.setItem(STORED, JSON.stringify(value));
-    else localStorage.removeItem(STORED);
-  } catch {
-    // Then the page asks for the address again.
-  }
 }
 
 // --- What the page shows ---
@@ -77,28 +88,69 @@ function showProblem(text) {
   if (text) byId("account-problem").scrollIntoView({ block: "nearest" });
 }
 
+const isShown = (element) => element.getClientRects().length > 0;
+/** Only a message: it takes nothing away, and it comes into view only when it answers a press. */
+function setTrouble(next, { isAnswer = false } = {}) {
+  if (trouble === next) return;
+  const hadFocus = byId("trouble").contains(document.activeElement);
+  trouble = next;
+  render();
+  if (next && isAnswer) byId("trouble").scrollIntoView({ block: "nearest" });
+  if (hadFocus && !isShown(document.activeElement)) ["sign-in-google", "queue-send", "task-title"].map(byId).find(isShown)?.focus();
+}
+/** Looks whether the servers can be reached. `failed` is what else is wrong when they can. */
+function check(failed = "") {
+  endCheck();
+  isChecking = false;
+  endCheck = checkReach((state) => {
+    if (isChecking) report("");
+    isChecking = false;
+    const isBack = trouble === "offline" && state === "reached";
+    // Before a form nothing is filled in yet but perhaps the address.
+    if (isBack && isUnloaded && asking && !byId("email").value) location.reload();
+    else setTrouble(["offline", "blocked"].includes(state) ? state : isUnloaded ? "unloaded" : failed);
+    if (state === "reached") endCheck();
+  });
+}
+
 function showError(error) {
-  showProblem(PROBLEMS[error.code] ?? UNREACHABLE);
-  if (!(error.code in PROBLEMS)) console.warn("Sign-in:", error.code ?? error.name);
+  if (error.code in PROBLEMS) {
+    showProblem(PROBLEMS[error.code]);
+    return;
+  }
+  console.warn("Sign-in:", error.code ?? error.name);
+  if (isFault(error.code)) {
+    endCheck();
+    setTrouble("fault", { isAnswer: true });
+    return;
+  }
+  const failed = isUnloaded ? "unloaded" : draft && emailWay?.user && !emailWay.isWaiting ? "unsent" : "failed";
+  setTrouble(failed, { isAnswer: true });
+  check(failed);
 }
 
 /** Runs an action of a button: one at a time, with a plain text for what goes wrong. */
 async function run(action) {
-  const buttons = [...document.querySelectorAll("#account button")].filter(({ disabled }) => !disabled);
+  const buttons = [...document.querySelectorAll("#account button, #queue-send")].filter(({ disabled }) => !disabled);
+  const { activeElement } = document;
   for (const button of buttons) button.disabled = true;
   showProblem("");
   report("");
+  setTrouble("");
   try {
     await action();
   } catch (error) {
     showError(error);
   } finally {
     for (const button of buttons) button.disabled = false;
+    render();
+    // A button that was switched off has lost the focus.
+    if (document.activeElement === document.body && isShown(activeElement)) activeElement.focus({ preventScroll: true });
   }
 }
 
 /** All that could change or leave the contribution. */
-const OTHER_PARTS = ["map-box", "start", "placing", "place", "form", "send-github", "send-next"];
+const OTHER_PARTS = ["map-box", "start", "placing", "place", "form", "task-head", "send-about", "send-next"];
 
 /** While it is sent nothing else can be used, so the answer finds the page as it was. */
 function setSending(isSending) {
@@ -107,49 +159,96 @@ function setSending(isSending) {
   render();
 }
 
-/** Whether the draft is sent, and what is to be done until it is: a title and a text. */
-function stateOfDraft() {
-  if (draft.isSent) {
-    return [t("Sent"), t("Thank you. It is in the queue, and a pull request will be made from it. Come back to see what became of it.")];
-  }
-  if (draft.isSending) return [t("Not sent yet"), t("Sending …")];
-  if (draft.isOnGithub) {
-    const text = t("It is sent when you have pressed the button at the end of the form there. Then GitHub shows it with a number.");
-    return [t("Finish it on GitHub"), text];
-  }
-  if (auth?.currentUser) return [t("Not sent yet"), t("Tick the box for the licence and press “Send”.")];
-  return [t("Not sent yet"), t("Sign in to send it here, or open GitHub and send it there.")];
+const stateNow = () =>
+  sendState({
+    isSent: draft?.isSent, isSending: draft?.isSending, isLoading: Boolean(loading) && !auth, hasLink: Boolean(emailWay) && !cameByLink && linkOnWay() !== "",
+    isWaiting: Boolean(emailWay?.isWaiting), isSignedIn: Boolean(emailWay?.user),
+  });
+
+/** The title of the last step, and what is to be done until the contribution is sent. It is there also when the sign-in has ended. */
+function textsOf(state) {
+  if (state === "sent") return [t("Sent. I have it."), t("Thank you. Your contribution has arrived.")];
+  if (state === "sending") return [t("Not sent yet"), t("Sending …")];
+  if (trouble || ["ready", "mail", "link"].includes(state)) return [t("Not sent yet"), ""];
+  return [t("Not sent yet"), state === "wait" ? t("Loading …") : t("You are not signed in any more. Sign in again, then the button “Send” is here.")];
+}
+
+/** Waits until the person has opened the link in an e-mail: to confirm the address, or to sign in with one that has an account. */
+function renderMail(state) {
+  byId("confirm").hidden = !["mail", "link"].includes(state);
+  if (byId("confirm").hidden) return;
+  const isLink = state === "link";
+  const { mail, isMailing } = emailWay;
+  const email = isLink ? linkOnWay() : emailWay.user.email;
+  const isSent = isLink || mail !== "none";
+  const subject = isLink ? t("It comes from Open Launches and is called “Sign in to Open Launches”, or the same in your language.")
+    : t("It comes from Open Launches and is called “Verify your email for Open Launches”, or the same in your language.");
+  byId("confirm-text").textContent = isMailing ? t("Sending …")
+    : !isSent ? t("No e-mail has been sent to {email} yet.", { email })
+    : `${isLink || mail === "sent" ? t("An e-mail is on its way to {email}.", { email }) : t("It is not certain that the e-mail to {email} was sent.", { email })} ${subject}`;
+  byId("confirm-open").textContent = isLink ? t("Open the link in it, in this browser.") : t("Open the link in it, on any device.");
+  byId("confirm-how").textContent = t("This page may stay open: it notices it and goes on by itself.");
+  byId("confirm-title").textContent = isSent || isMailing ? t("Open your e-mail") : t("The e-mail is not sent yet");
+  byId("confirm-way").hidden = byId("confirm-spam").hidden = !isSent && !isMailing;
+  byId("confirm-waiting").hidden = isMailing;
+  byId("confirm-look").hidden = isLink || !isSent;
+  byId("confirm-again").textContent = isSent ? t("Send the e-mail again") : t("Send the e-mail");
+}
+
+function renderTrouble(isInForm, isReady) {
+  const box = byId("trouble");
+  box.hidden = trouble === "";
+  if (box.hidden) return;
+  const [title, text] = TROUBLES[trouble];
+  byId("trouble-title").textContent = title;
+  byId("trouble-text").textContent = text;
+  byId("trouble-ways").hidden = trouble !== "blocked";
+  byId("trouble-again").hidden = !["blocked", "unloaded"].includes(trouble);
+  byId("trouble-kept").textContent = !isInForm ? t("Nothing is lost.")
+    : trouble === "unloaded" && draft.hasContact ? t("What you have filled in stays here, but not the contact: enter it once more after “Try again”.") : t("What you have filled in stays here.");
+  byId("trouble-group").hidden = trouble === "offline";
+  if (isInForm && isReady) byId("send-bar").before(box);
+  else byId("account-title").after(box);
 }
 
 function render() {
-  const user = auth?.currentUser;
-  const isReady = Boolean(auth);
-  byId("account-start").hidden = isReady;
-  byId("sign-in").hidden = !isReady || Boolean(user);
+  const state = stateNow();
+  const isInForm = Boolean(draft) && !draft.isSent;
+  const isTask = isInForm || Boolean(asking);
+  const isReady = ["ready", "sending"].includes(state);
+  const user = isReady || state === "sent" ? emailWay?.user : null;
+  // Before a form and in its last step the ways to sign in are there at once; elsewhere Firebase is loaded after a press.
+  byId("account-start").hidden = isTask || Boolean(auth);
+  byId("sign-in").hidden = state !== "choose" || !(isTask || auth);
+  byId("sign-in-why").hidden = !asking;
   byId("signed-in").hidden = !user;
-  byId("account-public").hidden = Boolean(user);
-  const inForm = Boolean(draft);
-  const [title, text] = draft ? stateOfDraft() : [];
-  byId("account-title").textContent = draft && !draft.isSent ? t("Send it here") : t("Your contributions");
-  if (inForm) {
-    byId("send-title").textContent = title;
+  byId("account-data").hidden = isInForm && state !== "choose";
+  byId("draft").hidden = !isInForm;
+  byId("account-manage").hidden = isInForm;
+  // Who is signed in already sees only that it is loaded.
+  byId("account").hidden = Boolean(asking) && state === "wait" && !trouble;
+  byId("ask-state").textContent = asking && !byId("account").hidden ? "" : t("Loading …");
+  renderMail(state);
+  if (draft) {
+    const [title, text] = textsOf(state);
+    byId("task-title").textContent = title;
     byId("send-state").textContent = text;
-    byId("send-licence").hidden = draft.isSent;
+    byId("send-about").hidden = draft.isSent;
+    byId("sent").hidden = !draft.isSent;
+    byId("queue-send").hidden = !isInForm || !isReady;
+    byId("another").hidden = isInForm;
+    byId("send-bar").hidden = byId("queue-send").hidden && byId("another").hidden;
+    byId("send-left").textContent = byId("queue-send").hidden ? "" : byId("agree").checked ? t("Only this is left.") : t("Tick the box for the licence first.");
   }
-  byId("account-text").textContent = draft
-    ? t("Sign in with Google, GitHub or a link by e-mail.")
-    : t("Sign in to see what became of a contribution that you have sent here.");
-  byId("account-open").classList.toggle("primary", Boolean(draft));
-  const isToSend = Boolean(user && draft && !draft.isSent);
-  byId("draft").hidden = !draft || draft.isSent;
   // What goes wrong is said where the person looks: at the button that was pressed.
-  if (isToSend) byId("draft").append(byId("account-problem"));
-  else byId("account-title").after(byId("account-problem"));
-  byId("send-github").hidden = inForm && draft.isSent;
+  if (isInForm && isReady) {
+    byId("send-bar").prepend(byId("account-problem"));
+    byId("account-title").after(byId("account-result"));
+  } else byId(byId("confirm").hidden ? "account-title" : "confirm-way").after(byId("account-problem"), byId("account-result"));
+  renderTrouble(isInForm, isReady);
   byId("email-contact").hidden = !draft?.hasContact || cameByLink;
-  // Beside the prepared contribution, else at the end of the panel.
-  const place = inForm ? byId("send-here") : byId("contributions");
-  byId("contributions").hidden = inForm;
+  // On the page to sign in, beside the prepared contribution, else at the end of the panel.
+  const place = byId(asking ? "ask" : isInForm ? "send-here" : "contributions");
   if (byId("account").parentElement !== place) place.append(byId("account"));
   if (user) byId("account-name").textContent = user.email ?? user.displayName ?? t("a person without an e-mail address");
 }
@@ -157,7 +256,8 @@ function render() {
 const STATES = {
   waiting: () => [t("Waiting to be taken")],
   taken: ({ issue }) => (issue ? parts("On GitHub as {issue}, the pull request is being made", { issue: linkToIssue(issue) }) : [t("Being taken")]),
-  pull: ({ pull: number }) => parts("Became {pull}, a person looks at it there", { pull: link(`pull/${number}`, t("pull request #{number}", { number })) }),
+  // The queue does not hear what becomes of it after that.
+  pull: ({ pull: number }) => parts("It is {pull}: there you see what became of it", { pull: link(`pull/${number}`, t("pull request #{number}", { number })) }),
   refused: ({ reasons = [], issue }) => [
     ...parts("Not taken: {reasons}", { reasons: answers(reasons) }), ...(issue ? [" ", ...parts("See {issue}", { issue: linkToIssue(issue) })] : []),
   ],
@@ -188,7 +288,7 @@ function paragraph(className, ...children) {
 }
 
 async function showEntries() {
-  const { uid } = auth.currentUser;
+  const { uid } = emailWay.user;
   const entries = await readEntries(queue, uid);
   if (auth.currentUser?.uid !== uid) return;
   const items = entries.map((entry) => {
@@ -220,9 +320,14 @@ async function showEntries() {
 
 // --- Signing in ---
 
-async function loadFirebase() {
+/** Loads it once; what has failed is tried again the next time. */
+const loadFirebase = () => (loading ??= startFirebase().finally(() => (loading = undefined)));
+async function startFirebase() {
   if (auth) return;
-  const [{ initializeApp }, sdk] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-auth.js`)]);
+  const [{ initializeApp }, sdk] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-auth.js`)]).catch((error) => {
+    isUnloaded = true;
+    throw error;
+  });
   firebase = sdk;
   const loaded = sdk.initializeAuth(initializeApp(FIREBASE), {
     persistence: [sdk.indexedDBLocalPersistence, sdk.browserLocalPersistence],
@@ -231,38 +336,142 @@ async function loadFirebase() {
   // For the e-mail with the link and the windows of the services.
   if (LANGUAGE !== "en") loaded.languageCode = LANGUAGE;
   await loaded.authStateReady();
+  let first;
+  const onChange = (change) => (emailWay ? showPerson(change) : (first = change));
+  const way = openEmailWay({ sdk, auth: loaded, onChange });
+  await way.settle();
   auth = loaded;
+  emailWay = way;
   queue = openQueue({ projectId: FIREBASE.projectId, token: () => auth.currentUser.getIdToken() });
-  // Also when the link of the e-mail was opened in another tab: this one, with the form, is signed in as well.
-  auth.onAuthStateChanged((user) => {
-    if (user && draft) draft.isOnGithub = false;
-    render();
-    // Signing in is not sending: what is left to do comes into view.
-    if (user && draft && !draft.isSent) byId("send-title").scrollIntoView({ block: "start" });
-    byId("entries").replaceChildren();
-    if (user) showEntries().catch(showError);
-  });
+  if (first) showPerson(first);
 }
+
+/** The last step asks for something else now. */
+function goToTop() {
+  byId("task-title").focus({ preventScroll: true });
+  scrollTo(0, 0);
+}
+
+/**
+ * Somebody has signed in or out, or the address is confirmed. Also when that was in another tab: this one, with the form, is
+ * signed in as well.
+ */
+function showPerson({ user, isWaiting, isConfirmed }) {
+  const isDone = Boolean(user) && !isWaiting;
+  if (user) endLink();
+  if (isDone && cameByLink) forgetLink();
+  if (isDone) {
+    endCheck();
+    setTrouble("");
+  }
+  if (isConfirmed) showProblem("");
+  render();
+  if (isConfirmed) report(t("Address confirmed."));
+  if (isDone && asking) goOn();
+  // Signing in is not sending: what is left to do comes into view.
+  if (isDone && draft && !draft.isSent) goToTop();
+  byId("entries").replaceChildren();
+  if (user && !isWaiting) showEntries().catch(showError);
+}
+
+export const isSignedIn = () => Boolean(emailWay?.user) && !emailWay.isWaiting;
+
+/** The person is signed in: what they have pressed opens. */
+function goOn() {
+  const { goOn: open } = asking;
+  asking = null;
+  store(null);
+  endCheck();
+  setTrouble("");
+  report("");
+  render();
+  open();
+}
+
+/** Loads Firebase and tells who is signed in: what was pressed opens, or the ways to sign in are shown. */
+async function decide() {
+  const own = asking;
+  try {
+    await loadFirebase();
+  } catch (error) {
+    if (asking || draft) showError(error);
+    return;
+  } finally {
+    render();
+  }
+  if (!own || asking !== own) return;
+  if (isSignedIn()) goOn();
+  else own.onNeeded();
+}
+
+/** What the person signs in for comes back also in a page that is opened anew. */
+function remember(ask) {
+  const { ask: before, ...stored } = readStored();
+  const next = { ...stored, ...(ask && { ask }) };
+  store(Object.keys(next).length > 0 ? next : null);
+}
+
+/** The page to sign in is open for what the person has pressed; `next` is `{ ask, onNeeded, goOn }`. */
+export function ask(next) {
+  asking = next;
+  remember(asking.ask);
+  // What was said about a link is about this page.
+  if (!isReopened) {
+    showProblem("");
+    report("");
+  }
+  isReopened = false;
+  setTrouble("");
+  check();
+  decide();
+  render();
+}
+byId("trouble-again").addEventListener("click", () => {
+  if (trouble === "unloaded") {
+    location.reload();
+    return;
+  }
+  check();
+  isChecking = true;
+  report(t("Checking …"));
+});
 
 async function signInWith(provider) {
   await firebase.signInWithPopup(auth, provider);
-  store(null);
+  forgetAddress();
 }
 
-async function sendLink(email) {
-  await firebase.sendSignInLinkToEmail(auth, email, { url: `${location.origin}${location.pathname}`, handleCodeInApp: true });
-  store({ email, draftId: draft?.draftId ?? readStored().draftId });
-  const isKept = draft && readDrafts().some(({ id }) => id === draft.draftId);
-  const next = !draft ? t("Then you are signed in here too.")
-    : isKept ? t("Your contribution is sent only when you have pressed “Send” after that.")
-    : t("This browser cannot keep the form, so leave this page open and send it from here after that.");
-  report(`${t("The link is on its way. Open it in this browser.")} ${next}`);
+const askNow = () => asking?.ask ?? draft?.ask;
+
+/** Only for an address that has an account already. Opened in another browser, the link knows from its address what was pressed. */
+function sendLink(email) {
+  const ask = askNow();
+  return emailWay.sendLink(email, `${location.origin}${location.pathname}${ask ? `?${linkOf(ask)}` : ""}`);
+}
+
+const SECONDS = new Intl.NumberFormat(LANGUAGE, { style: "unit", unit: "second", unitDisplay: "long" });
+const sentText = (left) => (left > 0 ? t("An e-mail has just been sent. You can get another one in {time}.", { time: SECONDS.format(Math.ceil(left / 1000)) }) : t("The e-mail is sent."));
+
+async function beginWithEmail(email) {
+  try {
+    const left = (await emailWay.begin(email, askNow())) ? 0 : await sendLink(email);
+    if (left > 0) report(sentText(left));
+  } catch (error) {
+    if (error.code !== "auth/invalid-email") throw error;
+    showProblem(t("There is a mistake in this e-mail address."));
+    return;
+  }
+  render();
+  if (byId("confirm").hidden) return;
+  // The form with the button is gone.
+  byId("confirm-title").focus({ preventScroll: true });
+  if (asking || draft) scrollTo(0, 0);
 }
 
 /** The link works once; from here on the form sends a new one. */
 function forgetLink() {
   cameByLink = false;
-  history.replaceState(null, "", location.pathname);
+  page.endLink();
   byId("email-button").textContent = t("E-mail me the link");
 }
 
@@ -271,41 +480,63 @@ async function finishLink(email) {
   try {
     await firebase.signInWithEmailLink(auth, email, location.href);
   } catch (error) {
-    if (["auth/invalid-action-code", "auth/expired-action-code"].includes(error.code)) forgetLink();
+    if (emailWay.isWaiting || ["auth/invalid-action-code", "auth/expired-action-code"].includes(error.code)) {
+      endLink();
+      forgetLink();
+    }
     throw error;
   }
-  continueAfterLink();
+  // Before the form opens and writes its own entries.
+  forgetLink();
+  await emailWay.settle();
+  showSignedIn();
 }
 
-/** The person is signed in: the form for which the link was ordered comes back from its draft. */
-function continueAfterLink() {
-  const { draftId } = readStored();
-  forgetLink();
+/** The person is signed in. Without something that they have pressed the account shows it. */
+function showSignedIn() {
+  if (cameByLink) forgetLink();
   store(null);
   render();
-  byId("account").scrollIntoView({ block: "center" });
-  if (!draftId) report(t("You are signed in."));
-  else {
-    const isKept = readDrafts().some(({ id }) => id === draftId);
-    report(isKept ? t("You are signed in.") : t("You are signed in. The form is not in this browser any more, or it was continued: then it is in the list “Not finished yet”."));
-    byId("send").dispatchEvent(new CustomEvent("continue", { detail: { draftId } }));
-  }
+  if (byId("account").closest("#contributions")) report(t("You are signed in."));
 }
 
-byId("account-open").addEventListener("click", () =>
+/** The person wants to sign in under “Your contributions”. */
+export const open = () =>
   run(async () => {
     await loadFirebase();
     render();
-  }),
-);
-byId("sign-in-google").addEventListener("click", () => run(() => signInWith(new firebase.GoogleAuthProvider())));
-byId("sign-in-github").addEventListener("click", () => run(() => signInWith(new firebase.GithubAuthProvider())));
+  });
+/** In the last step Firebase is there already, unless it could not be loaded: a window that opens late is blocked. */
+const signIn = (action) => run(() => (auth ? action() : loadFirebase().then(action)));
+byId("sign-in-google").addEventListener("click", () => signIn(() => signInWith(new firebase.GoogleAuthProvider())));
+byId("sign-in-github").addEventListener("click", () => signIn(() => signInWith(new firebase.GithubAuthProvider())));
 byId("sign-in-email").addEventListener("submit", (event) => {
   event.preventDefault();
   const email = byId("email").value.trim();
   if (email === "") showProblem(PROBLEMS["auth/missing-email"]);
-  else run(() => (cameByLink ? finishLink(email) : sendLink(email)));
+  else signIn(() => (cameByLink ? finishLink(email) : beginWithEmail(email)));
 });
+byId("confirm-look").addEventListener("click", () =>
+  run(async () => {
+    if (await emailWay.look()) showProblem(t("The address is not confirmed yet. Open the link in the e-mail first."));
+  }),
+);
+byId("confirm-again").addEventListener("click", () =>
+  run(async () => {
+    report(sentText(stateNow() === "link" ? await sendLink(linkOnWay()) : await emailWay.sendMail()));
+  }),
+);
+byId("confirm-other").addEventListener("click", () =>
+  run(async () => {
+    const email = stateNow() === "link" ? linkOnWay() : await emailWay.giveUp();
+    endLink();
+    if (!email) return;
+    render();
+    // To correct it.
+    byId("email").value = email;
+    byId("email").focus();
+  }),
+);
 byId("sign-out").addEventListener("click", () =>
   run(async () => {
     await firebase.signOut(auth);
@@ -315,28 +546,35 @@ byId("sign-out").addEventListener("click", () =>
 
 // --- Sending ---
 
-byId("send").addEventListener("prepared", ({ detail }) => {
+/** The contribution is ready for the last step: `{ values, title, ask, hasContact }`. */
+export function prepare(detail) {
   const isSame = JSON.stringify(detail.values) === JSON.stringify(draft?.values);
   draft = { ...(isSame ? draft : { isSent: false }), ...detail };
   if (!isSame) byId("agree").checked = false;
   // The link of the e-mail brings back what the form has now, not what it had when the link was ordered.
-  const stored = readStored();
-  if (stored.email) store({ email: stored.email, draftId: draft.draftId });
+  remember(draft.ask);
   showProblem("");
   report("");
+  setTrouble("");
+  // Who is signed in here already goes on at once. What fails is said after a press.
+  if (!auth) decide();
+  render();
+}
+byId("agree").addEventListener("change", render);
+/** The page to sign in or the last step is left: the account goes back to the end of the panel. */
+const leaving = new MutationObserver(() => {
+  const isLeft = (asking && byId("ask").hidden) || (draft && byId("send").hidden);
+  if (asking && byId("ask").hidden) asking = null;
+  if (draft && byId("send").hidden) draft = null;
+  if (!isLeft) return;
+  // Who goes back does not sign in for it any more, and the link of an e-mail does not open it again.
+  remember(undefined);
+  if (cameByLink) forgetLink();
+  endCheck();
+  setTrouble("");
   render();
 });
-/** The form is left or changed: the account goes back to the end of the panel. */
-new MutationObserver(() => {
-  if (!byId("send").hidden || !draft) return;
-  draft = null;
-  render();
-}).observe(byId("send"), { attributes: true, attributeFilter: ["hidden"] });
-
-byId("open-issue").addEventListener("click", () => {
-  draft.isOnGithub = true;
-  render();
-});
+for (const id of ["ask", "send"]) leaving.observe(byId(id), { attributes: true, attributeFilter: ["hidden"] });
 
 byId("queue-send").addEventListener("click", () => {
   if (!byId("agree").checked) {
@@ -345,7 +583,7 @@ byId("queue-send").addEventListener("click", () => {
     return;
   }
   run(async () => {
-    const { uid } = auth.currentUser;
+    const { uid } = emailWay.user;
     const { values, title } = draft;
     let result;
     setSending(true);
@@ -359,12 +597,13 @@ byId("queue-send").addEventListener("click", () => {
       setSending(false);
     }
     if (result === "limit") {
-      showProblem(`${t("You have sent {count} contributions today, more are not possible here.", { count: PER_DAY })} ${GITHUB_WAY}`);
+      showProblem(t("You have sent {count} contributions today, more are not possible. Try again tomorrow.", { count: PER_DAY }));
       return;
     }
     draft = { ...draft, isSent: true };
+    store(null);
     render();
-    byId("send").dispatchEvent(new CustomEvent("sent"));
+    page.onSent();
     await showEntries().catch(() => showProblem(t("It is sent, but the list of your contributions cannot be loaded now.")));
   }).then(() => {
     // A button that was switched off meanwhile has lost the focus.
@@ -388,27 +627,38 @@ byId("delete-account").addEventListener("click", () => {
   });
 });
 
-// The page before kept the whole contribution there.
-if (readStored().draft) store(null);
-render();
-if (cameByLink) {
-  byId("contributions").open = true;
-  byId("account").scrollIntoView({ block: "center" });
-  run(async () => {
+/** The page is there: goes on with what this browser remembers, and with the link of an e-mail. */
+export function start(given) {
+  page = given;
+  // The page before kept the whole contribution there.
+  if (readStored().draft) store(null);
+  render();
+  const isResumed = !cameByLink && isToResume();
+  const isAsked = page.goOnWith(readPressed(readStored().ask), isResumed);
+  if (!cameByLink && !isResumed) return;
+  isReopened = cameByLink && isAsked;
+  if (!isAsked) {
+    byId("contributions").open = true;
+    if (cameByLink || !readAddress(location.hash).id) byId("account").scrollIntoView({ block: "center" });
+  }
+  // The page was closed or loaded anew before the link in the e-mail was opened, or that link has opened it.
+  run(cameByLink ? finishWithLink : async () => {
     await loadFirebase();
     render();
-    if (auth.currentUser) {
-      continueAfterLink();
-      return;
-    }
-    const { email } = readStored();
-    if (email) await finishLink(email);
-    else {
-      byId("email-button").textContent = t("Finish");
-      report(
-        t("This is not the browser in which you asked for the link. A contribution that you have prepared there is not sent and is not here: open the link in that browser to send it. To sign in here, write your e-mail address once more."),
-      );
-      byId("email").focus();
-    }
+    if (emailWay.isWaiting) await emailWay.look();
   });
+}
+
+async function finishWithLink() {
+  await loadFirebase();
+  render();
+  const { link, email: before } = readStored();
+  const email = emailWay.isWaiting ? emailWay.user.email : (link?.email ?? before);
+  if (isSignedIn()) showSignedIn();
+  else if (email) await finishLink(email);
+  else {
+    byId("email-button").textContent = t("Finish");
+    report(t("This is not the browser in which you asked for the link. Open it there, or write your e-mail address once more to sign in here."));
+    byId("email").focus();
+  }
 }

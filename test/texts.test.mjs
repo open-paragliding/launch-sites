@@ -206,3 +206,21 @@ test("a text of the page goes into the HTML that Leaflet reads only with its cha
   assert.equal(source.match(/\.add(?:BaseLayer|Overlay)\(/gu).length, 3);
   assert.doesNotMatch(source, /attribution: (?:t|plural)\(|control\.layers\(\{|html: (?:t|plural)\(|setContent\((?:t|plural)?\(?[`"]/u);
 });
+
+test("the page has one script of its own, which needs no file of the account to run", async () => {
+  // A blocker can take one of these files by its name, and a slow one must not hold back the map.
+  const ofAccount = ["account.js", "email-way.js", "firebase-config.js", "queue.js", "reach.js"];
+  const html = await readHtml();
+  assert.deepEqual([...html.matchAll(/<script src="([^"]+)" type="module">/gu)].map(([, src]) => src), ["contribute.js"]);
+  const needed = new Set(["contribute.js"]);
+  for (const name of needed) {
+    for (const [, file] of (await readPageFile(name)).matchAll(/^(?:import|export)\b[^;]*?["']\.\/([^"']+)["'];/gmu)) needed.add(file);
+  }
+  assert.ok(needed.has("steps.js") && needed.has("i18n.js"), "the imports are found");
+  assert.deepEqual(ofAccount.filter((name) => needed.has(name)), []);
+  const [account, form] = await Promise.all(["account.js", "contribute.js"].map(readPageFile));
+  assert.equal(form.match(/import\("\.\/account\.js"\)/gu).length, 1);
+  assert.doesNotMatch(account, /contribute\.js"/u);
+  // i18n.js waits for the texts of every language but English: an event of the page could be over by then.
+  for (const source of [account, form]) assert.doesNotMatch(source, /DOMContentLoaded|readyState|CustomEvent/u);
+});

@@ -10,7 +10,7 @@ mean that the person agrees to its publication here.
 ## Have your contact or name removed
 
 - **A contact under “Whom to ask”:** choose the place on the [page with the
-  map](https://openlaunches.org/contribute/), press “Correct it” (at a place of
+  map](https://openlaunches.org/contribute/), press “Correct” (at a place of
   OpenStreetMap “Correct the OpenStreetMap entry”), open “Whom to ask before flying”, press “Remove” at the contact, and send it. Or [open an
   issue](https://github.com/open-paragliding/launch-sites/issues/new?template=launch.yml) with `none` in “Whom to
   ask before flying”, which removes all contacts of the place. A report that the place is gone removes its contact

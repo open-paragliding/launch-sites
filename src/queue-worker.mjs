@@ -34,10 +34,19 @@ import { readKey, tokenOf } from "./service-account.mjs";
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 /** Contributions taken in 24 hours from all people together. */
-export const MAX_PER_DAY = 20;
-/** Entries read in a run, of those that wait and of the others; an hourly run uses a small part of the free quota. */
-const MAX_WAITING_READ = 300;
-const MAX_READ = 100;
+export const MAX_PER_DAY = 100;
+/**
+ * What a run reads and does. It starts up to 144 times a day, and the project may read 50,000 documents and write 20,000 a
+ * day for free; when they are used up the page fails for everybody. A day with a full queue stays below half of that, see
+ * the test. A run with the longest checks stays within its 10 minutes too.
+ */
+const MAX_WAITING_READ = 40;
+/** Entries that are on GitHub and have no pull request yet. No more are taken, so each run sees all of them. */
+const MAX_TAKEN = 40;
+const MAX_LEAVING_READ = 3;
+const MAX_OLD_READ = 10;
+/** New entries that are taken, refused or put behind the others. */
+export const MAX_PER_RUN = 10;
 /** Entries that may wait for a person whose open pull requests are too many already. */
 const MAX_HELD = 5;
 /** Tries to check an entry or to make its issue, and starts of the workflow for an issue that gets no pull request. */
@@ -166,7 +175,7 @@ export async function runQueue({ queue, api, owner, check, now = new Date(), log
   const listOldest = async (field, limit) => (await queue.list("queue", { orderBy: field, limit })).documents;
 
   // What an earlier run has taken. Its issue can exist although the run stopped before storing the number.
-  let taken = await listOldest("taken", MAX_READ);
+  let taken = await listOldest("taken", MAX_TAKEN);
   const lost = () => taken.filter(({ data }) => !data.issue && !isBusy(data.tried));
   const since = new Date(Math.min(time - DAY_MS, ...lost().map(({ data }) => Date.parse(data.taken) - MINUTE_MS)));
   const issues = (await listAll(api, `issues?state=all&since=${since.toISOString()}`)).filter((issue) => contributorOf(issue) && !issue.pull_request);
@@ -181,7 +190,7 @@ export async function runQueue({ queue, api, owner, check, now = new Date(), log
   // People who have deleted their account. Their documents stay until the day is over, else they would free the slots of the
   // day; a ban stays too. The rules let nobody send who is on this list, and what is in an issue already is finished first.
   const today = new Date(Math.floor(time / DAY_MS) * DAY_MS);
-  for (const leaving of (await queue.list("leaving", { where: ["at", "LESS_THAN", today], limit: MAX_READ })).documents) {
+  for (const leaving of (await queue.list("leaving", { where: ["at", "LESS_THAN", today], limit: MAX_LEAVING_READ })).documents) {
     await attempt(async () => {
       const uid = leaving.path.split("/")[1];
       const { documents } = await queue.list("queue", { where: ["uid", "EQUAL", uid], limit: 300 });
@@ -209,29 +218,46 @@ export async function runQueue({ queue, api, owner, check, now = new Date(), log
   // New entries: first the oldest one of each person, then the second one of each, so nobody holds up the others.
   const people = new Map();
   const held = new Map();
-  for (const entry of fairOrder(await listOldest("sent", MAX_WAITING_READ))) {
+  left = Math.min(left, MAX_TAKEN - taken.filter(({ data }) => data.state === "taken").length);
+  let steps = MAX_PER_RUN;
+  const waiting = await listOldest("sent", MAX_WAITING_READ);
+  for (const entry of fairOrder(waiting)) {
     await attempt(async () => {
+      if (steps <= 0) {
+        count.waiting += 1;
+        return undefined;
+      }
       const { uid } = entry.data;
       if (!people.has(uid)) people.set(uid, (await queue.read(`people/${uid}`)) ?? { path: `people/${uid}`, data: {} });
       const person = people.get(uid);
-      if (person.data.banned) return refuse(entry, [ANSWERS.banned]);
+      if (person.data.banned) {
+        steps -= 1;
+        return refuse(entry, [ANSWERS.banned]);
+      }
       if (person.data.number && openOf(person.data.number) >= MAX_OPEN_PULLS) {
         held.set(uid, (held.get(uid) ?? 0) + 1);
         if (held.get(uid) > MAX_HELD) {
+          steps -= 1;
           return refuse(entry, [`You have ${MAX_OPEN_PULLS} open contributions and ${MAX_HELD} more are waiting. Send it again when some are done.`]);
         }
         count.waiting += 1;
+        // More may wait than were read: this one goes to the end, so that it does not hide them.
+        if (waiting.length === MAX_WAITING_READ) {
+          steps -= 1;
+          await store(entry, { ...entry.data, sent: now });
+        }
         return undefined;
       }
-      if (left <= 0) {
+      if (left <= 0 || isBusy(entry.data.tried)) {
         count.waiting += 1;
         return undefined;
       }
+      steps -= 1;
       return take(entry, person);
     });
   }
 
-  for (const entry of (await queue.list("queue", { where: ["finished", "LESS_THAN", new Date(time - KEEP_MS)], limit: MAX_READ })).documents) {
+  for (const entry of (await queue.list("queue", { where: ["finished", "LESS_THAN", new Date(time - KEEP_MS)], limit: MAX_OLD_READ })).documents) {
     await attempt(() => queue.commit([{ path: entry.path, condition: unchanged(entry) }]));
   }
   log(`Taken ${count.taken}, refused ${count.refused}, with a pull request ${count.pulls}, still waiting ${count.waiting}, failed ${count.failed}.`);
@@ -262,11 +288,7 @@ export async function runQueue({ queue, api, owner, check, now = new Date(), log
   }
 
   async function take(entry, { data: { number } }) {
-    const { uid, tries = 0, tried } = entry.data;
-    if (isBusy(tried)) {
-      count.waiting += 1;
-      return;
-    }
+    const { uid, tries = 0 } = entry.data;
     if (tries >= MAX_TRIES) {
       log(`An entry of contributor ${number} could not be checked and is refused.`);
       await refuse(entry, [ANSWERS.error]);

@@ -57,18 +57,21 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* What gets the focus is not under the buttons at the bottom. */
+html { scroll-padding-bottom: 5.5rem; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 var(--sans); }
 a { color: var(--accent); }
 h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.15; letter-spacing: -0.012em; }
 h1 { font-size: 1.9rem; margin: 0.15rem 0 0; }
 h2 { font-size: 1.45rem; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
 h2:focus { outline: none; }
-#send-title, #account { scroll-margin-top: 1rem; }
+#account { scroll-margin-top: 1rem; }
 h3 { font-size: 1rem; margin: 0 0 0.35rem; }
 p { margin: 0 0 0.75rem; }
 @media (max-width: 40rem) { h1 { font-size: 1.25rem; } }
 header, footer { padding: 0.75rem 1rem; }
-header:has(#language) { display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; }
+/* The first line is as high as the button for the theme, and all of it stands in the middle. */
+header:has(#language) { display: grid; grid-template: minmax(2.75rem, auto) auto / 1fr auto; align-items: center; column-gap: 0.75rem; padding-top: 0.4rem; }
 header:has(#language) h1 { grid-column: 1 / -1; }
 #language { position: relative; grid-area: 1 / 2; }
 #language summary { margin: -0.4rem 0; padding: 0.4rem 0; color: var(--accent); cursor: pointer; }
@@ -113,7 +116,6 @@ footer p { margin: 0 0 0.25rem; }
 .leaflet-popup-content:has(.spot) { margin: 0.7rem 0.8rem; }
 
 #panel { padding: 1rem; }
-#send { border-top: 1px solid var(--rule); padding-top: 1rem; margin-top: 1rem; }
 @media (min-width: 60rem) {
   main { display: grid; grid-template-columns: minmax(0, 1fr) 27rem; align-items: start; border-block: 1px solid var(--rule); }
   main { grid-template-rows: auto 1fr; }
@@ -122,6 +124,7 @@ footer p { margin: 0 0 0.25rem; }
   #map { height: calc(100vh - 5.5rem); }
   #add-place { top: 10px; bottom: auto; }
   #here { top: calc(10px + 3.25rem); bottom: auto; }
+  [data-view="place"] #here { top: 10px; }
   .placing #here { top: 10px; bottom: auto; }
   #map-hint { right: 16rem; }
 }
@@ -132,16 +135,18 @@ footer p { margin: 0 0 0.25rem; }
 .field { margin: 0 0 1rem; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 label, legend { display: block; font-weight: 600; margin-bottom: 0.25rem; padding: 0; }
-.optional { color: var(--ink-soft); font-weight: 400; font-size: 0.85rem; }
+.optional, .needed { color: var(--ink-soft); font-weight: 400; font-size: 0.85rem; }
+.needed { color: var(--accent); font-weight: 600; }
+#form[data-action="add"] #basis-label .needed { display: none; }
 #form:not([data-action="add"]) .optional, #form[data-kind="launch"] .for-landing { display: none; }
 #form[data-kind="landing"] .for-launch { display: none; }
 .hint { color: var(--ink-soft); font-size: 0.85rem; margin: 0.25rem 0 0; }
 .problem { color: var(--problem); }
 .problem:empty { display: none; }
-.problem ul { margin: 0 0 0.75rem; padding-left: 1.2rem; }
 [inert] { opacity: 0.55; }
 .field .problem { margin: 0.25rem 0 0; font-size: 0.9rem; }
-.check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 400; margin: 0; }
+/* Only the box and its words react, not the empty rest of the line. */
+.check { display: flex; width: fit-content; max-width: 100%; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 400; margin: 0; }
 .check input { flex: none; min-height: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
 
 input, select, textarea {
@@ -166,6 +171,17 @@ button, .button {
   border-radius: 999px; text-decoration: none; cursor: pointer;
 }
 .primary { color: var(--button-ink); background: var(--button); border-color: var(--button); }
+.main { color: var(--paper); background: var(--ink); }
+.link { min-height: 2.75rem; padding: 0; border: 0; border-radius: 0.3rem; color: var(--accent); font-weight: 400; text-align: start; text-decoration: underline; }
+.quiet, .icon { border-color: transparent; }
+.icon { flex: none; width: 2.75rem; height: 2.75rem; padding: 0; }
+.icon svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* What a person can do stays in view beside a long text. */
+.bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: auto; padding-block: 0.6rem; background: var(--paper); border-top: 1px solid var(--rule); }
+.bar:empty { display: none; }
+.bar > p { flex: 1 1 5rem; margin: 0; color: var(--ink-soft); line-height: 1.3; }
+.bar > .problem { flex-basis: 100%; }
+.bar > p:empty { flex: 0; }
 
 .sites { list-style: none; margin: 0 0 0.75rem; padding: 0; }
 .sites button {
@@ -229,9 +245,10 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .placing { display: flex; flex-direction: column; height: 100vh; height: 100svh; }
   .placing #map-box { flex: 1; min-height: 0; }
   .placing #map { height: 100%; min-height: 0; }
-  .placing #panel { flex: none; height: 50vh; height: min(24rem, max(50svh, min(60svh, 20rem))); padding-block: 0.75rem 0; overflow-y: auto; border-top: 1px solid var(--rule); }
+  .placing #panel { flex: none; height: 42vh; height: min(20rem, max(42svh, min(60svh, 16rem))); padding-block: 0.75rem 0; overflow-y: auto; border-top: 1px solid var(--rule); }
   .placing #placing { display: flex; flex-direction: column; min-height: 100%; }
   .placing #placing-actions { position: sticky; bottom: 0; margin-top: auto; padding-block: 0.6rem; background: var(--paper); border-top: 1px solid var(--rule); }
+  #placing-actions button { padding-inline: 0.7rem; }
   .placing :is(#map-hint, #placing-position, #placing-intro span) { display: none; }
   .placing #placing-intro:has(~ #placing-me:not(:empty)) { display: none; }
   #placing-title { font-size: 1.25rem; }
@@ -244,10 +261,19 @@ dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 59.99rem) and (max-height: 28rem) { .placing .leaflet-control-layers { display: none; } }
 
 /* A launch or a landing place to look at. */
-#place-nav { align-items: center; }
-#place-shared { flex: 1 1 8rem; color: var(--ink-soft); }
-#place-title { margin-bottom: 0.15rem; scroll-margin: 4.5rem 0 13rem; }
+#place-nav { display: flex; align-items: flex-start; gap: 0.25rem; margin-right: -0.6rem; }
+#place-nav h2 { flex: 1; padding-top: 0.35rem; }
+#place-shared:empty { display: none; }
 .kind { color: var(--ink-soft); }
+#place-details > .kind { margin: 0 0 0.6rem; }
+#place-details > .wind { padding-top: 0.25rem; border-top: 1px solid var(--rule); }
+.wind > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.wind h3 { margin: 0; }
+/* A row that leads to another place. */
+.leads button { position: relative; display: block; padding: 0.5rem 2rem 0.5rem 0.8rem; }
+.leads button > span { display: block; font-weight: 600; }
+.leads .distance { font-size: 0.9rem; font-weight: 400; white-space: normal; }
+.leads button::after, #rows .open::after { content: ""; position: absolute; right: 0.9rem; top: calc(50% - 0.3rem); width: 0.55rem; height: 0.55rem; border: solid var(--ink-soft); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .status { width: fit-content; padding: 0.3rem 0.75rem; border-radius: var(--radius); font-weight: 700; background: var(--wind-possible); color: var(--wind-possible-ink); }
 .status.closed { background: var(--wind-bad); color: var(--wind-bad-ink); }
 .note { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 4px solid var(--rule); background: var(--card); }
@@ -258,32 +284,29 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .machine { margin: 0; font-size: 0.85rem; font-weight: 600; }
 .translated > details { margin: -0.5rem 0 0; }
 .translated summary { min-height: 2.75rem; padding-block: 0.6rem; font-size: 0.95rem; }
-/* What a person can do stays in view beside a long text. */
-#place-actions { position: sticky; bottom: 0; z-index: 1; margin: 0; padding-block: 0.6rem; background: var(--paper); border-top: 1px solid var(--rule); }
-#place-actions:empty { display: none; }
+#place-actions button { flex: 1 1 auto; }
 /* On a phone they would cover the main button of a place of OpenStreetMap and what is said beside it. */
 @media (max-width: 59.99rem) { #place-details:has(.own) + #place-actions { position: static; } }
+/* Above the buttons, and no finger lands on it instead. */
 #notice {
-  position: fixed; z-index: 10; left: 50%; bottom: 1.25rem; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem); margin: 0;
+  position: fixed; z-index: 10; left: 50%; bottom: 5rem; pointer-events: none; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem); margin: 0;
   padding: 0.7rem 1rem; border-radius: var(--radius); background: var(--ink); color: var(--paper); box-shadow: 0 0.5rem 1.5rem #0004;
 }
 #notice:empty { display: none; }
 details { margin: 0.35rem 0; }
 #contact-hint { margin-bottom: 0.75rem; }
-.part { margin: 0; border-top: 1px solid var(--rule); }
-.part[open] { padding-bottom: 0.5rem; }
-.part > summary { font-weight: 600; min-height: 2.75rem; padding-block: 0.6rem; }
-#data-fields + .field { border-top: 1px solid var(--rule); padding-top: 1rem; }
-.filled { display: block; margin-left: 1rem; color: var(--ink-soft); font-size: 0.85rem; font-weight: 400; overflow-wrap: anywhere; }
 .published-texts > summary { min-height: 2.75rem; padding-block: 0.6rem; }
 .published-texts button { margin-bottom: 0.75rem; }
 .text-effect:empty { display: none; }
 .text-effect { color: var(--ink); }
-.change { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 0.5rem; margin-top: 0.25rem; white-space: pre-line; }
+.change { display: grid; grid-template-columns: minmax(4rem, max-content) minmax(0, 1fr); gap: 0.5rem; margin-top: 0.25rem; white-space: pre-line; }
 .change .when, .change.before { color: var(--ink-soft); }
 .change > div { max-height: 15rem; overflow-y: auto; }
-.change .wind-lines { white-space: normal; }
+.given { white-space: pre-line; }
+:is(.change, .given) .wind-view { white-space: normal; }
+.acts { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 #drafts { border-bottom: 1px solid var(--rule); margin-bottom: 1rem; }
+.checks .check { justify-self: start; }
 .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 summary { cursor: pointer; }
 blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--rule); background: var(--card); }
@@ -330,12 +353,16 @@ blockquote { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid va
 #rose-text { min-height: 6rem; }
 .wind-lines { list-style: none; margin: 0; padding: 0; }
 .wind-lines li, .entries .wind-lines li { border: 0; padding: 0; display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.35rem; }
-/* The rose of a launch, only to look at: over the whole width of the details, with the lines beside it or, on a phone, below. */
-dd:has(> .wind-view) { grid-column: 1 / -1; }
+/* The rose only to look at, with the lines beside it or, where there is no room, below. */
 .wind-view { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; margin-block: 0.25rem 0.5rem; }
 .wind-view .rose { flex: none; width: 12.5rem; pointer-events: none; }
-.wind-view .wind-lines { flex: 1 1 10rem; }
-#wind-reminder:not(:empty) { margin-bottom: 0.75rem; padding: 0.75rem 0.8rem; border-left: 3px solid var(--accent); background: var(--card); }
+.wind-view .wind-lines { flex: 1 1 7rem; }
+/* In a list the colours are enough: the words are beside it. */
+.wind-view.small { flex-wrap: nowrap; justify-content: flex-start; margin-block: 0.15rem; }
+.wind-view.small .rose { width: 3.5rem; }
+.wind-view.small :is(.arrow, .glyph, text) { display: none; }
+.wind-view.small .wind-lines li { margin-bottom: 0.1rem; }
+.changes { margin: 0 0 0.6rem; padding: 0.35rem 0.6rem; border-left: 4px solid var(--accent); background: var(--card); }
 
 /* A ring, so the exact place stays visible. */
 .pin { border-radius: 50%; border: 5px solid var(--new-place); box-shadow: 0 0 0 2px var(--launch-line), inset 0 0 0 2px var(--launch-line); }
@@ -369,18 +396,45 @@ dd:has(> .wind-view) { grid-column: 1 / -1; }
 
 /* The account and the queue, see account.js. */
 #send-near:not(:empty) { margin-bottom: 0.5rem; }
-#send-next { margin-top: 1rem; }
-#send-state + #send-next { margin-bottom: 1rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--rule); }
 h3 { font-size: 1.1rem; margin: 1.25rem 0 0.5rem; }
-h3:focus { outline: none; }
+h4 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+:is(h3, h4):focus { outline: none; }
 #contributions { border-top: 1px solid var(--rule); margin-top: 1rem; }
 #contributions > summary { min-height: 2.75rem; padding-block: 0.6rem; color: var(--ink-soft); }
-#contributions #account-title { display: none; }
+#account-title { display: none; }
 #account summary { color: var(--ink-soft); }
 #account details ul { margin: 0.5rem 0; padding-left: 1.1rem; }
 #account details :is(p, li) { font-size: 0.9rem; margin-top: 0.5rem; }
 #account-result:empty { display: none; }
-#account-name { overflow-wrap: anywhere; }
+#account-public { margin-bottom: 1rem; padding: 0.6rem 0.8rem; border-left: 4px solid var(--wind-good); background: var(--card); }
+#account-public p { margin: 0; }
+#account-public p + p { margin-top: 0.35rem; }
+#trouble { border-color: var(--wind-bad); }
+#trouble ul { margin: 0 0 0.75rem; padding-left: 1.1rem; }
+#trouble-ways p { margin-bottom: 0.25rem; }
+#account-name, #confirm-text { overflow-wrap: anywhere; }
+#sign-in button, #sign-in input { width: 100%; margin-bottom: 0.5rem; }
+#sign-in label { margin-top: 0.75rem; }
+:is(#sign-out, #send-about .link, #form-place .link) { min-height: 0; padding-block: 0.3rem; margin-block: -0.3rem; }
+#confirm .row { gap: 0 1.25rem; }
+#confirm-waiting::before { content: ""; display: inline-block; width: 1rem; height: 1rem; margin-inline-end: 0.5rem; vertical-align: -0.15rem; border: 2.5px solid var(--rule); border-top-color: var(--ink); border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) { #confirm-waiting::before { animation: turn 1.2s linear infinite; } }
+@keyframes turn { to { transform: rotate(1turn); } }
+#draft blockquote { margin-bottom: 0.25rem; font-size: 0.95rem; }
+
+/* What is done and what comes next, with numbers. */
+.todo, #steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.todo { margin-bottom: 0.9rem; }
+:is(.todo, #steps) li { counter-increment: step; color: var(--ink-soft); }
+:is(.todo, #steps) .now { color: var(--ink); }
+.todo li { position: relative; min-height: 1.6rem; margin-bottom: 0.5rem; padding-inline-start: 2.2rem; }
+.todo li::before { position: absolute; inset-inline-start: 0; }
+:is(.todo, #steps) li::before {
+  content: counter(step); display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; border: 1.5px solid; border-radius: 50%;
+  font-size: 0.8rem; font-weight: 700; line-height: 1;
+}
+:is(.todo, #steps) .now::before { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+:is(.todo, #steps) .done::before { content: "✓"; content: "✓" / ""; border-color: var(--wind-good); background: var(--wind-good); color: var(--wind-good-ink); }
 .entries { list-style: none; margin: 0 0 0.75rem; padding: 0; }
 .entries li { border-top: 1px solid var(--rule); padding: 0.5rem 0; overflow-wrap: anywhere; }
 .entries p { margin: 0; }
@@ -394,6 +448,83 @@ fieldset .entries button { margin-top: 0; }
 .entries:empty { display: none; }
 .entries button { min-height: 2.75rem; margin-top: 0.35rem; }
 button:disabled, [aria-disabled="true"] { opacity: 0.55; cursor: default; }
+
+/* The way of a contribution: the list of what is known, one topic at a time, the check, the sending. */
+#task-head { display: flex; align-items: flex-start; margin-left: -0.75rem; }
+/* Its first line is in the middle of the arrow. */
+#task-title { flex: 1; margin: 0; padding: 0.56rem 0 0.3rem 0.25rem; font-size: 1.3rem; line-height: 1.25; }
+#task-back[hidden] + #task-title { padding-left: 0.75rem; }
+#steps { display: flex; flex-wrap: wrap; gap: 0.25rem 1.6rem; margin: 0.25rem -1rem 0.75rem; padding: 0 1rem 0.6rem; border-bottom: 1px solid var(--rule); font-size: 0.9rem; }
+#steps li { position: relative; display: flex; align-items: center; gap: 0.35rem; }
+#steps li:not(:last-child)::after { content: ""; position: absolute; right: -1.2rem; width: 0.8rem; border-top: 1px solid var(--ink-soft); }
+#steps .now { font-weight: 700; }
+/* On a phone four steps have room for the name of one. */
+@media (max-width: 30rem) {
+  #steps:has(li:nth-child(4)) { column-gap: 1.2rem; }
+  #steps:has(li:nth-child(4)) li:not(:last-child)::after { right: -0.95rem; width: 0.7rem; }
+  #steps:has(li:nth-child(4)) li:not(.now) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+#form, #send { display: flex; flex-direction: column; }
+#form > *, #send > * { flex: none; }
+#form .bar, #send .bar { margin-inline: -1rem; padding-inline: 1rem; }
+:is(#form-intro, #send-state, #ask-state, .notice):empty { display: none; }
+.notice { font-weight: 700; }
+#form-place { color: var(--ink-soft); margin: 0; }
+#rows { margin: 0 -1rem; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+#rows > li { border-bottom: 1px solid var(--rule); }
+#rows .open {
+  position: relative; display: block; width: 100%; min-height: 3.4rem; padding: 0.45rem 2.4rem 0.45rem 1rem; border: 0; border-radius: 0; font-weight: 400; text-align: start; overflow-wrap: anywhere;
+}
+#rows .open:focus-visible { outline-offset: -3px; }
+#rows .label { display: block; color: var(--ink-soft); font-size: 0.85rem; line-height: 1.3; }
+#rows .value { display: block; line-height: 1.4; }
+.text-line { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.text-line:has(.wind-view) { display: block !important; }
+.origin { color: var(--ink-soft); }
+#rows .was { color: var(--ink-soft); font-size: 0.9rem; }
+#rows .changed { background: var(--card); box-shadow: inset 4px 0 0 var(--accent); }
+#rows .changed .link { margin-inline-start: 1rem; }
+.tag { margin-inline-start: 0.4rem; padding: 0 0.45rem; border-radius: 0.3rem; background: var(--accent); color: var(--paper); font-size: 0.78rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.chips button { border-width: 1.5px; padding: 0.25rem 0.8rem 0.25rem 0.65rem; font-weight: 400; line-height: 1.2; text-align: start; }
+.chips button::before { content: "+"; content: "+" / ""; margin-inline-end: 0.4em; color: var(--accent); font-size: 1.2em; line-height: 1; }
+/* The title of the page names a single topic already, but not a unit or a language. */
+#form[data-part="topic"] #fields > .field > :is(label, legend):first-child:not([for="altitude"], [for$="language"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#check .row input { flex: 1 1 9rem; }
+@media (min-width: 60rem) {
+  #task-head, #steps { background: var(--paper); }
+  #form, #send { min-height: calc(100vh - 13rem); }
+}
+@media (max-width: 59.99rem) {
+  /* The page begins with what the person does: the title of the page is for the start, and so are its last lines. */
+  :is([data-view="place"], [data-view="ask"], [data-view="form"], [data-view="send"]) > header { padding-block: 0.4rem; border-bottom: 1px solid var(--rule); }
+  :is([data-view="place"], [data-view="ask"], [data-view="form"], [data-view="send"]) > header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is([data-view="ask"], [data-view="form"], [data-view="send"]) > footer, :is([data-view="place"], [data-view="ask"], [data-view="form"], [data-view="send"]) #find { display: none; }
+  :is([data-view="ask"], [data-view="form"], [data-view="send"]):not([data-map]) #map-box { display: none; }
+  /* The map stays above what is asked about it. */
+  [data-map] #map-box { position: sticky; top: 0; z-index: 2; }
+  [data-map] #map { height: 40vh; height: 40svh; min-height: 8rem; }
+  [data-view="place"] #map { height: max(7.5rem, 100vh - 33rem); height: clamp(7.5rem, 100svh - 33rem, 45svh); min-height: 0; }
+  [data-view="place"] :is(.leaflet-control-layers, .leaflet-control-scale) { display: none; }
+  [data-view="place"] #here { top: 10px; bottom: auto; }
+  :is([data-view="ask"], [data-view="form"], [data-view="send"]) #panel { padding-top: 0.4rem; padding-bottom: 0; }
+  /* The buttons are at the bottom, also below a short page. */
+  :is([data-view="ask"], [data-view="form"], [data-view="send"]) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+  :is([data-view="ask"], [data-view="form"], [data-view="send"]) :is(main, #panel, #task:not([hidden]), #form:not([hidden]), #send:not([hidden])) { display: flex; flex-direction: column; flex: 1 0 auto; }
+  #place { display: flex; flex-direction: column; min-height: 100svh; margin-top: -1rem; }
+  #place-more { flex: none; width: 5rem; min-height: 1.5rem; margin: 0 auto; padding: 0; border: 0; }
+  #place-more::before { content: ""; width: 2.6rem; height: 5px; border-radius: 3px; background: var(--ink-soft); }
+  #place .bar { margin-inline: -1rem; padding-inline: 1rem; }
+  .wind-view:not(.small) .rose { width: 10.5rem; }
+  #rose { width: 15rem; margin-block: 0.6rem 0.4rem; }
+  #rose-text { min-height: 0; }
+  .linked h3 { margin-bottom: 0.2rem; color: var(--ink-soft); font-size: 0.85rem; font-weight: 400; }
+  .linked .sites { margin-bottom: 0; }
+}
+
+@media (max-width: 22rem) { .bar button { padding-inline: 0.85rem; } }
+/* With very large letters the buttons would cover the page. */
+@media (max-width: 16rem) { .bar { position: static; } }
 
 /* Longer words of the other languages on a phone: a value keeps its room beside a label, and a distance goes below the name. */
 @media (max-width: 59.99rem) {

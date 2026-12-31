@@ -5,6 +5,7 @@ name: Queue
 # FIRESTORE_KEY can reach the queue; it reads what people have sent as data and runs none of it. Without the secret it
 # does nothing.
 on:
+  # A timer outside GitHub starts it every ten minutes; this is the spare, which GitHub often delays.
   schedule:
     - cron: "23 * * * *"
   workflow_dispatch:
@@ -20,7 +21,7 @@ on:
 
 permissions: {}
 
-# One after another, and none is dropped: a ban must not get lost behind the run of the next hour.
+# One after another, and none is dropped: a ban must not get lost behind the next run.
 concurrency:
   group: queue
   cancel-in-progress: false

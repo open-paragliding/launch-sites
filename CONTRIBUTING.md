@@ -5,10 +5,11 @@
 Add a launch or a landing place that is missing, correct one, or report that one is gone on the
 [page with the map](https://openlaunches.org/contribute/). There are two ways to send it:
 
-- On the page, signed in with Google, GitHub or a link by e-mail. It waits in a queue and then becomes an issue on GitHub
-  that shows your contributor number. The page shows what became of it. You can send five a day.
-- With a GitHub account, as an issue that the page fills in. The
-  [form](https://github.com/open-paragliding/launch-sites/issues/new?template=launch.yml) can also be filled in by hand.
+- On the page. You sign in first, with Google, GitHub or your e-mail address, which are not published. The contribution waits in
+  a queue and then becomes an issue on GitHub that shows your contributor number. The page shows what became of it. You can
+  send five a day.
+- With a GitHub account, as an issue: fill in the [form](https://github.com/open-paragliding/launch-sites/issues/new?template=launch.yml)
+  by hand.
 
 What happens then:
 

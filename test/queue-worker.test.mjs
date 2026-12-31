@@ -11,12 +11,14 @@ import { ACCESS_WAYS, AMENITIES, cleanValues, CONSENT, CONTACT_CONSENT, FIELDS, 
 import { entryKey, leaveQueue, openQueue, readEntries, sendEntry, withdrawEntry } from "../site/contribute/queue.js";
 import { readIssue } from "../src/contribution.mjs";
 import { contributorOf, personOf } from "../src/contribution-pull-request.mjs";
-import { issueBody, MAX_PER_DAY, planEntry, readContent, runQueue, setBan, startChecker } from "../src/queue-worker.mjs";
+import { issueBody, MAX_PER_DAY, MAX_PER_RUN, planEntry, readContent, runQueue, setBan, startChecker } from "../src/queue-worker.mjs";
 import { readKey, signedRequest, tokenOf } from "../src/service-account.mjs";
 import { JAR, memoryQueue, startEmulator } from "./queue-store.mjs";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
+/** The time from one run to the next. */
+const RUN_MS = 10 * 60_000;
 const NOW = new Date();
 const TODAY = Math.floor(NOW.getTime() / DAY_MS);
 const BOT = "github-actions[bot]";
@@ -61,10 +63,13 @@ function repository({ issues = [], pulls = [] } = {}) {
       if (!issue) throw Object.assign(new Error("gone"), { status: 410 });
       return issue;
     }
-    if (method === "GET" && name === "issues") return issues.filter((it) => it.updated_at >= searchParams.get("since"));
+    const pageOf = (items) => items.slice((searchParams.get("page") - 1) * searchParams.get("per_page"), searchParams.get("page") * searchParams.get("per_page"));
+    if (method === "GET" && name === "issues") {
+      return pageOf(issues.filter((it) => it.updated_at >= (searchParams.get("since") ?? "") && ["all", it.state].includes(searchParams.get("state"))));
+    }
     if (method === "GET" && name === "pulls") {
       const head = searchParams.get("head");
-      return pulls.filter((it) => (head ? head === `owner:${it.head.ref}` : it.state === "open"));
+      return pageOf(pulls.filter((it) => (head ? head === `owner:${it.head.ref}` : it.state === "open")));
     }
     if (method === "POST" && pathname === "/issues") {
       const number = (issues.at(-1)?.number ?? 0) + 1;
@@ -401,15 +406,18 @@ test("a person with too many open contributions does not hold up the queue", asy
   }));
   await queue.commit([...full, { path: "people/full", data: { number: 1, count: 5 } }, { path: "state/numbers", data: { last: 1 } }]);
   const path = await put("bert");
-  assert.match(await run(github), /Taken 1, refused 95, .* still waiting 5/u);
+  // The oldest ones fill what a run reads; they are refused or go to the end.
+  for (let count = 0; count < 20; count += 1) await run(github, { now: later(count * RUN_MS) });
   assert.equal((await stateOf(path)).state, "taken");
+  const { documents } = await queue.list("queue", { where: ["state", "EQUAL", "waiting"], limit: 300 });
+  assert.equal(documents.length, 5);
 });
 
-test("a person with many entries does not take the places of the day from the others", async () => {
+test("a person with many entries does not take the places of a run from the others", async () => {
   const github = repository();
   for (let slot = 1; slot <= 5; slot += 1) await put("anna", { slot });
   const others = [];
-  for (let count = 0; count < MAX_PER_DAY - 1; count += 1) others.push(await put(`p${count}`, { order: 10 + count }));
+  for (let count = 0; count < MAX_PER_RUN - 1; count += 1) others.push(await put(`p${count}`, { order: 10 + count }));
   await run(github);
   for (const path of others) assert.equal((await stateOf(path)).state, "taken");
 });
@@ -538,9 +546,14 @@ test("a person has five open contributions at most, and all together a number a 
   await queue.commit([{ path: "people/anna", data: { number: 1, count: 5 } }, { path: "state/numbers", data: { last: 1 } }]);
   const waiting = await put("anna");
   for (let count = 0; count < MAX_PER_DAY + 2; count += 1) await put(`p${count}`, { order: 10 + count });
-  assert.match(await run(github), new RegExp(`Taken ${MAX_PER_DAY}, .* still waiting 3`, "u"));
+  assert.match(await run(github), new RegExp(`Taken ${MAX_PER_RUN - 1}, `, "u"), "the one that has to wait is put behind the others");
+  for (let count = 1; count < MAX_PER_DAY / MAX_PER_RUN + 2; count += 1) {
+    github.finishWorkflows();
+    for (const pull of github.pulls.slice(5)) pull.state = "closed";
+    await run(github, { now: later(count * RUN_MS) });
+  }
   assert.equal((await stateOf(waiting)).state, "waiting");
-  assert.equal((await stateOf(`queue/p0-${TODAY}-1`)).state, "taken");
+  assert.equal((await stateOf(`queue/p${MAX_PER_DAY - 1}-${TODAY}-1`)).state, "pull");
   assert.equal((await stateOf(`queue/p${MAX_PER_DAY}-${TODAY}-1`)).state, "waiting");
   github.pulls[0].state = "closed";
   await run(github, { now: later(HOUR_MS) });
@@ -548,6 +561,68 @@ test("a person has five open contributions at most, and all together a number a 
   await run(github, { now: later(25 * HOUR_MS) });
   assert.equal((await stateOf(waiting)).state, "taken");
   assert.ok(github.issues.some(({ title }) => title.includes("(contributor 1, contribution 6)")));
+});
+
+/** A queue that counts what Firestore counts: a list without a result is one read, and so is a document that is missing. */
+function counted(inner) {
+  const counts = { reads: 0, writes: 0, deletes: 0 };
+  return {
+    counts,
+    async list(...args) {
+      const answer = await inner.list(...args);
+      counts.reads += Math.max(1, answer.documents.length);
+      return answer;
+    },
+    read(path) {
+      counts.reads += 1;
+      return inner.read(path);
+    },
+    commit(writes) {
+      for (const { data } of writes) counts[data ? "writes" : "deletes"] += 1;
+      return inner.commit(writes);
+    },
+  };
+}
+
+test("a day with a run every ten minutes stays below half of what Firestore gives for free, also with a full queue", async () => {
+  const RUNS = DAY_MS / RUN_MS;
+  const idle = counted(memoryQueue());
+  const nothing = repository();
+  for (let count = 0; count < RUNS; count += 1) await run(nothing, { queue: idle, now: later(count * RUN_MS) });
+  assert.deepEqual(idle.counts, { reads: 4 * RUNS, writes: 0, deletes: 0 });
+
+  // Each entry is of another person, more come than a run can read, and only so many can be taken that the day is not over early. Every run also finds
+  // people who have left, and old entries.
+  const inner = memoryQueue();
+  const full = counted(inner);
+  const github = repository();
+  const old = later(-40 * DAY_MS);
+  let last = 0;
+  for (let count = 0; count < RUNS; count += 1) {
+    const now = later(count * RUN_MS);
+    const writes = [];
+    for (let index = 0; index < 60 && count * MAX_PER_RUN + 60 > last; index += 1) {
+      const [uid, values] = [`p${last}`, last % 14 === 0 ? ADD : { ...ADD, position: "nowhere" }];
+      last += 1;
+      writes.push({ path: `queue/${uid}-1-1`, data: { uid, day: 1, slot: 1, state: "waiting", sent: now, key: "k", label: "L", consent: CONSENT, content: JSON.stringify(values) } });
+    }
+    for (let index = 0; index < 3; index += 1) {
+      const uid = `left${count}-${index}`;
+      writes.push({ path: `people/${uid}`, data: { number: 9, count: 5 } }, { path: `leaving/${uid}`, data: { at: old } });
+      for (let slot = 1; slot <= 5; slot += 1) writes.push({ path: `queue/${uid}-1-${slot}`, data: { uid, day: 1, slot, state: "pull", finished: NOW } });
+    }
+    for (let index = 0; index < 10; index += 1) writes.push({ path: `queue/old${count}-1-${index}`, data: { uid: `old${count}`, day: 1, slot: 1, state: "pull", finished: old } });
+    await inner.commit(writes);
+    // The workflow makes the pull requests only after an hour.
+    if (count % 6 === 5) github.finishWorkflows();
+    await run(github, { queue: full, now });
+  }
+  const { reads, writes, deletes } = full.counts;
+  const text = JSON.stringify(full.counts);
+  assert.equal(github.issues.length, MAX_PER_DAY);
+  assert.ok(reads > 12_000 && reads < 25_000, text);
+  assert.ok(writes > 4_000 && writes < 10_000, text);
+  assert.ok(deletes < 10_000, text);
 });
 
 test("a ban refuses what waits and what comes, and can be taken back", async () => {

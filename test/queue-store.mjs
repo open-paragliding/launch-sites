@@ -27,11 +27,11 @@ export function memoryQueue() {
       };
       const found = [...documents.keys()]
         .filter((path) => path.startsWith(`${collection}/`))
-        .map(copy)
+        .map((path) => ({ path, ...documents.get(path) }))
         .filter(({ data }) => !where || (data[where[0]] !== undefined && matches[where[1]](data[where[0]], plain(where[2]))))
         .filter(({ data }) => !orderBy || data[orderBy] !== undefined);
       if (orderBy) found.sort((a, b) => (a.data[orderBy] < b.data[orderBy] ? -1 : 1));
-      return { documents: found.slice(0, limit), time: new Date() };
+      return { documents: found.slice(0, limit).map(({ path }) => copy(path)), time: new Date() };
     },
     async read(path) {
       return documents.has(path) ? copy(path) : null;

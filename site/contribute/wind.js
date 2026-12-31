@@ -1,4 +1,5 @@
-// The wind in the form and in the details of a place: a mark for each of the eight directions the wind comes from.
+// The wind wherever the page asks for it or shows it: a mark for each of the eight directions the wind comes from, always as the
+// same rose. Tests: test/wind.test.mjs.
 
 import { DIRECTIONS } from "./form.js";
 import { t } from "./i18n.js";
@@ -39,7 +40,7 @@ function signOf(mark) {
 }
 
 /** The lines "Good from: W, NW" with their signs; undefined for a wind without directions. */
-export function windLines(wind) {
+function windLines(wind) {
   const lines = WIND_STATES.filter((state) => wind?.[state]?.length > 0).map((state) =>
     make("li", {}, signOf(state), make("span", {}, make("b", {}, `${LINES[state]}: `), lettersOf(wind[state]))),
   );
@@ -57,6 +58,16 @@ const wedge = (inner, outer, from, to) =>
   `M${point(inner, from)}L${point(outer, from)}A${outer} ${outer} 0 0 1 ${point(outer, to)}L${point(inner, to)}A${inner} ${inner} 0 0 0 ${point(inner, from)}Z`;
 
 const markOf = (wind, direction) => WIND_STATES.find((state) => wind?.[state]?.includes(direction)) ?? "none";
+
+/** What is another mark now: "SW: Bad → Possible"; an empty text when nothing is. */
+export function windChanges(before, after) {
+  const changes = new Map();
+  for (const direction of DIRECTIONS) {
+    const marks = [before, after].map((wind) => MARKS[markOf(wind, direction)]);
+    if (marks[0] !== marks[1]) changes.set(marks.join(" → "), [...(changes.get(marks.join(" → ")) ?? []), direction]);
+  }
+  return [...changes].map(([change, directions]) => `${lettersOf(directions)}: ${change}`).join("; ");
+}
 
 /** Draws the eight directions into an empty svg. Returns their groups, and `paint` to give one of them a mark. */
 function drawRose(rose) {
@@ -81,27 +92,30 @@ function drawRose(rose) {
   return { groups, paint };
 }
 
-/** The wind of a launch as a picture with its lines beside it; undefined for a wind without directions. */
-export function windRose(wind) {
+/** The wind as a picture with its lines beside it; undefined for a wind without directions. `isSmall`: in a list, only with its colours. */
+export function windRose(wind, { isSmall = false } = {}) {
   const lines = windLines(wind);
   if (!lines) return undefined;
-  const rose = svgElement("svg", { class: "rose", viewBox: "-120 -120 240 240", role: "img", "aria-label": windText(wind) });
+  // The lines beside it say the same.
+  const rose = svgElement("svg", { class: "rose", viewBox: "-120 -120 240 240", "aria-hidden": "true" });
   const { paint } = drawRose(rose);
   for (const direction of DIRECTIONS) paint(direction, markOf(wind, direction));
-  return make("div", { className: "wind-view" }, rose, lines);
+  return make("div", { className: isSmall ? "wind-view small" : "wind-view" }, rose, lines);
 }
 
 /**
  * The control of the form: first a mark, then the directions. A finger only taps, so the page still scrolls when it starts
  * on the rose; the mouse can also draw across several directions. `onChange` is called when a mark has changed.
  *
- * @returns `{ get, set }` for the wind as lists of directions by their states
+ * @returns `{ get, set, start }` for the wind as lists of directions by their states
  */
 export function windControl({ marks: chooser, rose, lines, rest, clear, said }, onChange) {
   const marks = Object.fromEntries(DIRECTIONS.map((direction) => [direction, "none"]));
   const { groups, paint } = drawRose(rose);
   /** The one direction that the Tab key reaches; the arrows go to the others. */
   let current = DIRECTIONS[0];
+  /** The published wind, to tell what is changed; undefined for a new place. */
+  let published;
 
   for (const [mark, name] of Object.entries(MARKS)) {
     const input = make("input", { type: "radio", name: "wind-mark", value: mark, defaultChecked: mark === "good" });
@@ -127,7 +141,11 @@ export function windControl({ marks: chooser, rose, lines, rest, clear, said }, 
       group.setAttribute("aria-label", `${NAMES[direction]}: ${MARKS[mark]}`);
       group.setAttribute("tabindex", direction === current ? "0" : "-1");
     }
-    lines.replaceChildren(windLines(get()) ?? t("No direction is marked yet."));
+    const changes = published ? windChanges(published, get()) : "";
+    lines.replaceChildren(
+      ...(changes ? [make("p", { className: "changes" }, make("strong", {}, `${t("Changed")}:`), ` ${changes}`)] : []),
+      windLines(get()) ?? t("No direction is marked yet."),
+    );
   }
 
   /** Gives all these directions a mark. `text` is what a screen reader says. */
@@ -179,6 +197,11 @@ export function windControl({ marks: chooser, rose, lines, rest, clear, said }, 
 
   return {
     get,
+    /** `before` is the published wind of a place that is corrected. */
+    start(before) {
+      published = before;
+      this.set(before);
+    },
     set(wind) {
       for (const direction of DIRECTIONS) marks[direction] = markOf(wind, direction);
       current = DIRECTIONS[0];
