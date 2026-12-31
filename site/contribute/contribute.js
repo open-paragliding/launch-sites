@@ -1901,11 +1901,15 @@ function countryNear(place) {
   return neighbour?.site.country ?? "";
 }
 
-/** The form can be open before the launches that tell the country are loaded. What the person has chosen or is about to send stays. */
+/**
+ * The form can be open before all launches that tell the country are loaded, and its place can move. What the person has chosen
+ * or is about to send stays.
+ */
 function fillCountry(place) {
   const country = control("country");
-  if (country.value || current.isCountryChosen || !byId("send").hidden) return;
-  country.value = countryNear(place);
+  const found = countryNear(place);
+  if (!found || found === country.value || current.isCountryChosen || !byId("send").hidden) return;
+  country.value = found;
   // It is no change of the person.
   current.state[`text ${country.id}`] = country.value;
   showFilled();
