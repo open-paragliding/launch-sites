@@ -369,6 +369,14 @@
     "textHash": "9ee5c3cc3505"
   },
   {
+    "id": "pge:10269",
+    "field": "country",
+    "was": "IE",
+    "value": "GB",
+    "reason": "its own position and name are in Northern Ireland, 5 km or more from the border",
+    "date": "2026-12-31"
+  },
+  {
     "id": "pge:10278",
     "field": "status",
     "was": null,
@@ -633,6 +641,30 @@
     "textHash": "46fd67f1303a"
   },
   {
+    "id": "pge:12943",
+    "field": "country",
+    "was": "GB",
+    "value": "IE",
+    "reason": "its own position and name are in County Donegal, 5 km or more from the border",
+    "date": "2026-12-31"
+  },
+  {
+    "id": "pge:12944",
+    "field": "country",
+    "was": "GB",
+    "value": "IE",
+    "reason": "its own position and name are in County Donegal, 5 km or more from the border",
+    "date": "2026-12-31"
+  },
+  {
+    "id": "pge:12945",
+    "field": "country",
+    "was": "GB",
+    "value": "IE",
+    "reason": "its own position and name are in County Donegal, 5 km or more from the border",
+    "date": "2026-12-31"
+  },
+  {
     "id": "pge:13384",
     "field": "status",
     "was": null,
@@ -698,6 +730,29 @@
     "textHash": "6c1aac91ee63"
   },
   {
+    "id": "pge:14321",
+    "field": "position",
+    "was": {
+      "lat": 39,
+      "lon": 44
+    },
+    "value": {
+      "lat": 39.94477,
+      "lon": 44.67612
+    },
+    "reason": "its own description gives 39°56'41.16\"N 44°40'34.03\"E",
+    "date": "2026-12-31",
+    "textHash": "cc5737168283"
+  },
+  {
+    "id": "pge:14408",
+    "field": "country",
+    "was": "IE",
+    "value": "GB",
+    "reason": "its own position and name are in Northern Ireland, 5 km or more from the border",
+    "date": "2026-12-31"
+  },
+  {
     "id": "pge:14870",
     "field": "status",
     "was": null,
@@ -723,6 +778,14 @@
     "reason": "its own comment says \"SITE CLOSED DUE TO LANDOWNER ISSUES PLEASE DO NOT FLY HERE !\"",
     "date": "2026-12-30",
     "textHash": "7b2bf1c68d53"
+  },
+  {
+    "id": "pge:15110",
+    "field": "country",
+    "was": "HK",
+    "value": "CN",
+    "reason": "its own position is 29 km from the border of Hong Kong, and the launch 0.6 km from it has CN",
+    "date": "2026-12-31"
   },
   {
     "id": "pge:15164",
@@ -824,6 +887,14 @@
     "textHash": "bc76c88e769b"
   },
   {
+    "id": "pge:16315",
+    "field": "country",
+    "was": "IE",
+    "value": "GB",
+    "reason": "its own position and name are in Northern Ireland, 5 km or more from the border",
+    "date": "2026-12-31"
+  },
+  {
     "id": "pge:17124",
     "field": "notFor",
     "was": null,
@@ -862,6 +933,21 @@
     "textHash": "dcd5bf9485cd"
   },
   {
+    "id": "pge:18174",
+    "field": "position",
+    "was": {
+      "lat": 36,
+      "lon": 45
+    },
+    "value": {
+      "lat": 36.9324,
+      "lon": 45.39322
+    },
+    "reason": "its own description gives 36°55'56.65\"N 45°23'35.60\"E",
+    "date": "2026-12-31",
+    "textHash": "0e473336740e"
+  },
+  {
     "id": "pge:18292",
     "field": "status",
     "was": null,
@@ -869,6 +955,14 @@
     "reason": "its own description says \"Jan 2023: still closed!\"",
     "date": "2026-12-30",
     "textHash": "a5cd363c7b61"
+  },
+  {
+    "id": "pge:18623",
+    "field": "country",
+    "was": "IE",
+    "value": "GB",
+    "reason": "its own position and name are in Northern Ireland, 5 km or more from the border",
+    "date": "2026-12-31"
   },
   {
     "id": "pge:18646",
@@ -1017,6 +1111,23 @@
     "textHash": "5b76f539252a"
   },
   {
+    "id": "pge:19852",
+    "field": "country",
+    "was": "NU",
+    "value": "ES",
+    "reason": "its own description says \"Udalatx Mountain in Elorrio (Basque Country)\"",
+    "date": "2026-12-31",
+    "textHash": "bf4d8e336c40"
+  },
+  {
+    "id": "pge:20052",
+    "field": "country",
+    "was": "ES",
+    "value": "PT",
+    "reason": "its own position and name are those of Caminha in Portugal",
+    "date": "2026-12-31"
+  },
+  {
     "id": "pge:20078",
     "field": "status",
     "was": null,
@@ -1096,6 +1207,15 @@
     "reason": "its own description and text about the access say that it is private and that the site manager must be contacted before",
     "date": "2026-12-29",
     "textHash": "723101fc018a"
+  },
+  {
+    "id": "pge:22074",
+    "field": "country",
+    "was": "CN",
+    "value": "HK",
+    "reason": "its own position is in Hong Kong, and its text tells the way from the Clearwater Bay Road there",
+    "date": "2026-12-31",
+    "textHash": "04a79dc086ff"
   },
   {
     "id": "pge:22183",
@@ -1244,6 +1364,28 @@
     "textHash": "5e06fdcd5edb"
   },
   {
+    "id": "pge:landing-10133",
+    "field": "position",
+    "was": {
+      "lat": 19.9413,
+      "lon": 103.618
+    },
+    "value": {
+      "lat": 19.9413,
+      "lon": -103.618
+    },
+    "reason": "the minus of the longitude is missing: its launch is at 19.9354, -103.654 in Mexico",
+    "date": "2026-12-31"
+  },
+  {
+    "id": "pge:landing-10269",
+    "field": "country",
+    "was": "IE",
+    "value": "GB",
+    "reason": "its own position is in Northern Ireland, 7 km or more from the border",
+    "date": "2026-12-31"
+  },
+  {
     "id": "pge:landing-10699",
     "field": "status",
     "was": null,
@@ -1298,6 +1440,21 @@
     "textHash": "371fc893176e"
   },
   {
+    "id": "pge:landing-18174",
+    "field": "position",
+    "was": {
+      "lat": 36,
+      "lon": 45
+    },
+    "value": {
+      "lat": 36.93629,
+      "lon": 45.39438
+    },
+    "reason": "its own description gives 36°56'10.66\"N 45°23'39.75\"E",
+    "date": "2026-12-31",
+    "textHash": "0928d9a50a1e"
+  },
+  {
     "id": "pge:landing-18292",
     "field": "status",
     "was": null,
@@ -1305,6 +1462,14 @@
     "reason": "its own description says \"Jan 2023: still closed!\"",
     "date": "2026-12-30",
     "textHash": "1abad4d6d829"
+  },
+  {
+    "id": "pge:landing-18623",
+    "field": "country",
+    "was": "IE",
+    "value": "GB",
+    "reason": "its own position is in Northern Ireland, 7 km or more from the border",
+    "date": "2026-12-31"
   },
   {
     "id": "pge:landing-19327",
@@ -1341,6 +1506,14 @@
     "reason": "its own description says in translation: landing forbidden in the fields",
     "date": "2026-12-30",
     "textHash": "649225d5f607"
+  },
+  {
+    "id": "pge:landing-22074",
+    "field": "country",
+    "was": "CN",
+    "value": "HK",
+    "reason": "its own position is in Hong Kong, as that of its launch",
+    "date": "2026-12-31"
   },
   {
     "id": "pge:landing-3009",
@@ -1422,5 +1595,13 @@
     "reason": "its own description says \"LZ 'Seewiese' (beside lake): CLOSED!!\"",
     "date": "2026-12-30",
     "textHash": "d7782c9abebe"
+  },
+  {
+    "id": "pge:landing-9806",
+    "field": "country",
+    "was": "PT",
+    "value": "ES",
+    "reason": "its own position is 4 km from the border in Spain, 0.2 km from a landing place that has ES",
+    "date": "2026-12-31"
   }
 ]

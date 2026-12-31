@@ -23,8 +23,8 @@ is in [Contacts](contacts.md#have-your-contact-or-name-removed).
 A correction holds while the source still has the value `was`, whatever the `lang` of a text; `null` means no value,
 also one that the [cleaning](data.md) has removed. When the source changes it, the source wins, and
 `/reports/corrections/outdated.tsv` lists the correction. Corrections count in all sets. Maintainers can add one
-without `issue`, in a pull request, when the source itself gives the value in a text or a name; `reason` then says
-where. A removal always needs an issue.
+without `issue`, in a pull request, when the source itself gives the value in a text or a name, or when its own position shows that its
+country is wrong; `reason` then says where or why. A removal always needs an issue.
 
 A correction that was read in a text can have a `textHash`, a hash of the name and the texts of the record. When the
 source changes one of them, a person has to read the text again, and `outdated.tsv` says so. Until then a correction
