@@ -9,7 +9,7 @@ import { gzipSync } from "node:zlib";
 import { FORMAT } from "../site/contribute/form.js";
 import { ARCHIVE_FILE } from "./formats/v2.mjs";
 import { TRANSLATIONS } from "./formats/translations.mjs";
-import { GROUP_URL, REPOSITORY_URL, TITLE } from "./landing-page.mjs";
+import { GROUP_URL, REPOSITORY_URL, shortCredit, TITLE } from "./landing-page.mjs";
 import { SECOND_URL, SITE_URL } from "./site-pages.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -157,7 +157,11 @@ To use the launches, take the built files above: in the repository the sources a
 
 ## Licence and credit
 
-The combined database is under ${main.licence}. Keep the licence and show this credit: "${main.attribution}"
+The combined database is under ${main.licence}. Keep the licence and show this credit, with the address as a link:
+
+    ${shortCredit(main)}
+
+It leads to the list of all sources with their licences, so you need not name each of them. If you change the data, say so. A set of one source has a credit of its own, \`attribution\` in \`index.json\`; for OpenStreetMap it is "© OpenStreetMap contributors" with a link to https://www.openstreetmap.org/copyright.
 
 - [LICENSE.txt](${folder}/LICENSE.txt): the licence, with its address
 - [NOTICE.txt](${folder}/NOTICE.txt): the sources, their licences and what was changed

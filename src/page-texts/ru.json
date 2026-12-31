@@ -361,6 +361,7 @@
     "Each source keeps {licence:its own licence}: compatible ones are combined.": "У каждого источника остаётся {licence:своя лицензия}. Данные со совместимыми лицензиями объединяются.",
     "Every set comes with its licence and credits.": "К каждому набору данных прилагаются лицензия и сведения об авторстве.",
     "Credit to show": "Как указать авторов",
+    "This line is enough, on a page or in an app with the address as a link. It leads to {sources:all sources with their licences}.": "Этой строки достаточно; на странице или в приложении сделайте адрес ссылкой. Она ведёт {sources:ко всем источникам с их лицензиями}.",
     "Keep with the file: {files}": "Передавайте с файлом: {files}",
     "Combined database": "Общая база",
     "{count} launches, each one once": {

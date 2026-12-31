@@ -351,6 +351,7 @@
     "Each source keeps {licence:its own licence}: compatible ones are combined.": "Ogni fonte mantiene la {licence:propria licenza}. Le fonti con licenze compatibili vengono riunite.",
     "Every set comes with its licence and credits.": "Ogni raccolta di dati include la licenza e le attribuzioni.",
     "Credit to show": "Attribuzione da mostrare",
+    "This line is enough, on a page or in an app with the address as a link. It leads to {sources:all sources with their licences}.": "Questa riga basta; in una pagina o in un’app, con l’indirizzo come link. Porta a {sources:tutte le fonti con le loro licenze}.",
     "Keep with the file: {files}": "Da tenere con il file: {files}",
     "Combined database": "Database unificato",
     "{count} launches, each one once": {

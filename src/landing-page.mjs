@@ -208,10 +208,14 @@ function licenceNote(say, combined, alone) {
     `)}</p>`;
 }
 
-/** What to show when a set is used, and the files that say so. */
-const creditDetails = ({ t, parts }, entry, attributions) => html`<details class="credit">
+/** The credit of a combined set: the address leads to the list of its sources. */
+export const shortCredit = ({ licences }) => `${TITLE}, ${SITE_URL}#sources, ${licences.map(({ name }) => name).join(" or ")}`;
+
+/** What to show when a set is used, and the files that say so. For a combined set a link to the list of its sources is enough. */
+const creditDetails = ({ t, parts }, entry, attribution, note) => html`<details class="credit">
       <summary>${t("Credit to show")}<span class="unseen">: ${entry.title}</span></summary>
-      <div class="credit-text" lang="en">${attributions.map((attribution) => html`<p>${attribution}</p>`)}</div>
+      <div class="credit-text" lang="en"><p>${attribution}</p></div>
+      ${note && html`<p>${note}</p>`}
       <p>${parts("Keep with the file: {files}", { files: html`<a href="${entry.folder}/LICENSE.txt">LICENSE.txt</a> · <a href="${entry.folder}/NOTICE.txt">NOTICE.txt</a>` })}</p>
     </details>`;
 
@@ -242,7 +246,7 @@ function combinedCard(say, given, sources) {
       <a href="${entry.archive.address}" aria-label="${t("Both with English translations")}, ZIP">ZIP <span>${entry.archive.size}</span></a>
     </p>`}
       </div>
-      ${creditDetails(say, entry, members.map((source) => source.attribution))}
+      ${creditDetails(say, entry, shortCredit(entry), parts("This line is enough, on a page or in an app with the address as a link. It leads to {sources:all sources with their licences}.", { sources: (label) => html`<a href="#sources">${label}</a>` }))}
       <p class="meta">${parts("Changed on {day}", { day: html`<time datetime="${entry.generatedAt}">${day(entry.generatedAt)}</time>` })}</p>
     </div>
     <img class="combined-art" src="images/relief-map.avif" width="640" height="640" loading="lazy" alt="">
@@ -260,7 +264,7 @@ function sourceCard(say, entry, combined) {
       <div><dt>${t("Licence")}</dt><dd>${licenceLinks(say, entry)}</dd></div>
       <div><dt>${t("Data of")}</dt><dd><time datetime="${entry.dataDate}">${day(entry.dataDate)}</time></dd></div>
     </dl>
-    ${creditDetails(say, entry, [entry.attribution])}
+    ${creditDetails(say, entry, entry.attribution)}
     <p class="membership">${
       homes.length > 0
         ? parts("In the combined database {id}", { id: listOf(homes.map((set) => html`<code>${set.id}</code>`)) })
