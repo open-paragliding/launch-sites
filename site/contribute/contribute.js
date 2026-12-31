@@ -592,7 +592,7 @@ function openPressed(ask) {
  */
 function goOnWith(ask, isToResume) {
   const isLinked = Boolean(ask && linked && asked) && linkOf(asked) === linkOf(ask);
-  const isResumed = Boolean(ask) && isToResume && !asked && !isFormStep && (!opened || (Boolean(opened.id) && opened.id === ask.id));
+  const isResumed = Boolean(ask) && isToResume && !isAskLeft && !asked && !isFormStep && (!opened || (Boolean(opened.id) && opened.id === ask.id));
   if (isLinked || isResumed) openPressed({ ...ask, isFromLink: true });
   return Boolean(asked) || isFormStep;
 }
@@ -1027,6 +1027,8 @@ let opened = null;
  * open. `hasSignIn`: the sign-in was shown, so it is one of the steps up to the end.
  */
 let asked = null;
+/** Whether the page to sign in was left before account.js was there: then nothing opens it again by itself. */
+let isAskLeft = false;
 /** Whether the current entry of the history is that of a form; it is one more than that of its place. */
 let isFormStep = false;
 /** The number of the current entry in the history of this page. */
@@ -1087,6 +1089,7 @@ function openSite(site, { isCentred = false } = {}) {
 
 /** The current entry becomes that of the start. */
 function goToStart() {
+  if (asked && !account) isAskLeft = true;
   opened = null;
   asked = null;
   isFormStep = false;
@@ -1104,6 +1107,7 @@ function leave() {
 }
 /** The entry of a form or of the sign-in becomes that of its place. */
 function showOwnPlace() {
+  if (asked && !account) isAskLeft = true;
   asked = null;
   isFormStep = false;
   return showById(opened.id, { keepsView: true });
@@ -1261,6 +1265,7 @@ addEventListener("popstate", ({ state }) => {
     return;
   }
   if (isTyped) history.replaceState({ step }, "");
+  if (asked && !account) isAskLeft = true;
   restoreStep();
 });
 
