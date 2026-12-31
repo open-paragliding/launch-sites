@@ -607,6 +607,12 @@
     "Your position could not be found. Try again, or move the map.": "Ta position est introuvable. Réessaie ou déplace la carte.",
     "A person looks at what you send before it is published.": "Une personne relit les données avant publication.",
     "Is something wrong at one of these as well?": "Y a-t-il aussi une erreur sur l’un de ces sites ?",
-    "Move the map until the ring is on the place": "Déplace la carte pour placer l’anneau sur le site"
+    "Move the map until the ring is on the place": "Déplace la carte pour placer l’anneau sur le site",
+    "Describe this launch yourself": "Décrire ce décollage moi-même",
+    "Describe this landing place yourself": "Décrire cet atterrissage moi-même",
+    "Correct the OpenStreetMap entry": "Corriger la fiche OpenStreetMap",
+    "Write what you know yourself, and copy nothing from OpenStreetMap.": "Écris ce que tu sais toi-même et ne copie rien d’OpenStreetMap.",
+    "OpenStreetMap has these places close to it. You can add yours as well.": "OpenStreetMap contient ces sites à proximité. Tu peux quand même ajouter le tien.",
+    "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates.": "Choisis toi-même le site : déplace la carte pour placer l’anneau dessus, utilise « Ma position » ou saisis les coordonnées."
   }
 }

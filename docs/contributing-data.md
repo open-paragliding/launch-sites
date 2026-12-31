@@ -69,6 +69,11 @@ both; the landing places of OpenStreetMap are in no combined set, so only its ow
 landing place that people have added no longer exists, `outdated.tsv` lists it, and so does the pull request of the
 next import.
 
+A person can describe a place of OpenStreetMap on their own, for the sets that OpenStreetMap is not in. That is an ordinary
+new place: the form is empty, it names no place of OpenStreetMap, and the ring has to be moved before the place can be added. Both
+stay on the map, as nothing compares the two sets. The country of the form never comes from OpenStreetMap. The pull request still
+lists the launches of OpenStreetMap close by; there the same place is no reason to refuse it.
+
 The pull request of a contribution is open only while its issue is open and valid. After five for one issue start the
 next one: `gh workflow run contribution.yml -R CloudbasePredictor/launch-sites -f issue=12`.
 

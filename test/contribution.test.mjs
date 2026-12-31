@@ -125,6 +125,24 @@ test("a new launch becomes a record of own, and launches close to it are listed,
   assert.match(summary, /mlat=48\.500000&mlon=12\.250000/u);
 });
 
+test("a launch or landing place of a person beside one of OpenStreetMap gets into the combined set, and the set of OpenStreetMap stays as it is", () => {
+  const before = inputOf();
+  const osmOf = (input) => makeSets(input).find(({ id }) => id === "osm");
+  for (const [kind, list, id, at] of [["launch", "launches", "own:12", { lat: 48.501, lon: 12.25 }], ["landing", "landings", "own:landing-12", { lat: 48.502, lon: 12.25 }]]) {
+    // At the very same place, so nothing but the source keeps them apart.
+    const values = { ...ADD, "place-kind": kind, position: `${at.lat}, ${at.lon}` };
+    const [record] = JSON.parse(plan(values).files.get("sources/own/sites/12.json"));
+    assert.doesNotMatch(JSON.stringify(record), /osm|openstreetmap|Hill @all|Field/iu);
+    const places = { launches: [normalize(record)].filter(Boolean), landings: landingsOf(record) };
+    const input = { ...before, sources: [...before.sources, source("own", "CC-BY-SA-4.0", places)] };
+    const combined = makeSets(input).find((set) => set.id === "combined-by-sa");
+    const { members, from, lat, lon } = combined[list].find((site) => site.id === id);
+    assert.deepEqual([members, from, { lat, lon }], [[id], { "*": ["own"] }, at]);
+    assert.doesNotMatch(JSON.stringify([combined.launches, combined.landings]), /osm/u);
+    assert.deepEqual(osmOf(input), osmOf(before));
+  }
+});
+
 test("the rules of a place are added and corrected; a permission needs a text that says which one", () => {
   const recordOf = (values) => JSON.parse(plan(values).files.get("sources/own/sites/12.json"))[0];
   const rules = "Register at the club, tel. 0660 123 45 67";

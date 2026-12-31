@@ -22,7 +22,7 @@ function setText(element, text) {
 /**
  * Makes `map.getCenter` give what is in the middle of the map. Leaflet itself gives an old middle when the map is moved, zoomed
  * and moved back. `map.setMiddle` puts a place there, which stays exact, not rounded to pixels, as long as it is there: Leaflet
- * moves the map only by whole pixels.
+ * moves the map only by whole pixels. `map.fitSize` keeps the middle when the map has got another size.
  */
 export function keepMiddle(map) {
   let middle = map.getCenter();
@@ -30,23 +30,27 @@ export function keepMiddle(map) {
   let set = null;
   const seenThere = () => map.containerPointToLatLng(map.getSize().divideBy(2));
   map.getCenter = () => {
+    if (set) return set;
     const seen = seenThere();
-    const isSeen = (place) => map.project(place).distanceTo(map.project(seen)) < 1;
-    if (set && isSeen(set)) middle = set;
-    else if (!isSeen(middle)) middle = seen;
+    if (map.project(middle).distanceTo(map.project(seen)) >= 1) middle = seen;
     return middle;
   };
-  map.setMiddle = ({ lat, lng }, zoom) => {
-    // The end of a zoom that is still running would move the map away again.
-    map._onZoomTransitionEnd();
-    set = Object.assign(middle.clone(), { lat, lng });
-    map.setView(set, zoom, { animate: false });
+  function put(place, move) {
+    set = place;
+    move();
     // Leaflet cuts the pixels off instead of rounding them.
     const rest = map.project(set).subtract(map.project(seenThere())).round();
     if (rest.x || rest.y) map.panBy(rest, { animate: false });
     middle = set;
     set = null;
+  }
+  map.setMiddle = ({ lat, lng }, zoom) => {
+    // The end of a zoom that is still running would move the map away again.
+    map._onZoomTransitionEnd();
+    const place = Object.assign(middle.clone(), { lat, lng });
+    put(place, () => map.setView(place, zoom, { animate: false }));
   };
+  map.fitSize = () => put(map.getCenter(), () => map.invalidateSize({ debounceMoveend: true }));
 }
 
 /**
@@ -54,11 +58,12 @@ export function keepMiddle(map) {
  * @param personText says where the person is, for a place below the ring
  * @param lookAround gives for a place and the kinds a promise of `{ content, said, near, isChecked }`: the elements to show, the
  * same in a sentence, the kinds of which something is close, and whether all could be looked at
+ * @param onMove is called when the person has moved the map for a place that must not be the one below the ring at first
  * @param onPress is called when the person adds the place, before what is close to it is loaded
  * @param onAdd is called with the kind, the place and what was asked for
  */
-export function placer(map, { positionText, personText, lookAround, onPress, onAdd }) {
-  /** What the person adds: `{ name, isLanding, kinds, buttons }`; null while they do not. */
+export function placer(map, { positionText, personText, lookAround, onMove, onPress, onAdd }) {
+  /** What the person adds: `{ kinds, buttons, from }`; null while they do not. `from` is where the ring must not stay, or empty. */
   let asked = null;
   /** The position for which the question shows what is close; empty while it is looked for. */
   let lookedAt = "";
@@ -106,6 +111,12 @@ export function placer(map, { positionText, personText, lookAround, onPress, onA
     }
   }
 
+  /** Until the person has moved the map, the ring is where the page has put it, and nothing can be added there. */
+  function setFrom(text) {
+    asked.from = text;
+    byId("placing").toggleAttribute("data-unmoved", text !== "");
+  }
+
   function tellPerson() {
     if (asked) setText(byId("placing-me"), personText(place()));
   }
@@ -126,7 +137,7 @@ export function placer(map, { positionText, personText, lookAround, onPress, onA
     const about = asked;
     const looked = place();
     const text = positionText(looked);
-    if (!isClose() || (text === lookedAt && isComplete)) return;
+    if (!isClose() || asked.from || (text === lookedAt && isComplete)) return;
     const { content, said, near, isChecked } = await lookAround(looked, about.kinds);
     if (asked !== about || positionText(place()) !== text) return;
     lookedAt = text;
@@ -163,6 +174,10 @@ export function placer(map, { positionText, personText, lookAround, onPress, onA
       if (!asked) return;
       const text = positionText(place());
       setText(byId("placing-position"), text);
+      if (asked.from && asked.from !== text) {
+        setFrom("");
+        onMove();
+      }
       if (lookedAt && lookedAt !== text) forget();
     });
   }
@@ -175,7 +190,7 @@ export function placer(map, { positionText, personText, lookAround, onPress, onA
     if (asked) timer = setTimeout(look, REST_MS);
   });
   // The map also changes its size when only the page around it changes.
-  new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true })).observe(map.getContainer());
+  new ResizeObserver(() => map.fitSize()).observe(map.getContainer());
 
   function buttonFor(properties, onClick) {
     const button = Object.assign(document.createElement("button"), { type: "button", ...properties });
@@ -189,12 +204,13 @@ export function placer(map, { positionText, personText, lookAround, onPress, onA
     tellPerson,
     /** What the map says. */
     hint: () => (isClose() ? t("Move the map until the ring is on the place") : t("Zoom in to the new place")),
-    start({ name, isLanding = false }) {
+    start({ name, isLanding = false, needsMove = false }) {
       const kinds = isLanding ? ["landing"] : ["launch", "landing"];
       const buttons = Object.fromEntries(kinds.map((kind) => [kind, buttonFor({ className: "add" }, () => add(kind, { name, isLanding }))]));
       const zoom = buttonFor({ className: "zoom primary" }, () => map.setZoom(Math.min(map.getZoom() + 3, ADD_ZOOM)));
       zoom.textContent = t("Zoom in");
       asked = { kinds, buttons };
+      setFrom(needsMove ? positionText(place()) : "");
       tapped = null;
       byId("placing-title").textContent = isLanding ? t("Where is the landing place?") : name ? t("Where is “{name}”?", { name }) : t("Where is the new place?");
       byId("placing-position").textContent = positionText(place());

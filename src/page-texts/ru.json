@@ -619,6 +619,12 @@
     "Your position could not be found. Try again, or move the map.": "Не удалось определить ваше местоположение. Попробуйте ещё раз или сдвиньте карту.",
     "A person looks at what you send before it is published.": "Перед публикацией данные просматривает человек.",
     "Is something wrong at one of these as well?": "В каком-то из этих мест тоже есть ошибка?",
-    "Move the map until the ring is on the place": "Двигайте карту, пока кольцо не окажется на нужном месте"
+    "Move the map until the ring is on the place": "Двигайте карту, пока кольцо не окажется на нужном месте",
+    "Describe this launch yourself": "Описать этот старт самому",
+    "Describe this landing place yourself": "Описать эту посадку самому",
+    "Correct the OpenStreetMap entry": "Исправить запись OpenStreetMap",
+    "Write what you know yourself, and copy nothing from OpenStreetMap.": "Пишите то, что знаете сами, и ничего не переписывайте из OpenStreetMap.",
+    "OpenStreetMap has these places close to it. You can add yours as well.": "Рядом есть места из OpenStreetMap. Своё место всё равно можно добавить.",
+    "Choose the place yourself: move the map until the ring is on it, use “My position” or type its coordinates.": "Выберите место сами: двигайте карту, пока кольцо не окажется на нём, нажмите «Где я» или введите координаты."
   }
 }
