@@ -9,6 +9,7 @@ export const ADD_ZOOM = 15;
 const KEY_STEPS = { usual: 80, exact: 16 };
 /** The question looks for what is close to the ring when the map has rested so long. */
 const REST_MS = 300;
+const DOUBLE_TAP_MS = 300;
 /** With a bad connection the form opens after this time without what is close. */
 const WAIT_MS = 10_000;
 
@@ -62,7 +63,7 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
   let isComplete = false;
   /** The button that was pressed, while what is close to the place is loaded: the form takes the country from there. */
   let waitsFor = null;
-  /** The spot of the last tap. */
+  /** The last tap: `{ latlng, time }`. */
   let tapped = null;
   let timer;
 
@@ -157,7 +158,7 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
     });
   }
   map.on("dblclick", () => {
-    if (asked && tapped && isClose()) map.setView(tapped, map.getZoom() + 1);
+    if (asked && tapped && isClose()) map.setView(tapped.latlng, map.getZoom() + 1);
   });
   map.on("zoomend", aim);
   map.on("moveend", () => {
@@ -205,9 +206,10 @@ export function placer(map, { positionText, personText, lookAround, onAdd }) {
       aim();
     },
     /** A tap brings the spot below the ring, from far away also closer; the second of two hits another spot of the moving map. */
-    tap(latlng, { detail }) {
-      if (detail > 1) return;
-      tapped = latlng;
+    tap(latlng, { detail, timeStamp }) {
+      // Not every browser counts the taps of a finger.
+      if (detail > 1 || timeStamp - tapped?.time < DOUBLE_TAP_MS) return;
+      tapped = { latlng, time: timeStamp };
       if (isClose()) map.panTo(latlng);
       else map.setView(latlng, Math.min(map.getZoom() + 3, ADD_ZOOM));
     },
