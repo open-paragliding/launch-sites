@@ -252,9 +252,12 @@ function raiseLaunches() {
   }
 }
 
-/** A person sets a new place from what they know, not from OpenStreetMap: until it is sent, the map is without its places. */
+/**
+ * A person sets a new place from what they know, not from OpenStreetMap: until it is sent, the map is without its places, also while a
+ * tap on it can be the spot of a new landing place.
+ */
 function showOsm() {
-  const isHidden = placing.isOn() || current?.action === "add" || landingIds.some(isPoint);
+  const isHidden = placing.isOn() || current?.action === "add" || landingIds.some(isPoint) || (current && nearCount > 0 && canHavePoints());
   for (const { id, group, markers } of layers) {
     if (id === "osm" && isHidden) group.removeLayer(markers);
     else if (!group.hasLayer(markers)) group.addLayer(markers);
@@ -391,6 +394,21 @@ let current = null;
 let pick = null;
 let placeMarker = null;
 
+/** The second press of a double tap was meant for what stood there before, not for what the first one has shown in its place. */
+const DOUBLE_PRESS_MS = 400;
+const DOUBLE_PRESS_PIXELS = 30;
+let shownAt = -Infinity;
+let pressed = { timeStamp: -Infinity };
+byId("panel").addEventListener("click", (event) => {
+  const { timeStamp, clientX, clientY } = pressed;
+  pressed = event;
+  // A press of a key has no detail: the focus has moved away from the button.
+  if (event.detail === 0 || shownAt < timeStamp || event.timeStamp - timeStamp > DOUBLE_PRESS_MS) return;
+  if (Math.hypot(event.clientX - clientX, event.clientY - clientY) > DOUBLE_PRESS_PIXELS) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, { capture: true });
+
 /** Shows one of the views. On a phone it begins at the upper edge, with the map as far as the view needs it. */
 function show(id, title) {
   for (const section of ["placing", "start", "place", "ask", "form", "send"]) byId(section).hidden = section !== id;
@@ -410,6 +428,7 @@ function show(id, title) {
     byId("find").hidden = false;
     byId("placing-own").after(byId("find"));
   } else if (byId("placing").contains(byId("find"))) document.querySelector("main").prepend(byId("find"));
+  shownAt = performance.now();
   showOsm();
   showHint();
   person.goOn();
@@ -1564,7 +1583,7 @@ byId("landing-more").addEventListener("click", async () => {
 
 /** The ring for a new landing place, or to move the one of `entry`; from the launch it is locked, so nobody sends that by mistake. */
 function openRing(ring) {
-  openPart(RING, false, ring);
+  if (current.part !== RING) openPart(RING, false, ring);
 }
 byId("landing-point").addEventListener("click", () => openRing({ ...formPlace(), isLocked: true }));
 
@@ -1596,10 +1615,6 @@ async function lookAroundPoint(place) {
 
 /** The person has said that the landing place is below the ring. */
 function setPoint(place) {
-  if (distanceToForm(place) > MAX_LANDING_METRES) {
-    notify(problemText(FAR_LANDING_PROBLEM));
-    return;
-  }
   const twin = landingIds.find((entry) => isPoint(entry) && entry !== current.ring.entry && map.distance(landingOf(entry), place) <= SAME_LANDING_METRES);
   endRing(landingAt(place)?.id ?? twin ?? positionText(place));
 }
@@ -1608,13 +1623,19 @@ function setPoint(place) {
 function endRing(next) {
   // The history goes back a little later, and the button could be pressed twice.
   if (!placing.isOn()) return;
+  if (distanceToForm(landingOf(next)) > MAX_LANDING_METRES) {
+    notify(problemText(FAR_LANDING_PROBLEM));
+    return;
+  }
   placing.end();
   const { entry } = current.ring;
   const others = landingIds.filter((it) => it !== entry);
   if (others.includes(next)) {
     landingIds = others;
     notify(t("This landing place is in the list already."));
-  } else landingIds = landingIds.includes(entry) ? landingIds.map((it) => (it === entry ? next : it)) : [...others, next];
+  } else if (!entry) landingIds = [...others, next];
+  // After Forward of the browser the entry can have been moved or removed already: then there is nothing to move.
+  else landingIds = landingIds.map((it) => (it === entry ? next : it));
   changed();
   history.back();
 }
@@ -1689,7 +1710,7 @@ async function showLandings({ reach } = {}) {
   }));
   byId("landing-more").hidden = near.length <= nearCount;
   byId("landing-state").textContent = [
-    near.length > 0 ? t("Tap the landing place here or on the map.") : noLandingText(landingIds.length > 0),
+    near.length > 0 ? "" : noLandingText(landingIds.length > 0),
     isChecked ? "" : `${HINTS.incomplete.landings} ${t("Close the list and open it to try again.")}`,
   ].filter(Boolean).join(" ");
   // The person can have gone on to the ring while the files were loaded.
@@ -2741,6 +2762,7 @@ function showRows() {
   // In the first way the landing place is the one question that is most often left out.
   const canSkip = isFirst && part === "place-landings" && landingIds.length === 0;
   byId("next").textContent = canSkip ? t("Skip") : isFirst ? (nextPart(current, kind) === "wind" ? t("Next: the wind") : t("Next")) : { list: t("Check"), check: t("Next") }[part] ?? t("Done");
+  byId("next").classList.toggle("primary", !canSkip);
   byId("undo").hidden = isFirst || !row?.isChanged || !canUndo(topic);
   byId("next").hidden = part === "list" && action === "correct" && count === 0;
 }
@@ -2977,7 +2999,13 @@ byId("add-more").addEventListener("click", () => {
   startPlacing();
 });
 byId("add-place").addEventListener("click", () => startPlacing());
-byId("placing-cancel").addEventListener("click", () => (current ? history.back() : leave()));
+byId("placing-cancel").addEventListener("click", () => {
+  // The history goes back a little later: a second press would leave more than the ring.
+  if (!placing.isOn()) return;
+  placing.end();
+  if (current) history.back();
+  else leave();
+});
 
 async function copy(text, result) {
   try {

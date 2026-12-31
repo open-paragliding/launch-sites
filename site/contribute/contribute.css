@@ -444,6 +444,7 @@ fieldset .entries .row { align-items: center; margin: 0; }
 fieldset .entries .row > span { flex: 1 1 11rem; }
 fieldset .entries li:first-child { border-top: 0; padding-top: 0; }
 #landing-state { margin: 0.5rem 0; }
+#landing-state:empty { margin: 0; }
 #landing-list .row > span { flex-basis: 8rem; }
 #landing-new { margin: 0 0 0.5rem; }
 #landing-new .link { min-height: 0; padding-block: 0.3rem; }
@@ -528,7 +529,13 @@ button:disabled, [aria-disabled="true"] { opacity: 0.55; cursor: default; }
 
 @media (max-width: 22rem) { .bar button { padding-inline: 0.85rem; } }
 /* With very large letters the buttons would cover the page. */
-@media (max-width: 16rem) { .bar { position: static; } }
+@media (max-width: 16rem) {
+  .bar { position: static; }
+  header:has(#language) { grid-template-columns: minmax(0, 1fr); }
+  #language { grid-area: auto; justify-self: start; }
+  #language ul { right: auto; left: 0; }
+  .check, #wind-clear { overflow-wrap: anywhere; }
+}
 
 /* Longer words of the other languages on a phone: a value keeps its room beside a label, and a distance goes below the name. */
 @media (max-width: 59.99rem) {
