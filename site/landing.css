@@ -570,6 +570,12 @@ p {
   .combined {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   }
+
+  /* In the middle of the folded text beside it. Centred on the row it would jump down when that text unfolds. */
+  .combined-art {
+    align-self: start;
+    margin-top: 17.5rem;
+  }
 }
 
 .sources {
