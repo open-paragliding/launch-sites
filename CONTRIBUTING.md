@@ -50,7 +50,11 @@ The form asks for your consent to this text:
 The language of a text or its English machine translation is wrong or missing? [Languages and translations of the
 texts](docs/translating.md) says how you or your AI agent add or repair them, in a pull request.
 
-## Scripts and pages
+## Pull requests
 
-Open a pull request. `npm test`, `npm run check`, `npm run build` and `npm run check-build` have to pass. The scripts are
+Pull requests are welcome for translations, scripts, pages and documents; launches and landing places go through the page
+with the map. You answer for what is sent in your name. If an AI agent prepares the pull request, look at what exactly it
+proposes and confirm it before the agent opens it. The pull request says that you have checked it.
+
+For scripts and pages, `npm test`, `npm run check`, `npm run build` and `npm run check-build` have to pass. The scripts are
 under the [MIT licence](LICENSE).
