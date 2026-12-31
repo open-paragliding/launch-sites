@@ -303,10 +303,8 @@ test("launches and landing places are published apart, and a link to nowhere is 
 
 test("the date of a set is the time of the last commit that changed its inputs", () => {
   const sets = makeSets({ ...input(), changedAt: (paths) => paths.join(" ") });
-  assert.deepEqual(sets.slice(-1).concat(sets[0]).map((set) => set.generatedAt), [
-    "sets.json src languages/own.json translations/en/own.json matching sources/pge corrections/pge.json languages/pge.json translations/en/pge.json sources/ffvl corrections/ffvl.json languages/ffvl.json translations/en/ffvl.json sources/own corrections/own.json languages/own.json translations/en/own.json",
-    "sets.json src languages/own.json translations/en/own.json sources/pge corrections/pge.json languages/pge.json translations/en/pge.json",
-  ]);
+  // The areas and the index of the translations are made from all sources, so all sets change together.
+  assert.deepEqual([...new Set(sets.map((set) => set.generatedAt))], ["sets.json src matching sources corrections languages translations"]);
 });
 
 test("Git tells the time of a change only for committed files with their whole history", async (t) => {

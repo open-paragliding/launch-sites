@@ -9,7 +9,7 @@
 import { textKey, UNKNOWN_LANGUAGE } from "../site/contribute/form.js";
 import { LANGUAGES } from "../site/contribute/languages.js";
 import { isLanguage } from "./model.mjs";
-import { textFile, textId } from "./text-files.mjs";
+import { idOfWords, textFile } from "./text-files.mjs";
 
 /** What is wrong with the language of a text: it has to be one that the page can name. The wrong value can be a text, so it is not repeated. */
 export function languageErrors(lang) {
@@ -21,7 +21,7 @@ export const languagesFile = (key) => textFile(LANGUAGE_FILES, key);
 
 const isUnknown = ({ lang }) => lang === UNKNOWN_LANGUAGE;
 /** `languages` is what readTextFiles gives. A text belongs to the source in its entry: a correction can bring one of `own`. */
-const markOf = (languages, { source, text }) => languages.get(source)?.[textId(text)];
+const markOf = (languages, { source, text }) => languages.get(source)?.[idOfWords(text)];
 
 /** Gives a function for a text: with its marked language, when nobody tells one. */
 export const markedBy = (languages) => (entry) => (isUnknown(entry) ? { ...entry, lang: markOf(languages, entry) ?? entry.lang } : entry);
@@ -59,7 +59,7 @@ export function seenBy(key, languages) {
 export function needlessMarks(sources, languages) {
   const [told, unknown] = [new Set(), new Set()];
   for (const entry of unmarkedPlaces(sources).flatMap(({ texts = {} }) => Object.values(texts).flat())) {
-    if (markOf(languages, entry) !== undefined) (isUnknown(entry) ? unknown : told).add(`${entry.source}.json ${textId(entry.text)}`);
+    if (markOf(languages, entry) !== undefined) (isUnknown(entry) ? unknown : told).add(`${entry.source}.json ${idOfWords(entry.text)}`);
   }
   return [...told].filter((name) => !unknown.has(name)).map((name) => `${name} is for a text whose language is told`);
 }

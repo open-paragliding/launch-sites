@@ -1,9 +1,11 @@
 // Signs the published data, and checks that a folder with downloaded files is from this project: the signatures of
-// index.json and of every manifest.json, then all other files of the sets against the hashes in their manifests.
+// index.json and of every manifest.json, then all other files of the sets against the hashes in their manifests, and the
+// translations against the index of their language, whose hash is in the manifests.
 // docs/v2/format.md says what a signature proves. This file loads nothing but Node itself, because it runs with the
 // private key.
 //
 // Usage: node src/signatures.mjs verify <folder of the site, or of one set>
+//          the translations of a set are looked for beside its folder, in ../translations, as on the site
 //        SIGNING_KEY=<private key, PEM> node src/signatures.mjs sign <folder of the site>
 //
 // The exit code of verify is 0 only when every file that should be signed is right. It names those that are not signed.
@@ -27,6 +29,8 @@ const FORMAT = "v2";
 const SCHEMA_VERSION = 2;
 /** Files of a set, and documents beside the sets, that no signature covers. */
 const UNSIGNED = ["LICENSE.txt", "NOTICE.txt"];
+/** The translations of all sets, beside their folders, with a licence that no signature covers. */
+const TRANSLATIONS = "translations";
 const DOCUMENTS = ["format.txt", "caching.txt", "contract.json"].map((file) => `${FORMAT}/${file}`);
 
 /** The key in a PEM text; undefined when there is none. The reason stays untold: it could show a part of the text. */
@@ -109,12 +113,15 @@ async function filesIn(dir) {
   return entries.filter((entry) => !entry.isDirectory()).map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
 }
 
+const hashOf = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
 /** Checks the files of a set against its manifest. Returns how many are right, which are missing, and which are not signed. */
 async function checkFiles(dir, manifest, errors) {
   const listed = new Map();
   for (const { tiles, ...files } of [manifest.launches, manifest.landings]) {
     for (const entry of [...tiles, ...Object.values(files)]) if (entry.sha256) listed.set(entry.path, entry.sha256);
   }
+  if (manifest.archive) listed.set(manifest.archive.path, manifest.archive.sha256);
   let right = 0;
   const files = await filesIn(dir);
   for (const file of files) {
@@ -122,10 +129,68 @@ async function checkFiles(dir, manifest, errors) {
     const sha256 = listed.get(file);
     listed.delete(file);
     if (!sha256) errors.push(`${file} is not in the manifest, so nothing says where it is from`);
-    else if (createHash("sha256").update(await readFile(path.join(dir, file))).digest("hex") !== sha256) errors.push(`${file} does not match its hash in the manifest`);
+    else if (hashOf(await readFile(path.join(dir, file))) !== sha256) errors.push(`${file} does not match its hash in the manifest`);
     else right += 1;
   }
   return { right, missing: [...listed.keys()], unsigned: files.filter((file) => UNSIGNED.includes(file)) };
+}
+
+/**
+ * Checks the folder of the translations: the index of each language against its hash in the manifests, then the files against
+ * the hashes in the index. Returns how many files are right, which are missing, and which no index names; undefined without the folder.
+ */
+async function checkTranslations(dir, manifests, errors) {
+  const files = await filesIn(dir).catch((error) => {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  });
+  if (!files) return undefined;
+  const rest = new Set(files);
+  const missing = [];
+  let right = 0;
+  const check = async (file, sha256, origin) => {
+    rest.delete(file);
+    const bytes = await readBytes(path.join(dir, file));
+    if (!bytes) missing.push(file);
+    else if (hashOf(bytes) !== sha256) errors.push(`${TRANSLATIONS}/${file} does not match its hash in the ${origin}`);
+    else {
+      right += 1;
+      return bytes;
+    }
+    return undefined;
+  };
+  const languages = new Map();
+  for (const { set, translations = [] } of manifests) {
+    for (const { lang, index } of translations) {
+      if (index.path !== `../${TRANSLATIONS}/${lang}/${INDEX}`) errors.push(`${set}: the manifest names the index of ${lang} at another place, ${index.path}`);
+      else if (!languages.has(lang)) languages.set(lang, index.sha256);
+      else if (languages.get(lang) !== index.sha256) errors.push(`${set}: the manifest has another hash of ${TRANSLATIONS}/${lang}/${INDEX} than the others`);
+    }
+  }
+  for (const [lang, sha256] of languages) {
+    const index = await check(`${lang}/${INDEX}`, sha256, "manifest");
+    for (const file of index ? JSON.parse(index).files : []) await check(`${lang}/${file.path}`, file.sha256, "index of the language");
+  }
+  const unsigned = [...rest].filter((file) => UNSIGNED.includes(file));
+  return { right, missing, unsigned, unknown: [...rest].filter((file) => !unsigned.includes(file)), languages: [...languages.keys()] };
+}
+
+/** Checks the translations beside a set that somebody has downloaded; other languages can be there, and files can be missing. */
+async function checkOwnTranslations(dir, manifest, { errors, lines, unsigned }) {
+  const wanted = (manifest.translations ?? []).map(({ lang }) => lang);
+  if (wanted.length === 0) return;
+  const folder = path.join(path.resolve(dir), "..", TRANSLATIONS);
+  const found = await checkTranslations(folder, [manifest], errors);
+  if (!found) {
+    lines.push(`The translations (${wanted.join(", ")}) are not checked: the folder ${folder} is missing`);
+    return;
+  }
+  lines.push(`${found.right} files of the translations match, ${found.missing.length} are not in ${folder}`);
+  for (const file of found.unknown) {
+    if (found.languages.includes(file.split("/")[0])) errors.push(`${TRANSLATIONS}/${file} is not in the index of its language, so nothing says where it is from`);
+    else unsigned.push(`../${TRANSLATIONS}/${file}`);
+  }
+  unsigned.push(...found.unsigned.map((file) => `../${TRANSLATIONS}/${file}`));
 }
 
 /**
@@ -143,14 +208,17 @@ export async function verifyFolder(dir, publicKeys) {
       const { right, missing, ...rest } = await checkFiles(dir, manifest, errors);
       lines.push(`${lineOf(manifest, right)}, ${missing.length} are not in this folder`);
       unsigned.push(...rest.unsigned);
+      await checkOwnTranslations(dir, manifest, { errors, lines, unsigned });
     }
     return { errors, lines, unsigned };
   }
   const index = await readSigned(dir, INDEX, publicKeys, errors);
   if (!index) return { errors, lines, unsigned };
+  const manifests = [];
   for (const { id, generatedAt, formats } of index.sets) {
     const manifest = await readManifest(dir, formats.v2, publicKeys, errors);
     if (!manifest) continue;
+    manifests.push(manifest);
     if (manifest.set !== id) errors.push(`${formats.v2} is the manifest of the set ${manifest.set}, not of ${id}`);
     if (manifest.generatedAt !== generatedAt) errors.push(`${formats.v2} is of ${manifest.generatedAt}, ${INDEX} says ${generatedAt}`);
     const found = [];
@@ -160,8 +228,15 @@ export async function verifyFolder(dir, publicKeys) {
     errors.push(...[...found, ...missing.map((file) => `${file} is missing`)].map((error) => `${id}: ${error}`));
     lines.push(lineOf(manifest, right));
   }
+  const translations = await checkTranslations(path.join(dir, FORMAT, TRANSLATIONS), manifests, errors);
+  if (translations) {
+    errors.push(...translations.missing.map((file) => `${TRANSLATIONS}/${file} is missing`));
+    errors.push(...translations.unknown.map((file) => `${TRANSLATIONS}/${file} is in no index that a manifest names, so nothing says where it is from`));
+    unsigned.push(...translations.unsigned.map((file) => `${FORMAT}/${TRANSLATIONS}/${file}`));
+    if (translations.languages.length > 0) lines.push(`${TRANSLATIONS}: ${translations.right} files match, into ${translations.languages.join(", ")}`);
+  } else if (manifests.some(({ translations: list = [] }) => list.length > 0)) errors.push(`${FORMAT}/${TRANSLATIONS}/ is missing`);
   // The files of the sets are checked above. No set may stand beside them that the index does not know.
-  const folders = index.sets.map((entry) => `${path.posix.dirname(entry.formats.v2)}/`);
+  const folders = [...index.sets.map((entry) => `${path.posix.dirname(entry.formats.v2)}/`), `${FORMAT}/${TRANSLATIONS}/`];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (entry.name !== FORMAT) {
       if (![INDEX, signatureOf(INDEX)].includes(entry.name)) unsigned.push(entry.isDirectory() ? `${entry.name}/` : entry.name);

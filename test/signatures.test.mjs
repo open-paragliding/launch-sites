@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { buildSite, writeSite } from "../src/build-site.mjs";
 import { readContract, siteErrors } from "../src/contract.mjs";
 import { readPublicKeys, rehearseSigning, signSite, verifyFolder } from "../src/signatures.mjs";
+import { idInLanguage } from "../src/text-files.mjs";
 import { smallSets } from "./small-sets.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -127,6 +128,62 @@ test("some files of one set are enough, with their manifest and its signature", 
   await rm(path.join(some, "index.json.sig"));
   await appendFile(path.join(some, "launches.geojson"), " ");
   assert.deepEqual((await verifyFolder(some, KEYS)).errors, ["launches.geojson does not match its hash in the manifest"]);
+});
+
+/** The small site with translations of its German text; the set “all” has the same texts. */
+async function translatedSite(t) {
+  const dir = path.join(await temporaryFolder(t), "site");
+  const german = idInLanguage({ lang: "de", text: "Nur mit Erlaubnis." });
+  const stored = new Map([["en", { machine: new Map(), people: new Map([["test", { [german]: { text: "Only with a permission.", date: "2027-01-15", issue: 7 } }]]) }]]);
+  await writeSite(dir, buildSite({ sets: smallSets(), stored }));
+  await signSite(dir, WORKING.pem, KEYS);
+  return dir;
+}
+const TRANSLATED = "translations/en/test/38_-52_64.json";
+
+test("the translations are checked from the manifest through the index to the file", async (t) => {
+  const original = await translatedSite(t);
+  const { errors, lines, unsigned } = await verifyFolder(original, KEYS);
+  assert.deepEqual(errors, []);
+  assert.ok(lines.includes("translations: 2 files match, into en"));
+  assert.ok(unsigned.includes("v2/translations/LICENSE.txt"));
+  const cases = {
+    "a changed file": [(at) => appendFile(at(TRANSLATED), " "), [`${TRANSLATED} does not match its hash in the index of the language`]],
+    "a changed index": [(at) => appendFile(at("translations/en/index.json"), " "), ["translations/en/index.json does not match its hash in the manifest", `${TRANSLATED} is in no index that a manifest names, so nothing says where it is from`]],
+    "a missing file": [(at) => rm(at(TRANSLATED)), [`${TRANSLATED} is missing`]],
+    "a file that nobody has listed": [(at) => writeFile(at("translations/en/test/new.json"), "{}"), ["translations/en/test/new.json is in no index that a manifest names, so nothing says where it is from"]],
+    "no folder": [(at) => rm(at("translations"), { recursive: true }), ["v2/translations/ is missing"]],
+    "a changed archive": [(at) => appendFile(at("all/with-english.zip"), " "), ["all: with-english.zip does not match its hash in the manifest"]],
+  };
+  for (const [name, [change, expected]] of Object.entries(cases)) {
+    const dir = path.join(path.dirname(original), "changed");
+    await rm(dir, { recursive: true, force: true });
+    await cp(original, dir, { recursive: true });
+    await change((file) => path.join(dir, "v2", file));
+    assert.deepEqual((await verifyFolder(dir, KEYS)).errors, expected, name);
+  }
+});
+
+test("a downloaded set is checked with the translations beside it, and the check says when they are missing", async (t) => {
+  const site = await translatedSite(t);
+  const [folder, translations] = ["test", "translations"].map((name) => path.join(path.dirname(site), "download", name));
+  await cp(path.join(site, "v2/test"), folder, { recursive: true });
+  const without = await verifyFolder(folder, KEYS);
+  assert.deepEqual(without.errors, []);
+  assert.equal(without.lines.at(-1), `The translations (en) are not checked: the folder ${translations} is missing`);
+
+  await cp(path.join(site, "v2/translations"), translations, { recursive: true });
+  await mkdir(path.join(translations, "de"));
+  await writeFile(path.join(translations, "de/index.json"), "{}");
+  const beside = await verifyFolder(folder, KEYS);
+  assert.deepEqual(beside.errors, []);
+  assert.match(beside.lines.at(-1), /^2 files of the translations match, 0 are not in /u);
+  assert.ok(beside.unsigned.includes("../translations/de/index.json"), "a language that the manifest does not name is told");
+
+  await rm(path.join(folder, "..", TRANSLATED));
+  assert.match((await verifyFolder(folder, KEYS)).lines.at(-1), /^1 files of the translations match, 1 are not in /u);
+  await writeFile(path.join(folder, "..", TRANSLATED), "{}");
+  assert.deepEqual((await verifyFolder(folder, KEYS)).errors, [`${TRANSLATED} does not match its hash in the index of the language`]);
 });
 
 test("without the right private key nothing is signed, and the message does not show the key", async (t) => {

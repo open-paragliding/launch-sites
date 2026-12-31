@@ -4,9 +4,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { planContribution } from "../src/contribution.mjs";
-import { applyCorrections, correctionErrors } from "../src/corrections.mjs";
+import { correctionErrors } from "../src/corrections.mjs";
 import { outdatedText } from "../src/import-pull-request.mjs";
-import { mergeSites } from "../src/merge.mjs";
 import { launchErrors } from "../src/model.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
 import { checkRecord } from "../src/sources/own.mjs";
@@ -50,28 +49,25 @@ test("a contact stops the build also when only the cleaning report would show it
   await assert.rejects(readSources(root), /Contact data is left in pge:1 texts\.comments\. See/u);
 });
 
-test("a machine translation stays with its text in a joined record; a contact in it is found, and people cannot write one", async (t) => {
-  const entry = { source: "ffvl", lang: "fr", text: "Interdit par vent d'ouest.", machineTranslations: { en: "Forbidden in west wind." } };
-  const place = { lat: 47, lon: 11 };
-  const [first, second] = [{ id: "pge:1", ...place }, { id: "ffvl:2", ...place, texts: { rules: [entry] } }];
-  const merged = mergeSites([first, second]);
-  assert.deepEqual(merged.texts, { rules: [entry] });
-  assert.deepEqual(launchErrors(merged), []);
-  for (const machineTranslations of [{}, { fr: "x" }, { und: "x" }, { english: "x" }, { en: " " }, "x"]) {
-    assert.match(launchErrors({ ...second, texts: { rules: [{ ...entry, machineTranslations }] } }).join(), /invalid texts/u);
+test("people write no id of a text and no translation into a record or a correction, and a contact in one is found", async (t) => {
+  const entry = { source: "ffvl", lang: "fr", text: "Interdit par vent d'ouest." };
+  const place = { id: "ffvl:2", lat: 47, lon: 11 };
+  assert.deepEqual(launchErrors({ ...place, texts: { rules: [{ id: "8823c6c0adca9d26", ...entry }] } }), []);
+  for (const more of [{ id: "8823" }, { machineTranslations: { en: "Forbidden." } }, { translations: { en: "Forbidden." } }]) {
+    assert.match(launchErrors({ ...place, texts: { rules: [{ ...entry, ...more }] } }).join(), /invalid texts/u);
   }
+  const written = { ...entry, id: "8823c6c0adca9d26" };
+  assert.match(correctionErrors({ id: "ffvl:2", field: "texts.rules", was: null, value: [written], reason: "x", date: "2026-08-15", issue: 7 }, "ffvl").join(), /has an id of a text/u);
+  assert.match(checkRecord({ id: "12", ...OWN, texts: { rules: [written] }, issue: 12 }).join(), /has an id of a text/u);
 
-  // A correction does not depend on it, and does not take it over.
-  const [was, value] = [[{ source: "ffvl", lang: "fr", text: entry.text }], [{ source: "own", lang: "fr", text: "Autorisé" }]];
-  const correction = { id: "ffvl:2", field: "texts.rules", was, value, reason: "x", date: "2026-08-15", issue: 7 };
-  assert.equal(applyCorrections({ launches: [second], landings: [] }, [correction], "ffvl").applied, 1);
-  assert.match(correctionErrors({ ...correction, value: [entry] }, "ffvl").join(), /machine translation/u);
-
-  const hidden = { ...entry, machineTranslations: { en: "Call ＋４３ ６６０ ０１００１００" } };
-  const record = { id: "12", ...OWN, texts: { rules: [hidden] }, issue: 12 };
-  assert.match(checkRecord(record).join(), /machine translation/u);
-  const root = await repository(t, { [PGE_FILE]: [site("1", 47, 11)], "sources/own/sites/12.json": [record] });
-  await assert.rejects(readSources(root), /Contact data is left in own:12 texts\.rules\. See/u);
+  for (const name of ["machineTranslations", "translations"]) {
+    const hidden = { ...entry, [name]: { en: "Call ＋４３ ６６０ ０１００１００" } };
+    assert.match(correctionErrors({ id: "ffvl:2", field: "texts.rules", was: null, value: [hidden], reason: "x", date: "2026-08-15", issue: 7 }, "ffvl").join(), /a translation/u);
+    const record = { id: "12", ...OWN, texts: { rules: [hidden] }, issue: 12 };
+    assert.match(checkRecord(record).join(), /a translation/u);
+    const root = await repository(t, { [PGE_FILE]: [site("1", 47, 11)], "sources/own/sites/12.json": [record] });
+    await assert.rejects(readSources(root), /Contact data is left in own:12 texts\.rules\. See/u);
+  }
 });
 
 test("a contact given for publication and a name that looks like a contact pass; a contact that the adapter removes too", async (t) => {

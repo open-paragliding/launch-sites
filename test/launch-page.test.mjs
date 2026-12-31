@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { addressOf, readAddress } from "../site/contribute/address.js";
-import { linkParts, readsOriginal, topicName, topicsOf, translationFor } from "../site/contribute/texts.js";
+import { linkParts, readsOriginal, topicName, topicsOf, translationOf } from "../site/contribute/texts.js";
+import { translationLoader } from "../site/contribute/translations.js";
 
 test("an address keeps the map and the place, and the older form without a place stays valid", () => {
   const view = { zoom: 14, centre: [47.66341, -11.5] };
@@ -32,12 +33,65 @@ test("only somebody whose browser prefers the language of a text reads the origi
   assert.deepEqual([isFirst("fr-CH", "en"), isFirst("de", "fr"), isFirst("en-GB", "fr"), isFirst("de"), isFirst()], [true, true, false, false, false]);
 });
 
-test("a machine translation is into the language of the page, else into one that the browser names, else into English", () => {
-  const into = (language, languages, ...others) => translationFor({ lang: "fr", machineTranslations: Object.fromEntries(["en", ...others].map((lang) => [lang, "x"])) }, { language, languages });
-  assert.deepEqual([into("en", ["de"]), into("de", ["en"], "de"), into("de", ["de-AT", "it"], "it"), into("ru", ["ru"], "it")], ["en", "de", "it", "en"]);
-  // The page is in the language of the text.
-  assert.equal(into("fr", ["en"]), undefined);
-  assert.equal(translationFor({ lang: "fr" }, { language: "en", languages: ["en"] }), undefined);
+test("every text is shown for itself: translated into the language of the page by a person or a machine, into English, or as it is", () => {
+  const list = (lang, translations, machineTranslations) => ({ lang, translations, machineTranslations });
+  const german = list("de", { a: "Person" }, { a: "Maschine", b: "Maschine" });
+  const english = list("en", { c: "Person" }, { a: "Machine", b: "Machine", c: "Machine", d: "Machine" });
+  const shown = (id, lang = "fr", dictionaries = [german, english]) => translationOf({ id, lang }, dictionaries, "de");
+  assert.deepEqual(shown("a"), { lang: "de", text: "Person", isByPerson: true });
+  assert.deepEqual(shown("b"), { lang: "de", text: "Maschine", isByPerson: false });
+  assert.deepEqual(shown("c"), { lang: "en", text: "Person", isByPerson: true });
+  assert.deepEqual(shown("d"), { lang: "en", text: "Machine", isByPerson: false });
+  for (const id of ["e", undefined]) assert.equal(shown(id), undefined);
+  assert.equal(shown("a", "fr", []), undefined);
+  for (const id of ["a", "d"]) assert.equal(shown(id, "de-AT"), undefined, "the reader has it in the original");
+});
+
+test("the page loads its language for the area and the sources of the set, English only for a text without one, and each file once", async () => {
+  const line = (source, area) => ({ source, area, path: `${source}/${area}.json` });
+  const site = "https://example.org/v2/";
+  const files = {
+    "translations/de/index.json": { lang: "de", files: [line("ffvl", "44_6_2"), line("pge", "44_6_2"), line("ffvl", "42_6_2"), line("osm", "44_6_2")] },
+    "translations/de/ffvl/44_6_2.json": { lang: "de", machineTranslations: { a: "Wiese" } },
+    "translations/de/pge/44_6_2.json": { lang: "de", translations: { b: "Hang" } },
+    "translations/en/index.json": { lang: "en", files: [line("ffvl", "44_6_2")] },
+    "translations/en/ffvl/44_6_2.json": { lang: "en", machineTranslations: { a: "Meadow", c: "Hill" } },
+  };
+  const set = { manifestUrl: new URL(`${site}all/manifest.json`), sources: ["ffvl", "pge"], translations: ["de", "en"].map((lang) => ({ lang, index: { path: `../translations/${lang}/index.json` } })) };
+  const asked = [];
+  const broken = new Set();
+  const load = translationLoader(async (address) => {
+    const file = address.slice(site.length);
+    asked.push(file);
+    if (broken.has(file)) throw new Error("HTTP 404");
+    return files[file];
+  });
+  const texts = (...ids) => ids.map((id) => ({ id, lang: "fr" }));
+  const shown = async (entries, language = "de", from = set) => {
+    let found = [];
+    await load(from, "44_6_2", entries, language, (lists) => { found = lists; });
+    return entries.map((entry) => translationOf(entry, found, language)?.text);
+  };
+
+  broken.add("translations/de/index.json").add("translations/en/index.json");
+  assert.deepEqual(await shown(texts("a")), [undefined], "without the files the originals stay");
+  broken.clear();
+  // A file or an index into another language counts as missing too, and is asked for again.
+  for (const file of ["translations/en/index.json", "translations/en/ffvl/44_6_2.json"]) {
+    const right = files[file];
+    files[file] = { ...right, lang: "fr" };
+    assert.deepEqual(await shown(texts("c"), "en"), [undefined], file);
+    files[file] = right;
+  }
+  assert.deepEqual(await shown(texts("c"), "en"), ["Hill"]);
+  assert.deepEqual(asked.filter((file) => file === "translations/en/ffvl/44_6_2.json").length, 2);
+  assert.deepEqual(await shown(texts("a", "b")), ["Wiese", "Hang"]);
+  assert.deepEqual(asked.slice(-3), ["translations/de/index.json", "translations/de/ffvl/44_6_2.json", "translations/de/pge/44_6_2.json"]);
+  assert.deepEqual(await shown([...texts("a", "c", "d"), { id: "e", lang: "de" }]), ["Wiese", "Hill", undefined, undefined]);
+  assert.deepEqual(await shown(texts("a"), "it"), ["Meadow"]);
+  assert.deepEqual(await shown([{ id: "a", lang: "en" }], "en"), [undefined]);
+  assert.deepEqual(await shown(texts("a"), "de", { ...set, translations: [] }), [undefined]);
+  assert.equal(asked.length, new Set(asked).size + 4, "only what has failed is loaded twice");
 });
 
 test("only http addresses in a text become links, without what stands around them", () => {

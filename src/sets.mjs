@@ -1,10 +1,6 @@
 // The licences and the description of the published sets: which source may enter which set, and what a set says about
 // itself. sets.json holds the decisions of people, this file only follows them. src/pipeline.mjs fills the sets.
 
-import { correctionsFile } from "./corrections.mjs";
-import { languagesFile } from "./languages.mjs";
-import { translationsFile } from "./translations.mjs";
-
 /** The licences a source is offered under, the recipient's choice. */
 function grantedLicences(source, licences) {
   for (const { licence, scope } of source.grants) {
@@ -31,16 +27,13 @@ function sourceEntry(source, licences, config) {
   };
 }
 
-/** What decides about the launches and landing places of a source. */
-const inputsOf = (source) => [source.folder, correctionsFile(source.key), languagesFile(source.key), translationsFile(source.key)];
-
 /**
- * What decides about the content of every set, beside the folders of its sources. A corrected text is of the source `own`,
- * and so are its language and its translation.
+ * What decides about the content of every set. The areas of the translations are made from the texts of all sources, and the index
+ * of a language names the files of all sources, with one hash in every manifest: so a change of one source changes all manifests.
  */
-const SHARED_INPUTS = ["sets.json", "src", languagesFile("own"), translationsFile("own")];
+const INPUTS = ["sets.json", "src", "matching", "sources", "corrections", "languages", "translations"];
 
-function setOf({ id, kind, title, licences, sources, inputs, config, changedAt, ...rest }) {
+function setOf({ id, kind, title, licences, sources, config, changedAt, ...rest }) {
   return {
     id,
     kind,
@@ -48,7 +41,7 @@ function setOf({ id, kind, title, licences, sources, inputs, config, changedAt, 
     licences: licences.map((licence) => ({ id: licence, ...config.licences[licence] })),
     sources,
     // Grows with every change of the content, also by the scripts and the decisions; the age of the data is `dataDate`.
-    generatedAt: changedAt([...SHARED_INPUTS, ...inputs]) ?? latest(sources.map((source) => source.dataDate)),
+    generatedAt: changedAt(INPUTS) ?? latest(sources.map((source) => source.dataDate)),
     ...rest,
   };
 }
@@ -62,7 +55,6 @@ export function describeSourceSet(source, { config, changedAt }) {
     title: source.name,
     licences,
     sources: [sourceEntry(source, licences, config)],
-    inputs: inputsOf(source),
     corrected: source.report.applied,
     config,
     changedAt,
@@ -89,7 +81,6 @@ export function describeCombinedSet(definition, accepted, { config, changedAt })
     title: definition.title,
     licences: [definition.licence],
     sources: present.map(({ source, licences }) => sourceEntry(source, licences, config)),
-    inputs: ["matching", ...accepted.flatMap(({ source }) => inputsOf(source))],
     corrected: accepted.reduce((sum, { source }) => sum + source.report.applied, 0),
     config,
     changedAt,

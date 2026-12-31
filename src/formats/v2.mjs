@@ -1,18 +1,24 @@
 // Format 2, docs/v2/format.md: the launches and the landing places of a set in the common model, each as tiles with a name index and as whole
-// files, with one manifest.
+// files, with one manifest. The translations are beside the sets: src/formats/translations.mjs.
 
 import { FORMAT, radioText } from "../../site/contribute/form.js";
 import { sourceOf } from "../model.mjs";
 import { buildNameIndex, NAME_INDEX_PATH } from "../name-index.mjs";
 import { formatJson } from "../source.mjs";
+import { idInLanguage } from "../text-files.mjs";
 import { buildTiles, sha256, TILE_SIZE_DEGREES } from "../tiles.mjs";
+import { zipOf } from "../zip.mjs";
 import { csvText, tsvText } from "./tables.mjs";
+import { buildTranslations, TRANSLATIONS } from "./translations.mjs";
 
 export const SCHEMA_VERSION = Number(FORMAT.slice(1));
 /** The two lists of a set; an app can read one without the other. */
 export const KINDS = ["launches", "landings"];
 const NAMES_TITLES = { launches: "launch-site-names", landings: "landing-place-names" };
 const otherNamesPath = (kind) => `${kind}/other-names.tsv`;
+/** The archive of a combined set: all places with the translations into this language in their texts. */
+export const ARCHIVE_FILE = "with-english.zip";
+export const ARCHIVE_LANGUAGE = "en";
 const byId = (a, b) => (a.id < b.id ? -1 : 1);
 
 export const namesOf = (licences) => licences.map((licence) => licence.name).join(" or ");
@@ -86,10 +92,10 @@ export function buildCsv(sites, { kind, withOtherNames }) {
 
 function licenceText(set) {
   const lines = set.licences.map((licence) => `${licence.name}, ${licence.url}`);
-  return `Launch sites: ${set.title}\nLicence: ${lines.join("\n     or: ")}\nThe sources, their licences and our changes are in NOTICE.txt.\n`;
+  return `Launch sites: ${set.title}\nLicence: ${lines.join("\n     or: ")}\nThe sources, their licences and the changes are in NOTICE.txt.\n`;
 }
 
-function noticeText(set) {
+function noticeText(set, languages) {
   const parts = set.sources.map(
     (source) =>
       `${source.attribution}\nSource: ${source.name}, ${source.url}\nLicence: ${source.licences
@@ -105,12 +111,13 @@ function noticeText(set) {
   if (set.kind === "combined") {
     common.push("Launches and landing places that are in several sources are one here; `members` and `from` name their sources.");
   }
-  if (set.translated > 0) {
+  if (languages.length > 0) {
     common.push(
-      "English machine translations are added to texts in other languages, in `machineTranslations`, by",
-      "launch-sites: https://github.com/CloudbasePredictor/launch-sites/tree/master/translations",
-      "They are not from the source, and no person has checked them. In this set they are released under the licence of the set.",
+      `Translations of the texts are in files of their own, in the folder ${TRANSLATIONS} beside this set, by`,
+      "launch-sites contributors: https://github.com/CloudbasePredictor/launch-sites/tree/master/translations",
+      "They are not from the sources. Those in `machineTranslations` are made by a machine, and no person has checked them.",
     );
+    if (set.kind === "combined") common.push(`In ${ARCHIVE_FILE} the English ones are in the texts, released under the licence of the set.`);
   }
   if (set.corrected > 0) {
     common.push(
@@ -126,7 +133,7 @@ function noticeText(set) {
  * The files of the launches or of the landing places and their part of the manifest. `kind` is also the name of the
  * folder and of the list in a tile.
  */
-function buildKind(kind, set) {
+function buildKind(kind, set, areaOf) {
   const objects = set[kind];
   const tiles = buildTiles(objects, {
     positionOf: ({ lat, lon }) => [lon, lat],
@@ -134,6 +141,7 @@ function buildKind(kind, set) {
     textOf: (list) => `${JSON.stringify({ [kind]: list })}\n`,
     folder: kind,
     countName: "count",
+    moreOf: (list, corner) => list.some(({ texts }) => texts) && { area: areaOf(corner) },
   });
   const names = buildNames(kind, tiles.sites, set);
   const files = tiles.files;
@@ -158,9 +166,37 @@ function buildKind(kind, set) {
   return { files, entry };
 }
 
-/** Builds all files of a set. Returns a map from the path of each file to its text. */
-export function buildFiles(set, { sourceCommit } = {}) {
-  const [launches, landings] = KINDS.map((kind) => buildKind(kind, set));
+const withTexts = (place, change) =>
+  place.texts ? { ...place, texts: Object.fromEntries(Object.entries(place.texts).map(([topic, entries]) => [topic, entries.map(change)])) } : place;
+
+/** The places with the translations into a language in their texts; `translations` are those of the texts by their ids. */
+export function translatedPlaces(places, lang, translations) {
+  return places.map((place) => withTexts(place, (entry) => {
+    const found = translations.get(entry.id);
+    return found ? { ...entry, [found.isByPerson ? "translations" : "machineTranslations"]: { [lang]: found.text } } : entry;
+  }));
+}
+
+/**
+ * Builds all files of a set. Returns a map from the path of each file to its text, or to the bytes of the archive.
+ *
+ * @param translations the translations of all sets, as buildTranslations gives them
+ */
+export function buildFiles(given, { sourceCommit, translations = buildTranslations([given]) } = {}) {
+  const set = { ...given, ...Object.fromEntries(KINDS.map((kind) => [kind, given[kind].map((place) => withTexts(place, (entry) => ({ id: idInLanguage(entry), ...entry })))])) };
+  const keys = set.sources.map(({ key }) => key);
+  const languages = translations.languages.filter(({ sources }) => sources.some((key) => keys.includes(key)));
+  const [launches, landings] = KINDS.map((kind) => buildKind(kind, set, translations.areaOf));
+  const [licence, notice] = [licenceText(set), noticeText(set, languages)];
+  let archive;
+  if (set.kind === "combined") {
+    const english = translations.translationsInto(ARCHIVE_LANGUAGE);
+    archive = zipOf(new Map([
+      ...KINDS.map((kind) => [`${kind}.geojson`, buildGeoJson(translatedPlaces(set[kind], ARCHIVE_LANGUAGE, english))]),
+      ["LICENSE.txt", licence],
+      ["NOTICE.txt", notice],
+    ]));
+  }
   const manifest = {
     schemaVersion: SCHEMA_VERSION,
     set: set.id,
@@ -172,12 +208,15 @@ export function buildFiles(set, { sourceCommit } = {}) {
     sources: set.sources,
     launches: launches.entry,
     landings: landings.entry,
+    translations: languages.map(({ lang, index }) => ({ lang, index })),
+    ...(archive && { archive: { path: ARCHIVE_FILE, bytes: archive.length, sha256: sha256(archive) } }),
   };
   return new Map([
     ...launches.files,
     ...landings.files,
-    ["LICENSE.txt", licenceText(set)],
-    ["NOTICE.txt", noticeText(set)],
+    ...(archive ? [[ARCHIVE_FILE, archive]] : []),
+    ["LICENSE.txt", licence],
+    ["NOTICE.txt", notice],
     ["manifest.json", formatJson(manifest)],
   ]);
 }

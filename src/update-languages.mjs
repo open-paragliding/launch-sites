@@ -10,10 +10,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { LANGUAGE_FILES, unknownTexts, unmarkedPlaces } from "./languages.mjs";
 import { readSources } from "./pipeline.mjs";
-import { addEntries, collectTexts, missingEntries, runCommand, unusedEntries } from "./text-files.mjs";
+import { addEntries, collectTexts, idOfWords, missingEntries, runCommand, unusedEntries } from "./text-files.mjs";
 
 function stateOf({ sources, languages }) {
-  const wanted = collectTexts(unmarkedPlaces(sources), unknownTexts, ({ topic, place }) => ({ topic, country: place.country }));
+  const wanted = collectTexts(unmarkedPlaces(sources), {
+    idOf: ({ text }) => idOfWords(text), choose: unknownTexts, describe: ({ topic, place }) => ({ topic, country: place.country }),
+  });
   return { sources, wanted, stored: languages };
 }
 

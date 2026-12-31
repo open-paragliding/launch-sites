@@ -134,26 +134,25 @@ export function groupTexts(entries) {
   return groups;
 }
 
-/** One text of a group: that of the first source, with the known language, the translations and all sources. */
+/** One text of a group: that of the first source, with the known language and all sources. */
 function joinedText(group) {
   const [first] = group;
+  if (group.length === 1) return first;
   const sources = unique(group.map(({ source }) => source));
-  const { source, lang, text, ...rest } = first;
   const known = group.find((entry) => entry.lang !== UNKNOWN_LANGUAGE) ?? first;
-  const { machineTranslations } = group.find((entry) => entry.machineTranslations) ?? {};
-  return { source, ...(sources.length > 1 && { sources }), lang: known.lang, text, ...rest, ...(machineTranslations && { machineTranslations }) };
+  return { source: first.source, ...(sources.length > 1 && { sources }), lang: known.lang, text: first.text };
 }
 
 /**
  * A combined set in which every text of a topic of a place is there once, whichever sources have it. It is the last step: the
- * languages, the translations and the corrections belong to the texts of one source.
+ * languages and the corrections belong to the texts of one source.
  */
 export function joinTexts(set) {
   if (set.kind !== "combined") return set;
   const joined = (site) => {
     if (!site.texts) return site;
     const topics = Object.entries(site.texts).map(([topic, entries]) => {
-      return [topic, groupTexts(entries).map((group) => (group.length > 1 ? joinedText(group) : group[0]))];
+      return [topic, groupTexts(entries).map(joinedText)];
     });
     return { ...site, texts: Object.fromEntries(topics) };
   };

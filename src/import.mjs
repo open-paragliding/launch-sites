@@ -103,11 +103,11 @@ function siteFiles(records, adapter) {
   return new Map(sorted);
 }
 
-/** The ids of the texts of all sources that wait for a language and for a translation. A failure stops no import. */
+/** The ids of the texts of all sources that wait for a language and for an English translation. A failure stops no import. */
 async function waitingTexts(root) {
   try {
     const input = await readSources(root);
-    const lists = { languages: missingLanguagesIn(input), translations: await missingTranslationsIn(root, input) };
+    const lists = { languages: missingLanguagesIn(input), translations: await missingTranslationsIn(root, "en", input) };
     return Object.fromEntries(Object.entries(lists).map(([name, texts]) => [name, texts.map(({ id }) => id)]));
   } catch {
     return undefined;
@@ -118,7 +118,7 @@ async function waitingTexts(root) {
 function waitingText(before, after) {
   if (!before || !after) return "The texts without a language or a translation could not be counted.";
   const countOf = (name) => `${after[name].length}, ${after[name].filter((id) => !before[name].includes(id)).length} of them new`;
-  return `Texts of all sources without a known language: ${countOf("languages")}\n\nTexts of all sources without their translation: ${countOf("translations")}`;
+  return `Texts of all sources without a known language: ${countOf("languages")}\n\nTexts of all sources without their English translation: ${countOf("translations")}`;
 }
 
 function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons, taken, waiting }) {

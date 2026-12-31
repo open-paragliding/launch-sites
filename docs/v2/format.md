@@ -3,15 +3,13 @@
 The launches and landing places of every set, in the same form for all sources. How an app loads and stores them is in
 [Loading the data in an app](caching.md).
 
-**Format 2 is final.** It can still grow, but nothing an app relies on changes at the same address:
-[What can change](#what-can-change) has the rules.
-
 [`contract.json`](contract.json) has the files, fields, types and values as data; every build is checked against it.
 
 - [Files](#files)
 - [Fields](#fields)
 - [Wind and status](#wind-and-status)
 - [Texts and languages](#texts-and-languages)
+- [Translations](#translations)
 - [How to read the files](#how-to-read-the-files)
 - [Who published the files](#who-published-the-files)
 - [What can change](#what-can-change)
@@ -21,23 +19,33 @@ The launches and landing places of every set, in the same form for all sources. 
 The base address is <https://openlaunches.org/>. The same files are at
 <https://cloudbasepredictor.github.io/launch-sites/>, on another host: use that address when the first one does not answer.
 [`index.json`](https://openlaunches.org/index.json) there lists the sets with their licences,
-attributions and files; the [README](../../README.md#the-sets) says what is in them. The files of a set are in
-`/v2/<set>/`:
+attributions and files; the [README](../../README.md#the-sets) says what is in them. In an app take the addresses from
+`index.json` and the manifests, and follow redirects: files can move. A `path` is relative to the file that names it, as in
+`new URL(path, manifestUrl)`. Today the files of a set are in `/v2/<set>/`:
 
 | File in `/v2/<set>/` | Content |
 |---|---|
-| `manifest.json` | licence, sources with attribution and date; under `launches` and `landings` the number, the files and tiles with their hashes |
+| `manifest.json` | licence, sources with attribution and date; under `launches` and `landings` the number, the files and tiles with their hashes; `translations`: the languages with their index; `archive` |
 | `launches/<lat>/<lon>.json` | `{ "launches": [ ... ] }`, the launches of 2 by 2 degrees |
 | `launches/names.tsv` | id, position, country and name of every launch that has a name, for the search |
 | `launches/other-names.tsv` | combined set only: id and name, a line for each entry of `otherNames`, for the search; `names.tsv` has one line for an id |
 | `launches/ids.tsv` | combined set only: the launch that holds a record of a source |
 | `launches.geojson`, `launches.csv` | all launches in one file; the CSV has the main fields without the texts |
 | `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places |
+| `with-english.zip` | combined set only, `archive` in the manifest: `launches.geojson` and `landings.geojson` with the [English translations](#all-with-english) in the texts, `LICENSE.txt` and `NOTICE.txt` |
 | `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and what was changed |
 | `manifest.json.sig` | signature of `manifest.json`, see [Who published the files](#who-published-the-files); `/index.json.sig` is that of `index.json` |
 
-`generatedAt` in the manifest is the time of the last commit that changed the set, `dataDate` of a source is the age of
-its data.
+The [translations](#translations) of all sets are beside them:
+
+| File in `/v2/translations/` | Content |
+|---|---|
+| `<lang>/index.json` | the files of a language with their sources, areas and hashes |
+| `<lang>/<source>/<area>.json` | the translations of the texts of one source in an area of the map |
+| `LICENSE.txt` | the sources and licences of the translated texts, and the licence of the translations |
+
+`generatedAt` in the manifest is the time of the last commit that can have changed the set or its translations, `dataDate`
+of a source is the age of its data.
 
 The CSV files have the main fields without the texts. A list is in one column, divided by spaces, `level`, `radio` and
 `other_names` by ` | `. Contacts are only in the JSON files. `landings` has only the ids there, not which one is the
@@ -74,7 +82,7 @@ missing when its value is unknown.
 | `amenities` | what is there: `water` (of any kind, for example for ballast, not known to be drinkable), `drinkingWater`, `toilet`, `shelter`, `food`, `windsock`. What is missing is unknown |
 | `radio` | channels: `{ source, channel }`, and `use` when it is known: `club`, `air` (pilots in the air) or `rescue`. `channel` is a text as pilots write it, such as `143.9875 MHz` or `UHF CB 20` |
 | `contacts` | whom to ask or to tell before flying, also the club that looks after the place: `{ source, role, name, phone, email, url, note }`, of which at least one besides `source` and `role` is there. `role` is `club`, `owner`, `caretaker`, `school`, `airfield` or `authority`; `note` is a contact in the words of the person who gave it. See [Contacts](../contacts.md) |
-| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ source, lang, text }`, in the combined set also with `sources`; see [Texts and languages](#texts-and-languages) |
+| `texts` | `warnings`, `description`, `access`, `rules`, `weather`, `comments`: lists of `{ id, source, lang, text }`, in the combined set also with `sources`; see [Texts and languages](#texts-and-languages) |
 | `links` | pages of the place: `{ source, url }` |
 | `updated` | date of the last change in the source, for FFVL only after 20 October 2026, when it changed all its records at once; for a place contributed here the day of the observation; for a joined place the date of one of its sources, not of all values |
 | `members` | combined set: the records this launch or landing place is made of |
@@ -124,17 +132,101 @@ two. The first one is `source`, whose spelling `text` is. Only white space and t
 When one source tells the language and another does not, `lang` is the known one. The same words in two known languages
 are two entries. Without `sources` the text is only from `source`.
 
-An entry can have `machineTranslations`, texts by the tags of their languages. Today these are English ones of texts in
-any other known language, where the same source has no English text in that topic; other languages can follow without
-notice. A text in `und` has none, nor has OpenStreetMap.
+`id` names the words in their language, white space aside: the same text has the same `id` everywhere, and “NO” in French has another
+one than “NO” in English. Take it as it is given, 16 hexadecimal digits; an app need not compute it. [Translations](#translations) are
+found by it.
+
+## Translations
+
+The places have only the originals. The translations of each language, English too, are in files of their own, so an app takes only
+the languages that it needs. `translations` in the manifest lists the languages with the index of each. A line of an index:
 
 ```json
-{ "source": "ffvl", "lang": "fr", "text": "Interdit par vent d'ouest.", "machineTranslations": { "en": "Forbidden in west wind." } }
+{ "source": "ffvl", "area": "44_6_2", "path": "ffvl/44_6_2.json", "count": 972, "bytes": 198682, "sha256": "…" }
 ```
+
+and that file:
+
+```json
+{ "lang": "en", "translations": { "67710020d20f5855": "Shrubs lower down and houses." }, "machineTranslations": { "cdf5f2b8166368ca": "Breeze" } }
+```
+
+- `translations` are by people, `machineTranslations` by a machine. A text is in one of them only, and one without an entry is left out.
+- The files serve all sets. Take those whose `source` is among the `sources` of your manifest.
+- An area is a part of the map with several tiles, the same for all languages and sources. A tile whose places have texts names its
+  own in `area`. The name is only a name, and the division can change with the data. An area without translations has no file.
+- Any text can be without a translation. No machine has translated those in `und` and those of OpenStreetMap, and mostly none where
+  the source has a text in that language in the same topic. People can translate all of them.
 
 **A machine translation is unreliable.** One language model has made it and another one has checked it; no person has.
 It can mislead a pilot and lead to danger, so use it at your own risk. An app that shows it marks it as a machine
-translation and keeps the original at hand. It can be missing for any text, and vanish when the original changes.
+translation. With every translation keep the original at hand.
+
+### Which text to show
+
+For every text on its own, not for the whole place, the first of these:
+
+1. the original, if it is in a language of the reader, whatever translations there are;
+2. its translation into the language of the reader, by a person, else by a machine;
+3. English: the original, else its translation by a person, else by a machine;
+4. the original, with its language.
+
+Show the originals at once. Load the language of the reader, and the English file of the same area only when a text
+still has nothing after step 2. For use without network take both.
+
+```js
+const json = async (url) => (await fetch(url)).json();
+
+/** The translations into `lang`, for one area or for the whole world: { people, machine }, texts by their ids. */
+async function translationsInto(lang, manifest, manifestUrl, area) {
+  const language = manifest.translations.find((it) => it.lang === lang);
+  if (!language) return { people: {}, machine: {} };
+  const indexUrl = new URL(language.index.path, manifestUrl);
+  const sources = manifest.sources.map(({ key }) => key);
+  const files = (await json(indexUrl)).files.filter((it) => sources.includes(it.source) && (!area || it.area === area));
+  const parts = await Promise.all(files.map(({ path }) => json(new URL(path, indexUrl))));
+  return {
+    people: Object.assign({}, ...parts.map((part) => part.translations)),
+    machine: Object.assign({}, ...parts.map((part) => part.machineTranslations)),
+  };
+}
+
+/**
+ * What to show of a text. `languages` are those that the reader reads, such as ["de"]; `lists` are the translations into the
+ * language of the reader and into English, in this order.
+ */
+function textFor({ id, lang, text }, languages, lists) {
+  const base = (tag) => tag.split("-")[0];
+  if (languages.some((it) => base(it) === base(lang))) return { lang, text };
+  for (const { lang: into, people, machine } of lists) {
+    if (people[id]) return { lang: into, text: people[id] };
+    if (machine[id]) return { lang: into, text: machine[id], isMachine: true };
+  }
+  return { lang, text };
+}
+```
+
+A list is `{ lang: "de", ...(await translationsInto("de", manifest, manifestUrl, tile.area)) }`.
+
+A file of another version does no harm: a text whose words or language have
+changed has another `id`, so it is without a translation until the new file is there, and never gets that of other words.
+
+### The whole world
+
+Take the originals of a set, `launches.geojson` and `landings.geojson` or all tiles, and all files of one language for its sources,
+as `translationsInto` does without an area. The originals are needed once, whatever the number of languages: an app can have them
+inside and take a language when somebody needs it.
+
+### All with English
+
+`with-english.zip` has both GeoJSON files of the combined set with the English translations in the texts:
+`"machineTranslations": { "en": "…" }`, or `"translations": { "en": "…" }` by a person.
+
+### Licence of the translations
+
+A file has translations of the texts of one source. The translations are under CC BY-SA 4.0, ODbL 1.0 or the licence of that
+source, as you choose; what they translate stays under the licence of the source, so name it. The archive is under the licence of
+its set.
 
 ## How to read the files
 
@@ -156,8 +248,9 @@ With the signatures an app or a person can check that files are from this projec
 who takes over a lost domain can put other data there, but cannot sign it.
 
 A signature is Ed25519, 64 raw bytes, over the exact bytes of the file, after gzip is undone. The manifest has the
-`sha256` of all data files of its set, so its signature covers them too. `LICENSE.txt` and `NOTICE.txt` are not in the
-manifest; it has the licences and attributions itself.
+`sha256` of all data files of its set, so its signature covers them too. It also has that of the index of each language, and the
+index has those of the files with the translations. `LICENSE.txt` and `NOTICE.txt` are not in the manifest; it has the
+licences and attributions itself.
 
 There are two public keys, and a signature by either of them is right. The first one is in use, the second one is a spare.
 
@@ -188,7 +281,8 @@ this page there: who can change the data there can change the keys too. A librar
    manifest there.
 3. If `generatedAt` is older than in your stored manifest, this is an old copy. Keep yours. In the published files
    `generatedAt` never goes back.
-4. Compare each data file with its `sha256` in the manifest, as in [Loading the data in an app](caching.md#step-by-step).
+4. Compare each data file with its `sha256` in the manifest, as in [Loading the data in an app](caching.md#step-by-step). For
+   translations compare the index with the manifest, then the files with the index.
 
 `index.json` is checked in the same way. You can skip that if you only take `generatedAt` and the address of the manifest
 from it.
@@ -239,7 +333,9 @@ grep -B 2 "$(sha256sum < launches.geojson | cut -c 1-64)" manifest.json
 If the first line fails, try `keys/spare.pem`. Look at `set` and `generatedAt` in the manifest too.
 
 With Node.js, one command checks all files in a folder. The folder has the whole site, or some files of one set with their
-manifest and its signature. The exit code is 0 only when all of them are right. It names the files that are not signed:
+manifest and its signature. The translations of a set are looked for beside its folder, in `../translations/` as on the site; the
+command says when they are missing. The exit code is 0 only when all files that are there are right. It names the files that are
+not signed:
 
 ```sh
 node src/signatures.mjs verify <folder>
@@ -259,30 +355,18 @@ them from the [other host](#files). If it fails there too for more than a day, w
   dates, `generatedAt` and `dataDate`.
 - **That the repository is safe.** The private key is a secret of the same GitHub repository. Somebody who takes that over
   can sign too.
-- **That the pages are from me.** The pages of the site, `llms.txt`, the documents and the reports are not signed.
+- **That the pages are from me.** The pages of the site, `llms.txt`, the documents, the reports and the licence files are not
+  signed.
 
 ## What can change
 
-**Added without notice:**
+Added without notice, so skip what you do not know:
 
 - optional fields at any level of the JSON files, the manifest and `index.json`;
-- files, sets and sources;
+- files, sets, sources and languages;
 - columns at the end of the CSV files;
 - values of `sports`, `notFor`, `flying`, `launchBy`, `accessBy`, `surface`, `amenities`, the `kind` of a landing
-  place, the `system` of a level, the `role` of a contact and the `use` of a radio channel; topics in `texts`,
-  languages in `machineTranslations`.
+  place, the `system` of a level, the `role` of a contact and the `use` of a radio channel; topics in `texts`.
 
-**Only in a format 3:**
-
-- a field, file or column is removed or renamed, or gets another type or meaning;
-- a new value of `status`, a new wind direction or a new list beside `good`, `possible` and `bad`. A finer fact
-  comes as a new field, while the old one keeps the cautious value;
-- other columns in `names.tsv`, `other-names.tsv` or `ids.tsv`;
-- another division into tiles;
-- ids that are made in another way.
-
-**The end of a format** is announced here and in new fields of its manifest. It is still updated for
-12 months after the new format is published, and its paths, all below `/v2/`, stay. The host before them can change one
-day; that is why the same files are on [two hosts](#files).
-
-Do you use the data? Write to me in the [Telegram group](https://t.me/launch_sites_pg), so that I do not break your project.
+A change that breaks apps is announced in the [Telegram group](https://t.me/launch_sites_pg). Do you use the data? Write to me
+there, so that I do not break your project.

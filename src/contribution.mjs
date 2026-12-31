@@ -224,7 +224,7 @@ function contactLists({ added, removed }, members) {
  * there is one: there it does not depend on a text of the source. The same text is not added twice, in whatever language.
  */
 function textLists(topic, text, { language, replaced }, members, languages) {
-  const lists = new Map(members.map((member) => [member.id, valueOf(member, CORRECTION_FIELDS[topic]) ?? []]));
+  const lists = new Map(members.map((member) => [member.id, [...(valueOf(member, CORRECTION_FIELDS[topic]) ?? [])]]));
   // The person decides by the language on the page, which can be a mark, but only a language that somebody tells is kept.
   const key = replaced[topic];
   const named = seenBy(key, languages);

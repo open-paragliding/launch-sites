@@ -47,7 +47,7 @@ The form asks for your consent to this text:
 
 ## Languages and translations of the texts
 
-The language of a text or its English machine translation is wrong or missing? [Languages and translations of the
+The language of a text or its machine translation is wrong or missing? [Languages and translations of the
 texts](docs/translating.md) says how you or your AI agent add or repair them, in a pull request.
 
 ## Pull requests

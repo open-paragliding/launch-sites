@@ -6,18 +6,23 @@ the site sends them.
 
 ## Whole files or tiles
 
-Take the two whole files, `launches.geojson` (2.3 MB) and `landings.geojson` (0.65 MB), for an app that works
+Take the two whole files, `launches.geojson` (2.3 MB) and `landings.geojson` (0.6 MB), for an app that works
 everywhere without network. Take the tiles for one area, or for a map that loads as one moves: those of the Alps are
 48 with 0.9 MB, those of most of Europe 408 with 2 MB. Both have the same fields, and the manifest has the `sha256`
 of both.
 
-## The three levels
+Both have the texts in their original languages. The translations are in [files of their own](format.md#translations), for
+an area or for the whole world: English has 0.5 MB.
+
+## The levels
 
 | File | What it tells | Size | When to load it |
 |---|---|---|---|
 | `index.json` | each set with the time of its last change, `generatedAt` | about 1 KB | once a day is enough |
 | `v2/<set>/manifest.json` | each file of the set with its `sha256` | about 120 KB | when `generatedAt` of the set is another one than yours |
-| `launches/<lat>/<lon>.json`, `landings/<lat>/<lon>.json` | the places in an area of 2 by 2 degrees | mostly below 1 KB, at most about 140 KB | when the map shows the area and you have no copy with this `sha256` |
+| `launches/<lat>/<lon>.json`, `landings/<lat>/<lon>.json` | the places in an area of 2 by 2 degrees | mostly below 1 KB, at most about 130 KB | when the map shows the area and you have no copy with this `sha256` |
+| `v2/translations/<lang>/index.json` | each file of a language with its `sha256` | about 4 KB | when somebody reads that language and its `sha256` in the manifest is another one than yours |
+| `v2/translations/<lang>/<source>/<area>.json` | the translations for an area with several tiles | at most about 80 KB for English | when somebody opens a place with texts there and you have no copy with this `sha256` |
 
 ## Step by step
 
@@ -36,6 +41,10 @@ instead in step 4.
 5. Compute the SHA-256 of the bytes you got, after gzip is undone. Store the tile with its hash if it is the one in the
    manifest.
 6. Delete stored tiles that are no longer in the manifest.
+7. For the texts of a place take the `area` of its tile. Load the index of the language of the reader, whose `path` and
+   `sha256` are in `translations` of the manifest, and from it the files with this `area` and a `source` of your set, each only
+   if its `sha256` differs from your copy. Load English in the same way when a text has no translation. Delete stored files that
+   the index no longer has. [Which text to show](format.md#which-text-to-show) has the order and an example.
 
 ```text
 index = load("index.json")
@@ -60,12 +69,12 @@ of the data if it matters: `dataDate` of each source in the manifest.
 ## When the site does not answer
 
 The same files are at <https://cloudbasepredictor.github.io/launch-sites/>, on another host. Try them there before you
-give up. The paths and hashes are the same, so what you have stored stays valid. After a new publication one of the two
+give up. The files and hashes are the same, so what you have stored stays valid. After a new publication one of the two
 can be some minutes behind.
 
 ## When a file does not match its hash
 
-The site has just been published, and you have the old manifest with a new tile or the other way round. Keep your
+The site has just been published, and you have the old manifest with a new tile or the other way round. The same can happen with a translation and its index. Keep your
 stored copy, load the manifest again after some minutes, and compare again. Do not store a file with a wrong hash, and
 do not ask in a loop. The same holds for a manifest that does not match its signature.
 
