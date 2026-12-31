@@ -183,9 +183,10 @@ async function loadCatalog() {
     for (const layer of LAYERS.filter((it) => it.id === id)) {
       if (!groups.has(layer.entry)) groups.set(layer.entry, L.layerGroup().addTo(map));
       const { tiles } = manifest[layer.kind];
-      layers.push({ ...layer, manifestUrl, tiles, loads: new Map(), group: groups.get(layer.entry), sites: new Map(), markers: [] });
+      layers.push({ ...layer, manifestUrl, tiles, loads: new Map(), group: groups.get(layer.entry), sites: new Map(), markers: L.layerGroup() });
     }
   }
+  showOsm();
   byId("credits").textContent = t("Launches and landing places: {credits}", { credits: credits.join("; ") });
   // The launches first.
   for (const { entry, title, kind, color } of new Map(LAYERS.map((layer) => [layer.entry, layer])).values()) {
@@ -226,8 +227,7 @@ async function loadTile(layer, tile) {
     marker.on("contextmenu", () => {
       if (!current) openSite(site);
     });
-    marker.addTo(layer.group);
-    layer.markers.push(marker);
+    layer.markers.addLayer(marker);
   }
   raiseLaunches();
 }
@@ -235,8 +235,19 @@ async function loadTile(layer, tile) {
 /** Some landing places are where their launch is: the launch stays on top, and the lists have both. */
 function raiseLaunches() {
   for (const { kind, group, markers } of layers) {
-    if (kind === "landings" && map.hasLayer(group)) for (const marker of markers) marker.bringToBack();
+    if (kind === "landings" && map.hasLayer(group)) markers.eachLayer((marker) => marker.bringToBack());
   }
+}
+
+/** A person sets a new place from what they know, not from OpenStreetMap: until it is sent, the map is without its places. */
+function showOsm() {
+  const isHidden = placing.isOn() || current?.action === "add";
+  for (const { id, group, markers } of layers) {
+    if (id === "osm" && isHidden) group.removeLayer(markers);
+    else if (!group.hasLayer(markers)) group.addLayer(markers);
+  }
+  map.getContainer().toggleAttribute("data-without-osm", isHidden);
+  raiseLaunches();
 }
 map.on("overlayadd", raiseLaunches);
 map.on("overlayadd overlayremove", () => showHint());
@@ -374,6 +385,7 @@ function show(id, title) {
     byId("find").hidden = false;
     byId("placing-own").after(byId("find"));
   } else if (byId("placing").contains(byId("find"))) document.querySelector("main").prepend(byId("find"));
+  showOsm();
   person.goOn();
   title.focus({ preventScroll: true });
   // On a wide screen the panel is beside the map, on a phone below it. The last step comes below the form: with its title
@@ -420,28 +432,28 @@ const cleanName = (name) => name.replace(/\s+/gu, " ").trim().slice(0, 100);
 /** What the question about a new place says about its surroundings, see placing.js. */
 async function lookAround(place, kinds) {
   const isChecked = await loadAround(place);
-  const found = kinds.map((kind) => [kind, ...splitOsm(sitesNear(kind, place, NEAR_METRES))]);
-  const lists = found.filter(([, sites]) => sites.length > 0);
-  const ofOsm = found.flatMap(([, , sites]) => sites);
+  const found = kinds.map((kind) => [kind, sitesNear(kind, place, NEAR_METRES)]);
+  const lists = found.map(([kind, sites]) => [kind, withoutOsm(sites)]).filter(([, sites]) => sites.length > 0);
+  // They are in a set of their own, so the same place is no duplicate in the others.
+  const hasOsm = found.some(([, sites]) => sites.some(({ site }) => isOfOsm(site)));
   const metres = NEAR_METRES;
   const nothing = kinds.length > 1 ? t("No launch or landing place is known within {metres} m.", { metres }) : t("No landing place is known within {metres} m.", { metres });
-  const isFree = isChecked && lists.length === 0 && ofOsm.length === 0;
+  const isFree = isChecked && lists.length === 0 && !hasOsm;
   return {
     content: [
       ...unfinishedHere({ place }, byId("placing-title")),
       ...(isChecked ? [] : [uncheckedNotice()]),
       ...(isFree ? [make("p", {}, nothing)] : lists.flatMap(([kind, sites]) => [make("p", {}, NEAR_QUESTIONS[kind]), make("ul", { className: "sites" }, ...siteList(sites))])),
-      ...(ofOsm.length > 0 ? [make("p", {}, NEAR_OSM), make("ul", { className: "sites" }, ...siteList(ofOsm))] : []),
+      ...(hasOsm ? [make("p", {}, HIDDEN_OSM)] : []),
     ],
-    said: [isChecked ? "" : UNCHECKED, isFree ? nothing : "", ...lists.map(([kind]) => NEAR_QUESTIONS[kind]), ofOsm.length > 0 ? NEAR_OSM : ""].filter(Boolean).join(" "),
+    said: [isChecked ? "" : UNCHECKED, isFree ? nothing : "", ...lists.map(([kind]) => NEAR_QUESTIONS[kind]), hasOsm ? HIDDEN_OSM : ""].filter(Boolean).join(" "),
     near: lists.map(([kind]) => kind),
     isChecked,
   };
 }
 const NEAR_QUESTIONS = { launch: t("These launches are close to it. Is it one of them?"), landing: t("These landing places are close to it. Is it one of them?") };
-/** They are in a set of their own, so the same place is no duplicate in the others. */
-const NEAR_OSM = t("OpenStreetMap has these places close to it. You can add yours as well.");
-const splitOsm = (entries) => [entries.filter(({ site }) => !isOfOsm(site)), entries.filter(({ site }) => isOfOsm(site))];
+const HIDDEN_OSM = t("The places of OpenStreetMap are hidden while you add yours.");
+const withoutOsm = (entries) => entries.filter(({ site }) => !isOfOsm(site));
 
 /** A free spot of the map: says where it is, and offers to add a place there. */
 function showSpot(place) {
@@ -609,8 +621,8 @@ function showSite(site) {
     isLimited ? make("p", { className: `status ${site.status}` }, STATUS_NAMES[site.status] ?? site.status) : "",
     isOfOsm(site)
       ? make("div", { className: "own" },
-          actionButton({ launch: t("Describe this launch yourself"), landing: t("Describe this landing place yourself") }[kind], () => startPlacing({ isLanding: kind === "landing", at: site, isLocked: true }), "primary"),
-          make("p", { className: "hint" }, t("Write what you know yourself, and copy nothing from OpenStreetMap.")))
+          actionButton({ launch: t("Add your own launch"), landing: t("Add your own landing place") }[kind], () => startPlacing({ isLanding: kind === "landing", at: site, isLocked: true }), "primary"),
+          make("p", { className: "hint" }, t("This entry of OpenStreetMap is kept apart from the other data. Do you know a place here yourself? Add it from what you know, not from this entry.")))
       : "",
     ...topicTexts(warnings),
     factList([
@@ -698,7 +710,7 @@ map.on("moveend", () => {
 });
 /** The markers take their colours from the styles, which change with the system and with the button (theme.js). */
 function paintMarkers() {
-  for (const layer of layers) for (const marker of layer.markers) marker.setStyle(markerStyle(layer));
+  for (const layer of layers) layer.markers.eachLayer((marker) => marker.setStyle(markerStyle(layer)));
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintMarkers);
 addEventListener("theme", paintMarkers);
@@ -1972,12 +1984,11 @@ async function updateNear() {
       landing: t("Close to it are these landing places. They stay; report each one that is gone as well."),
     },
   }[about.action][about.kind];
-  const [others, ofOsm] = about.action === "add" ? splitOsm(near) : [near, []];
-  const listOf = (words, entries) => (entries.length > 0 ? [make("p", {}, words), make("ul", {}, ...entries.map(({ site, distance }) => make("li", {}, `${listedName(site)}, ${distanceText(distance)}`)))] : []);
+  const others = about.action === "add" ? withoutOsm(near) : near;
+  const texts = others.map(({ site, distance }) => make("li", {}, `${listedName(site)}, ${distanceText(distance)}`));
   byId("near").replaceChildren(
     ...(isChecked ? [] : [uncheckedNotice()]),
-    ...listOf(intro, others),
-    ...listOf(NEAR_OSM, ofOsm),
+    ...(others.length > 0 ? [make("p", {}, intro), make("ul", {}, ...texts)] : []),
   );
 }
 

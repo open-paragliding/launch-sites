@@ -364,6 +364,7 @@ dd:has(> .wind-view) { grid-column: 1 / -1; }
 .key { display: inline-block; width: 0.8rem; height: 0.8rem; vertical-align: -0.1rem; border-radius: 50%; background: var(--launch); }
 .key.landings { border-radius: 0; background: var(--landing); }
 .key.launch-osm { background: var(--launch-osm); }
+[data-without-osm] .leaflet-control-layers label:has(.launch-osm) { display: none; }
 .leaflet-control-layers label { font-weight: 400; margin: 0; }
 
 /* The account and the queue, see account.js. */
