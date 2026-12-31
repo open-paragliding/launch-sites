@@ -125,5 +125,7 @@ changed. It is loaded when somebody signs in.
 ## The map
 
 The map of the page is [Leaflet](https://leafletjs.com/) 1.9.4, unchanged from its npm package, in
-`site/contribute/leaflet-1.9.4/`. Its tiles come from OpenStreetMap under the
+`site/contribute/leaflet-1.9.4/`. [`placing.js`](../site/contribute/placing.js) corrects how it tells its middle, because the
+position of a new place is the middle of the map, and sets the step of the arrow keys by a private function: check both with
+a new version. Its tiles come from OpenStreetMap under the
 [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).

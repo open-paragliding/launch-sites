@@ -17,7 +17,8 @@ export function translator(language, texts = {}) {
   const find = (text) => (Object.hasOwn(texts, text) ? texts[text] : text);
   /** The text as a list, in which the values keep what they are: a link or another element stays one. */
   const fill = (text, values) =>
-    text.split(/(\{[^{}]+\})/u).flatMap((part, index) => {
+    // A number and its unit stay in one line.
+    text.replace(/\{(metres|kilometres)\} /gu, "{$1}\u00a0").split(/(\{[^{}]+\})/u).flatMap((part, index) => {
       if (index % 2 === 0) return part;
       const [, name, words] = /^\{(\w+)(?::([^]*))?\}$/u.exec(part);
       return words === undefined ? values[name] : values[name](words);

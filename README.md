@@ -4,21 +4,19 @@ Paragliding launches of the world from open databases, joined into one that ever
 app, on any website, for any project. Launches that several sources know are merged, and every launch names its sources.
 Landing places are there too.
 
-- **[See the launches on the map](https://openlaunches.org/contribute/)**: find one by its name, with its wind, rules and
-  landing places.
+- **[Find or add a launch](https://openlaunches.org/contribute/)**: find one on the map by its name, with its wind, rules and
+  landing places. Is one missing or wrong? Add or correct it there, so that all pilots and all apps can use it.
 - **[Use it in your app](https://openlaunches.org/#apps)**: the app reads small files by area straight from the site,
   without a key.
 - **[Download the files](https://openlaunches.org/#files)**: everything in GeoJSON and CSV.
-- **[Add your launch](https://openlaunches.org/contribute/)**: is a launch missing or wrong?
-  Put it on the map, so that all pilots and all apps can use it.
 
 [Cloudbase Predictor](https://github.com/CloudbasePredictor/CloudbasePredictor) uses this data, and your app is welcome
 to do the same.
 
 ## Add a launch
 
-Choose the place on the [page with the map](https://openlaunches.org/contribute/), fill in what
-you know and send it. You can also correct a place or report that it is gone. A person looks at every contribution
+Press “Add a place” on the [page with the map](https://openlaunches.org/contribute/), move the map until the ring is on the
+place, fill in what you know and send it. You can also correct a place or report that it is gone. A person looks at every contribution
 before it is published. [CONTRIBUTING.md](CONTRIBUTING.md) says how it goes on.
 
 **Is your phone number, address or name in the data, and you do not want that?**

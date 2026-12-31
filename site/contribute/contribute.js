@@ -5,11 +5,13 @@ import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
 import { ACCESS_WAYS, ACTIONS, AMENITIES, asText, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, COUNTRIES, FAR_LANDING_PROBLEM, FIELDS, FORMAT, issueText, issueUrl, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textOfKey, textKeysText, UNKNOWN_LANGUAGE } from "./form.js";
 import { finder } from "./finder.js";
+import { personOnMap } from "./here.js";
 import { LANGUAGE, parts, plural, t } from "./i18n.js";
 import { LANGUAGE_NAMES, LANGUAGES } from "./languages.js";
 import { changedLists, entryLists, isSamePosition } from "./lists.js";
 import { isWithoutCountry } from "./no-country.js";
 import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts } from "./personal-data.js";
+import { ADD_ZOOM, keepMiddle, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
 import { publishedText, readableText, topicName, topicsOf } from "./texts.js";
@@ -33,10 +35,13 @@ const LAYERS = [
 const SEARCHED_SET = "combined-by-sa";
 /** From this zoom on the launches or landing places are loaded. */
 const MIN_ZOOMS = { launches: 7, landings: 10 };
-/** From this zoom on a tap is exact enough for a place. */
+/** The map goes at least so close to a place that it shows. */
 const PLACE_ZOOM = 13;
 const LISTS = { launch: "launches", landing: "landings" };
 const NEAR_METRES = 300;
+/** How far the page looks for more to correct after a contribution. */
+const MORE_METRES = 1000;
+const MORE_COUNT = 4;
 const COUNTRY_METRES = 25_000;
 const CENTRE_COUNTS = { launch: 6, landing: 4 };
 const START = { zoom: MIN_ZOOM, centre: [30, 10] };
@@ -82,6 +87,7 @@ const isLanguageKnown = (lang) => Boolean(lang) && lang !== UNKNOWN_LANGUAGE;
 
 const { zoom, centre } = readAddress(location.hash).view ?? START;
 const map = L.map("map", { worldCopyJump: true, minZoom: MIN_ZOOM, renderer: L.canvas({ tolerance: 8 }) }).setView(centre, zoom);
+keepMiddle(map);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 /** Leaflet reads the credits and the names of the layers as HTML: a text of the page goes there only through this. */
 const escapeHtml = (text) => text.replace(/[&<>"]/gu, (char) => `&#${char.codePointAt(0)};`);
@@ -107,55 +113,29 @@ for (const [part, title] of [["zoom-in", t("Zoom in")], ["zoom-out", t("Zoom out
   for (const name of ["title", "aria-label"]) if (button.hasAttribute(name)) button.setAttribute(name, title);
 }
 
-/** Centres the map on the person. The browser asks for its permission first, and only after a press of the button. */
-const hereButton = make("button", { type: "button", className: "here", title: t("Centre on my position") });
-hereButton.setAttribute("aria-label", hereButton.title);
-hereButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle class="dot" cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>';
-const HereControl = L.Control.extend({
-  options: { position: "topleft" },
-  onAdd() {
-    const bar = make("div", { className: "leaflet-bar" }, hereButton);
-    L.DomEvent.disableClickPropagation(bar);
-    return bar;
+const person = personOnMap({ map, button: byId("here") }, {
+  distanceText,
+  colorOf: cssColor,
+  minZoom: () => (placing.isOn() ? ADD_ZOOM : PLACE_ZOOM),
+  onChange() {
+    showHint();
+    placing.tellPerson();
   },
 });
-new HereControl().addTo(map);
-/** The position of the person on the map: a dot in the circle of its accuracy. */
-const hereGroup = L.layerGroup().addTo(map);
-/** What the map says about this position. It goes when the person moves the map. */
-let hereText = "";
 
-function sayHere(text) {
-  hereText = text;
-  showHint();
-}
-
-function showHere({ latitude, longitude, accuracy }) {
-  const place = L.latLng(latitude, longitude);
-  const color = cssColor("--here");
-  const circle = L.circle(place, { radius: accuracy, weight: 1, color, fillColor: color, fillOpacity: 0.15, interactive: false });
-  const dot = L.circleMarker(place, { radius: 6, weight: 2, color: "#fff", fillColor: color, fillOpacity: 1, interactive: false });
-  hereGroup.clearLayers().addLayer(circle).addLayer(dot);
-  // Near enough for a place, but never so near that the circle does not fit: a computer often knows only the town.
-  map.setView(place, Math.min(Math.max(map.getZoom(), PLACE_ZOOM), map.getBoundsZoom(place.toBounds(2 * accuracy))));
-  sayHere(t("Your position, accurate to about {distance}", { distance: distanceText(Math.max(accuracy, 1)) }));
-}
-
-hereButton.addEventListener("click", () => {
-  if (hereButton.classList.contains("busy")) return;
-  const end = (say) => (result) => {
-    hereButton.classList.remove("busy");
-    say(result);
-  };
-  const fail = ({ code }) => sayHere(code === 1
-    ? t("The browser does not give your position to this page. You can allow it in the settings of the browser.")
-    : t("Your position could not be found. Try again, or search for a name."));
-  hereButton.classList.add("busy");
-  sayHere(t("Looking for your position …"));
-  if (navigator.geolocation) navigator.geolocation.getCurrentPosition(end(({ coords }) => showHere(coords)), end(fail), { enableHighAccuracy: true, timeout: 20_000, maximumAge: 30_000 });
-  else end(fail)({});
+/** A new place, see placing.js. */
+const placing = placer(map, {
+  positionText,
+  personText: (place) => person.textAt(place),
+  lookAround,
+  onPress() {
+    // Neither a late position nor a draft that is still loaded comes in between.
+    person.goOn();
+    choice = {};
+  },
+  onAdd: (kind, place, asked) => startForm("add", kind, { place, ...asked }),
 });
-map.on("dragstart", () => sayHere(""));
+for (const id of ["here", "placing-near"]) byId(id).addEventListener("click", placing.giveUp);
 
 /** The entries of LAYERS that are published, with `manifestUrl, tiles, loads, group, sites, markers`. */
 const layers = [];
@@ -238,6 +218,9 @@ async function loadTile(layer, tile) {
       if (current) tapMap(latlng, site);
       else openSite(site);
     });
+    marker.on("contextmenu", () => {
+      if (!current) openSite(site);
+    });
     marker.addTo(layer.group);
     layer.markers.push(marker);
   }
@@ -318,9 +301,10 @@ const kindsOf = (kinds) => (kinds.length > 1 ? "both" : kinds[0]);
 
 function showHint() {
   const lines = [];
-  if (hereText) lines.push(hereText);
+  // While the person adds a place, the question about it says where they are.
+  if (person.text() && !placing.isOn()) lines.push(person.text());
   if (pick) lines.push(pick.hint);
-  else if (picksLanding) lines.push(t("Tap the landing place"));
+  else if (placing.isOn()) lines.push(placing.hint());
   else if (current && current.action !== "gone") lines.push({ launch: t("Drag the marker to move the launch"), landing: t("Drag the marker to move the landing place") }[current.kind]);
   // Whenever launches or landing places of this view are missing on the map, the map says so.
   const shown = shownKinds();
@@ -328,12 +312,14 @@ function showHint() {
   // What the person has switched off is not missing.
   const isOn = (kind) => layers.length === 0 || layers.some((layer) => layer.kind === kind && map.hasLayer(layer.group));
   const missing = Object.keys(MIN_ZOOMS).filter((kind) => isFar(kind) && isOn(kind));
-  if (missing.length > 0) lines.push(HINTS.zoom[kindsOf(missing)]);
+  if (missing.length > 0 && !placing.isOn()) lines.push(HINTS.zoom[kindsOf(missing)]);
   if (shown.length > 0) {
     if (isLoading) lines.push(HINTS.loading[kindsOf(shown)]);
     else if (isIncomplete) lines.push(`${HINTS.incomplete[kindsOf(shown)]} ${t("Move the map or reload the page to try again.")}`);
   }
-  byId("map-hint").textContent = lines.join("\n");
+  // It is read aloud when it is written, so only when it is another one.
+  const text = lines.join("\n");
+  if (byId("map-hint").textContent !== text) byId("map-hint").textContent = text;
 }
 
 async function updateMap() {
@@ -366,18 +352,18 @@ async function updateMap() {
 
 /** What the form is about: `{ action, kind, site, initial }`. */
 let current = null;
-/** Whether the person looks for the landing place of a launch that was just added. */
-let picksLanding = false;
 /** What a tap on the map means while the form is open: `{ hint, onTap(place, site) }`; `site` is what was tapped, if any. */
 let pick = null;
 let placeMarker = null;
 
 function show(id, title) {
-  for (const section of ["start", "place", "form", "send"]) {
+  for (const section of ["placing", "start", "place", "form", "send"]) {
     byId(section).hidden = section !== id && !(id === "send" && section === "form");
   }
   // While a form is open, the map is for its places.
-  byId("find").hidden = ["form", "send"].includes(id);
+  byId("here").hidden = ["form", "send"].includes(id);
+  for (const part of ["find", "add-place"]) byId(part).hidden = !["start", "place"].includes(id);
+  person.goOn();
   title.focus({ preventScroll: true });
   // On a wide screen the panel is beside the map, on a phone below it. The last step comes below the form: with its title
   // alone at the lower edge it would look as if nothing were left to do.
@@ -387,22 +373,74 @@ function show(id, title) {
 function showStart() {
   reset();
   map.closePopup();
-  byId("start-title").textContent = t("Choose a launch, a landing place or a new place");
-  byId("start-intro").textContent = START_INTRO;
   showDrafts();
   show("start", byId("start-title"));
 }
 
-const START_INTRO = byId("start-intro").textContent;
-
-/** After a launch the person can add its landing place, as a contribution of its own. */
-function showLandingChoice() {
-  leaveSent();
-  goToStart();
-  picksLanding = true;
-  byId("start-title").textContent = t("Where is the landing place?");
-  byId("start-intro").textContent = t("Tap it on the map, or tap a square if it is there already.");
+/** The place that the person looks for on the map goes below the ring; `at` is where it is, if that is known. */
+function showPlacing(at) {
+  reset();
+  map.closePopup();
+  if (at) map.setMiddle(L.latLng(at), Math.max(map.getZoom(), ADD_ZOOM));
+  placing.start(opened);
   showHint();
+  show("placing", byId("placing-title"));
+  // On a phone the map and the question fill the screen together.
+  if (isSmall) document.querySelector("main").scrollIntoView({ block: "start" });
+  // It is the map that has to be moved, also with the keys.
+  map.getContainer().focus({ preventScroll: true });
+}
+
+/** The person adds a place, perhaps one that they have searched, or the landing place of the launch before. */
+function startPlacing({ name = "", isLanding = false, at } = {}) {
+  openStep({ name: cleanName(name), isLanding });
+  showPlacing(at);
+  saveStep();
+}
+/** A name as the form takes it. */
+const cleanName = (name) => name.replace(/\s+/gu, " ").trim().slice(0, 100);
+
+/** What the question about a new place says about its surroundings, see placing.js. */
+async function lookAround(place, kinds) {
+  const isChecked = await loadAround(place);
+  const lists = kinds.map((kind) => [kind, sitesNear(kind, place, NEAR_METRES)]).filter(([, sites]) => sites.length > 0);
+  const metres = NEAR_METRES;
+  const nothing = kinds.length > 1 ? t("No launch or landing place is known within {metres} m.", { metres }) : t("No landing place is known within {metres} m.", { metres });
+  const isFree = isChecked && lists.length === 0;
+  return {
+    content: [
+      ...unfinishedHere({ place }, byId("placing-title")),
+      ...(isChecked ? [] : [uncheckedNotice()]),
+      ...(isFree ? [make("p", {}, nothing)] : lists.flatMap(([kind, sites]) => [make("p", {}, NEAR_QUESTIONS[kind]), make("ul", { className: "sites" }, ...siteList(sites))])),
+    ],
+    said: [isChecked ? "" : UNCHECKED, isFree ? nothing : "", ...lists.map(([kind]) => NEAR_QUESTIONS[kind])].filter(Boolean).join(" "),
+    near: lists.map(([kind]) => kind),
+    isChecked,
+  };
+}
+const NEAR_QUESTIONS = { launch: t("These launches are close to it. Is it one of them?"), landing: t("These landing places are close to it. Is it one of them?") };
+
+/** A free spot of the map: says where it is, and offers to add a place there. */
+function showSpot(place) {
+  const add = actionButton(t("Add a place here"), () => startPlacing({ at: place }));
+  const box = make("div", { className: "spot" }, make("p", {}, positionText(place)), add);
+  box.addEventListener("keydown", ({ key }) => {
+    if (key !== "Escape") return;
+    map.closePopup();
+    map.getContainer().focus({ preventScroll: true });
+  });
+  L.popup({ closeButton: false, minWidth: 150 }).setLatLng([place.lat, place.lon]).setContent(box).openOn(map);
+  return add;
+}
+
+/** A position that was typed: the map goes there, and a place that was open is left. */
+function showPosition(place) {
+  if (opened) {
+    openStep(null);
+    showStart();
+  }
+  map.setMiddle(L.latLng(place), Math.max(map.getZoom(), PLACE_ZOOM));
+  showSpot(place).focus({ preventScroll: true });
 }
 
 function removeMarker() {
@@ -422,7 +460,7 @@ function reset() {
   choice = {};
   keepDraft();
   current = null;
-  picksLanding = false;
+  placing.end();
   removeMarker();
   clearLists();
   showHint();
@@ -591,53 +629,9 @@ function actionButton(text, onClick, className = "") {
   return button;
 }
 
-/** Shows a new place with what is close to it, the choice first that the person came for. */
-async function showPlace(place) {
-  const kinds = picksLanding ? ["landing"] : ["launch", "landing"];
-  reset();
-  map.closePopup();
-  placeMarker = dragMarker([place.lat, place.lon], kinds.length === 1 ? "pin landing" : "pin", t("The new place"), (moved) => {
-    Object.assign(place, moved);
-    byId("place-title").textContent = positionText(place);
-  });
-  const isLatest = latest();
-  const update = async () => {
-    const isChecked = await loadAround(place);
-    if (!isLatest()) return;
-    byId("place-details").replaceChildren(
-      ...unfinishedHere({ place }),
-      ...(isChecked ? [] : [uncheckedNotice()]),
-      ...kinds.flatMap((kind) => nearNotice(kind, sitesNear(kind, place, NEAR_METRES), isChecked)),
-    );
-    byId("place-actions").replaceChildren(
-      ...kinds.map((kind) => actionButton({ launch: t("Add a launch here"), landing: t("Add a landing place here") }[kind], () => startForm("add", kind, { place }), "primary")),
-    );
-  };
-  placeMarker.on("dragend", () => {
-    opened = { lat: place.lat, lon: place.lon };
-    saveStep();
-    update();
-  });
-  byId("place-title").textContent = positionText(place);
-  byId("place-share").hidden = true;
-  byId("place-details").replaceChildren(t("Looking for launches and landing places close to it …"));
-  byId("place-actions").replaceChildren();
-  show("place", byId("place-title"));
-  await update();
-}
-
 /** Not all files could be loaded, so nothing is said about how many are close. */
-const uncheckedNotice = () => make("p", { className: "problem" }, t("What is close to it could not be checked. Reload the page to try again."));
-
-function nearNotice(kind, near, isChecked) {
-  if (near.length > 0) {
-    const question = { launch: t("These launches are close to it. Is it one of them?"), landing: t("These landing places are close to it. Is it one of them?") }[kind];
-    return [make("p", {}, question), make("ul", { className: "sites" }, ...siteList(near))];
-  }
-  const metres = NEAR_METRES;
-  const answer = { launch: t("No launch is known within {metres} m.", { metres }), landing: t("No landing place is known within {metres} m.", { metres }) }[kind];
-  return isChecked ? [make("p", {}, answer)] : [];
-}
+const UNCHECKED = t("What is close to it could not be checked. Reload the page to try again.");
+const uncheckedNotice = () => make("p", { className: "problem" }, UNCHECKED);
 
 /** Loads what is around a place, wide enough for the country and the landing places: at least 27 km to each side. */
 function loadAround({ lat, lon }) {
@@ -645,15 +639,23 @@ function loadAround({ lat, lon }) {
   return loadArea({ south: lat - 0.25, north: lat + 0.25, west: lon - width, east: lon + width });
 }
 
-map.on("click", ({ latlng }) => {
+const isTouch = ({ pointerType }) => (pointerType ? pointerType === "touch" : matchMedia("(pointer: coarse)").matches);
+map.on("click", ({ latlng, originalEvent }) => {
   const { lat, lng: lon } = latlng.wrap();
   // An open form has data in it: a tap beside the marker does not throw it away.
   if (current) {
     tapMap(latlng);
     return;
   }
-  if (map.getZoom() < MIN_ZOOMS.launches) map.setView(latlng, map.getZoom() + 3);
-  else openPlace({ lat, lon });
+  if (placing.isOn()) placing.tap(latlng, originalEvent);
+  else if (map.getZoom() < MIN_ZOOMS.launches) map.setView(latlng, map.getZoom() + 3);
+  // A finger that has missed a launch does not want to add one: there a long press is for a spot.
+  else if (!isTouch(originalEvent)) showSpot({ lat, lon });
+});
+map.on("contextmenu", ({ latlng }) => {
+  if (current || placing.isOn() || map.getZoom() < MIN_ZOOMS.launches) return;
+  const { lat, lng: lon } = latlng.wrap();
+  showSpot({ lat, lon });
 });
 map.on("moveend", () => {
   updateMap();
@@ -725,14 +727,26 @@ async function searchOptions(text) {
 
 finder(
   { form: byId("go"), input: byId("go-position"), list: byId("go-list"), said: byId("go-said"), problem: byId("go-problem") },
-  { search: searchOptions, optionOfPosition: (place) => ({ name: positionText(place), detail: t("Show this position"), open: () => openPlace(place) }) },
+  {
+    search: searchOptions,
+    optionOfPosition: (place) => ({ name: positionText(place), detail: t("Show this position"), open: () => showPosition(place) }),
+    optionToAdd: (name, isAmongOthers) => ({
+      name: t("Add “{name}”", { name: cleanName(name) }),
+      detail: isAmongOthers ? t("None of these? Add it as a new place.") : t("Not on the map yet? Add it as a new place."),
+      className: "add",
+      open: () => startPlacing({ name }),
+    }),
+  },
 );
 
 // --- The address and the way back ---
 
 const SAVE_DELAY_MS = 300;
 let saveTimer;
-/** What the address names: `{ id, lat, lon }` of a published place, only the position of a new one, or null at the start. */
+/**
+ * What the page shows: `{ id, lat, lon }` of a published place, which the address names too, or null at the start. For a new place
+ * `{ name, isLanding }`: it is in the middle of the map, and only when its form is open it has its own `lat, lon`.
+ */
 let opened = null;
 /** Whether the current entry of the history is that of a form; it is one more than that of its place. */
 let isFormStep = false;
@@ -761,10 +775,10 @@ function saveStep() {
   history.replaceState(...currentStep());
 }
 
-/** The person opens a place or a form: one entry more, so Back closes it. Of new places only the last one has an entry. */
+/** The person opens a place or a form: one entry more, so Back closes it. */
 function openStep(next, { isForm = false } = {}) {
   saveStep();
-  const isSameEntry = isForm ? isFormStep : !isFormStep && opened && opened.id === next.id;
+  const isSameEntry = isForm ? isFormStep : !isFormStep && opened && next && opened.id === next.id;
   opened = next;
   isFormStep = isForm;
   if (isSameEntry) {
@@ -782,12 +796,6 @@ function openSite(site, { isCentred = false } = {}) {
   openStep(stepOf(site));
   if (isCentred) map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
   showSite(site);
-}
-
-function openPlace(place) {
-  openStep({ lat: place.lat, lon: place.lon });
-  map.setView([place.lat, place.lon], Math.max(map.getZoom(), PLACE_ZOOM));
-  return showPlace(place);
 }
 
 /** The current entry becomes that of the start. */
@@ -888,14 +896,17 @@ function restoreStep() {
   const { state } = history;
   const { view, id = state?.opened?.id } = readAddress(location.hash);
   const known = state?.view ? { zoom: state.view.zoom, centre: [state.view.lat, state.view.lon] } : view;
-  if (known) map.setView(known.centre, known.zoom, { animate: false });
+  if (known) map.setMiddle(L.latLng(known.centre), known.zoom);
   clearTimeout(saveTimer);
   const { lat, lon } = currentView();
   opened = state?.opened ?? (id ? { id, lat, lon } : null);
   isFormStep = Boolean(state?.isFormStep);
   if (id) showById(id, { keepsView: Boolean(state?.view) });
-  else if (opened) showPlace({ lat: opened.lat, lon: opened.lon });
-  else showStart();
+  else if (opened) {
+    const { lat: ownLat, lon: ownLon, name = "", isLanding = false } = opened;
+    opened = { name, isLanding };
+    showPlacing(ownLat === undefined ? undefined : { lat: ownLat, lon: ownLon });
+  } else showStart();
 }
 
 addEventListener("popstate", ({ state }) => {
@@ -1672,6 +1683,8 @@ function keepDraft({ isPrepared = false } = {}) {
   for (const [id, isFilled] of [["text-language", filledTexts().length > 0], ["other-name-language", control("other-name").value.trim() !== ""]]) {
     if (isFilled) changes[`text ${id}`] = control(id).value;
   }
+  // It was searched, not typed into the form, so it is no change there.
+  if (current.name) changes[`text ${control("site-name").id}`] ??= current.name;
   const name = site ? nameOf(site) : control("site-name").value.trim() || positionText(formPlace());
   saveDraft({ id: draftId, action, kind, ...(site && { site: site.id }), place: start, title: `${t(ACTIONS[action](kind))}: ${name}`, isOnGithub, isWithoutContact: hasContact() || current.lacksContact, changes, isPublicIn: publicTests(changedValues(), site?.texts) });
   current.isTouched = false;
@@ -1693,6 +1706,7 @@ function leaveSent() {
 
 /** Puts the changes of a draft into the form that was just opened. What the page or the place no longer has is left out. */
 function applyDraft({ changes, isWithoutContact }) {
+  current.isCountryChosen = `text ${control("country").id}` in changes;
   const marks = Object.fromEntries(Object.entries(wind.get()).flatMap(([state, directions]) => directions.map((direction) => [direction, state])));
   const isRemoved = (name) => changes[name] === "";
   const hasText = (...ids) => ids.some((id) => changes[`text ${id}`]);
@@ -1780,13 +1794,13 @@ function draftQuestion(draft, onDiscard) {
 }
 
 /** The forms for a place that are not finished, for the view of it: also after a reload the person finds them. */
-function unfinishedHere({ site, place }) {
+function unfinishedHere({ site, place }, title = byId("place-title")) {
   const drafts = Object.keys(ACTIONS).flatMap((action) => Object.keys(KINDS).map((kind) => draftFor({ action, kind, site, place }))).filter(Boolean);
   return drafts.map((draft) => {
     const box = make("div", { className: "note" }, make("h3", {}, t("Not finished yet")));
     box.append(...draftQuestion(draft, () => {
       box.remove();
-      byId("place-title").focus();
+      title.focus();
     }));
     return box;
   });
@@ -1817,18 +1831,22 @@ function startForm(action, kind, about) {
   show("place", byId("place-title"));
 }
 
-/** `from` is the id of the draft that this form goes on with. */
-function openForm(action, kind, { site, place }, from) {
+/**
+ * `name` and `isLanding` are what the person has asked for with a new place, `from` is the id of the draft that this form goes on
+ * with.
+ */
+function openForm(action, kind, { site, place, name, isLanding }, from) {
   choice = {};
-  openStep(site ? stepOf(site) : { lat: place.lat, lon: place.lon }, { isForm: true });
+  openStep(site ? stepOf(site) : { lat: place.lat, lon: place.lon, name, isLanding }, { isForm: true });
+  placing.end();
   const draftId = crypto.randomUUID();
   const draft = from && takeDraft(from, draftId);
-  const target = site ?? { ...place, sports: ["paragliding"] };
+  const target = site ?? { ...place, name, sports: ["paragliding"] };
   if (site) removeMarker();
   map.closePopup();
   fillForm(target);
   const { lat, lon } = target;
-  current = { action, kind, site, initial: {}, start: { lat, lon }, draftId, isFromDraft: Boolean(draft), lacksContact: Boolean(draft?.isWithoutContact) };
+  current = { action, kind, site, initial: {}, start: { lat, lon }, draftId, name, isFromDraft: Boolean(draft), lacksContact: Boolean(draft?.isWithoutContact) };
   for (const name of Object.keys(KEPT_LISTS)) {
     kept[name] = [...(target[name] ?? [])];
     showKept(name);
@@ -1836,9 +1854,7 @@ function openForm(action, kind, { site, place }, from) {
   if (action !== "gone") for (const parking of target.parking ?? []) showPublishedParking(parking);
   landingIds = landingIdsOf(target);
   if (action === "add") {
-    // The nearest launch tells the country, close to a border perhaps the wrong one: the person sees it in the form.
-    const [neighbour] = sitesNear("launch", place, COUNTRY_METRES).filter(({ site: it }) => it.country && !isOfOsm(it));
-    control("country").value = neighbour?.site.country ?? "";
+    control("country").value = countryNear(place);
   } else {
     current.initial = formValues();
   }
@@ -1880,6 +1896,26 @@ function openForm(action, kind, { site, place }, from) {
   show("form", byId("form-title"));
 }
 
+/** The nearest launch tells the country, close to a border perhaps the wrong one: the person sees it in the form. */
+function countryNear(place) {
+  const [neighbour] = sitesNear("launch", place, COUNTRY_METRES).filter(({ site }) => site.country && !isOfOsm(site));
+  return neighbour?.site.country ?? "";
+}
+
+/**
+ * The form can be open before all launches that tell the country are loaded, and its place can move. What the person has chosen
+ * or is about to send stays.
+ */
+function fillCountry(place) {
+  const country = control("country");
+  const found = countryNear(place);
+  if (!found || found === country.value || current.isCountryChosen || !byId("send").hidden) return;
+  country.value = found;
+  // It is no change of the person.
+  current.state[`text ${country.id}`] = country.value;
+  showFilled();
+}
+
 /** What of the same kind is close to the place of the form, without itself: `{ near, isChecked }`. */
 async function sitesNearForm(kind, place, id) {
   const isChecked = await loadAround(place);
@@ -1894,6 +1930,7 @@ async function updateNear() {
   if (!about || about.action === "correct" || !place) return;
   const { near, isChecked } = await sitesNearForm(about.kind, place, about.site?.id);
   if (current !== about) return;
+  if (about.action === "add") fillCountry(readPosition(control("position").value) ?? place);
   const intro = {
     add: { launch: t("Close to it are these launches. Add only a different one."), landing: t("Close to it are these landing places. Add only a different one.") },
     gone: {
@@ -1908,17 +1945,24 @@ async function updateNear() {
   );
 }
 
-/** What can follow: after a new launch its landing place, after a report that one is gone the others close to it. */
+/** What can follow: after a new launch its landing place, and what else is close to the place. */
 async function showNext(about, values) {
   byId("send-next").hidden = true;
   byId("send-near").replaceChildren();
   if (about.action === "add" && about.kind === "launch" && !values["place-landings"]) {
     byId("send-near").replaceChildren(
       make("p", {}, t("Do you know its landing place? It is a contribution of its own:")),
-      actionButton(t("Add its landing place"), showLandingChoice),
+      actionButton(t("Add its landing place"), () => addNext({ isLanding: true })),
     );
   }
-  if (about.action !== "gone") return;
+  byId("send").append(byId("send-next"));
+  if (about.action !== "gone") {
+    const here = readPosition(values.position ?? "") ?? about.start;
+    const others = ["launch", "landing"].flatMap((kind) => sitesNear(kind, here, MORE_METRES)).filter(({ site }) => site.id !== about.site?.id)
+      .sort((a, b) => a.distance - b.distance).slice(0, MORE_COUNT);
+    if (others.length > 0) byId("send-near").append(make("p", {}, t("Is something wrong at one of these as well?")), make("ul", { className: "sites" }, ...siteList(others)));
+    return;
+  }
   const { near } = await sitesNearForm(about.kind, about.site, about.site.id);
   if (current !== about || near.length === 0) return;
   byId("send-near").replaceChildren(
@@ -2134,6 +2178,7 @@ function changed() {
 }
 
 form.addEventListener("input", ({ target }) => {
+  if (target === control("country")) current.isCountryChosen = true;
   if (CONTACT_FIELDS.includes(target.id)) {
     // The consent was for the contact that stood here before.
     byId("contact-consent").checked = false;
@@ -2195,6 +2240,8 @@ form.addEventListener("submit", (event) => {
 byId("send").addEventListener("sent", () => {
   form.hidden = true;
   byId("send-next").hidden = false;
+  // It comes before the list of the contributions.
+  byId("send-state").after(byId("send-next"));
   byId("changes").hidden = true;
   forgetDraft();
   reset();
@@ -2222,6 +2269,15 @@ byId("another").addEventListener("click", () => {
   leaveSent();
   goToStart();
 });
+/** One more contribution, of its own. */
+function addNext(asked) {
+  leaveSent();
+  goToStart();
+  startPlacing(asked);
+}
+byId("add-more").addEventListener("click", () => addNext());
+byId("add-place").addEventListener("click", () => startPlacing());
+byId("placing-cancel").addEventListener("click", leave);
 
 async function copy(text, result = byId("copy-result")) {
   try {

@@ -25,7 +25,7 @@ const GERMAN = {
 
 test("a text without a translation is shown in English, with its values", () => {
   for (const { t, plural } of [translator("en"), translator("de", {})]) {
-    assert.equal(t("No launch is known within {metres} m.", { metres: 300 }), "No launch is known within 300 m.");
+    assert.equal(t("No launch is known within {metres} m.", { metres: 300 }), "No launch is known within 300\u00a0m.", "a number and its unit stay in one line");
     assert.deepEqual([1, 0, 21].map((count) => plural(count, "{count} result", "{count} results")), ["1 result", "0 results", "21 results"]);
     assert.equal(t("constructor"), "constructor");
   }
