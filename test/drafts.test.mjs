@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
 import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "../site/contribute/drafts.js";
-import { cleanValues, textKey } from "../site/contribute/form.js";
+import { cleanValues, textKey, textOfKey } from "../site/contribute/form.js";
 import { publicTests, withoutContacts } from "../site/contribute/personal-data.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -141,4 +141,12 @@ test("a storage that is off, full or has something else in it does no harm", () 
   assert.equal(takeDraft("a", "b"), undefined);
   assert.deepEqual(readDrafts(), []);
   delete globalThis.localStorage;
+});
+
+test("a draft finds its text again when the language of the text has become known", () => {
+  const texts = [{ source: "pge", lang: "de", text: "Steile Wiese" }, { source: "pge", lang: "en", text: "Steep meadow" }];
+  const unknown = textKey({ ...texts[0], lang: "und" });
+  assert.equal(textOfKey(texts, unknown), texts[0]);
+  assert.equal(textOfKey(texts, textKey(texts[1])), texts[1]);
+  assert.equal(textOfKey(texts, textKey({ ...texts[0], text: "Flache Wiese" })), undefined);
 });
