@@ -47,8 +47,10 @@ The form asks for your consent to this text:
 
 ## Languages and translations of the texts
 
-The language of a text or its machine translation is wrong or missing? [Languages and translations of the
-texts](docs/translating.md) says how you or your AI agent add or repair them, in a pull request.
+The texts of the launches need translations into many languages. Your AI agent can take a large part of a language, translate it
+and open a pull request: [Translate with a language model](docs/machine-translation/README.md)
+is the guide for it. You look at the result before it is sent. [Languages and
+translations of the texts](docs/translating.md#languages-and-repairs-by-hand) says how to repair a wrong one.
 
 ## Pull requests
 

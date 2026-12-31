@@ -158,7 +158,7 @@ and that file:
 - Any text can be without a translation. No machine has translated those in `und` and those of OpenStreetMap, and mostly none where
   the source has a text in that language in the same topic. People can translate all of them.
 
-**A machine translation is unreliable.** One language model has made it and another one has checked it; no person has.
+**A machine translation is unreliable.** A language model has made it.
 It can mislead a pilot and lead to danger, so use it at your own risk. An app that shows it marks it as a machine
 translation. With every translation keep the original at hand.
 

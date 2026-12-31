@@ -1,0 +1,53 @@
+# Glossary: into English
+
+## From French
+
+- interdit, à proscrire → forbidden, do not
+- déconseillé → not recommended
+- sauf; sauf si → except; unless
+- N, NE, E, SE, S, SO, O, NO; ONO → N, NE, E, SE, S, SW, W, NW; WNW. “NO” is never the word “no”. The names of map sheets stay: “IGN 3330 O”
+- en secteur Sud, of the weather → in southerly winds
+- vent de X ou Y fort → X or strong Y wind
+- vent météo → meteo wind: the general wind, not the local breeze and not “prevailing”
+- brise, régime de brise → the local breeze; valley or sea breeze only where the text shows which
+- brise montante, descendante → up-valley, down-valley breeze; on a slope upslope, downslope
+- sous le vent → in the lee
+- rouleau → rotor
+- dusts → dust devils
+- vent de travers; travers gauche → crosswind; crosswind from the left
+- confluence → convergence
+- déco, décollage → launch
+- atterro, atterrissage → landing place; landing for the act
+- repose au sommet, au déco → top landing, landing back at launch
+- face voile; dos voile → reverse launch; forward launch
+- gonflage → ground handling; as a part of launching, inflation of the wing
+- gratter → scratch for lift
+- finesse → glide ratio
+- dénivelé → height difference
+- vol de pente → ridge soaring
+- contre-pente, of a landing → uphill
+- PTU, PTS, PTL → U-shaped, S-turn, L-shaped approach
+- figures → aerobatic manoeuvres
+- parapente; delta; rigide → paraglider; hang glider; rigid wing
+- PUL → ultralight gliders: paragliders and hang gliders
+- biplace → tandem
+- treuil → winch
+- manche à air → windsock
+- balise, balise météo → weather station
+- ligne, of electricity → power line
+- CATEX → avalanche-blasting cableway
+- télécabine; téléphérique; télésiège → gondola; cable car; chairlift
+- pentu → steep
+- à l'aplomb → vertically above
+- 300m/sol; 820m/mer → 300m above ground; 820m above sea level
+- 400 ml, of a length → 400 m
+- conventionné → covered by an agreement
+- pré de fauche → hay meadow
+- parc, for animals → enclosure
+- arrêté municipal, préfectoral → order of the mayor, of the prefect
+- APPB → protected-biotope order (APPB)
+- brevet de pilote; confirmé → pilot certificate (brevet de pilote); advanced
+- licencié → member with a licence of the federation
+- ayants droit → people with access rights
+- PMR → people with reduced mobility
+- WE; JF; SDJF → weekends; public holidays; Saturdays, Sundays and public holidays

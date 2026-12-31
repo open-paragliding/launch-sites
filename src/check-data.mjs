@@ -9,6 +9,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
+import { checkContributed } from "./contributed.mjs";
 import { CORRECTIONS_FOLDER, changedTextsOf, correctionsFileErrors } from "./corrections.mjs";
 import { count, day, fieldErrors, filledText, isObject, matches, optional, text, timestamp, valueErrors } from "./fields.mjs";
 import { LANGUAGE_FILES, needlessMarks } from "./languages.mjs";
@@ -30,7 +31,7 @@ import {
   SOURCES_DIR,
 } from "./source.mjs";
 import { checkTextFiles } from "./text-files.mjs";
-import { checkTranslations, TRANSLATIONS_FOLDER } from "./translations.mjs";
+import { checkTranslations, chooseTranslations, languageFolders, TRANSLATIONS_FOLDER } from "./translations.mjs";
 
 const MAX_PRINTED_ERRORS = 50;
 
@@ -263,7 +264,17 @@ async function main() {
   printResult("matching/decisions.json", errors);
   // Only notices: an import or a contribution can cause them.
   for (const notice of needlessMarks(input.sources, input.languages)) console.warn(`  - ${LANGUAGE_FILES.folder}/${notice}`);
-  if (errors.length === 0) for (const notice of makeSets(input).flatMap(positionNotices)) console.warn(`  - ${notice}`);
+  if (errors.length > 0) return;
+  const sets = makeSets(input);
+  for (const notice of sets.flatMap(positionNotices)) console.warn(`  - ${notice}`);
+  const contributedErrors = [];
+  for (const lang of await languageFolders(root)) {
+    const { wanted } = chooseTranslations(sets, lang, { machine: new Map(), people: new Map() });
+    const { errors: found, notices } = await checkContributed(root, lang, wanted);
+    contributedErrors.push(...found);
+    for (const notice of notices) console.warn(`  - ${notice}`);
+  }
+  printResult("contributed translations", contributedErrors);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

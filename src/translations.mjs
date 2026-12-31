@@ -3,6 +3,7 @@
 //
 //   translations/<lang>/<source>.json         by a machine: "<id>": "Steep meadow". src/update-translations.mjs writes them.
 //   translations/<lang>/people/<source>.json  by people: "<id>": { "text", "date", "issue" }
+//   translations/<lang>/contributed/          by the machines of other people, for all sources, see src/contributed.mjs
 //
 // Nothing here translates. A machine has none for a text in an unknown language: src/languages.mjs has to know it first.
 // src/formats/translations.mjs publishes them. The sets never have them: contributions and corrections are compared with sets.
@@ -11,33 +12,17 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 
 import { isSameLanguage, UNKNOWN_LANGUAGE } from "../site/contribute/form.js";
-import { fieldsWithContact } from "../site/contribute/personal-data.js";
-import { isPlain } from "./clean.mjs";
+import { CONTRIBUTED, readContributed } from "./contributed.mjs";
 import { day, fieldErrors, text as isText } from "./fields.mjs";
-import { cleanText, isLanguage } from "./model.mjs";
-import { isOfOrganisation } from "./organisation-contacts.mjs";
+import { isLanguage } from "./model.mjs";
 import { isMissing } from "./source.mjs";
 import { checkTextFiles, collectTexts, idInLanguage, readTextFiles } from "./text-files.mjs";
+import { hasOtherContact, translationTextErrors } from "./translation-texts.mjs";
 
 export const TRANSLATIONS_FOLDER = "translations";
 const PEOPLE = "people";
 /** The sets that get no machine translations. */
 const UNTRANSLATED_SETS = ["osm"];
-/** Any tag, also those that no source has: "<15 km/h" is none. */
-const TAG = /<[a-z/!]/iu;
-/** Control characters but the end of a line and the tab, private ones, and the one for a letter that was lost. */
-const BAD_SIGN = /(?![\n\t])\p{Cc}|\p{Co}|\uFFFD/u;
-
-/** Checks a translation as the texts of the sources are checked. The errors do not repeat it: it can hold a contact. */
-export function translationTextErrors(text) {
-  if (typeof text !== "string" || cleanText(text) === undefined) return ["is empty or no text"];
-  const errors = [];
-  if (cleanText(text) !== text) errors.push("has white space around it or other line ends");
-  if (!isPlain(text) || TAG.test(text)) errors.push("has markup");
-  if (BAD_SIGN.test(text)) errors.push("has signs that cannot be shown");
-  if (fieldsWithContact([{ field: "text", text }], isOfOrganisation).length > 0) errors.push("has contact data");
-  return errors;
-}
 
 const PERSON_FIELDS = { text: isText, date: day, issue: (value) => Number.isSafeInteger(value) && value > 0 };
 function personErrors(entry) {
@@ -45,14 +30,8 @@ function personErrors(entry) {
   return errors.length > 0 ? errors : translationTextErrors(entry.text);
 }
 
-/** Whether a translation has a contact that its original does not have: it would be that of somebody else. */
-export function hasOtherContact(text, original) {
-  const bare = (value) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  return fieldsWithContact([{ field: "text", text }], (contact) => bare(original).includes(bare(contact))).length > 0;
-}
-
 /** The kinds of files of a language, for src/text-files.mjs. */
-export const machineFiles = (lang) => ({ folder: `${TRANSLATIONS_FOLDER}/${lang}`, others: [PEOPLE], valueErrors: translationTextErrors });
+export const machineFiles = (lang) => ({ folder: `${TRANSLATIONS_FOLDER}/${lang}`, others: [PEOPLE, CONTRIBUTED], valueErrors: translationTextErrors });
 export const peopleFiles = (lang) => ({ folder: `${TRANSLATIONS_FOLDER}/${lang}/${PEOPLE}`, valueErrors: personErrors });
 
 /** Fails for what is no language that a text can be translated into. */
@@ -61,7 +40,7 @@ export function assertLanguage(lang) {
 }
 
 /** The names in the folder of the translations: a folder for each language. */
-async function languageFolders(root) {
+export async function languageFolders(root) {
   const names = await readdir(path.join(root, TRANSLATIONS_FOLDER)).catch((error) => {
     if (isMissing(error)) return [];
     throw error;
@@ -69,16 +48,20 @@ async function languageFolders(root) {
   return names.filter((name) => name !== "LICENSE.md").sort();
 }
 
-/** The stored translations by their language, as `{ machine, people }`: the entries by the source and the id of the text. */
+/** The stored translations by their language, as `{ machine, people, contributed }`: the entries by the source and the id of the text, and the files of readContributed. */
 export async function readTranslations(root, sources) {
   const languages = await languageFolders(root);
   languages.forEach(assertLanguage);
   return new Map(await Promise.all(languages.map(async (lang) => [
-    lang, { machine: await readTextFiles(root, machineFiles(lang), sources), people: await readTextFiles(root, peopleFiles(lang), sources) },
+    lang, {
+      machine: await readTextFiles(root, machineFiles(lang), sources),
+      people: await readTextFiles(root, peopleFiles(lang), sources),
+      contributed: await readContributed(root, lang),
+    },
   ])));
 }
 
-/** Checks all files of the translations. `keys` are the keys of the sources. */
+/** Checks all files of the translations but the contributed ones, which need the texts: checkContributed. `keys` are the keys of the sources. */
 export async function checkTranslations(root, keys) {
   const errors = [];
   for (const lang of await languageFolders(root)) {
@@ -111,21 +94,25 @@ function textsToTranslate(entries, into) {
  *
  * - `wanted`: the texts that a machine should translate, as `{ id, lang, topic, text, sources }`, see collectTexts;
  * - `choose` gives the translation of an entry of `texts` as `{ text, isByPerson }`, or undefined. The latest by a person counts,
- *   in the file of whichever source: an import can bring the words of a correction. Else that of the machine for a source that wants it.
+ *   in the file of whichever source: an import can bring the words of a correction. Else that of the machine for a source that wants it,
+ *   else the first contributed one.
  *
- * `stored` is `{ machine, people }` of the language, as in readTranslations. The sources count in their order.
+ * `stored` is `{ machine, people, contributed }` of the language, as in readTranslations. The sources count in their order.
  */
-export function chooseTranslations(sets, into, { machine, people }) {
+export function chooseTranslations(sets, into, { machine, people, contributed = [] }) {
   const places = sets.filter(({ id }) => !UNTRANSLATED_SETS.includes(id)).flatMap(({ launches, landings }) => [...launches, ...landings]);
   const wanted = collectTexts(places, {
     idOf: idInLanguage, choose: (entries) => textsToTranslate(entries, into), describe: ({ topic, entry }) => ({ lang: entry.lang, topic }),
   });
   const wanting = new Map(wanted.map(({ id, sources }) => [id, sources]));
+  // The first file counts: the last entry for an id stays in a Map.
+  const byOthers = new Map(contributed.toReversed().flatMap(({ content }) => Object.entries(content.translations)));
   const choose = ({ lang, text: original }) => {
     if (isSameLanguage(lang, into)) return undefined;
     const id = idInLanguage({ lang, text: original });
     const latest = [...people.values()].flatMap((entries) => entries[id] ?? []).reduce((best, it) => (best?.date >= it.date ? best : it), undefined);
-    const text = latest?.text ?? [...machine].filter(([key]) => wanting.get(id)?.has(key)).flatMap(([, entries]) => entries[id] ?? [])[0];
+    const text = latest?.text ?? [...machine].filter(([key]) => wanting.get(id)?.has(key)).flatMap(([, entries]) => entries[id] ?? [])[0]
+      ?? (wanting.has(id) ? byOthers.get(id) : undefined);
     if (text === undefined) return undefined;
     if (hasOtherContact(text, original)) throw new Error(`The translation ${into} ${id} has a contact that its original does not have`);
     return { text, isByPerson: latest !== undefined };

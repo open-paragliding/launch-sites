@@ -19,4 +19,4 @@ of that set.
 What they translate stays under the licence of its source, see [LICENSE-DATA.md](../LICENSE-DATA.md): name the source
 when you use them.
 
-[Languages and translations of the texts](../docs/translating.md) says how they are made and how to add some.
+[Translate with a language model](../docs/machine-translation/README.md) says how they are made and how to add some.
