@@ -1,0 +1,27 @@
+[
+  {
+    "id": "97",
+    "place": "launch",
+    "name": "Ftea",
+    "lat": 31.85399,
+    "lon": 65.25996,
+    "country": "AF",
+    "launchBy": [
+      "hill"
+    ],
+    "sports": [
+      "paragliding"
+    ],
+    "texts": {
+      "access": [
+        {
+          "source": "own",
+          "lang": "en",
+          "text": "Ggg"
+        }
+      ]
+    },
+    "observed": "2027-01-01",
+    "issue": 97
+  }
+]
