@@ -16,7 +16,7 @@ import { ADD_ZOOM, keepMiddle, ON_METRES, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
 import { askOfLink, BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, RING, stepsOf, topicsIn, wayBack } from "./steps.js";
-import { publishedText, topicName, topicsOf, translatedText, translationOf } from "./texts.js";
+import { publishedText, textsBesideEdited, topicName, topicsOf, translatedText, translationOf } from "./texts.js";
 import { translationLoader } from "./translations.js";
 import { WIND_STATES, windChanges, windControl, windRose, windText } from "./wind.js";
 
@@ -859,9 +859,8 @@ const topicTexts = (topics, shown) =>
       return element;
     })));
 
-/** Puts the translations in the place of the texts when they arrive. Without them the originals stay. */
-function translateTexts(site, shown) {
-  const isLatest = latest();
+/** Puts the translations in the place of the texts when they arrive, as long as they are shown. Without them the originals stay. */
+function translateTexts(site, shown, isLatest = latest()) {
   const { layer, area } = homes.get(site) ?? {};
   if (!area) return;
   let open = shown;
@@ -1979,9 +1978,11 @@ function tellLanguage() {
 }
 control("text-language").addEventListener("input", tellLanguage);
 const filledTexts = () => Object.keys(TEXT_TOPICS).filter((id) => textIn(id) !== "" && !isTextUnchanged(id));
+const editedText = (id) => ({ lang: control("text-language").value, key: editedTexts[id]?.key });
 /** The published texts that the text in a field replaces. */
-const replacedBy = (id) =>
-  replacedTexts(publishedTexts(id, current.site), { lang: control("text-language").value, key: editedTexts[id]?.key });
+const replacedBy = (id) => replacedTexts(publishedTexts(id, current.site), editedText(id));
+/** The published texts that stay beside the one that is edited in a field. */
+const othersBeside = (id) => textsBesideEdited(publishedTexts(id, current.site), editedText(id));
 
 const SHORT_TEXT = 300;
 /** Shows the published texts above their field, each with a button to edit it, and below the field what becomes of them. */
@@ -2066,6 +2067,30 @@ function showEffects() {
     const text = sentences.filter(Boolean).join(" ");
     if (effect.textContent !== text) effect.textContent = text;
   }
+}
+
+/**
+ * Who edits a text sees the others on its topic below, translated as on the page of the place: they can be outdated too. The check
+ * asks for that where it can be written. What is shown stays as it is until other texts belong there.
+ */
+function showOtherTexts() {
+  const changedTexts = filledTexts().filter((id) => !isLanguageTold(id));
+  const languages = languagesOf(changedTexts.flatMap(othersBeside));
+  byId("basis-others").textContent = languages && t("If another text on the topic ({languages}) is outdated too, write so here.", { languages });
+
+  const { part: id, site } = current;
+  if (!Object.hasOwn(TEXT_TOPICS, id)) return;
+  const box = byId("other-texts");
+  const others = othersBeside(id);
+  const key = [site?.id, id, ...others.map(textKey)].join(" ");
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  const shown = others.map((entry) => ({ entry, element: publishedText(entry, languageName) }));
+  const topic = make("div", { className: "topic" }, ...shown.flatMap(({ entry, element }) => [make("p", { className: "hint" }, t("There is also a text ({language}):", { language: languageOf(entry) })), element]));
+  box.replaceChildren(...(others.length > 0 ? [topic] : []));
+  if (others.length === 0) return;
+  foldTexts(box);
+  translateTexts(site, shown, () => topic.isConnected);
 }
 
 /** From so many characters before the limit on, a text shows how long it is. */
@@ -2206,6 +2231,7 @@ function refresh() {
   updateFound();
   updateDragging();
   showRows();
+  showOtherTexts();
   clearTimeout(draftTimer);
   current.isTouched = true;
   draftTimer = setTimeout(keepDraft, DRAFT_DELAY_MS);
@@ -3017,6 +3043,7 @@ function showPart(from) {
   showRows();
   if (part === "check") openSending();
   show("form", byId("task-title"));
+  showOtherTexts();
   if (placeMarker && MAP_PARTS.includes(part)) map.panTo(placeMarker.getLatLng(), { animate: false });
   if (part === "place-landings") {
     if (landingIds.length === 0) openChoice();

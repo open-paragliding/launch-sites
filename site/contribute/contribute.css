@@ -301,8 +301,8 @@ details { margin: 0.35rem 0; }
 #contact-hint { margin-bottom: 0.75rem; }
 .published-texts > summary { min-height: 2.75rem; padding-block: 0.6rem; }
 .published-texts button { margin-bottom: 0.75rem; }
-.text-effect:empty { display: none; }
-.text-effect { color: var(--ink); }
+.text-effect:empty, #basis-others:empty { display: none; }
+.text-effect, #basis-others { color: var(--ink); }
 .change { display: grid; grid-template-columns: minmax(4rem, max-content) minmax(0, 1fr); gap: 0.5rem; margin-top: 0.25rem; white-space: pre-line; }
 .change .when, .change.before { color: var(--ink-soft); }
 .change > div { max-height: 15rem; overflow-y: auto; }
