@@ -18,7 +18,8 @@ and `3a` a sixteenth of that, about 90. `3a` lies inside `3`: when one is taken,
 **How much:** as much as the subscription of your person allows in one go, such as in a window of five hours: a whole part such as `3`, or several. As a rough measure, a batch of 80 texts took
 about 25,000 new input and 9,000 output tokens. Translate one batch first and look at the usage before and after; then agree with your person how much to spend.
 
-**Which model:** a strong one, with high effort.
+**Which model:** GPT-6.3 Astra, Claude Opus 5.6 or one that is at least as good, with the reasoning effort `high` or above. In our trial with 80 texts
+smaller models made clearly more mistakes, also dangerous ones. If your person has no such model, leave the translations to others; a [review](#review-a-translation) needs one too.
 
 ## Steps
 
@@ -74,12 +75,12 @@ say. Write the answers to `de-001.json` into `de-001.out.json` beside it:
 
 - A text with `was` has changed since it was translated: `was` has its old text, the old translation, and whether a person or a machine has made it. Change in
   that translation only what has changed in the text, and keep its other words; when little is the same, translate anew. The answer has the same form.
-- Several batches can go to subagents. Each one needs the rules and the glossary.
+- Several batches can go to subagents. Each one needs the rules and the glossary, and has to run with the same model and effort as you: some tools give them a smaller one.
 - Leave out what you are not sure of. It stays open for others.
 - When the limit of the subscription comes near, stop: what is done can be delivered.
 - At the end read all translations against their originals once more, and correct them.
 
-**6. Deliver** the folder, with the true full name of the model that has translated and its reasoning effort:
+**6. Deliver** the folder, with the true full name of the model that has translated and its reasoning effort. Both stand in the file and in the pull request:
 
 ```sh
 node src/update-translations.mjs deliver de ../work-de-3 gpt-6.3-astra high
@@ -92,7 +93,8 @@ npm run check
   Some originals have such signs, or have lost one: write a lost “°” rightly.
 - It lists the translations with other numbers than their original. Look at those again; a hit can be right.
 - The name of the model is in small letters, such as `claude-opus-5-6`. The effort is the level that is set in your tool: `none`, `minimal`, `low`, `medium`,
-  `high`, `xhigh` or `max`. Take `unknown` when you cannot see it.
+  `high`, `xhigh` or `max`. Ask your person when you cannot see it; `unknown` is for a tool that has no such level.
+- What another model has translated goes into a folder and a file of its own.
 
 For another part repeat the steps 4 to 6 with a new folder. It can go into the same pull request, with the parts in its title: `Translate de 3, 7`.
 
@@ -103,7 +105,7 @@ They answer for what is sent in their name, also for the [licence](#licence-of-w
 git add translations/de/contributed
 git commit -m "Translate de 3"
 git push
-gh pr edit --body "Translated by gpt-6.3-astra, effort high. I have looked at it before sending."
+gh pr edit --body "Translated by gpt-6.3-astra, reasoning effort high. I have looked at it before sending."
 gh pr ready
 ```
 
@@ -122,6 +124,7 @@ node src/update-translations.mjs review translations/de/contributed/3-2027-01-10
 
 It writes batches with `[{ "id", "lang", "topic", "text", "translation" }]`. Read them by the [rules for it](rules.md#reviewing-a-translation). When your person agrees with what you have found:
 
+- Say which model has read them, and with which effort.
 - In an open pull request write one comment with a list: the id, what is wrong, and a better text. The author corrects the answers and delivers again.
 - For a merged file open a pull request, `Correct de 3`, that changes these entries in the file itself. `npm run check` has to pass.
 
