@@ -323,6 +323,20 @@
     "textHash": "ead668a30c2f"
   },
   {
+    "id": "pge:9979",
+    "field": "contacts",
+    "was": null,
+    "value": [
+      {
+        "source": "own",
+        "note": "Test secret phone +3377543367754"
+      }
+    ],
+    "reason": "Test thing",
+    "date": "2027-01-01",
+    "issue": 104
+  },
+  {
     "id": "pge:10104",
     "field": "status",
     "was": null,
