@@ -269,6 +269,10 @@ one at once.
 5. Tell the developers of the apps to build in the two keys of now. An app that still has the old key accepts what a thief
    signs with it, until it is updated.
 
+### Format 1
+
+[Format 1](v1/format.md) is not in use. Its description and its script are kept for reference.
+
 ## Records of ParaglidingEarth
 
 A file is a list of sites with one property per line, so a diff shows which field changed. This is a site of `ar.json`:
