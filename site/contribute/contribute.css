@@ -419,12 +419,20 @@ h4 { font-size: 1rem; margin: 1rem 0 0.5rem; }
 #account-name, #confirm-text { overflow-wrap: anywhere; }
 #sign-in button, #sign-in input { width: 100%; margin-bottom: 0.5rem; }
 #sign-in label { margin-top: 0.75rem; }
-:is(#sign-out, #send-about .link, #form-place .link) { min-height: 0; padding-block: 0.3rem; margin-block: -0.3rem; }
+:is(#sign-out, #form-place .link) { min-height: 0; padding-block: 0.3rem; margin-block: -0.3rem; }
 #confirm .row { gap: 0 1.25rem; }
 #confirm-waiting::before { content: ""; display: inline-block; width: 1rem; height: 1rem; margin-inline-end: 0.5rem; vertical-align: -0.15rem; border: 2.5px solid var(--rule); border-top-color: var(--ink); border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) { #confirm-waiting::before { animation: turn 1.2s linear infinite; } }
 @keyframes turn { to { transform: rotate(1turn); } }
-#draft blockquote { margin-bottom: 0.25rem; font-size: 0.95rem; }
+#account blockquote { margin-bottom: 0.25rem; font-size: 0.95rem; }
+:is(#draft, #agreement) summary { box-sizing: border-box; min-height: 2.75rem; padding-block: 0.6rem; }
+/* Below the check: what the person knows already, and the button. */
+#send-here:not(:empty) { border-top: 1px solid var(--rule); padding-top: 0.5rem; }
+#send-here :is(#draft, #signed-in > p) { color: var(--ink-soft); font-size: 0.9rem; }
+#terms { margin: 0; }
+#agree-title { margin-top: 0.5rem; }
+#agreement p { margin-block: 0.5rem; }
+#agree { width: 100%; margin-block: 0.25rem 1rem; }
 
 /* What is done and what comes next, with numbers. */
 #steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
@@ -454,7 +462,7 @@ fieldset .entries button { margin-top: 0; }
 .entries button { min-height: 2.75rem; margin-top: 0.35rem; }
 button:disabled, [aria-disabled="true"] { opacity: 0.55; cursor: default; }
 
-/* The way of a contribution: the list of what is known, one topic at a time, the check, the sending. */
+/* The way of a contribution: the list of what is known, one topic at a time, the check with the button that sends. */
 #task-head { display: flex; align-items: flex-start; margin-left: -0.75rem; }
 /* Its first line is in the middle of the arrow. */
 #task-title { flex: 1; margin: 0; padding: 0.56rem 0 0.3rem 0.25rem; font-size: 1.3rem; line-height: 1.25; }
@@ -463,14 +471,16 @@ button:disabled, [aria-disabled="true"] { opacity: 0.55; cursor: default; }
 #steps li { position: relative; display: flex; align-items: center; gap: 0.35rem; }
 #steps li:not(:last-child)::after { content: ""; position: absolute; right: -1.2rem; width: 0.8rem; border-top: 1px solid var(--ink-soft); }
 #steps .now { font-weight: 700; }
-/* On a phone four steps have room for the name of one. */
-@media (max-width: 30rem) {
-  #steps:has(li:nth-child(4)) { column-gap: 1.2rem; }
-  #steps:has(li:nth-child(4)) li:not(:last-child)::after { right: -0.95rem; width: 0.7rem; }
-  #steps:has(li:nth-child(4)) li:not(.now) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* On a narrow phone three steps have room for the name of one. */
+@media (max-width: 26rem) {
+  #steps:has(li:nth-child(3)) li:not(.now) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+/* One step alone needs no number. */
+#steps:not(:has(li:nth-child(2))) { display: none; }
 #form, #send { display: flex; flex-direction: column; }
 #form > *, #send > * { flex: none; }
+/* In the check the bar stays in view along the whole of it. */
+#form[data-part="check"]:not([hidden]) + #send:not([hidden]) { display: contents; }
 #form .bar, #send .bar { margin-inline: -1rem; padding-inline: 1rem; }
 :is(#form-intro, #send-state, #ask-state, .notice):empty { display: none; }
 .notice { font-weight: 700; }
@@ -509,6 +519,8 @@ button:disabled, [aria-disabled="true"] { opacity: 0.55; cursor: default; }
 @media (min-width: 60rem) {
   #task-head, #steps { background: var(--paper); }
   #form, #send { min-height: calc(100vh - 13rem); }
+  #form[data-part="check"] { min-height: 0; }
+  #task:has(> #form[data-part="check"]:not([hidden])) { display: flex; flex-direction: column; min-height: calc(100vh - 7.5rem); }
 }
 @media (max-width: 59.99rem) {
   /* The page begins with what the person does: the title of the page is for the start, and so are its last lines. */
@@ -526,6 +538,7 @@ button:disabled, [aria-disabled="true"] { opacity: 0.55; cursor: default; }
   /* The buttons are at the bottom, also below a short page. */
   :is([data-view="ask"], [data-view="form"], [data-view="send"]) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
   :is([data-view="ask"], [data-view="form"], [data-view="send"]) :is(main, #panel, #task:not([hidden]), #form:not([hidden]), #send:not([hidden])) { display: flex; flex-direction: column; flex: 1 0 auto; }
+  #task #form[data-part="check"] { flex: none; }
   #place { display: flex; flex-direction: column; min-height: 100svh; margin-top: -1rem; }
   #place-more { flex: none; width: 5rem; min-height: 1.5rem; margin: 0 auto; padding: 0; border: 0; }
   #place-more::before { content: ""; width: 2.6rem; height: 5px; border-radius: 3px; background: var(--ink-soft); }

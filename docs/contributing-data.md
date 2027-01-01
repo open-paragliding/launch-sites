@@ -156,12 +156,14 @@ tab that still has the old form keeps what it changes as another draft. The same
 from whichever tab it is sent, until it is withdrawn or refused. What the page shows before sending is what goes into
 the queue, with contact data already removed from the texts.
 
-Looking at the map needs no account. Whoever wants to correct or add a place signs in first and then comes to what they have
-pressed, also after the page was loaded anew, in another language or through the link of an e-mail. That link has only the
-action and the id of the place in its address, such as `?ask=wind&place=pge:11216`, so that it works in another browser too; for
-a new place it has only `?ask=add`, and where the map was stays in the browser. A place of OpenStreetMap is in no list of ids,
-so another browser signs the person in and then asks them to choose it on the map. The way and its steps are in
-[`steps.js`](../site/contribute/steps.js).
+Looking at the map needs no account. Whoever wants to correct or add a place signs in first, agrees to the licence once and
+then comes to what they have pressed, also after the page was loaded anew, in another language or through the link of an
+e-mail. That link has only the action and the id of the place in its address, such as `?ask=wind&place=pge:11216`, so that it
+works in another browser too; for a new place it has only `?ask=add`, and where the map was stays in the browser. A place of
+OpenStreetMap is in no list of ids, so another browser signs the person in and then asks them to choose it on the map. The
+last step is the check of the changes: the account stands below it, and “Send” there sends at once. The way and its steps are
+in [`steps.js`](../site/contribute/steps.js). The browser remembers the agreement by the account and the text, see
+[`agreement.js`](../site/contribute/agreement.js); each contribution is sent with the text.
 
 The page sends the contribution into a queue in Firestore, the database of the Firebase project
 `open-launches`. The workflow [Queue](../.github/workflows/queue.yml) empties it, usually every ten minutes: it checks each

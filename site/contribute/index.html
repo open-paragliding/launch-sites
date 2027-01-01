@@ -338,10 +338,7 @@
 </form>
 
 <section id="send" hidden>
-<p id="send-about"><strong></strong> <span></span> <button type="button" class="link">Show</button></p>
-<p id="send-notice" class="notice"></p>
-<div id="send-close"></div>
-<p id="send-state" role="status"></p>
+<p id="send-state" role="status" tabindex="-1"></p>
 <div id="send-here"></div>
 <div id="sent" hidden>
 <p>After moderation it goes into the open database that apps and websites use, and appears on the map.</p>
@@ -354,7 +351,7 @@
 <button type="button" id="add-more" class="link">Add another place here</button>
 </div>
 <div class="bar" id="send-bar">
-<p id="send-left" role="status"></p>
+<p id="send-count" role="status"></p>
 <button type="button" id="queue-send" class="primary">Send</button>
 <button type="button" id="another" class="primary">Back to the map</button>
 </div>
@@ -418,12 +415,23 @@
 </div>
 </div>
 
+<div id="agreement" hidden>
+<h4 id="agree-title" tabindex="-1">Agree to the licence once</h4>
+<p>It applies to everything that you send here.</p>
+<blockquote id="consent"></blockquote>
+<div id="consent-english" class="english"></div>
+<p>What you send is moderated before it is published. Everybody can read it.</p>
+<button type="button" id="agree" class="primary" aria-describedby="consent"></button>
+</div>
+
 <div id="signed-in" hidden>
 <div id="draft" hidden>
-<p>What you send is moderated before it is published. Everybody can read it. You send it under this licence:</p>
-<blockquote id="consent"></blockquote>
-<label class="check"><input type="checkbox" id="agree"> <span>I agree to this licence</span></label>
-<div id="consent-english" class="english"></div>
+<p id="terms"></p>
+<details>
+<summary>What you have agreed to</summary>
+<blockquote id="agreed"></blockquote>
+<div id="agreed-english" class="english"></div>
+</details>
 </div>
 <p>Signed in as <strong id="account-name"></strong>. Others do not see this, only your contributor number. <button type="button" id="sign-out" class="link">Sign out</button></p>
 <div id="account-manage">
@@ -438,7 +446,7 @@
 <li><strong>The link to sign in, in an e-mail.</strong> It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it does not say where that is.</li>
 <li><strong>GitHub, public.</strong> What you write in a contribution, and your number, for example “contributor 7”.</li>
 <li><strong>This site, public.</strong> Which contributions are in the database, by the number of the contributor.</li>
-<li><strong>This browser.</strong> A form that you have not finished, for up to 30 days and without the contact. That you are signed in, until you sign out. What you have pressed, until you are signed in. When you sign in by e-mail, your address, and the random password until the address is confirmed.</li>
+<li><strong>This browser.</strong> A form that you have not finished, for up to 30 days and without the contact. That you are signed in, until you sign out. What you have pressed, until you are signed in and have agreed to the licence. That you have agreed, until you delete your account. When you sign in by e-mail, your address, and the random password until the address is confirmed.</li>
 </ul>
 <p>“Delete my account” deletes the account at once and what the database has about you by the next day. Only a ban stays, and what is public. While your address is not confirmed, “Another address or way to sign in” deletes the account.</p>
 </details>
