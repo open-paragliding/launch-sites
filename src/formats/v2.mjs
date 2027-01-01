@@ -119,7 +119,7 @@ function noticeText(set, languages) {
       "launch-sites contributors: https://github.com/open-paragliding/launch-sites/tree/master/translations",
       "They are not from the sources. Those in `machineTranslations` are made by a machine, and no person has checked them.",
     );
-    if (set.kind === "combined") common.push(`In ${ARCHIVE_FILE} the English ones are in the texts, released under the licence of the set.`);
+    if (set.kind === "combined") common.push(`Those for this set are also in its own folder ${TRANSLATIONS} and its archives, released under the licence of the set.`);
   }
   if (set.corrected > 0) {
     common.push(

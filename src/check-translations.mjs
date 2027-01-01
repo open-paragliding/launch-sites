@@ -160,6 +160,10 @@ async function checkWhole({ folder, manifest, sources, tiles }, byLanguage, erro
   const { path: archiveFile, bytes } = manifest.fullArchive;
   const ids = new Set(tiles.flatMap(({ places }) => places.flatMap(textsOf)).map(({ id }) => id));
   for (const { lang, file } of manifest.translations) {
+    if (!file) {
+      report("manifest.json", `has no file for ${lang}`);
+      continue;
+    }
     const own = (byLanguage.get(lang) ?? []).filter(({ source }) => sources.includes(source));
     const mapOf = (name) => {
       const entries = own.flatMap((it) => Object.entries(it[name])).filter(([id]) => ids.has(id));
@@ -171,7 +175,7 @@ async function checkWhole({ folder, manifest, sources, tiles }, byLanguage, erro
   try {
     if (bytes > MAX_ARCHIVE_BYTES) report(archiveFile, `is larger than ${MAX_ARCHIVE_BYTES} bytes`);
     const archive = readZip(await readFile(path.join(folder, archiveFile)));
-    const expected = [...KINDS.map((kind) => manifest[kind].geojson.path), ...manifest.translations.map(({ file }) => file.path), "LICENSE.txt", "NOTICE.txt"];
+    const expected = [...KINDS.map((kind) => manifest[kind].geojson.path), ...manifest.translations.flatMap(({ file }) => file?.path ?? []), "LICENSE.txt", "NOTICE.txt"];
     if (!isDeepStrictEqual([...archive.keys()].sort(), [...expected].sort())) report(archiveFile, "has other files than the set");
     for (const name of expected) if (archive.get(name) !== (await readFile(path.join(folder, name), "utf8"))) report(archiveFile, `has another ${name} than the set`);
   } catch (error) {
