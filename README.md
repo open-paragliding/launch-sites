@@ -72,6 +72,10 @@ To work on the data or the scripts:
 - [Languages and translations of the texts](docs/translating.md): the files, and repairs by hand.
 - [Languages of the site](docs/languages.md): how to change or add a translation.
 
+## Your data
+
+[What is public, what can be removed and what stays](docs/privacy.md).
+
 ## Licence
 
 - Data: each source and each set has its own licence, see [LICENSE-DATA.md](LICENSE-DATA.md). When you use a set, keep its

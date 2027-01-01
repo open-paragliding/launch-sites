@@ -12,8 +12,8 @@ mean that the person agrees to its publication here.
 3. Send it. What you send is public, so do not repeat the contact or name in another field.
 
 The next publication is without it. If the text comes from another database, such as ParaglidingEarth, have it changed
-there too: that database keeps its own text. The history of this repository and the copies of others keep what was
-published before.
+there too: that database keeps its own text. The history and the copies of others keep what was published before,
+see [Your data](privacy.md#what-stays).
 
 ## What is shown and what is hidden
 
