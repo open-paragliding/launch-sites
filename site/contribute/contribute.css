@@ -21,6 +21,8 @@
   --wind-bad: #b3261e;
   --wind-bad-ink: #ffffff;
   --problem: #9b1c1c;
+  --removed: #f3c9c2;
+  --added: #c3e3c6;
   --launch: #e2502b;
   --launch-osm: #1f7a86;
   --launch-line: #ffffff;
@@ -44,6 +46,8 @@
     --wind-possible: #e0ae3a;
     --wind-bad: #c23a30;
     --problem: #ffb0a3;
+    --removed: #6b2a26;
+    --added: #1f5737;
     --launch: #ff9a76;
     --launch-osm: #7fd0d8;
     --launch-line: #0f2027;
@@ -320,6 +324,9 @@ details { margin: 0.35rem 0; }
 .change { display: grid; grid-template-columns: minmax(4rem, max-content) minmax(0, 1fr); gap: 0.5rem; margin-top: 0.25rem; white-space: pre-line; }
 .change .when, .change.before { color: var(--ink-soft); }
 .change > div { max-height: 15rem; overflow-y: auto; }
+.change :is(del, ins) { padding-block: 0.1em; border-radius: 0.2rem; color: var(--ink); }
+.change del { background: var(--removed); }
+.change ins { background: var(--added); }
 .given { white-space: pre-line; }
 :is(.change, .given) .wind-view { white-space: normal; }
 .acts { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
