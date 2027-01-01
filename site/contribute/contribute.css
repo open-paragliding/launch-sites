@@ -497,7 +497,7 @@ button:disabled, [aria-disabled="true"] { opacity: 0.55; cursor: default; }
 .chips > li > button[aria-expanded="true"]::before { content: "−"; content: "−" / ""; }
 /* An open question is below its button: what stood beside that goes below the question. */
 .question { padding: 0.25rem 1rem 0.5rem; scroll-margin-bottom: 2rem; }
-.question .field { margin-bottom: 0; }
+.question > #fields > .field { margin-bottom: 0; }
 #rows .question > .link { margin: 0; }
 #rows .open[aria-expanded="false"]::after { transform: rotate(135deg); }
 #rows .open[aria-expanded="true"]::after { transform: rotate(-45deg); }

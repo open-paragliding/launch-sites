@@ -2780,7 +2780,11 @@ const QUESTIONS = ["sports", "launch-type", "place-status", "place-access-by", "
 const buttonOf = (topic) => form.querySelector(`[data-row="${topic}"]`);
 function topicButton(topic, text, className) {
   const isQuestion = QUESTIONS.includes(topic);
-  const button = actionButton(text, () => (isQuestion ? toggleQuestion(topic) : openPart(topic)), className);
+  const button = actionButton(text, () => {
+    if (!isReadable()) return;
+    if (isQuestion) toggleQuestion(topic);
+    else openPart(topic);
+  }, className);
   button.dataset.row = topic;
   if (isQuestion) {
     button.setAttribute("aria-expanded", current.question === topic);
@@ -2803,6 +2807,13 @@ function setQuestion(topic) {
   current.question = topic;
   saveStep();
   showRows();
+}
+
+/** Whether the open question can be left. What is wrong in it is said at its field first, so nothing that was typed is lost. */
+function isReadable() {
+  const problems = current.question ? problemsNow().filter((problem) => topicOfProblem(problem) === current.question) : [];
+  if (problems.length > 0) showProblems(problems);
+  return problems.length === 0;
 }
 
 function toggleQuestion(topic) {
@@ -2830,6 +2841,7 @@ function showList(rows) {
   }
   if (current.part !== "list") return;
   fields.hidden = !question;
+  const { scrollY } = window;
   const isMissing = ({ topic, isGiven }) => (open && topic === question ? open.parentElement === byId("missing-list") : !isGiven);
   const missing = rows.filter(isMissing);
   byId("missing").hidden = missing.length === 0;
@@ -2844,10 +2856,13 @@ function showList(rows) {
     list.append(...all.slice(at + 1));
   }
   const row = question && rows.find(({ topic }) => topic === question);
-  if (!row) return;
-  if (!open) buttonOf(question).after(make("div", { className: "question" }, fields, undoButton(row)));
-  for (const group of form.querySelectorAll("[data-topic]")) group.hidden = group.dataset.topic !== question;
-  fields.nextElementSibling.hidden = !row.isChanged || !canUndo(question);
+  if (row) {
+    if (!open) buttonOf(question).after(make("div", { className: "question" }, fields, undoButton(row)));
+    for (const group of form.querySelectorAll("[data-topic]")) group.hidden = group.dataset.topic !== question;
+    fields.nextElementSibling.hidden = !row.isChanged || !canUndo(question);
+  }
+  // While its items were replaced, the browser has scrolled the page.
+  if (window.scrollY !== scrollY) scrollTo(0, scrollY);
 }
 
 /** A topic in the list: what is published or, marked, what the person has made of it. */
@@ -3092,9 +3107,7 @@ form.addEventListener("input", ({ target }) => {
 byId("fields").addEventListener("keydown", (event) => {
   if (event.key !== "Enter" || !current.question || !event.target.matches("input")) return;
   event.preventDefault();
-  const problems = problemsNow().filter((problem) => topicOfProblem(problem) === current.question);
-  showProblems(problems);
-  if (problems.length === 0) toggleQuestion(current.question);
+  buttonOf(current.question).click();
 });
 control("position").addEventListener("change", () => {
   // Written in another way, or as the link of a map, it is shown as it is sent.
