@@ -1,0 +1,23 @@
+[
+  {
+    "id": "80",
+    "place": "launch",
+    "name": "Тестовафя фигня",
+    "lat": 37.077915,
+    "lon": 30.081167,
+    "country": "TR",
+    "sports": [
+      "paragliding"
+    ],
+    "wind": {
+      "good": [
+        "NE",
+        "E",
+        "SW",
+        "W"
+      ]
+    },
+    "observed": "2027-01-01",
+    "issue": 80
+  }
+]
