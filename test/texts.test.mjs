@@ -215,7 +215,7 @@ test("a text of the page goes into the HTML that Leaflet reads only with its cha
 
 test("the page has one script of its own, which needs no file of the account to run", async () => {
   // A blocker can take one of these files by its name, and a slow one must not hold back the map.
-  const ofAccount = ["account.js", "email-way.js", "firebase-config.js", "queue.js", "reach.js"];
+  const ofAccount = ["account.js", "agreement.js", "email-way.js", "firebase-config.js", "queue.js", "reach.js"];
   const html = await readHtml();
   assert.deepEqual([...html.matchAll(/<script src="([^"]+)" type="module">/gu)].map(([, src]) => src), ["contribute.js"]);
   const needed = new Set(["contribute.js"]);

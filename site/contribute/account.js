@@ -4,12 +4,13 @@
 // loads this file when the map is there and calls what it exports; what this file needs of the page it gets in `start`.
 
 import { readAddress } from "./address.js";
+import { agree, AGREED, forgetAgreement, hasAgreed } from "./agreement.js";
 import { endLink, forgetAddress, isToResume, linkOnWay, openEmailWay, readStored, store } from "./email-way.js";
 import { FIREBASE } from "./firebase-config.js";
 import { ACTIONS, CONSENT, KINDS, labelOf, TEXT_FIELDS } from "./form.js";
 import { LANGUAGE, parts, t } from "./i18n.js";
 import { REMOVED_NOTE, removedNote } from "./personal-data.js";
-import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, sendEntry, withdrawEntry } from "./queue.js";
+import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, readNumber, sendEntry, withdrawEntry } from "./queue.js";
 import { checkReach, isFault } from "./reach.js";
 import { linkOf, readPressed, sendState } from "./steps.js";
 
@@ -17,6 +18,9 @@ const SDK = "./firebase-13.5.1/";
 const REPOSITORY = "https://github.com/open-paragliding/launch-sites/";
 /** Firebase deletes an account only shortly after a sign-in: within five minutes. */
 const FRESH_MS = 4 * 60 * 1000;
+/** The merged contributions of everybody, made by src/merged-contributions.mjs. */
+const MERGED = new URL("merged.json", import.meta.url);
+const MERGED_MS = 5000;
 
 const byId = (id) => document.getElementById(id);
 /** Google opens no sign-in in the browser inside another app. What the page hears of it is only that the window was closed or did not open. */
@@ -52,17 +56,19 @@ const TROUBLES = {
   unsent: [t("It could not be sent."), t("Try again.")],
 };
 
-/** What contribute.js gives: `{ goOnWith, endLink, onSent }`. */
+/** What contribute.js gives: `{ goOnWith, endLink, onChange, onSent }`. */
 let page;
 let firebase;
 let auth;
 let queue;
 /** Signing in by e-mail, and who is signed in, see email-way.js. */
 let emailWay;
-/** What the form has prepared: `{ values, title, ask, hasContact, isSending, isSent }`. */
+/** The form that is in the check, as `prepare` gets it, with `isSending` and `isSent`. */
 let draft = null;
 /** What the person has pressed and signs in for, with what follows, as contribute.js gives it: `{ ask, onNeeded, goOn }`. */
 let asking = null;
+/** What `render` has shown last, see `sendState`. */
+let shownState;
 /** A key of TROUBLES, or empty. */
 let trouble = "";
 let endCheck = () => {};
@@ -150,7 +156,7 @@ async function run(action) {
 }
 
 /** All that could change or leave the contribution. */
-const OTHER_PARTS = ["map-box", "start", "placing", "place", "form", "task-head", "send-about", "send-next"];
+const OTHER_PARTS = ["map-box", "start", "placing", "place", "form", "task-head", "send-next"];
 
 /** While it is sent nothing else can be used, so the answer finds the page as it was. */
 function setSending(isSending) {
@@ -163,14 +169,15 @@ const stateNow = () =>
   sendState({
     isSent: draft?.isSent, isSending: draft?.isSending, isLoading: Boolean(loading) && !auth, hasLink: Boolean(emailWay) && !cameByLink && linkOnWay() !== "",
     isWaiting: Boolean(emailWay?.isWaiting), isSignedIn: Boolean(emailWay?.user),
+    // Who only looks at their account sends nothing.
+    hasAgreed: !(asking || draft) || hasAgreed(emailWay?.user?.uid, CONSENT),
   });
 
-/** The title of the last step, and what is to be done until the contribution is sent. It is there also when the sign-in has ended. */
-function textsOf(state) {
-  if (state === "sent") return [t("Thank you, your contribution is being processed"), ""];
-  if (state === "sending") return [t("Not sent yet"), t("Sending …")];
-  if (trouble || ["ready", "mail", "link"].includes(state)) return [t("Not sent yet"), ""];
-  return [t("Not sent yet"), state === "wait" ? t("Loading …") : t("You are not signed in any more. Sign in again, then the button “Send” is here.")];
+/** What is said below the changes, until the contribution is sent. It is there also when the sign-in has ended. */
+function sendText(state) {
+  if (state === "sending") return t("Sending …");
+  if (trouble) return "";
+  return { wait: t("Loading …"), choose: t("You are not signed in any more. Sign in again, then the button “Send” is here.") }[state] ?? "";
 }
 
 /** Waits until the person has opened the link in an e-mail: to confirm the address, or to sign in with one that has an account. */
@@ -205,7 +212,7 @@ function renderTrouble(isInForm, isReady) {
   byId("trouble-ways").hidden = trouble !== "blocked";
   byId("trouble-again").hidden = !["blocked", "unloaded"].includes(trouble);
   byId("trouble-kept").textContent = !isInForm ? t("Nothing is lost.")
-    : trouble === "unloaded" && draft.hasContact ? t("What you have filled in stays here, but not the contact: enter it once more after “Try again”.") : t("What you have filled in stays here.");
+    : trouble === "unloaded" && draft.hasContact() ? t("What you have filled in stays here, but not the contact: enter it once more after “Try again”.") : t("What you have filled in stays here.");
   byId("trouble-group").hidden = trouble === "offline";
   if (isInForm && isReady) byId("send-bar").before(box);
   else byId("account-title").after(box);
@@ -216,29 +223,30 @@ function render() {
   const isInForm = Boolean(draft) && !draft.isSent;
   const isTask = isInForm || Boolean(asking);
   const isReady = ["ready", "sending"].includes(state);
-  const user = isReady || state === "sent" ? emailWay?.user : null;
-  // Before a form and in its last step the ways to sign in are there at once; elsewhere Firebase is loaded after a press.
+  const user = isReady || ["agree", "sent"].includes(state) ? emailWay?.user : null;
+  const isAskedAnew = state === "agree" && byId("agreement").hidden;
+  // Before a form and in its check the ways to sign in are there at once; elsewhere Firebase is loaded after a press.
   byId("account-start").hidden = isTask || Boolean(auth);
   byId("sign-in").hidden = state !== "choose" || !(isTask || auth);
   byId("sign-in-why").hidden = !asking;
   byId("signed-in").hidden = !user;
   byId("account-data").hidden = isInForm && state !== "choose";
-  byId("draft").hidden = !isInForm;
-  byId("account-manage").hidden = isInForm;
+  byId("agreement").hidden = state !== "agree";
+  byId("agree").textContent = isInForm ? t("I agree, send") : t("I agree, continue");
+  byId("draft").hidden = !isInForm || !isReady;
+  byId("account-manage").hidden = isTask;
   // Who is signed in already sees only that it is loaded.
   byId("account").hidden = Boolean(asking) && state === "wait" && !trouble;
   byId("ask-state").textContent = asking && !byId("account").hidden ? "" : t("Loading …");
   renderMail(state);
   if (draft) {
-    const [title, text] = textsOf(state);
-    byId("task-title").textContent = title;
-    byId("send-state").textContent = text;
-    byId("send-about").hidden = draft.isSent;
+    if (draft.isSent) byId("task-title").textContent = t("Thank you, your contribution is being processed");
+    byId("send-state").textContent = sendText(state);
     byId("sent").hidden = !draft.isSent;
     byId("queue-send").hidden = !isInForm || !isReady;
     byId("another").hidden = isInForm;
     byId("send-bar").hidden = byId("queue-send").hidden && byId("another").hidden;
-    byId("send-left").textContent = byId("queue-send").hidden ? "" : byId("agree").checked ? t("Only this is left.") : t("Tick the box for the licence first.");
+    byId("send-count").hidden = byId("queue-send").hidden;
   }
   // What goes wrong is said where the person looks: at the button that was pressed.
   if (isInForm && isReady) {
@@ -246,11 +254,14 @@ function render() {
     byId("account-title").after(byId("account-result"));
   } else byId(byId("confirm").hidden ? "account-title" : "confirm-way").after(byId("account-problem"), byId("account-result"));
   renderTrouble(isInForm, isReady);
-  byId("email-contact").hidden = !draft?.hasContact || cameByLink;
-  // On the page to sign in, beside the prepared contribution, else at the end of the panel.
+  byId("email-contact").hidden = !isInForm || !draft.hasContact() || cameByLink;
+  // On the page to sign in, below the check, else at the end of the panel.
   const place = byId(asking ? "ask" : isInForm ? "send-here" : "contributions");
   if (byId("account").parentElement !== place) place.append(byId("account"));
   if (user) byId("account-name").textContent = user.email ?? user.displayName ?? t("a person without an e-mail address");
+  if (state !== shownState) page.onChange();
+  shownState = state;
+  if (isAskedAnew && asking) goToTask();
 }
 
 const STATES = {
@@ -261,6 +272,7 @@ const STATES = {
   refused: ({ reasons = [], issue }) => [
     ...parts("Not taken: {reasons}", { reasons: answers(reasons) }), ...(issue ? [" ", ...parts("See {issue}", { issue: linkToIssue(issue) })] : []),
   ],
+  merged: ({ issue }) => parts("Added to the database: {issue}", { issue: linkToIssue(issue) }),
 };
 const linkToIssue = (number) => link(`issues/${number}`, t("issue #{number}", { number }));
 /** Texts of the worker with spaces between them. What the page cannot translate, because it has a value in it, stays English. */
@@ -273,7 +285,7 @@ const answers = (texts) =>
   });
 /** The title of an entry is stored in English: what is to be done with the place is shown in the language of the page. */
 function titleOf(label) {
-  const action = Object.values(ACTIONS).flatMap((titleFor) => Object.keys(KINDS).map(titleFor)).find((it) => label.startsWith(`${it}:`));
+  const action = Object.values(ACTIONS).flatMap((titleFor) => Object.keys(KINDS).map(titleFor)).find((it) => label === it || label.startsWith(`${it}:`));
   return action ? t(action) + label.slice(action.length) : label;
 }
 
@@ -287,35 +299,93 @@ function paragraph(className, ...children) {
   return element;
 }
 
+/** The contributions of a person that are in the database, the newest first. None when that cannot be found out. */
+async function readMerged(uid) {
+  try {
+    const [number, response] = await Promise.all([readNumber(queue, uid), fetch(MERGED, { signal: AbortSignal.timeout(MERGED_MS) })]);
+    const merged = response.ok && (await response.json())?.[number];
+    return Array.isArray(merged) ? merged.filter((entry) => entry?.issue && ACTIONS[entry.action] && KINDS[entry.kind]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function withdrawButton(entry) {
+  const button = Object.assign(document.createElement("button"), { type: "button", textContent: t("Withdraw") });
+  button.addEventListener("click", () =>
+    run(async () => {
+      try {
+        await withdrawEntry(queue, entry);
+      } catch (error) {
+        if (error.code !== "PERMISSION_DENIED") throw error;
+        showProblem(t("It has been taken meanwhile."));
+      }
+      await showEntries();
+    }),
+  );
+  return button;
+}
+
+function itemOf(entry) {
+  const item = document.createElement("li");
+  item.append(paragraph("", titleOf(entry.label)), paragraph("state", ...(STATES[entry.state]?.(entry) ?? [])));
+  if (entry.notes?.length > 0) item.append(paragraph("state", ...answers(entry.notes)));
+  if (isWaiting(entry)) item.append(withdrawButton(entry));
+  return item;
+}
+
+/**
+ * Puts the merged contributions into the list, also those that the queue has forgotten. `items` are those of the queue by their issue.
+ * What is there stays in place: somebody can be using it already.
+ */
+function addMerged(list, items, merged) {
+  for (const entry of merged) {
+    const state = items.get(entry.issue)?.querySelector(".state");
+    if (!state) {
+      list.append(itemOf({ ...entry, state: "merged", label: ACTIONS[entry.action](entry.kind) }));
+      continue;
+    }
+    const hadFocus = state.contains(document.activeElement);
+    state.replaceChildren(...STATES.merged(entry));
+    if (hadFocus) state.querySelector("a").focus({ preventScroll: true });
+  }
+  if (merged.length > 0) list.before(paragraph("", t("In the database: {count}", { count: merged.length })));
+}
+
+/** The last call of showEntries; an earlier one has nothing to show any more. */
+let lastShown = 0;
+/** What is known of the merged ones, so that a new list has them at once: `{ uid, merged }`. */
+let known = {};
 async function showEntries() {
   const { uid } = emailWay.user;
+  const own = (lastShown += 1);
+  const isCurrent = () => own === lastShown && auth.currentUser?.uid === uid;
+  const coming = known.uid === uid ? undefined : readMerged(uid);
   const entries = await readEntries(queue, uid);
-  if (auth.currentUser?.uid !== uid) return;
-  const items = entries.map((entry) => {
-    const item = document.createElement("li");
-    item.append(paragraph("", titleOf(entry.label)), paragraph("state", ...(STATES[entry.state]?.(entry) ?? [])));
-    if (entry.notes?.length > 0) item.append(paragraph("state", ...answers(entry.notes)));
-    if (isWaiting(entry)) {
-      const button = Object.assign(document.createElement("button"), { type: "button", textContent: t("Withdraw") });
-      button.addEventListener("click", () =>
-        run(async () => {
-          try {
-            await withdrawEntry(queue, entry);
-          } catch (error) {
-            if (error.code !== "PERMISSION_DENIED") throw error;
-            showProblem(t("It has been taken meanwhile."));
-          }
-          await showEntries();
-        }),
-      );
-      item.append(button);
-    }
-    return item;
-  });
+  if (!isCurrent()) return;
   const list = Object.assign(document.createElement("ul"), { className: "entries" });
-  list.append(...items);
+  const items = new Map();
+  for (const entry of entries) {
+    const item = itemOf(entry);
+    list.append(item);
+    if (entry.issue) items.set(entry.issue, item);
+  }
   // Beside a contribution that is ready to be sent an empty list says nothing.
-  byId("entries").replaceChildren(...(items.length > 0 ? [list] : draft ? [] : [paragraph("state", t("You have sent nothing here yet."))]));
+  const empty = paragraph("state", t("Loading …"));
+  empty.hidden = entries.length > 0 || Boolean(draft);
+  byId("entries").replaceChildren(list, empty);
+  const finish = (merged) => {
+    addMerged(list, items, merged);
+    empty.textContent = t("You have sent nothing here yet.");
+    empty.hidden = list.childElementCount > 0 || Boolean(draft);
+  };
+  if (!coming) finish(known.merged);
+  // The list does not wait for it.
+  else coming.then((merged) => {
+    if (!isCurrent()) return;
+    if (merged.length > 0) known = { uid, merged };
+    finish(merged);
+  });
 }
 
 // --- Signing in ---
@@ -343,20 +413,26 @@ async function startFirebase() {
   auth = loaded;
   emailWay = way;
   queue = openQueue({ projectId: FIREBASE.projectId, token: () => auth.currentUser.getIdToken() });
-  if (first) showPerson(first);
+  if (first) showPerson(first, { isFirst: true });
 }
 
-/** The last step asks for something else now. */
-function goToTop() {
-  byId("task-title").focus({ preventScroll: true });
-  scrollTo(0, 0);
+/** Something else is asked for now: it gets the focus and comes into view. Below the check that is not at the top of the page. */
+function goToTask() {
+  const state = stateNow();
+  const isInForm = Boolean(draft) && !draft.isSent;
+  const title = byId({ agree: "agree-title", mail: "confirm-title", link: "confirm-title", choose: isInForm && "send-state" }[state] || "task-title");
+  title.focus({ preventScroll: true });
+  if (isInForm && title.id !== "task-title") title.scrollIntoView({ block: "start" });
+  else scrollTo(0, 0);
 }
+/** Nobody is taken away from a field of the check. */
+const isFilling = () => byId("form").contains(document.activeElement);
 
 /**
  * Somebody has signed in or out, or the address is confirmed. Also when that was in another tab: this one, with the form, is
  * signed in as well.
  */
-function showPerson({ user, isWaiting, isConfirmed }) {
+function showPerson({ user, isWaiting, isConfirmed }, { isFirst = false } = {}) {
   const isDone = Boolean(user) && !isWaiting;
   if (user) endLink();
   if (isDone && cameByLink) forgetLink();
@@ -369,16 +445,19 @@ function showPerson({ user, isWaiting, isConfirmed }) {
   if (isConfirmed) showProblem("");
   render();
   if (isConfirmed) report(t("Address confirmed."));
-  if (isDone && asking) goOn();
-  // Signing in is not sending: what is left to do comes into view.
-  if (isDone && draft && !draft.isSent) goToTop();
+  if (canBegin() && asking) goOn();
+  // Signing in is not sending: what is left to do comes into view. Who is signed out sees how to sign in again.
+  const isToSend = Boolean(draft) && !draft.isSent && !isFirst && !isFilling();
+  if ((isDone && isToSend) || (!user && (asking || isToSend))) goToTask();
   byId("entries").replaceChildren();
   if (user && !isWaiting) showEntries().catch(showError);
 }
 
-export const isSignedIn = () => Boolean(emailWay?.user) && !emailWay.isWaiting;
+const isSignedIn = () => Boolean(emailWay?.user) && !emailWay.isWaiting;
+/** Whether the person is signed in and has agreed to the licence: then a form opens at once. */
+export const canBegin = () => isSignedIn() && hasAgreed(emailWay.user.uid, CONSENT);
 
-/** The person is signed in: what they have pressed opens. */
+/** The person is signed in and has agreed: what they have pressed opens. */
 function goOn() {
   const { goOn: open } = asking;
   asking = null;
@@ -390,7 +469,7 @@ function goOn() {
   open();
 }
 
-/** Loads Firebase and tells who is signed in: what was pressed opens, or the ways to sign in are shown. */
+/** Loads Firebase and tells who is signed in: what was pressed opens, or the ways to sign in or the licence are shown. */
 async function decide() {
   const own = asking;
   try {
@@ -402,7 +481,7 @@ async function decide() {
     render();
   }
   if (!own || asking !== own) return;
-  if (isSignedIn()) goOn();
+  if (canBegin()) goOn();
   else own.onNeeded();
 }
 
@@ -466,8 +545,8 @@ async function beginWithEmail(email) {
   render();
   if (byId("confirm").hidden) return;
   // The form with the button is gone.
-  byId("confirm-title").focus({ preventScroll: true });
-  if (asking || draft) scrollTo(0, 0);
+  if (asking || draft) goToTask();
+  else byId("confirm-title").focus({ preventScroll: true });
 }
 
 /** The link works once; from here on the form sends a new one. */
@@ -494,10 +573,13 @@ async function finishLink(email) {
   showSignedIn();
 }
 
+/** Nothing of a sign-in is left but what the person has pressed, as long as it is not open. */
+const endSignIn = () => store(asking ? { ask: asking.ask } : null);
+
 /** The person is signed in. Without something that they have pressed the account shows it. */
 function showSignedIn() {
   if (cameByLink) forgetLink();
-  store(null);
+  endSignIn();
   render();
   if (byId("account").closest("#contributions")) report(t("You are signed in."));
 }
@@ -508,7 +590,7 @@ export const open = () =>
     await loadFirebase();
     render();
   });
-/** In the last step Firebase is there already, unless it could not be loaded: a window that opens late is blocked. */
+/** In the check Firebase is there already, unless it could not be loaded: a window that opens late is blocked. */
 const signIn = (action) => run(() => (auth ? action() : loadFirebase().then(action)));
 byId("sign-in-google").addEventListener("click", () => signIn(() => signInWith(new firebase.GoogleAuthProvider())));
 byId("sign-in-github").addEventListener("click", () => signIn(() => signInWith(new firebase.GithubAuthProvider())));
@@ -542,17 +624,18 @@ byId("confirm-other").addEventListener("click", () =>
 byId("sign-out").addEventListener("click", () =>
   run(async () => {
     await firebase.signOut(auth);
-    store(null);
+    endSignIn();
   }),
 );
 
 // --- Sending ---
 
-/** The contribution is ready for the last step: `{ values, title, ask, hasContact }`. */
+/**
+ * The check is open: `{ ask, hasContact, contributionToSend }`. The form can still change, so the last two are functions; `contributionToSend`
+ * gives `{ values, title }`, or undefined when something is wrong, which the form has said then.
+ */
 export function prepare(detail) {
-  const isSame = JSON.stringify(detail.values) === JSON.stringify(draft?.values);
-  draft = { ...(isSame ? draft : { isSent: false }), ...detail };
-  if (!isSame) byId("agree").checked = false;
+  draft = detail;
   // The link of the e-mail brings back what the form has now, not what it had when the link was ordered.
   remember(draft.ask);
   showProblem("");
@@ -562,8 +645,24 @@ export function prepare(detail) {
   if (!auth) decide();
   render();
 }
-byId("agree").addEventListener("change", render);
-/** The page to sign in or the last step is left: the account goes back to the end of the panel. */
+byId("agree").addEventListener("click", () => {
+  if (!isSignedIn()) return;
+  agree(emailWay.user.uid, CONSENT);
+  if (asking) goOn();
+  else send();
+});
+// In another tab the person has agreed, or taken what this browser remembers away.
+addEventListener("storage", ({ key }) => {
+  if (key !== AGREED && key !== null) return;
+  if (asking && canBegin()) {
+    goOn();
+    return;
+  }
+  const isChanged = stateNow() !== shownState;
+  render();
+  if (isChanged && draft && !isFilling()) goToTask();
+});
+/** The page to sign in or the check is left: the account goes back to the end of the panel. */
 const leaving = new MutationObserver(() => {
   const isLeft = (asking && byId("ask").hidden) || (draft && byId("send").hidden);
   if (asking && byId("ask").hidden) asking = null;
@@ -578,15 +677,19 @@ const leaving = new MutationObserver(() => {
 });
 for (const id of ["ask", "send"]) leaving.observe(byId(id), { attributes: true, attributeFilter: ["hidden"] });
 
-byId("queue-send").addEventListener("click", () => {
-  if (!byId("agree").checked) {
-    showProblem(t("Tick the box for the licence first."));
-    byId("agree").focus();
+function send() {
+  // Without the agreement the page asks for it.
+  if (stateNow() !== "ready") {
+    render();
+    goToTask();
     return;
   }
+  render();
+  const contribution = draft.contributionToSend();
+  if (!contribution) return;
   run(async () => {
     const { uid } = emailWay.user;
-    const { values, title } = draft;
+    const { values, title } = contribution;
     let result;
     setSending(true);
     try {
@@ -611,7 +714,8 @@ byId("queue-send").addEventListener("click", () => {
     // A button that was switched off meanwhile has lost the focus.
     if (draft && !draft.isSent) byId("queue-send").focus({ preventScroll: true });
   });
-});
+}
+byId("queue-send").addEventListener("click", send);
 
 byId("delete-account").addEventListener("click", () => {
   const user = auth.currentUser;
@@ -621,9 +725,10 @@ byId("delete-account").addEventListener("click", () => {
       showProblem(t("Sign in once more to show that it is you, then press “Delete my account” again."));
       return;
     }
-    if (!confirm(t("Delete your account and what is waiting? What is on GitHub already stays there."))) return;
+    if (!confirm(t("Delete your account and what is waiting? What is on GitHub and on this site already stays there."))) return;
     await leaveQueue(queue, user.uid);
     await firebase.deleteUser(user);
+    forgetAgreement(user.uid);
     store(null);
     report(t("Your account is deleted."));
   });
