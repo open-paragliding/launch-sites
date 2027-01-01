@@ -423,7 +423,11 @@ h4 { font-size: 1rem; margin: 1rem 0 0.5rem; }
 #confirm-waiting::before { content: ""; display: inline-block; width: 1rem; height: 1rem; margin-inline-end: 0.5rem; vertical-align: -0.15rem; border: 2.5px solid var(--rule); border-top-color: var(--ink); border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) { #confirm-waiting::before { animation: turn 1.2s linear infinite; } }
 @keyframes turn { to { transform: rotate(1turn); } }
-#draft blockquote { margin-bottom: 0.25rem; font-size: 0.95rem; }
+#account blockquote { margin-bottom: 0.25rem; font-size: 0.95rem; }
+:is(#draft, #agreement) summary { box-sizing: border-box; min-height: 2.75rem; padding-block: 0.6rem; }
+#agree-title { margin-top: 0.5rem; }
+#agreement p { margin-block: 0.5rem; }
+#agree { width: 100%; margin-block: 0.25rem 1rem; }
 
 /* What is done and what comes next, with numbers. */
 #steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }

@@ -605,7 +605,7 @@ function signInFirst(ask, open, name = ask.name) {
       if ((await open()) === false) showOwnPlace();
     },
   };
-  if (account?.isSignedIn()) return open();
+  if (account?.canBegin()) return open();
   const { id, lat, lon, isLanding, isAnew } = ask;
   openStep({ id, lat, lon, name: ask.name, isLanding, isAnew }, { isForm: true, ask: { ...ask, hasSignIn: Boolean(asked?.hasSignIn) } });
   reset();
@@ -1841,6 +1841,8 @@ const removedOf = (name) => (current.site?.[name] ?? []).filter((entry) => !kept
 
 /** A contact that is typed in needs a consent; a role alone is refused by the check. */
 const isContactNew = () => CONTACT_FIELDS.some((id) => byId(id).value.trim() !== "");
+/** The names of the licences in a text as links. */
+const withLinks = (text) => licenceParts(text).map((part) => (typeof part === "string" ? part : make("a", { href: part.url, target: "_blank", rel: "noopener" }, part.text)));
 /**
  * Shows a statement as a person agrees to it. It is stored in English, so in another language the English text is below the
  * translation, one tap away.
@@ -1850,7 +1852,6 @@ function showStatement(id, english) {
   // It is shown again after each change of the form: an open text stays open.
   if (box.dataset.statement === english) return;
   box.dataset.statement = english;
-  const withLinks = (text) => licenceParts(text).map((part) => (typeof part === "string" ? part : make("a", { href: part.url, target: "_blank", rel: "noopener" }, part.text)));
   box.replaceChildren(...withLinks(t(english)));
   if (LANGUAGE === RECOMMENDED_LANGUAGE) return;
   byId(`${id}-english`).replaceChildren(
@@ -3044,7 +3045,6 @@ function prepare() {
   about.textContent = site ? formTitle() : `${formTitle()}: ${values["site-name"] ?? values.position}`;
   count.textContent = action === "correct" ? `· ${plural(changes.length, "{count} change", "{count} changes")}` : "";
   const title = `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}`;
-  showStatement("consent", CONSENT);
   showNext(current, values);
   // account.js sends them, and says in the title how far it is.
   const { lat, lon } = current.start;
@@ -3130,6 +3130,9 @@ for (const [id, [name, texts]] of Object.entries(CHECKED_LISTS)) {
   byId(`${id}-list`).append(...Object.entries(texts).map(([value, text]) =>
     make("label", { className: "check" }, make("input", { type: "checkbox", name, value }), text)));
 }
+// For account.js, which asks for it once, and then only names it at the button.
+for (const id of ["consent", "agreed"]) showStatement(id, CONSENT);
+byId("terms").append(...withLinks(t("You send it under CC BY-SA 4.0 or ODbL 1.0.")));
 // Each view says itself where the page begins.
 history.scrollRestoration = "manual";
 showDrafts();

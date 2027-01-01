@@ -82,13 +82,13 @@ export function stepsOf(action, part, { isSent = false, hasSignIn = false } = {}
 
 /**
  * What the sign-in or the last step asks for: `wait` until it is known who is signed in, `choose` a way to sign in, `mail` or `link` to open
- * the e-mail, `ready` to agree and send, `sending`, `sent`.
+ * the e-mail, `agree` to the licence, `ready` to send, `sending`, `sent`.
  */
-export function sendState({ isSent, isSending, isLoading, isWaiting, isSignedIn, hasLink }) {
+export function sendState({ isSent, isSending, isLoading, isWaiting, isSignedIn, hasAgreed, hasLink }) {
   if (isSent) return "sent";
   if (isSending) return "sending";
   if (isWaiting) return "mail";
-  if (isSignedIn) return "ready";
+  if (isSignedIn) return hasAgreed ? "ready" : "agree";
   if (hasLink) return "link";
   return isLoading ? "wait" : "choose";
 }

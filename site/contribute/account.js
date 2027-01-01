@@ -4,6 +4,7 @@
 // loads this file when the map is there and calls what it exports; what this file needs of the page it gets in `start`.
 
 import { readAddress } from "./address.js";
+import { agree, AGREED, forgetAgreement, hasAgreed } from "./agreement.js";
 import { endLink, forgetAddress, isToResume, linkOnWay, openEmailWay, readStored, store } from "./email-way.js";
 import { FIREBASE } from "./firebase-config.js";
 import { ACTIONS, CONSENT, KINDS, labelOf, TEXT_FIELDS } from "./form.js";
@@ -163,13 +164,15 @@ const stateNow = () =>
   sendState({
     isSent: draft?.isSent, isSending: draft?.isSending, isLoading: Boolean(loading) && !auth, hasLink: Boolean(emailWay) && !cameByLink && linkOnWay() !== "",
     isWaiting: Boolean(emailWay?.isWaiting), isSignedIn: Boolean(emailWay?.user),
+    // Who only looks at their account sends nothing.
+    hasAgreed: !(asking || draft) || hasAgreed(emailWay?.user?.uid, CONSENT),
   });
 
 /** The title of the last step, and what is to be done until the contribution is sent. It is there also when the sign-in has ended. */
 function textsOf(state) {
   if (state === "sent") return [t("Thank you, your contribution is being processed"), ""];
   if (state === "sending") return [t("Not sent yet"), t("Sending …")];
-  if (trouble || ["ready", "mail", "link"].includes(state)) return [t("Not sent yet"), ""];
+  if (trouble || ["agree", "ready", "mail", "link"].includes(state)) return [t("Not sent yet"), ""];
   return [t("Not sent yet"), state === "wait" ? t("Loading …") : t("You are not signed in any more. Sign in again, then the button “Send” is here.")];
 }
 
@@ -216,15 +219,18 @@ function render() {
   const isInForm = Boolean(draft) && !draft.isSent;
   const isTask = isInForm || Boolean(asking);
   const isReady = ["ready", "sending"].includes(state);
-  const user = isReady || state === "sent" ? emailWay?.user : null;
+  const user = isReady || ["agree", "sent"].includes(state) ? emailWay?.user : null;
+  const isAskedAnew = state === "agree" && byId("agreement").hidden;
   // Before a form and in its last step the ways to sign in are there at once; elsewhere Firebase is loaded after a press.
   byId("account-start").hidden = isTask || Boolean(auth);
   byId("sign-in").hidden = state !== "choose" || !(isTask || auth);
   byId("sign-in-why").hidden = !asking;
   byId("signed-in").hidden = !user;
   byId("account-data").hidden = isInForm && state !== "choose";
-  byId("draft").hidden = !isInForm;
-  byId("account-manage").hidden = isInForm;
+  byId("agreement").hidden = state !== "agree";
+  byId("agree").textContent = isInForm ? t("I agree, send") : t("I agree, continue");
+  byId("draft").hidden = !isInForm || !isReady;
+  byId("account-manage").hidden = isTask;
   // Who is signed in already sees only that it is loaded.
   byId("account").hidden = Boolean(asking) && state === "wait" && !trouble;
   byId("ask-state").textContent = asking && !byId("account").hidden ? "" : t("Loading …");
@@ -238,7 +244,7 @@ function render() {
     byId("queue-send").hidden = !isInForm || !isReady;
     byId("another").hidden = isInForm;
     byId("send-bar").hidden = byId("queue-send").hidden && byId("another").hidden;
-    byId("send-left").textContent = byId("queue-send").hidden ? "" : byId("agree").checked ? t("Only this is left.") : t("Tick the box for the licence first.");
+    byId("terms").hidden = byId("queue-send").hidden;
   }
   // What goes wrong is said where the person looks: at the button that was pressed.
   if (isInForm && isReady) {
@@ -251,6 +257,7 @@ function render() {
   const place = byId(asking ? "ask" : isInForm ? "send-here" : "contributions");
   if (byId("account").parentElement !== place) place.append(byId("account"));
   if (user) byId("account-name").textContent = user.email ?? user.displayName ?? t("a person without an e-mail address");
+  if (isAskedAnew && isShown(byId("agree-title"))) goToTop();
 }
 
 const STATES = {
@@ -348,7 +355,7 @@ async function startFirebase() {
 
 /** The last step asks for something else now. */
 function goToTop() {
-  byId("task-title").focus({ preventScroll: true });
+  byId(stateNow() === "agree" ? "agree-title" : "task-title").focus({ preventScroll: true });
   scrollTo(0, 0);
 }
 
@@ -369,16 +376,18 @@ function showPerson({ user, isWaiting, isConfirmed }) {
   if (isConfirmed) showProblem("");
   render();
   if (isConfirmed) report(t("Address confirmed."));
-  if (isDone && asking) goOn();
+  if (canBegin() && asking) goOn();
   // Signing in is not sending: what is left to do comes into view.
   if (isDone && draft && !draft.isSent) goToTop();
   byId("entries").replaceChildren();
   if (user && !isWaiting) showEntries().catch(showError);
 }
 
-export const isSignedIn = () => Boolean(emailWay?.user) && !emailWay.isWaiting;
+const isSignedIn = () => Boolean(emailWay?.user) && !emailWay.isWaiting;
+/** Whether the person is signed in and has agreed to the licence: then a form opens at once. */
+export const canBegin = () => isSignedIn() && hasAgreed(emailWay.user.uid, CONSENT);
 
-/** The person is signed in: what they have pressed opens. */
+/** The person is signed in and has agreed: what they have pressed opens. */
 function goOn() {
   const { goOn: open } = asking;
   asking = null;
@@ -390,7 +399,7 @@ function goOn() {
   open();
 }
 
-/** Loads Firebase and tells who is signed in: what was pressed opens, or the ways to sign in are shown. */
+/** Loads Firebase and tells who is signed in: what was pressed opens, or the ways to sign in or the licence are shown. */
 async function decide() {
   const own = asking;
   try {
@@ -402,7 +411,7 @@ async function decide() {
     render();
   }
   if (!own || asking !== own) return;
-  if (isSignedIn()) goOn();
+  if (canBegin()) goOn();
   else own.onNeeded();
 }
 
@@ -497,7 +506,8 @@ async function finishLink(email) {
 /** The person is signed in. Without something that they have pressed the account shows it. */
 function showSignedIn() {
   if (cameByLink) forgetLink();
-  store(null);
+  // The licence can be left to agree to.
+  store(asking ? { ask: asking.ask } : null);
   render();
   if (byId("account").closest("#contributions")) report(t("You are signed in."));
 }
@@ -552,7 +562,6 @@ byId("sign-out").addEventListener("click", () =>
 export function prepare(detail) {
   const isSame = JSON.stringify(detail.values) === JSON.stringify(draft?.values);
   draft = { ...(isSame ? draft : { isSent: false }), ...detail };
-  if (!isSame) byId("agree").checked = false;
   // The link of the e-mail brings back what the form has now, not what it had when the link was ordered.
   remember(draft.ask);
   showProblem("");
@@ -562,7 +571,18 @@ export function prepare(detail) {
   if (!auth) decide();
   render();
 }
-byId("agree").addEventListener("change", render);
+byId("agree").addEventListener("click", () => {
+  if (!isSignedIn()) return;
+  agree(emailWay.user.uid, CONSENT);
+  if (asking) goOn();
+  else send();
+});
+// In another tab the person has agreed, or taken what this browser remembers away.
+addEventListener("storage", ({ key }) => {
+  if (key !== AGREED && key !== null) return;
+  if (asking && canBegin()) goOn();
+  else render();
+});
 /** The page to sign in or the last step is left: the account goes back to the end of the panel. */
 const leaving = new MutationObserver(() => {
   const isLeft = (asking && byId("ask").hidden) || (draft && byId("send").hidden);
@@ -578,10 +598,10 @@ const leaving = new MutationObserver(() => {
 });
 for (const id of ["ask", "send"]) leaving.observe(byId(id), { attributes: true, attributeFilter: ["hidden"] });
 
-byId("queue-send").addEventListener("click", () => {
-  if (!byId("agree").checked) {
-    showProblem(t("Tick the box for the licence first."));
-    byId("agree").focus();
+function send() {
+  // Without the agreement the page asks for it.
+  if (stateNow() !== "ready") {
+    render();
     return;
   }
   run(async () => {
@@ -611,7 +631,8 @@ byId("queue-send").addEventListener("click", () => {
     // A button that was switched off meanwhile has lost the focus.
     if (draft && !draft.isSent) byId("queue-send").focus({ preventScroll: true });
   });
-});
+}
+byId("queue-send").addEventListener("click", send);
 
 byId("delete-account").addEventListener("click", () => {
   const user = auth.currentUser;
@@ -624,6 +645,7 @@ byId("delete-account").addEventListener("click", () => {
     if (!confirm(t("Delete your account and what is waiting? What is on GitHub already stays there."))) return;
     await leaveQueue(queue, user.uid);
     await firebase.deleteUser(user);
+    forgetAgreement(user.uid);
     store(null);
     report(t("Your account is deleted."));
   });

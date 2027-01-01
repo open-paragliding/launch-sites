@@ -45,8 +45,10 @@ test("the last step asks for one thing at a time", () => {
   assert.equal(sendState({}), "choose");
   assert.equal(sendState({ isWaiting: true, isSignedIn: true }), "mail", "an address that is not confirmed cannot send");
   assert.equal(sendState({ hasLink: true }), "link");
-  assert.equal(sendState({ isSignedIn: true, hasLink: true }), "ready");
-  assert.equal(sendState({ isSending: true, isSignedIn: true }), "sending");
+  assert.equal(sendState({ isSignedIn: true, hasLink: true }), "agree");
+  assert.equal(sendState({ isSignedIn: true, hasAgreed: true }), "ready");
+  assert.equal(sendState({ hasAgreed: true }), "choose", "also who has agreed signs in");
+  assert.equal(sendState({ isSending: true, isSignedIn: true, hasAgreed: true }), "sending");
   assert.equal(sendState({ isSent: true }), "sent", "also after signing out");
 });
 
