@@ -154,7 +154,7 @@ and that file:
 ```
 
 - `translations` are by people, `machineTranslations` by a machine. A text is in one of them only, and one without an entry is left out.
-  `count` is the number of both together.
+  `count` is the number of both together. It can be 0, and the manifest can name a language, where there are only outdated ones.
 - `outdatedTranslations`, where there are any, are of an [earlier version](#outdated-translations) of a text. An app can ignore them.
 - The files serve all sets. Take those whose `source` is among the `sources` of your manifest.
 - An area is a part of the map with several tiles, the same for all languages and sources. A tile whose places have texts names its
@@ -233,7 +233,7 @@ the new text:
 |---|---|
 | `text` | the former translation |
 | `original` | the former text, of which it is the translation. Compare it with the new one to judge how much has changed |
-| `originalLang` | the language of `original`, only where it differs from that of the new text, often `und` there |
+| `originalLang` | the language of `original`, only where it differs from that of the new text. The new text is often `und` at first |
 | `by` | `person` or `machine`; that by a machine is marked as such too |
 
 **It can say the opposite of what holds now**, as here, where the new text forbids flying in east wind. So:

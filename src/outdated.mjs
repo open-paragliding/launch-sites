@@ -17,8 +17,9 @@
 // One that does not count is ignored everywhere. Only recordOutdated leaves it out, when it writes.
 //
 // formerTranslations gives what is published of them, marked as outdated. What was taken out of a text can be a name or a contact, which
-// must not come back with the former text. So where a step only takes something out of a text, the records of its place and topic
-// become private, for good: a later change of the text does not show any more what it was.
+// must not come back with the former text. So where a step takes out a text, or only something of it, the records of its place and topic
+// become private, for good: a later text there does not show any more what it was. They still serve the repair. A step marks a record of
+// another writer by a copy in its own file, and the mark in one file is enough. So private ones stay in the file also when they do not count.
 
 import { rm } from "node:fs/promises";
 import path from "node:path";
@@ -105,17 +106,20 @@ function isCut(old, text) {
   for (const word of were) if (word === are[found]) found += 1;
   return (text.match(NOTE) ?? []).length > (old.match(NOTE) ?? []).length || (found === are.length && were.length > are.length);
 }
-/** The places and topics, of those of some old texts, where something was taken out of the text. */
-const cutPlaces = (gone, { byPlace }) => gone.flatMap((old) => [...old.places].filter((place) => {
-  const next = successorOf(old, byPlace.get(place));
-  return next && isCut(old.text, next.text);
-}));
-
 /**
  * From here on a new text counts as another version of the old one: “Interdit par vent d'ouest.” and “… d'est.” have 0.92, “No landing in
  * June.” and “Landing forbidden from May to July.” 0.44. Texts about different places are nearly always below it.
  */
 const MIN_SIMILARITY = 0.7;
+
+/**
+ * The places and topics, of those of some texts that are gone, where the text was taken out, as a whole or in part: no other version of it
+ * has come. `before` has the texts before the change: one that was there already is no new version.
+ */
+const cutPlaces = (gone, now, before) => gone.flatMap((old) => [...old.places].filter((place) => {
+  const next = successorOf(old, [...(now.byPlace.get(place) ?? [])].filter(({ id }) => ![...(before?.byPlace.get(place) ?? [])].some((text) => text.id === id)));
+  return !(next?.similarity >= MIN_SIMILARITY) || isCut(old.text, next.text);
+}));
 
 /**
  * What is published of the outdated translations into a language: for each source the entries of docs/v2/format.md by the id of the new
@@ -138,7 +142,7 @@ export function formerTranslations(sets, lang, stored, { wanted, choose }) {
     if (!translation || (!translation.isByPerson && wordsOf(translation.text) === wordsOf(record.text))) return [];
     return record.places.flatMap((place) => {
       const next = successorOf(record, byPlace.get(place));
-      return next?.similarity >= MIN_SIMILARITY && isWaiting(next, translation) ? [{ id, record, translation, next, source: sourceOf({ id: place }) }] : [];
+      return next?.similarity >= MIN_SIMILARITY && !isCut(record.text, next.text) && isWaiting(next, translation) ? [{ id, record, translation, next, source: sourceOf({ id: place }) }] : [];
     });
   });
   found.sort((a, b) => b.translation.isByPerson - a.translation.isByPerson || b.next.similarity - a.next.similarity || (a.id < b.id ? -1 : 1));
@@ -211,7 +215,7 @@ const correctedTexts = ({ sources, languages }) =>
 export async function recordOutdated(root, writer, before, after) {
   const [old, now] = [before, after].map(textsOf);
   const gone = [...old.byId.values()].filter(({ id }) => !now.byId.has(id));
-  const cut = cutPlaces(gone, now);
+  const cut = cutPlaces(gone, now, old);
   const changes = [];
   for (const lang of await languageFolders(root)) {
     const stored = await readLanguage(root, lang, after.sources);
@@ -236,16 +240,14 @@ export async function recordOutdated(root, writer, before, after) {
       const { lang: from, text, places, isPrivate } = record;
       return [id, { lang: from, text, places, by: byOf(translation), ...((isPrivate || isIn(record)) && { isPrivate: true }) }];
     }));
-    const own = new Set([...Object.keys(files.get(writer) ?? {}), ...Object.keys(added)]);
-    await writeRecords(root, lang, writer, Object.fromEntries([...counting].filter(([id]) => own.has(id))));
-    // Where they are, also in the file of another writer, and also those that do not count: they could count again.
-    for (const [key, entries] of files) {
-      if (key === writer || !hidden.some((id) => entries[id])) continue;
-      await writeRecords(root, lang, key, Object.fromEntries(Object.entries(entries).map(([id, record]) => [id, hidden.includes(id) ? { ...record, isPrivate: true } : record])));
-    }
+    // One that does not count can still be in the file of another writer, and count again there: it keeps its mark.
+    const marked = Object.keys(records).filter((id) => (records[id].isPrivate || hidden.includes(id)) && !now.byId.has(id) && translationOf(stored, id));
+    const kept = new Map([...marked.map((id) => [id, { ...records[id], isPrivate: true }]), ...counting]);
+    const own = new Set([...Object.keys(files.get(writer) ?? {}), ...Object.keys(added), ...hidden]);
+    await writeRecords(root, lang, writer, Object.fromEntries([...kept].filter(([id]) => own.has(id))));
     // No other open pull request changes the file of a contribution that is merged. It goes as a whole, so that two imports can do it.
     for (const [key, entries] of isIssue(writer) ? [] : files) {
-      if (isIssue(key) && !Object.keys(entries).some((id) => counting.has(id))) await writeRecords(root, lang, key, {});
+      if (isIssue(key) && !Object.keys(entries).some((id) => kept.has(id))) await writeRecords(root, lang, key, {});
     }
     const found = outdated.filter(({ id }) => Object.hasOwn(added, id));
     if (found.length > 0) changes.push({ lang, outdated: found });

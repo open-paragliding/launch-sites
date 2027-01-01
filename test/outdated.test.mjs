@@ -245,7 +245,8 @@ test("what was taken out of a text does not come back with its former translatio
   assert.equal(Object.keys(await publishedIn(root)).length, 1);
   await change(root, { 12: { rules: second.replace("a Paul Muster ", "") } });
   assert.equal(await publishedIn(root), undefined);
-  assert.deepEqual([(await recorded(root, "7"))[idOf(named)].isPrivate, await recorded(root)], [true, "ENOENT"]);
+  // The mark is in the file of the step alone, so that it conflicts with no other open pull request.
+  assert.deepEqual([(await recorded(root, "7"))[idOf(named)].isPrivate, (await recorded(root))[idOf(named)].isPrivate], [undefined, true]);
   await change(root, { 12: { rules: "Demander avant de décoller là." } });
   assert.deepEqual([await publishedIn(root), await errorsIn(root)], [undefined, []]);
 
@@ -255,7 +256,25 @@ test("what was taken out of a text does not come back with its former translatio
   await addTranslations(machine, "de", [{ id: idOf(second), text: "Vor dem Start Paul Muster fragen." }]);
   await change(machine, { 12: { rules: second.replace("a Paul Muster ", "") } });
   await change(machine, { 12: { rules: "Demander avant de décoller là." } });
-  assert.deepEqual([(await recorded(machine, "repair"))[idOf(named)].isPrivate, await publishedIn(machine)], [true, undefined]);
+  assert.deepEqual([(await recorded(machine))[idOf(named)].isPrivate, await publishedIn(machine)], [true, undefined]);
+
+  // The whole text goes, alone or beside another one, or for one that is too different, and comes back without the name.
+  for (const [name, [before, between]] of Object.entries({
+    alone: [named, undefined], "beside another": [[named, OTHER], OTHER], "beside a similar one": [[named, second], second], different: [named, OTHER],
+  })) {
+    const whole = await repository(t, { ...placesOf({ 12: { rules: before, access: OTHER } }), [PEOPLE]: { [idOf(named)]: byPerson("Paul Muster fragen.") } });
+    await change(whole, { 12: { ...(between && { rules: between }), access: OTHER } });
+    assert.deepEqual([(await recorded(whole))[idOf(named)].isPrivate, await publishedIn(whole)], [true, undefined], name);
+    await change(whole, { 12: { rules: "Demander au club avant de voler ici.", access: OTHER } });
+    assert.deepEqual([await publishedIn(whole), (await outdatedIn(whole)).length, await errorsIn(whole)], [undefined, 1, []], name);
+  }
+
+  // A record without the mark, as one from before there was any.
+  const unmarked = await repository(t, {
+    ...placesOf({ 12: { rules: named.replace("a Paul Muster ", "") } }), [PEOPLE]: { [idOf(named)]: byPerson("Paul Muster fragen.") },
+    [`${OUTDATED}/own.json`]: { [idOf(named)]: { lang: "fr", text: named, places: ["own:12 rules"], by: "person" } },
+  });
+  assert.equal(await publishedIn(unmarked), undefined);
 });
 
 test("each changed text of a topic starts from its own old one, also beside one by a person", async (t) => {

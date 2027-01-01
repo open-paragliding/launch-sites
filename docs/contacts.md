@@ -22,7 +22,7 @@ mean that the person agrees to its publication here.
   merged takes the change over.
 
 The next publication is without it. The former version of a changed text can be published with its
-[outdated translation](v2/format.md#outdated-translations), but not where something was only taken out of the text or replaced by a note. If a
+[outdated translation](v2/format.md#outdated-translations), but not where the text was taken out, or something of it was only taken out or replaced by a note. If a
 name is still there after another change, open an issue too. The history of git, closed pull requests and the copies of others keep what was
 published before.
 
