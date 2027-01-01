@@ -291,7 +291,7 @@ function paragraph(className, ...children) {
   return element;
 }
 
-/** The contributions of a person that are in the database, the newest first. None when that cannot be found out: the list is there without it. */
+/** The contributions of a person that are in the database, the newest first. None when that cannot be found out. */
 async function readMerged(uid) {
   try {
     const [number, response] = await Promise.all([readNumber(queue, uid), fetch(MERGED, { signal: AbortSignal.timeout(MERGED_MS) })]);
@@ -301,48 +301,82 @@ async function readMerged(uid) {
   }
 }
 
-/** The entries of the queue, which forgets them after a while, and the merged contributions, which stay. */
-function withMerged(entries, merged) {
-  const issues = new Set(merged.map(({ issue }) => issue));
-  const known = new Set(entries.map(({ issue }) => issue));
-  const older = merged.filter(({ issue }) => !known.has(issue));
-  return [
-    ...entries.map((entry) => (issues.has(entry.issue) ? { ...entry, state: "merged" } : entry)),
-    ...older.map(({ issue, action, kind }) => ({ state: "merged", issue, label: ACTIONS[action](kind) })),
-  ];
+function withdrawButton(entry) {
+  const button = Object.assign(document.createElement("button"), { type: "button", textContent: t("Withdraw") });
+  button.addEventListener("click", () =>
+    run(async () => {
+      try {
+        await withdrawEntry(queue, entry);
+      } catch (error) {
+        if (error.code !== "PERMISSION_DENIED") throw error;
+        showProblem(t("It has been taken meanwhile."));
+      }
+      await showEntries();
+    }),
+  );
+  return button;
 }
 
+function itemOf(entry) {
+  const item = document.createElement("li");
+  item.append(paragraph("", titleOf(entry.label)), paragraph("state", ...(STATES[entry.state]?.(entry) ?? [])));
+  if (entry.notes?.length > 0) item.append(paragraph("state", ...answers(entry.notes)));
+  if (isWaiting(entry)) item.append(withdrawButton(entry));
+  return item;
+}
+
+/**
+ * Puts the merged contributions into the list, also those that the queue has forgotten. `items` are those of the queue by their issue.
+ * What is there stays in place: somebody can be using it already.
+ */
+function addMerged(list, items, merged) {
+  for (const entry of merged) {
+    const state = items.get(entry.issue)?.querySelector(".state");
+    if (!state) {
+      list.append(itemOf({ ...entry, state: "merged", label: ACTIONS[entry.action](entry.kind) }));
+      continue;
+    }
+    const hadFocus = state.contains(document.activeElement);
+    state.replaceChildren(...STATES.merged(entry));
+    if (hadFocus) state.querySelector("a").focus({ preventScroll: true });
+  }
+  if (merged.length > 0) list.before(paragraph("", t("In the database: {count}", { count: merged.length })));
+}
+
+/** The last call of showEntries; an earlier one has nothing to show any more. */
+let lastShown = 0;
+/** What is known of the merged ones, so that a new list has them at once: `{ uid, merged }`. */
+let known = {};
 async function showEntries() {
   const { uid } = emailWay.user;
-  const [stored, merged] = await Promise.all([readEntries(queue, uid), readMerged(uid)]);
-  const entries = withMerged(stored, merged);
-  if (auth.currentUser?.uid !== uid) return;
-  const items = entries.map((entry) => {
-    const item = document.createElement("li");
-    item.append(paragraph("", titleOf(entry.label)), paragraph("state", ...(STATES[entry.state]?.(entry) ?? [])));
-    if (entry.notes?.length > 0) item.append(paragraph("state", ...answers(entry.notes)));
-    if (isWaiting(entry)) {
-      const button = Object.assign(document.createElement("button"), { type: "button", textContent: t("Withdraw") });
-      button.addEventListener("click", () =>
-        run(async () => {
-          try {
-            await withdrawEntry(queue, entry);
-          } catch (error) {
-            if (error.code !== "PERMISSION_DENIED") throw error;
-            showProblem(t("It has been taken meanwhile."));
-          }
-          await showEntries();
-        }),
-      );
-      item.append(button);
-    }
-    return item;
-  });
+  const own = (lastShown += 1);
+  const isCurrent = () => own === lastShown && auth.currentUser?.uid === uid;
+  const coming = known.uid === uid ? undefined : readMerged(uid);
+  const entries = await readEntries(queue, uid);
+  if (!isCurrent()) return;
   const list = Object.assign(document.createElement("ul"), { className: "entries" });
-  list.append(...items);
+  const items = new Map();
+  for (const entry of entries) {
+    const item = itemOf(entry);
+    list.append(item);
+    if (entry.issue) items.set(entry.issue, item);
+  }
   // Beside a contribution that is ready to be sent an empty list says nothing.
-  const count = merged.length > 0 ? [paragraph("", t("In the database: {count}", { count: merged.length }))] : [];
-  byId("entries").replaceChildren(...(items.length > 0 ? [...count, list] : draft ? [] : [paragraph("state", t("You have sent nothing here yet."))]));
+  const empty = paragraph("state", t("Loading …"));
+  empty.hidden = entries.length > 0 || Boolean(draft);
+  byId("entries").replaceChildren(list, empty);
+  const finish = (merged) => {
+    addMerged(list, items, merged);
+    empty.textContent = t("You have sent nothing here yet.");
+    empty.hidden = list.childElementCount > 0 || Boolean(draft);
+  };
+  if (!coming) finish(known.merged);
+  // The list does not wait for it.
+  else coming.then((merged) => {
+    if (!isCurrent()) return;
+    if (merged.length > 0) known = { uid, merged };
+    finish(merged);
+  });
 }
 
 // --- Signing in ---
@@ -648,7 +682,7 @@ byId("delete-account").addEventListener("click", () => {
       showProblem(t("Sign in once more to show that it is you, then press “Delete my account” again."));
       return;
     }
-    if (!confirm(t("Delete your account and what is waiting? What is on GitHub already stays there."))) return;
+    if (!confirm(t("Delete your account and what is waiting? What is on GitHub and on this site already stays there."))) return;
     await leaveQueue(queue, user.uid);
     await firebase.deleteUser(user);
     store(null);

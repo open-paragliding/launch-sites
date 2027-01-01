@@ -1056,7 +1056,7 @@ const pull = (number, ref, changes = {}) => ({
 });
 
 /** Runs proposeContribution on a repository with these pull requests, issues and reviews. */
-async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {}, closers = {}, problemsOf, onWait, onClose, isManual, event = {} } = {}) {
+async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {}, closers = {}, problemsOf, onWait, onClose, isManual, event = {}, status = " M file" } = {}) {
   const issue = { number: 12, state: "open", body: issueBody(ADD), user: USER, ...event };
   const calls = [];
   const api = async (method, path, body) => {
@@ -1088,21 +1088,21 @@ async function propose({ pulls = [], current = {}, owners = {}, reviews = [], mi
   const commands = [];
   const git = async (...args) => {
     commands.push(args);
-    return "abc";
+    return args[0] === "status" ? status : "abc";
   };
-  const written = [];
+  const texts = new Map();
   const wait = async () => onWait?.({ pulls, current });
   const result = problemsOf ? await withdrawContribution({ api, owner: "owner", issue, problemsOf, wait }) : await proposeContribution({
     api,
     git,
-    write: async (files) => written.push(...files.keys()),
+    write: async (files) => files.forEach((text, file) => texts.set(file, text)),
     owner: "owner",
     issue,
     plan: plan(ADD),
     isManual,
   });
   const changes = calls.filter(([call]) => !call.startsWith("GET"));
-  return { ...result, changes, commands, written };
+  return { ...result, changes, commands, texts, written: [...texts.keys()] };
 }
 
 test("a new issue gets a branch and a pull request that waits for a person", async () => {
@@ -1315,17 +1315,17 @@ test("the issue has one comment, which is updated; a comment of somebody else st
   assert.match(answerText(""), /error on our side/u);
 });
 
-test("the pull request of a contribution from the queue carries the number of the contributor into the history", async () => {
-  const line = "Contribution: issue 12, contributor 3, add launch";
-  const messageOf = ({ commands }) => commands.find((args) => args.includes("commit")).at(-1);
+test("the pull request of a contribution from the queue has a file with the number of the contributor", async () => {
   const fromQueue = { user: { login: "github-actions[bot]" }, title: "Add a launch (contributor 3, contribution 1)" };
-  const made = await propose({ event: fromQueue });
-  assert.equal(messageOf(made), `Add a launch from issue 12\n\n${line}`);
-  assert.ok(made.changes[0][1].body.endsWith(`\n\n${line}\n`));
-  const updated = await propose({ event: fromQueue, pulls: [pull(40, BRANCH)] });
-  assert.ok(updated.changes[0][1].body.endsWith(`\n\n${line}\n`));
+  const files = ["sources/own/sites/12.json", "contributions/12.json"];
+  for (const pulls of [[], [pull(40, BRANCH)]]) {
+    const { texts, commands } = await propose({ event: fromQueue, pulls });
+    assert.deepEqual([...texts.keys()], files);
+    assert.deepEqual(JSON.parse(texts.get(files[1])), { contributor: 3, action: "add", kind: "launch" });
+    assert.deepEqual(commands.find((args) => args.includes("add")).slice(-3), ["--", ...files]);
+  }
   // Somebody with an account of their own has no number, whatever the title says.
-  const own = await propose({ event: { title: fromQueue.title } });
-  assert.equal(messageOf(own), "Add a launch from issue 12");
-  assert.ok(!own.changes[0][1].body.includes("contributor"));
+  assert.deepEqual((await propose({ event: { title: fromQueue.title } })).written, files.slice(0, 1));
+  // The file alone is no contribution.
+  await assert.rejects(propose({ event: fromQueue, status: "" }), /changes nothing/u);
 });
