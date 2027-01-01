@@ -84,7 +84,8 @@ const languageNames = new Intl.DisplayNames([LANGUAGE], { type: "language" });
 /** Browsers do not have all names; what they lack is taken from LANGUAGE_NAMES. */
 const knownLanguages = new Intl.DisplayNames([LANGUAGE], { type: "language", fallback: "none" });
 const RECOMMENDED_LANGUAGE = "en";
-const PAGE_LANGUAGE = LANGUAGES.find((code) => isSameLanguage(code, LANGUAGE)) ?? RECOMMENDED_LANGUAGE;
+const codeOf = (tag) => LANGUAGES.find((code) => isSameLanguage(code, tag));
+const PAGE_LANGUAGE = codeOf(LANGUAGE) ?? RECOMMENDED_LANGUAGE;
 const isLanguageKnown = (lang) => Boolean(lang) && lang !== UNKNOWN_LANGUAGE;
 
 // --- The map, the launches and the landing places ---
@@ -2854,6 +2855,20 @@ function updateDragging() {
   for (const { marker, input } of parkings) if (input) marker?.dragging[isPlacedIn("place-parking", part) ? "enable" : "disable"]();
 }
 
+/** Most places have one name: among the first questions a button opens the fields for another. */
+function showOtherName() {
+  const isFirst = current.part === BASICS;
+  const isOpen = current.hasOtherName || control("other-name").value.trim() !== "";
+  if (isFirst) for (const group of form.querySelectorAll('[data-topic="other-name"]')) group.hidden = !isOpen;
+  byId("name-more").hidden = !isFirst || isOpen;
+  byId("name-hint-more").hidden = isFirst;
+}
+byId("name-more").addEventListener("click", () => {
+  current.hasOtherName = true;
+  showOtherName();
+  control("other-name").focus();
+});
+
 /** Shows the part of the form that is current. `from` is the topic from which the person comes back to it. */
 function showPart(from) {
   byId("task-title").textContent = formTitle();
@@ -2877,6 +2892,7 @@ function showPart(from) {
   showSteps(current);
   byId("steps").hidden = isTopic && !isFirst;
   for (const group of form.querySelectorAll("[data-topic]")) group.hidden = !group.dataset.topic.split(" ").some((topic) => topics.includes(topic));
+  showOtherName();
   form.dataset.part = isTopic && part !== BASICS ? "topic" : part;
   byId("fields").hidden = !isTopic;
   byId("list").hidden = part !== "list";
@@ -3093,12 +3109,17 @@ for (const id of Object.keys(TEXT_TOPICS)) {
   byId(id).setAttribute("aria-describedby", [...describedBy(byId(id)), `count-${id}`].join(" "));
 }
 for (const id of LANGUAGE_FIELDS) {
-  const names = LANGUAGES.filter((code) => code !== RECOMMENDED_LANGUAGE).map((code) => [code, languageName(code)]).sort(([, a], [, b]) => a.localeCompare(b, LANGUAGE));
-  const language = languageName(RECOMMENDED_LANGUAGE);
-  const first = id === "text-language" ? t("{language} (recommended)", { language }) : language;
+  const english = languageName(RECOMMENDED_LANGUAGE);
+  const names = LANGUAGES.map((code) => [code, code === RECOMMENDED_LANGUAGE && id === "text-language" ? t("{language} (recommended)", { language: english }) : languageName(code)]);
+  // The language of the page, those of the browser and English are at hand, above all others.
+  const near = [...new Set([PAGE_LANGUAGE, ...navigator.languages.map(codeOf).filter(Boolean), RECOMMENDED_LANGUAGE])];
+  const others = names.filter(([code]) => !near.includes(code)).sort(([, a], [, b]) => a.localeCompare(b, LANGUAGE));
+  const optionOf = ([value, text]) => make("option", { value }, text);
   control(id).append(
     make("option", { value: "", hidden: true }, t("Choose the language")),
-    ...[[RECOMMENDED_LANGUAGE, first], ...names].map(([value, text]) => make("option", { value }, text)),
+    ...near.map((code) => optionOf(names.find(([value]) => value === code))),
+    make("hr"),
+    ...others.map(optionOf),
   );
 }
 const optionsOf = (names) => Object.entries(names).map(([value, text]) => make("option", { value }, text));

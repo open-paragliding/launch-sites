@@ -15,7 +15,7 @@ What happens then:
 
 - A launch can bring its landing places with it: choose published ones, or set a point on the map for a new one. A point
   says only where it is; what else is known about the landing place is a correction once it is published.
-- A pull request is made from the issue. A person looks at it and merges it; then the issue is closed.
+- A pull request is made from the issue. After moderation it is merged, and the issue is closed.
 - The places of OpenStreetMap are kept apart from the other data, and the map shows them only when you switch them on. If you
   know a launch there yourself, add your own: find the place on the map and write the texts from what you know, not from
   OpenStreetMap. Its places are hidden on the map meanwhile.

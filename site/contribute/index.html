@@ -126,8 +126,20 @@
 <div id="fields">
 <div data-topic="site-name" class="field">
 <label for="site-name">Name <span class="optional for-landing">optional</span></label>
-<input id="site-name" name="site-name" autocomplete="off" maxlength="100" dir="auto" aria-describedby="name-hint">
-<p id="name-hint" class="hint">The name that people use there. One in another language goes into “Another name”.</p>
+<input id="site-name" name="site-name" autocomplete="off" maxlength="100" dir="auto" aria-describedby="name-hint name-hint-more">
+<p id="name-hint" class="hint">The name that people use there.</p>
+<p id="name-hint-more" class="hint">One in another language goes into “Another name”.</p>
+<button type="button" id="name-more" class="link">Add a name in another language</button>
+</div>
+<div data-topic="other-name" class="field">
+<label for="other-name">Another name</label>
+<ul id="other-name-list" class="entries"></ul>
+<input id="other-name" name="other-name" autocomplete="off" maxlength="100" dir="auto" aria-describedby="other-name-hint">
+<p id="other-name-hint" class="hint">What the place is called in another language.</p>
+</div>
+<div data-topic="other-name" class="field">
+<label for="other-name-language">Language of this name</label>
+<select id="other-name-language" name="other-name-language"></select>
 </div>
 <div data-topic="position" class="field">
 <label for="position">Position</label>
@@ -240,16 +252,6 @@
 <p id="consent-hint" class="hint">The data is open and others copy it, so a contact cannot be taken back completely.</p>
 </div>
 </div>
-<div data-topic="other-name" class="field">
-<label for="other-name">Another name</label>
-<ul id="other-name-list" class="entries"></ul>
-<input id="other-name" name="other-name" autocomplete="off" maxlength="100" dir="auto" aria-describedby="other-name-hint">
-<p id="other-name-hint" class="hint">What the place is called in another language.</p>
-</div>
-<div data-topic="other-name" class="field">
-<label for="other-name-language">Language of this name</label>
-<select id="other-name-language" name="other-name-language"></select>
-</div>
 <div data-topic="altitude" class="field">
 <label for="altitude">Altitude in metres</label>
 <input id="altitude" name="altitude" autocomplete="off" inputmode="numeric" maxlength="5">
@@ -340,14 +342,8 @@
 <p id="send-state" role="status"></p>
 <div id="send-here"></div>
 <div id="sent" hidden>
-<h3>What comes next</h3>
-<ol class="todo">
-<li class="done">It has arrived and waits.</li>
-<li>It goes to GitHub, where everybody can read it. That is not at once.</li>
-<li>I look at it.</li>
-<li>If I take it, it comes onto the map.</li>
-</ol>
-<p>Below, under “Your contributions”, you see how far it is. Until it goes to GitHub you can withdraw it there.</p>
+<p>After moderation it goes into the open database that apps and websites use, and appears on the map.</p>
+<p><a href="https://github.com/open-paragliding/launch-sites/pulls" target="_blank" rel="noopener">Follow it on GitHub</a></p>
 <h3>What you have sent</h3>
 <ul id="sent-list" class="entries"></ul>
 </div>
@@ -422,7 +418,7 @@
 
 <div id="signed-in" hidden>
 <div id="draft" hidden>
-<p>A person looks at what you send before it is published. Everybody can read it. You send it under this licence:</p>
+<p>What you send is moderated before it is published. Everybody can read it. You send it under this licence:</p>
 <blockquote id="consent"></blockquote>
 <label class="check"><input type="checkbox" id="agree"> <span>I agree to this licence</span></label>
 <div id="consent-english" class="english"></div>
