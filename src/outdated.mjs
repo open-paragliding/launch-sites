@@ -113,7 +113,7 @@ function isCut(old, text) {
 const MIN_SIMILARITY = 0.7;
 
 /**
- * The places and topics, of those of some texts that are gone, where the text was taken out, as a whole or in part: no other version of it
+ * The places and topics, of those that some texts have left, where the text was taken out, as a whole or in part: no other version of it
  * has come. `before` has the texts before the change: one that was there already is no new version.
  */
 const cutPlaces = (gone, now, before) => gone.flatMap((old) => [...old.places].filter((place) => {
@@ -215,7 +215,9 @@ const correctedTexts = ({ sources, languages }) =>
 export async function recordOutdated(root, writer, before, after) {
   const [old, now] = [before, after].map(textsOf);
   const gone = [...old.byId.values()].filter(({ id }) => !now.byId.has(id));
-  const cut = cutPlaces(gone, now, old);
+  // Also a text that is still at another place: where it has left, something can have been taken out.
+  const left = [...old.byId.values()].map((text) => ({ ...text, places: [...text.places].filter((place) => !now.byId.get(text.id)?.places.has(place)) }));
+  const cut = cutPlaces(left, now, old);
   const changes = [];
   for (const lang of await languageFolders(root)) {
     const stored = await readLanguage(root, lang, after.sources);
@@ -233,7 +235,7 @@ export async function recordOutdated(root, writer, before, after) {
       const cleaned = withoutHiddenPersonalData(text, isOfOrganisation);
       return [id, { lang: from, text: cleaned, places: [...places], isPrivate: cleaned !== text }];
     }));
-    // One whose new text was translated since would count again with the next new text.
+    // One whose new text was translated since would count again with the next new text. A private one can: its mark has to stay.
     const known = outdatedOf(lang, { input: before, texts: old, stored, records }).filter(({ record }) => record).map(({ id, record }) => [id, record]);
     const outdated = outdatedOf(lang, { input: after, texts: now, stored, records: { ...Object.fromEntries(known), ...added } });
     const counting = new Map(outdated.filter(({ record }) => record).map(({ id, record, translation }) => {

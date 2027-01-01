@@ -269,6 +269,14 @@ test("what was taken out of a text does not come back with its former translatio
     assert.deepEqual([await publishedIn(whole), (await outdatedIn(whole)).length, await errorsIn(whole)], [undefined, 1, []], name);
   }
 
+  // The text with the name is at two places, and goes at one after the other. A former version of it is recorded for the first.
+  const twice = await repository(t, { ...placesOf({ 12: { rules: named }, 13: { rules: second } }), [PEOPLE]: { [idOf(named)]: byPerson("Paul Muster fragen.") } });
+  await change(twice, { 12: { rules: second } });
+  await change(twice, { 12: { rules: "Demander avant de décoller ici." } });
+  assert.equal(await publishedIn(twice), undefined);
+  await change(twice, { 13: { rules: "Demander avant de décoller ici." } });
+  assert.deepEqual([await publishedIn(twice), await errorsIn(twice)], [undefined, []]);
+
   // A record without the mark, as one from before there was any.
   const unmarked = await repository(t, {
     ...placesOf({ 12: { rules: named.replace("a Paul Muster ", "") } }), [PEOPLE]: { [idOf(named)]: byPerson("Paul Muster fragen.") },
