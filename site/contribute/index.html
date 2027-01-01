@@ -338,10 +338,7 @@
 </form>
 
 <section id="send" hidden>
-<p id="send-about"><strong></strong> <span></span> <button type="button" class="link">Show</button></p>
-<p id="send-notice" class="notice"></p>
-<div id="send-close"></div>
-<p id="send-state" role="status"></p>
+<p id="send-state" role="status" tabindex="-1"></p>
 <div id="send-here"></div>
 <div id="sent" hidden>
 <p>After moderation it goes into the open database that apps and websites use, and appears on the map.</p>
@@ -354,7 +351,7 @@
 <button type="button" id="add-more" class="link">Add another place here</button>
 </div>
 <div class="bar" id="send-bar">
-<p id="terms"></p>
+<p id="send-count" role="status"></p>
 <button type="button" id="queue-send" class="primary">Send</button>
 <button type="button" id="another" class="primary">Back to the map</button>
 </div>
@@ -429,6 +426,7 @@
 
 <div id="signed-in" hidden>
 <div id="draft" hidden>
+<p id="terms"></p>
 <details>
 <summary>What you have agreed to</summary>
 <blockquote id="agreed"></blockquote>

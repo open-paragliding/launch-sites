@@ -432,9 +432,11 @@ byId("panel").addEventListener("click", (event) => {
   event.stopPropagation();
 }, { capture: true });
 
+const isInCheck = () => current?.part === "check";
 /** Shows one of the views. On a phone it begins at the upper edge, with the map as far as the view needs it. */
 function show(id, title) {
-  for (const section of ["placing", "start", "place", "ask", "form", "send"]) byId(section).hidden = section !== id;
+  // The check ends with sending.
+  for (const section of ["placing", "start", "place", "ask", "form", "send"]) byId(section).hidden = section !== id && !(section === "send" && id === "form" && isInCheck());
   const isTask = ["ask", "form", "send"].includes(id);
   byId("task").hidden = !isTask;
   document.body.dataset.view = id;
@@ -575,12 +577,13 @@ function showLost() {
   const box = byId("trouble");
   byId("trouble-title").textContent = t("The sign-in could not be loaded.");
   byId("trouble-text").textContent = t("A blocker in the browser can be the reason: switch it off for this page.");
-  byId("trouble-kept").textContent = view !== "send" ? t("Nothing is lost.")
+  const isSending = view === "form" && isInCheck();
+  byId("trouble-kept").textContent = !isSending ? t("Nothing is lost.")
     : hasContact() ? t("What you have filled in stays here, but not the contact: enter it once more after “Try again”.") : t("What you have filled in stays here.");
   byId("trouble-ways").hidden = true;
   byId("account-start").hidden = true;
   for (const id of ["ask-state", "send-state", "account-result"]) byId(id).textContent = "";
-  if (view === "ask" || view === "send") byId(view === "ask" ? "ask" : "send-here").append(box);
+  if (view === "ask" || isSending) byId(view === "ask" ? "ask" : "send-here").append(box);
   else byId("account-title").after(box);
   box.hidden = false;
 }
@@ -644,7 +647,7 @@ async function askAgain({ action, kind, part, draftId, id, lat, lon, name, isLan
     if (!isLatest()) return;
     // The link says only the id: the map goes there now.
     if (site && isFromLink) map.setView([site.lat, site.lon], Math.max(map.getZoom(), PLACE_ZOOM));
-    if (site) startForm(action, kind, { site }, part === "send" ? undefined : part);
+    if (site) startForm(action, kind, { site }, part === "check" ? undefined : part);
     else if (isFromLink) {
       const goOn = () => {
         goToStart();
@@ -1360,7 +1363,7 @@ addEventListener("popstate", ({ state }) => {
   if (isWithinForm) {
     const { part } = current;
     leavePart();
-    Object.assign(current, { part: state.form.part, isFirst: state.form.isFirst, depth: state.form.depth, ring: state.form.ring, question: state.form.question });
+    Object.assign(current, { part: partToRestore(state.form.part), isFirst: state.form.isFirst, depth: state.form.depth, ring: state.form.ring, question: state.form.question });
     showPart(part);
     return;
   }
@@ -2356,14 +2359,12 @@ async function continueDraft({ id: draftId, action, kind, site: id, place }, for
   return Boolean(site);
 }
 
-/** Goes on with a draft, up to `part`; what is not kept or wrong stops before the last step. Returns as `continueDraft` does when the person is signed in. */
+/** Goes on with a draft, up to `part`. Returns as `continueDraft` does when the person is signed in. */
 function startDraft(draft, part) {
   const { id: draftId, action, kind, site: id, place: { lat, lon }, title } = draft;
   return signInFirst({ action, kind, id, lat, lon, draftId, part }, async () => {
     const isFound = await continueDraft(draft);
-    if (!isFound || part !== "send" || !current.isFromDraft || current.lacksContact) return isFound;
-    if (current.part !== "check") openPart("check");
-    if (problemsNow().length === 0) openPart("send");
+    if (isFound && part === "check" && current.isFromDraft && !isInCheck()) openPart("check");
     return isFound;
   }, title.slice(title.indexOf(":") + 1).trim());
 }
@@ -2450,7 +2451,7 @@ function openForm(action, kind, { site, place, name, isLanding }, from, form) {
   const { lat, lon } = target;
   current = {
     action, kind, site, target, initial: {}, start: { lat, lon }, draftId, name, isFromDraft: Boolean(draft), lacksContact: Boolean(draft?.isWithoutContact),
-    ...(form ? { ...form, part: partToRestore(form.part, draft?.isWithoutContact) } : { key: crypto.randomUUID(), hasSignIn, part: draft && action === "add" ? "list" : firstPart(action), isFirst: action === "add" && !draft, depth: 0 }),
+    ...(form ? { ...form, part: partToRestore(form.part) } : { key: crypto.randomUUID(), hasSignIn, part: draft && action === "add" ? "list" : firstPart(action), isFirst: action === "add" && !draft, depth: 0 }),
   };
   byId("form").dataset.action = action;
   byId("form").dataset.kind = kind;
@@ -2548,11 +2549,7 @@ async function updateNear() {
     ...(others.length > 0 ? [make("p", {}, intro), make("ul", {}, ...texts)] : []),
   );
 }
-/** In the form and in the last step. */
-function showNear(...content) {
-  byId("send-close").replaceChildren(...content.map((element) => element.cloneNode(true)));
-  byId("near").replaceChildren(...content);
-}
+const showNear = (...content) => byId("near").replaceChildren(...content);
 
 /** What can follow: what else is close to the place. */
 async function showNext(about, values) {
@@ -2913,7 +2910,7 @@ const openTopic = () => current.question ?? topicsIn(current.part)[0];
 /** What the open part shows of the form as it is now, and what the bar below it says. */
 function showRows() {
   const { action, kind, part, isFirst } = current;
-  for (const id of ["form-notice", "send-notice"]) byId(id).textContent = noticeNow();
+  byId("form-notice").textContent = noticeNow();
   const rows = action === "gone" ? [] : rowsNow();
   const count = rows.filter(({ isChanged }) => isChanged).length;
   // A list that is made anew loses the focus.
@@ -2929,19 +2926,20 @@ function showRows() {
   byId("empty-said").textContent = isEmptied && !problemsNow().some(({ field }) => topicOfField(field) === shown) ? t("An empty field changes nothing: what is published stays.") : "";
   const needed = ["observed", "basis"].filter((id) => isRequired(id) && !byId(id).value.trim());
   const nothing = t("Nothing is sent yet.");
-  const text = topic ? "" : part === "check" ? (needed.length > 0 ? t("Still needed: {names}", { names: needed.map(nameOfField).join(", ") }) : nothing)
+  const text = topic ? "" : part === "check" ? (needed.length > 0 ? t("Still needed: {names}", { names: needed.map(nameOfField).join(", ") }) : lacksContactNow() ? NO_CONTACT : nothing)
     : action === "add" ? nothing : count > 0 ? plural(count, "{count} change", "{count} changes") : t("Nothing is changed yet.");
-  if (byId("form-count").textContent !== text) byId("form-count").textContent = text;
+  const said = byId(part === "check" ? "send-count" : "form-count");
+  if (said.textContent !== text) said.textContent = text;
   byId("cancel").hidden = part !== "list" && current.depth > 0;
   // In the first way the landing place is the one question that is most often left out.
   const canSkip = isFirst && part === "place-landings" && landingIds.length === 0;
-  byId("next").textContent = canSkip ? t("Skip") : isFirst ? (nextPart(current, kind) === "wind" ? t("Next: the wind") : t("Next")) : { list: t("Check"), check: t("Next") }[part] ?? t("Done");
+  byId("next").textContent = canSkip ? t("Skip") : isFirst ? (nextPart(current, kind) === "wind" ? t("Next: the wind") : t("Next")) : part === "list" ? t("Check") : t("Done");
   byId("next").classList.toggle("primary", !canSkip);
   byId("undo").hidden = isFirst || !topic || !row?.isChanged || !canUndo(topic);
   byId("next").hidden = part === "list" && action === "correct" && count === 0;
 }
 
-const STEP_NAMES = { "sign-in": t("Sign in"), change: t("Change"), check: t("Check"), send: t("Send") };
+const STEP_NAMES = { "sign-in": t("Sign in"), change: t("Change"), check: t("Check") };
 function showSteps({ action, part, hasSignIn }, isSent = false) {
   byId("steps").hidden = false;
   byId("steps").replaceChildren(...stepsOf(action, part, { isSent, hasSignIn }).map(([name, state]) => {
@@ -2953,7 +2951,9 @@ function showSteps({ action, part, hasSignIn }, isSent = false) {
 
 const formTitle = () => titleOf(current, current.site && nameOf(current.site));
 /** What the person has to know wherever they are: that the browser has not kept the contact, until it is given again. */
-const noticeNow = () => (current.lacksContact && !hasContact() ? t("The contact was not kept. Give or remove it once more.") : current.notice);
+const noticeNow = () => (lacksContactNow() ? NO_CONTACT : current.notice);
+const NO_CONTACT = t("The contact was not kept. Give or remove it once more.");
+const lacksContactNow = () => current.lacksContact && !hasContact();
 
 /** A marker moves only while the form asks where it is: elsewhere a change would go unseen. */
 function updateDragging() {
@@ -2979,8 +2979,6 @@ byId("name-more").addEventListener("click", () => {
 /** Shows the part of the form that is current. `from` is the topic from which the person comes back to it. */
 function showPart(from) {
   byId("task-title").textContent = formTitle();
-  // account.js gives the last step its title.
-  if (current.part === "send" && !prepare()) current.part = "check";
   // A form that comes back from the history may have no choice of a country any more, or not know it yet.
   if (current.part === "country" && !countryField()) current.part = "list";
   const { action, part, isFirst } = current;
@@ -3004,6 +3002,8 @@ function showPart(from) {
   byId("fields").hidden = !isTopic;
   byId("list").hidden = part !== "list";
   byId("check").hidden = part !== "check";
+  // In the check the button is below the account. Enter in the date must not send.
+  form.querySelector(".bar").hidden = byId("next").disabled = part === "check";
   const intro = {
     list: action === "add" ? t("Tap what you know more about.") : t("Tap what is wrong. Only your changes are sent."),
     check: action === "gone" ? t("Say when you saw it and what has changed, for example that the place is overgrown or built over.") : "",
@@ -3013,10 +3013,10 @@ function showPart(from) {
   if (part === BASICS) byId("form-place").querySelector("span").textContent = t("At {position}", { position: positionText(formPlace()) });
   // On a slow connection it comes only when the person has gone on: it is seen at the latest before sending.
   byId("near").hidden = !(action === "gone" ? ["check"] : [BASICS, "check"]).includes(part);
-  byId("send-close").hidden = action !== "add";
   byId("change-title").textContent = action === "gone" ? "" : action === "add" ? t("What you add") : t("What you change");
   showRows();
-  show(part === "send" ? "send" : "form", byId("task-title"));
+  if (part === "check") openSending();
+  show("form", byId("task-title"));
   if (placeMarker && MAP_PARTS.includes(part)) map.panTo(placeMarker.getLatLng(), { animate: false });
   if (part === "place-landings") {
     if (landingIds.length === 0) openChoice();
@@ -3061,7 +3061,7 @@ function leavePart() {
 /** The topic in which a problem is solved; undefined for the date and the reason, which the check asks for. */
 const topicOfProblem = ({ field }) => (field === "text-language" ? (Object.hasOwn(TEXT_TOPICS, current.part) && textIn(current.part) ? current.part : filledTexts()[0]) : topicOfField(field));
 
-/** The main button: what is wrong in this part is said first. */
+/** The main button: what is wrong in this part is said first. Returns true when it is the check and can be sent. */
 function goOn() {
   const { part, kind, isFirst } = current;
   const topics = topicsIn(part);
@@ -3078,10 +3078,11 @@ function goOn() {
     else if (elsewhere !== current.question) setQuestion(elsewhere);
     askAbout(TEXT_FIELDS);
     showProblems(problems.filter((problem) => topicOfProblem(problem) === elsewhere));
-    return;
+    return false;
   }
   if (part !== "list") showProblems(problems);
-  if (problems.length > 0) return;
+  if (problems.length > 0) return false;
+  if (part === "check") return true;
   if (part === "country" && countryField()?.isSuggested) {
     chooseCountry();
     refresh();
@@ -3089,6 +3090,7 @@ function goOn() {
   const next = nextPart(current, kind);
   if (next) openPart(next, isFirst && next !== "list");
   else history.back();
+  return false;
 }
 
 /** Something has changed. The promise ends when the landing places are shown anew. */
@@ -3141,36 +3143,48 @@ byId("today").addEventListener("click", () => {
   byId("observed").value = today();
   changed();
 });
-byId("send-about").querySelector("button").addEventListener("click", () => history.back());
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   goOn();
 });
 
-/** Makes the contribution ready for the last step. Returns false when something is still wrong with it. */
-function prepare() {
-  if (problemsNow().length > 0) return false;
+/** The account stands below the check, with the button that sends. */
+function openSending() {
+  const about = current;
+  const { action, kind, site, draftId, start: { lat, lon } } = about;
+  // “Send” is where the button was that has led here.
+  changedAt = performance.now();
+  keepDraft({ isPrepared: true });
+  showNext(about, contributionNow().values);
+  if (!account) {
+    byId("send-state").textContent = t("Loading …");
+    byId("send-bar").hidden = true;
+  }
+  const ask = { action, kind, id: site?.id, lat, lon, draftId, part: "check" };
+  tellAccount(() => {
+    if (current === about && isInCheck()) account.prepare({ ask, hasContact, contributionToSend });
+  }, "form");
+}
+
+/** For account.js after a press of “Send”: `{ values, title }`, or undefined when something is wrong with it, which is said then. */
+function contributionToSend() {
+  if (!goOn()) return undefined;
+  // What is sent is what the person has seen.
+  const seen = byId("change-list").textContent;
+  showRows();
+  if (byId("change-list").textContent !== seen) {
+    notify(t("The list of changes is new. Look at it, then press “Send” again."));
+    return undefined;
+  }
   const { action, kind, site } = current;
   const { values } = contributionNow();
   keepDraft({ isPrepared: true });
   const changes = changeItems(false);
   byId("sent-list").replaceChildren(...changes);
   byId("sent-list").previousElementSibling.hidden = changes.length === 0;
-  const [about, count] = byId("send-about").children;
-  about.textContent = site ? formTitle() : `${formTitle()}: ${values["site-name"] ?? values.position}`;
-  count.textContent = action === "correct" ? `· ${plural(changes.length, "{count} change", "{count} changes")}` : "";
-  const title = `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}`;
-  showNext(current, values);
-  // account.js sends them, and says in the title how far it is.
-  const { lat, lon } = current.start;
-  const ask = { action, kind, id: site?.id, lat, lon, draftId: current.draftId, part: "send" };
-  const detail = { values, title, ask, hasContact: hasContact() };
-  if (!account) {
-    byId("send-state").textContent = t("Loading …");
-    byId("send-bar").hidden = true;
-  }
-  tellAccount(() => account.prepare(detail), "send");
-  return true;
+  // A change can have been taken back here.
+  if (action !== "gone") showNext(current, values);
+  return { values, title: `${ACTIONS[action](kind)}: ${values["site-name"] ?? site?.name ?? site?.id ?? values.position}` };
 }
 
 /** account.js has sent it: the form is done, and the map is free for the next place. */
