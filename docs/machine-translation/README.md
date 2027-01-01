@@ -9,6 +9,17 @@ So please send no translations of poor quality, rather fewer texts and right one
 
 On the site a machine translation is marked as one, and the original stays beside it.
 
+## Which language, and what first
+
+Ask your person which languages they read well, and offer them their own first: what you write in it they can check. Offer two ways, and let them choose:
+
+- **Look at what is there.** Show them some translations into their language beside the originals, bans and warnings first, best of places they know.
+  Single mistakes they correct on the [map](https://openlaunches.org/contribute/), with “Correct the translation” below the text. You can also
+  [review](#review-a-translation) a whole file. This is a good start: it costs little, shows them what it is about, and on the map it needs no strong model.
+- **Translate what is missing**, by the steps below.
+
+When nobody has begun with their language, there is nothing to look at yet: offer to translate the first part. If all is translated, offer the review, or another language that they read.
+
 ## How the work is split
 
 Every text has an id, and a part is all texts whose id begins with the same sign or the same two: `3` is a sixteenth of a language, for German about 1,400 texts,
