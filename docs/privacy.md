@@ -21,7 +21,8 @@ Open Launches is an open database: people who fly share what they know about lau
 
 ## What stays
 
-- **The history of the database.** It keeps every change, also what was taken out later.
+- **The history of the database.** It keeps every change, also what was taken out later,
+  so that mistakes and damage can be found and undone.
 - **Copies.** The data is under an open licence, so anyone may copy and use it without asking, robots too.
   Nobody can take it back from the public internet. Cleaning the history would not help: the copies would remain.
 
