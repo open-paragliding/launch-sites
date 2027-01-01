@@ -4,6 +4,7 @@
 
 import { FORMAT } from "../site/contribute/form.js";
 import { translator } from "../site/contribute/i18n.js";
+import { LANGUAGE_NAMES } from "../site/contribute/languages.js";
 import { mapPart, MAP_VIEW } from "./landing-map.mjs";
 import { LANDING, SECOND_URL, SITE_URL, TRANSLATED } from "./site-pages.mjs";
 
@@ -76,7 +77,11 @@ function nameOf(type, code, language) {
     return code;
   }
 }
-export const languageName = ({ language }, code) => nameOf("language", code, language);
+/** Node does not know the name of every language: then the English one of our own list. */
+export function languageName({ language }, code) {
+  const name = nameOf("language", code, language);
+  return name === code ? (LANGUAGE_NAMES[code] ?? code) : name;
+}
 
 /** The countries of some launches with their numbers of launches, the largest first. */
 function countriesOf(sites) {

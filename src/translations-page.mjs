@@ -46,7 +46,7 @@ export function translationsPage({ archives, language = "en", texts }) {
 <section class="band" aria-labelledby="files-title">
   <h2 id="files-title">${t("Download the files")}</h2>
   <p class="intro">${t("Each ZIP has all launches and landing places of the combined database in GeoJSON, with the translations beside the original texts.")}
-    ${t("The percentage counts the texts that are written in another language.")}</p>
+    ${t("The percentage counts the texts that are known to be in another language.")}</p>
   <ul class="sources">
     ${archives.map((archive) => languageCard(say, archive))}
   </ul>

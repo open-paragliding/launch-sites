@@ -300,7 +300,7 @@
     "Translations": "Переводы",
     "The texts about the launches and landing places, such as rules and warnings, in other languages.": "Тексты о стартах и посадках, например правила и предупреждения, на других языках.",
     "Each ZIP has all launches and landing places of the combined database in GeoJSON, with the translations beside the original texts.": "В каждом ZIP — все старты и посадки общей базы в GeoJSON, с переводами рядом с исходными текстами.",
-    "The percentage counts the texts that are written in another language.": "Процент считается от текстов, написанных на другом языке.",
+    "The percentage counts the texts that are known to be in another language.": "Процент считается от текстов, про которые известно, что они на другом языке.",
     "{percent} of the texts are translated": "{percent} текстов переведено",
     "Show the original too": "Показывайте и оригинал",
     "A machine has made the translations, except where a person has translated a text. A machine can be wrong, and pilots decide by these texts: show the original with the translation.": "Переводы сделаны машиной, кроме текстов, которые перевёл человек. Машина может ошибаться, а пилоты принимают решения по этим текстам: показывайте рядом с переводом оригинал.",

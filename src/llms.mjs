@@ -8,7 +8,7 @@ import { gzipSync } from "node:zlib";
 
 import { FORMAT } from "../site/contribute/form.js";
 import { TRANSLATIONS } from "./formats/translations.mjs";
-import { GROUP_URL, REPOSITORY_URL, shortCredit, TITLE } from "./landing-page.mjs";
+import { GROUP_URL, languageName as nameIn, REPOSITORY_URL, shortCredit, TITLE } from "./landing-page.mjs";
 import { SECOND_URL, SITE_URL, TRANSLATED } from "./site-pages.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -47,13 +47,13 @@ const count = (number) => number.toLocaleString("en");
 const sizeText = (bytes) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} kB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
 const listOf = (items) => new Intl.ListFormat("en-GB").format(items);
 
-const languageName = (lang) => new Intl.DisplayNames(["en"], { type: "language" }).of(lang);
+const languageName = (lang) => nameIn({ language: "en" }, lang);
 
 /** The way to the translations: the archive of a language, or the few lines that do the same with the files. */
 const translationsPart = ({ archives, folder, launches }) => `
 ## Translations
 
-The texts are in many languages. For each of these languages one archive has launches.geojson and landings.geojson with the translations in the texts. The percentage is how many of the texts written in other languages are translated:
+The texts are in many languages. For each of these languages one archive has launches.geojson and landings.geojson with the translations in the texts. The percentage is how many of the texts that are known to be in other languages are translated:
 
 ${archives.map(({ lang, file, address, bytes, percent }) => `- [${file}](${SITE_URL}${address}): ${languageName(lang)}, \`${lang}\`, ${percent} % translated, ${sizeText(bytes)}\n`).join("")}
 In an entry of \`texts\` the translation into German is \`machineTranslations.de\`, or \`translations.de\` when a person has made it. An entry without one has only its original, or its \`lang\` is \`de\` already. A machine translation can be wrong, and pilots decide by these texts: show the original with it.
