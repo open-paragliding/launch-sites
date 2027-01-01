@@ -11,7 +11,7 @@ export const BASICS = "basics";
 export const RING = "landing-point";
 /** What follows the first questions about a new launch. */
 const AFTER_FIRST = { [BASICS]: "wind", wind: "place-landings" };
-const BASIC_TOPICS = ["site-name", "sports"];
+const BASIC_TOPICS = ["site-name", "other-name", "sports"];
 
 /** The topics that a part asks for. */
 export const topicsIn = (part) => (part === BASICS ? BASIC_TOPICS : ["list", "check", "send", RING].includes(part) ? [] : [part]);

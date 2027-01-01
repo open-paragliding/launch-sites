@@ -427,18 +427,15 @@ h4 { font-size: 1rem; margin: 1rem 0 0.5rem; }
 #draft blockquote { margin-bottom: 0.25rem; font-size: 0.95rem; }
 
 /* What is done and what comes next, with numbers. */
-.todo, #steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
-.todo { margin-bottom: 0.9rem; }
-:is(.todo, #steps) li { counter-increment: step; color: var(--ink-soft); }
-:is(.todo, #steps) .now { color: var(--ink); }
-.todo li { position: relative; min-height: 1.6rem; margin-bottom: 0.5rem; padding-inline-start: 2.2rem; }
-.todo li::before { position: absolute; inset-inline-start: 0; }
-:is(.todo, #steps) li::before {
+#steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+#steps li { counter-increment: step; color: var(--ink-soft); }
+#steps .now { color: var(--ink); }
+#steps li::before {
   content: counter(step); display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; border: 1.5px solid; border-radius: 50%;
   font-size: 0.8rem; font-weight: 700; line-height: 1;
 }
-:is(.todo, #steps) .now::before { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-:is(.todo, #steps) .done::before { content: "✓"; content: "✓" / ""; border-color: var(--wind-good); background: var(--wind-good); color: var(--wind-good-ink); }
+#steps .now::before { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+#steps .done::before { content: "✓"; content: "✓" / ""; border-color: var(--wind-good); background: var(--wind-good); color: var(--wind-good-ink); }
 .entries { list-style: none; margin: 0 0 0.75rem; padding: 0; }
 .entries li { border-top: 1px solid var(--rule); padding: 0.5rem 0; overflow-wrap: anywhere; }
 .entries p { margin: 0; }

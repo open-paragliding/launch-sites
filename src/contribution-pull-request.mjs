@@ -192,7 +192,7 @@ export async function proposeContribution({ api, git = runGit, write = writePlan
   else pull = await api("POST", "pulls", { ...content, head: branch, base: BASE_BRANCH });
   await dismissApprovals(api, { number: pull.number, sha });
   const notes = plan.notes.length > 0 ? `\n\n${listOf(plan.notes)}` : "";
-  return { sha, answer: `Thank you. #${pull.number} has your data; a person looks at it.${notes}` };
+  return { sha, answer: `Thank you. #${pull.number} has your data and waits for moderation.${notes}` };
 }
 
 /** Writes the text into the one comment of the workflow in an issue. */
