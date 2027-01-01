@@ -134,13 +134,13 @@
 <input id="position" name="position" autocomplete="off" maxlength="500" aria-describedby="position-hint">
 <p id="position-hint" class="hint">Best is a position you measured there, with your GPS or in the track of a flight. You can also drag the marker on the map.</p>
 </div>
-<fieldset data-topic="sports" class="field" id="sports">
+<fieldset data-topic="sports" class="field" id="sports" tabindex="-1">
 <legend>Sports</legend>
 <label class="check"><input type="checkbox" name="sports" value="paragliding"> Paragliding</label>
 <label class="check"><input type="checkbox" name="sports" value="hanggliding"> Hang gliding</label>
 <p id="sports-further" class="hint"></p>
 </fieldset>
-<fieldset data-topic="launch-type" class="field for-launch" id="launch-type">
+<fieldset data-topic="launch-type" class="field for-launch" id="launch-type" tabindex="-1">
 <legend>How to launch <span class="optional">optional</span></legend>
 <label class="check"><input type="checkbox" name="launch-by" value="hill"> From a hill</label>
 <label class="check"><input type="checkbox" name="launch-by" value="winch"> By winch or tow</label>
@@ -157,10 +157,10 @@
 </div>
 <p id="wind-said" class="hidden-text" role="status"></p>
 </fieldset>
-<div data-topic="place-status" class="field">
-<label for="place-status"><span id="status-label">May anyone fly here?</span> <span class="optional">optional</span></label>
-<select id="place-status" name="place-status"><option value="">Not known</option></select>
-</div>
+<fieldset data-topic="place-status" class="field" id="place-status" tabindex="-1">
+<legend><span id="status-label">May anyone fly here?</span> <span class="optional">optional</span></legend>
+<label class="check"><input type="radio" name="place-status" value="" checked> Not known</label>
+</fieldset>
 <div data-topic="place-rules" class="field">
 <label for="place-rules">Rules and permission <span class="optional">optional</span></label>
 <textarea dir="auto" id="place-rules" name="place-rules" rows="4" aria-describedby="rules-hint"></textarea>
@@ -258,11 +258,13 @@
 <label for="country">Country</label>
 <select id="country" name="country"></select>
 </div>
-<div data-topic="place-official" class="field">
-<label for="place-official">Is it an official place?</label>
-<select id="place-official" name="place-official" aria-describedby="official-hint"><option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option></select>
+<fieldset data-topic="place-official" class="field" id="place-official" tabindex="-1" aria-describedby="official-hint">
+<legend>Is it an official place?</legend>
+<label class="check"><input type="radio" name="place-official" value="" checked> Not known</label>
+<label class="check"><input type="radio" name="place-official" value="yes"> Yes</label>
+<label class="check"><input type="radio" name="place-official" value="no"> No</label>
 <p id="official-hint" class="hint">Recognised by a club, a federation or an authority. It is no permission to fly.</p>
-</div>
+</fieldset>
 <fieldset data-topic="place-surface" class="field" id="place-surface" tabindex="-1">
 <legend>Surface</legend>
 <div id="place-surface-list" class="checks"></div>
