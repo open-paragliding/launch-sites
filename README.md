@@ -17,7 +17,7 @@ to do the same.
 ## Add a launch
 
 Press “Add a place” on the [page with the map](https://openlaunches.org/contribute/), move the map until the ring is on the
-place, fill in what you know and send it. You can also correct a place or report that it is gone. A person looks at every contribution
+place, fill in what you know and send it. You can also correct a place or report that it is gone. Every contribution is moderated
 before it is published. [CONTRIBUTING.md](CONTRIBUTING.md) says how it goes on.
 
 **Is your phone number, address or name in the data, and you do not want that?**

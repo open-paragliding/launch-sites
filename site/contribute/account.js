@@ -167,7 +167,7 @@ const stateNow = () =>
 
 /** The title of the last step, and what is to be done until the contribution is sent. It is there also when the sign-in has ended. */
 function textsOf(state) {
-  if (state === "sent") return [t("Sent. I have it."), t("Thank you. Your contribution has arrived.")];
+  if (state === "sent") return [t("Thank you, your contribution is being processed"), ""];
   if (state === "sending") return [t("Not sent yet"), t("Sending …")];
   if (trouble || ["ready", "mail", "link"].includes(state)) return [t("Not sent yet"), ""];
   return [t("Not sent yet"), state === "wait" ? t("Loading …") : t("You are not signed in any more. Sign in again, then the button “Send” is here.")];
