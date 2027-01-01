@@ -11,6 +11,7 @@ is in [Contacts](contacts.md#have-your-contact-or-name-removed).
 - `contributions/<issue>.json`: who has sent it, as the number of the contributor, and what it was, such as
   `{ "contributor": 3, "action": "add", "kind": "launch" }`. Only a contribution from the queue has one; it comes with its pull
   request. The page shows from these files which contributions of a person are in the database, and the published data has nothing of them.
+  Who takes a contribution back by hand deletes its file too.
 - `corrections/<source>.json`: corrections of a source, in the fields of format 2. `position` stands for `lat` and
   `lon`.
 

@@ -295,7 +295,8 @@ function paragraph(className, ...children) {
 async function readMerged(uid) {
   try {
     const [number, response] = await Promise.all([readNumber(queue, uid), fetch(MERGED, { signal: AbortSignal.timeout(MERGED_MS) })]);
-    return (response.ok && (await response.json())[number]) || [];
+    const merged = response.ok && (await response.json())?.[number];
+    return Array.isArray(merged) ? merged.filter((entry) => entry?.issue && ACTIONS[entry.action] && KINDS[entry.kind]) : [];
   } catch {
     return [];
   }
