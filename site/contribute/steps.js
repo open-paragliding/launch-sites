@@ -68,8 +68,6 @@ export function linkOf({ id, kind, lat, lon, isRing, isAnew, view, ...pressed })
   if (lat !== undefined) query.set(isRing && isAnew ? "from" : "at", placeText({ lat, lon }, 6));
   return query.toString();
 }
-/** Whether it is the same that was pressed: where a new place is does not count, the browser knows that better than a link. */
-export const isSamePressed = (a, b) => wordOf(a) === wordOf(b) && a.id === b.id;
 /**
  * The same, read from the query of an address; `view` is the map as it is shown there. What is wrong in it is left out. It says no name:
  * that is shown when the place is found.

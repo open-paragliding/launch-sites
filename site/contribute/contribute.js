@@ -15,7 +15,7 @@ import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts
 import { ADD_ZOOM, keepMiddle, ON_METRES, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
-import { askOfLink, BASICS, firstPart, isPlacedIn, isSamePressed, LINK_NAMES, linkOf, nextPart, partToRestore, RING, stepsOf, topicsIn, wayBack } from "./steps.js";
+import { askOfLink, BASICS, firstPart, isPlacedIn, LINK_NAMES, linkOf, nextPart, partToRestore, RING, stepsOf, topicsIn, wayBack } from "./steps.js";
 import { linkedText, publishedText, textsBesideEdited, topicName, topicsOf, translatedText, translationOf } from "./texts.js";
 import { translationLoader } from "./translations.js";
 import { WIND_STATES, windChanges, windControl, windRose, windText } from "./wind.js";
@@ -675,12 +675,12 @@ function openPressed(ask) {
   askAgain(asked);
 }
 /**
- * What this browser remembers of what was pressed, for account.js: it can know more about it than a link does, where a new place is, or a
- * form that is filled in. Without a link it is opened only `isToResume`, and if the page shows nothing else. Returns whether something
+ * What this browser remembers of what was pressed, for account.js: it can know more about it than a link does, such as a name or a
+ * form that is filled in. Something else that was pressed there before does not count. Without a link it is opened only `isToResume`, and if the page shows nothing else. Returns whether something
  * that was pressed is open now.
  */
 function goOnWith(ask, isToResume) {
-  const isLinked = Boolean(ask && linked && asked) && isSamePressed(asked, ask);
+  const isLinked = Boolean(ask && linked && asked) && linkOf(asked) === linkOf(ask);
   const isResumed = Boolean(ask) && isToResume && !isAskLeft && !asked && !isFormStep && (!opened || (Boolean(opened.id) && opened.id === ask.id));
   if (isLinked || isResumed) openPressed({ ...ask, isFromLink: true });
   return Boolean(asked) || isFormStep;
@@ -2197,6 +2197,7 @@ function moveFound(id) {
   showContactBox();
   changed();
   openContact();
+  byId("contact-role").focus();
   byId("found-said").textContent = t("Moved to “{label}”. Say whose contact it is, and tick the consent below it.", { label: nameOfField("place-contact") });
 }
 

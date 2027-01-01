@@ -676,7 +676,7 @@
     "What you have filled in stays here, but not the contact: enter it once more after “Try again”.": "Was du eingetragen hast, bleibt hier, nur der Kontakt nicht: Gib ihn nach „Noch mal versuchen“ noch einmal ein.",
     "An e-mail has just been sent. You can get another one in {time}.": "Gerade wurde eine E-Mail verschickt. In {time} kannst du eine weitere anfordern.",
     "A slow connection: wait, then this message goes away.": "Eine langsame Verbindung: Warte, dann verschwindet diese Meldung.",
-    "The link to sign in, in an e-mail.": "Der Anmeldelink in einer E-Mail.",
+    "The link in an e-mail.": "Der Link in einer E-Mail.",
     "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it names where that is on the map.": "Er nennt, was du gedrückt hast, zum Beispiel „Korrigieren“, und die Kennung des Ortes, damit er auch in einem anderen Browser funktioniert. Bei einem neuen Ort nennt er, wo dieser auf der Karte liegt.",
     "This place was not found. Choose it on the map.": "Dieser Ort wurde nicht gefunden. Wähle ihn auf der Karte aus."
   }

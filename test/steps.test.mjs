@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { askOfLink, BASICS, firstPart, isPlacedIn, isSamePressed, linkOf, nextPart, partToRestore, readPressed, RING, sendState, stepsOf, topicsIn, wayBack } from "../site/contribute/steps.js";
+import { askOfLink, BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, readPressed, RING, sendState, stepsOf, topicsIn, wayBack } from "../site/contribute/steps.js";
 
 /** The parts that a person sees who only presses the main button. */
 function wayOf(action, kind) {
@@ -110,15 +110,6 @@ test("what is wrong in the link for a new place is left out", () => {
     assert.deepEqual(askOfLink(new URLSearchParams(`ask=add&${link}`), view), ring, link);
   }
   for (const kind of ["hut", "constructor", ""]) assert.deepEqual(askOfLink(new URLSearchParams(`ask=add&at=47/11&kind=${kind}`), view), { ...ring, lat: 47, lon: 11 });
-});
-
-test("the browser knows what a link means, also when the map was elsewhere", () => {
-  const ring = { action: "add", isRing: true, view: { zoom: 5, lat: 48, lon: 9 } };
-  assert.ok(isSamePressed(ring, { action: "add", kind: "launch", lat: 47, lon: 11, part: "check" }));
-  assert.ok(isSamePressed({ action: "correct", id: "pge:1", part: "correct" }, { action: "correct", id: "pge:1", part: "check" }));
-  for (const other of [{ action: "gone", id: "pge:1" }, { action: "correct", id: "pge:2" }, { action: "correct", id: "pge:1", part: "wind" }]) {
-    assert.ok(!isSamePressed({ action: "correct", id: "pge:1" }, other));
-  }
 });
 
 test("a link with anything else opens nothing", () => {
