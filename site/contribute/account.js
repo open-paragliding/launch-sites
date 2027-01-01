@@ -453,9 +453,11 @@ const isFilling = () => byId("form").contains(document.activeElement);
  */
 async function showPerson({ user, isWaiting, isConfirmed }, { isFirst = false } = {}) {
   // Another tab can have signed in with the address of the link meanwhile.
-  if (isOther && !isFirst) {
-    isOther = Boolean(user) && (await isForAnother(linkCheck, user.email));
+  const wasOther = isOther && !isFirst;
+  if (wasOther) {
+    const isStillOther = Boolean(user) && (await isForAnother(linkCheck, user.email));
     if (emailWay.user !== user) return;
+    isOther = isStillOther;
   }
   const isDone = Boolean(user) && !isWaiting;
   if (user) endLink();
@@ -473,6 +475,7 @@ async function showPerson({ user, isWaiting, isConfirmed }, { isFirst = false } 
   // Signing in is not sending: what is left to do comes into view. Who is signed out sees how to sign in again.
   const isToSend = Boolean(draft) && !draft.isSent && !isFirst && !isFilling();
   if ((isDone && isToSend) || (!user && (asking || isToSend))) goToTask();
+  if (wasOther && !user && cameByLink) askForAddress();
   byId("entries").replaceChildren();
   if (user && !isWaiting) showEntries().catch(showError);
 }
@@ -818,6 +821,13 @@ async function addressOfLink() {
   return undefined;
 }
 
+/** The link is here, but not the address that it was sent to. */
+function askForAddress() {
+  byId("email-button").textContent = t("Finish");
+  report(t("This is not the browser in which you asked for the link. Open it there, or write your e-mail address once more to sign in here."));
+  byId("email").focus();
+}
+
 async function finishWithLink() {
   await loadFirebase();
   render();
@@ -828,9 +838,5 @@ async function finishWithLink() {
   const email = emailWay.isWaiting ? emailWay.user.email : await addressOfLink();
   if (isSignedIn()) showSignedIn();
   else if (email) await finishLink(email);
-  else {
-    byId("email-button").textContent = t("Finish");
-    report(t("This is not the browser in which you asked for the link. Open it there, or write your e-mail address once more to sign in here."));
-    byId("email").focus();
-  }
+  else askForAddress();
 }
