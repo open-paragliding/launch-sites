@@ -21,7 +21,6 @@ import { checkOutdated } from "./outdated.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
 import {
   compareIds,
-  DATASET_FILE,
   formatJson,
   IMPORT_FILE,
   isImported,
@@ -57,7 +56,7 @@ const FETCH_FIELDS = {
   attempts: positiveCount,
   timeoutSeconds: positiveCount,
 };
-const LIMIT_FIELDS = { launches: isObject, landings: isObject, maxOtherChanged: count, staleAfterDays: positiveCount };
+const LIMIT_FIELDS = { launches: isObject, landings: isObject, staleAfterDays: positiveCount };
 /** The limits of the launches and those of the landing places. */
 const KIND_LIMIT_FIELDS = {
   min: count,
@@ -73,13 +72,6 @@ const IMPORT_FIELDS = {
   launches: hasNumbers,
   landings: hasNumbers,
   changedTexts: optional((value) => Array.isArray(value) && value.length > 0 && value.every(text)),
-};
-const DATASET_FIELDS = {
-  name: filledText,
-  url: webAddress,
-  license: filledText,
-  attribution: filledText,
-  generatedAt: timestamp,
 };
 
 /** Checks the content of source.json. */
@@ -138,14 +130,14 @@ export async function checkData(dir, adapter) {
   }
 
   /** Reads a file beside sites/ and checks it with `errorsOf`. */
-  async function readMetadata(file, errorsOf, { isOptional = false } = {}) {
+  async function readMetadata(file, errorsOf) {
     try {
       const value = parse(file, await readFile(path.join(dir, file)));
       if (value !== undefined) errors.push(...errorsOf(value).map((error) => `${file} ${error}`));
       return value;
     } catch (error) {
       if (!isMissing(error)) throw error;
-      if (!isOptional) errors.push(`${file} is missing`);
+      errors.push(`${file} is missing`);
       return undefined;
     }
   }
@@ -154,7 +146,6 @@ export async function checkData(dir, adapter) {
   const lastImport = isImported(adapter)
     ? await readMetadata(IMPORT_FILE, (value) => fieldErrors(value, IMPORT_FIELDS))
     : undefined;
-  const dataset = await readMetadata(DATASET_FILE, (value) => fieldErrors(value, DATASET_FIELDS), { isOptional: true });
   if (path.basename(dir) !== adapter.folder) errors.push(`the folder of ${adapter.key} is ${adapter.folder}`);
 
   const fileById = new Map();
@@ -182,9 +173,6 @@ export async function checkData(dir, adapter) {
   if (files.size === 0 && isImported(adapter)) errors.push(`${SITES_FOLDER}/ has no files`);
   if (lastImport && lastImport.recordCount !== fileById.size) {
     errors.push(`${IMPORT_FILE} says ${lastImport.recordCount} records, but there are ${fileById.size}`);
-  }
-  if (lastImport && dataset && lastImport.dataDate !== dataset.generatedAt) {
-    errors.push(`${IMPORT_FILE} and ${DATASET_FILE} have different dates`);
   }
   return { errors, siteCount: fileById.size, fileCount: files.size };
 }

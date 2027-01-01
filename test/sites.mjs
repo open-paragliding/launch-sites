@@ -77,7 +77,6 @@ export const SOURCE = {
   limits: {
     launches: { min: 3, maxRemoved: 1, maxAdded: 1, maxChanged: 2, maxMovedOver1Km: 1 },
     landings: { min: 0, maxRemoved: 1, maxAdded: 1, maxChanged: 1, maxMovedOver1Km: 1 },
-    maxOtherChanged: 1,
     staleAfterDays: 20,
   },
 };

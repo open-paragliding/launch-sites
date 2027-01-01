@@ -1,4 +1,4 @@
-// The tiles of two by two degrees, for the published format and for the snapshot of src/build.mjs.
+// The tiles of two by two degrees of the published format.
 
 import crypto from "node:crypto";
 
@@ -24,12 +24,11 @@ export function tileIndexOf(latitude, longitude) {
  * @param compare the order of the sites in a tile
  * @param textOf returns the text of a tile with the given sites
  * @param folder the folder of the tiles
- * @param countName the name of the number of sites in an entry
  * @param moreOf returns further values for the entry of a tile, from its sites and `{ south, west }`
  * @returns `{ entries, files, sites, datasetId }`: the manifest entries, a map from path to text, the sites in the order
  *   of the tiles, and the id of the content
  */
-export function buildTiles(sites, { positionOf, compare, textOf, folder = "tiles", countName = "siteCount", moreOf = () => ({}) }) {
+export function buildTiles(sites, { positionOf, compare, textOf, folder, moreOf }) {
   const tilesByKey = new Map();
   for (const site of sites) {
     const [longitude, latitude] = positionOf(site);
@@ -55,7 +54,7 @@ export function buildTiles(sites, { positionOf, compare, textOf, folder = "tiles
       west,
       north: south + TILE_SIZE_DEGREES,
       east: west + TILE_SIZE_DEGREES,
-      [countName]: tile.sites.length,
+      count: tile.sites.length,
       bytes: Buffer.byteLength(text, "utf8"),
       sha256: sha256(text),
       ...moreOf(tile.sites, { south, west }),

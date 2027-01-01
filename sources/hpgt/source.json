@@ -37,7 +37,6 @@
       "maxChanged": 20,
       "maxMovedOver1Km": 3
     },
-    "maxOtherChanged": 20,
     "staleAfterDays": 60
   }
 }

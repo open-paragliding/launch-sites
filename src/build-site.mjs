@@ -11,7 +11,6 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { FORMAT } from "../site/contribute/form.js";
-import { writeFiles } from "./build.mjs";
 import { RULES } from "./clean.mjs";
 import { buildCleaningReport, buildCorrectionReport, buildReports } from "./formats/reports.mjs";
 import { buildTranslations, TRANSLATIONS } from "./formats/translations.mjs";
@@ -113,8 +112,8 @@ export async function writePages(staticDir, outputDir, languages) {
   await writeAll(outputDir, contributePages(html, { languages, scriptKeys }));
 }
 
-async function writeAll(outputDir, pages) {
-  for (const [file, text] of pages) {
+async function writeAll(outputDir, files) {
+  for (const [file, text] of files) {
     await mkdir(path.dirname(path.join(outputDir, file)), { recursive: true });
     await writeFile(path.join(outputDir, file), text, "utf8");
   }
@@ -124,7 +123,7 @@ export async function writeSite(outputDir, { folders, pages }) {
   for (const [folder, files] of folders) {
     // Nothing of an earlier build stays.
     await rm(path.join(outputDir, folder), { recursive: true, force: true });
-    await writeFiles(path.join(outputDir, folder), files);
+    await writeAll(path.join(outputDir, folder), files);
   }
   await writeAll(outputDir, pages);
 }

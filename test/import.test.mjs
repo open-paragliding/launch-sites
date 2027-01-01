@@ -7,7 +7,7 @@ import path from "node:path";
 import { textHashOf } from "../src/corrections.mjs";
 import { importSource } from "../src/import.mjs";
 import { readingList } from "../src/reading-list.mjs";
-import { formatJson, readSource, SOURCES_DIR } from "../src/source.mjs";
+import { formatJson, readSiteFiles, SOURCES_DIR } from "../src/source.mjs";
 import * as pge from "../src/sources/pge.mjs";
 import { DATASET, geoJson, LANDING, site, SOURCE } from "./sites.mjs";
 
@@ -33,7 +33,6 @@ async function contentOf(dir) {
 async function sourceDir(t, source = SOURCE) {
   const dir = await temporaryDir(t);
   await writeFile(path.join(dir, "source.json"), formatJson(source));
-  await writeFile(path.join(dir, "dataset.json"), formatJson(DATASET));
   await importSource({ dir, adapter: pge, answer: { raw: geoJson(SITES), date: new Date(DATASET.generatedAt) } });
   return dir;
 }
@@ -49,14 +48,15 @@ test("the stored sites of ParaglidingEarth come back unchanged from an answer wi
   const dir = await temporaryDir(t);
   await cp(path.join(SOURCES_DIR, "paraglidingearth"), dir, { recursive: true });
   const before = await contentOf(dir);
-  const { dataset, sites } = await readSource(dir);
+  const sites = [...(await readSiteFiles(dir)).values()].flatMap((text) => JSON.parse(text));
+  const date = new Date(JSON.parse(before.get("import.json")).dataDate);
   const raw = geoJson(sites.toReversed().map((it) => ({ ...it, new_field: "not stored" })));
 
-  const { outcome } = await importSource({ dir, adapter: pge, answer: { raw, date: new Date(dataset.generatedAt) } });
+  const { outcome } = await importSource({ dir, adapter: pge, answer: { raw, date } });
   assert.equal(outcome, "no-change");
   // Also when everything is written anew.
   await rm(path.join(dir, "sites"), { recursive: true });
-  await importSource({ dir, adapter: pge, answer: { raw, date: new Date(dataset.generatedAt) } });
+  await importSource({ dir, adapter: pge, answer: { raw, date } });
   const after = await contentOf(dir);
   before.delete("import.json");
   after.delete("import.json");
@@ -80,7 +80,7 @@ test("a change within the limits is written with its date and counts", async (t)
   assert.match(result.summary, /\| Added \| 1 \| 13 \|\n\| Removed \| 1 \| 11 \|\n\| Changed \| 1 \| 9 \|/u);
   assert.doesNotMatch(result.summary, /New name/u);
   const files = await contentOf(dir);
-  assert.deepEqual([...files.keys()], ["dataset.json", "import.json", "sites/at.json", "source.json"]);
+  assert.deepEqual([...files.keys()], ["import.json", "sites/at.json", "source.json"]);
   const dataDate = daysLater(7).toISOString();
   assert.deepEqual(JSON.parse(files.get("import.json")), {
     dataDate,
@@ -88,7 +88,6 @@ test("a change within the limits is written with its date and counts", async (t)
     launches: { count: 4, added: 1, changed: 1, removed: 1 },
     landings: { count: 0, added: 0, changed: 0, removed: 0 },
   });
-  assert.equal(files.get("dataset.json"), formatJson({ ...DATASET, generatedAt: dataDate }));
   assert.deepEqual(JSON.parse(files.get("sites/at.json")).map(({ id }) => id), ["9", "10", "12", "13"]);
 });
 
@@ -194,12 +193,11 @@ test("launches and landing places in the same records are counted and limited ap
   assert.equal(JSON.parse(await readFile(path.join(dir, "import.json"), "utf8")).launches.changed, 0);
 });
 
-test("changes that only the snapshot of Cloudbase Predictor shows have a limit too", async (t) => {
+test("changes that touch nothing published are counted and need no look", async (t) => {
   const dir = await sourceDir(t);
-  const two = await importSites(dir, changedSites({ 9: { place: "" }, 10: { place: "" } }));
-  assert.equal(two.outcome, "outside-limits");
-  assert.deepEqual(two.reasons, ["2 records with other changes, the limit is 1"]);
-  assert.equal((await importSites(dir, changedSites({ 9: { place: "" } }), 14)).outcome, "within-limits");
+  const { outcome, summary } = await importSites(dir, changedSites({ 9: { place: "" }, 10: { place: "" } }));
+  assert.equal(outcome, "within-limits");
+  assert.match(summary, /Records with other changes, which touch none of them: 2\n/u);
 });
 
 test("a change up to each limit is within the limits", async (t) => {

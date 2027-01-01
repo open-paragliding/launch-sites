@@ -35,9 +35,8 @@ A translation follows the same rules as its original.
   missing, read the texts.
 
 Patterns find the contacts, so one can be missed, a name above all. Contacts of organisations that are not on the list
-are hidden too. The stored records of ParaglidingEarth in `sources/paraglidingearth/sites/` and the [snapshot for
-Cloudbase Predictor](data.md#the-snapshot-for-cloudbase-predictor) have the texts as they are in the source, with the
-contacts. The stored records of FFVL and OpenStreetMap have no contacts of persons.
+are hidden too. The stored records of ParaglidingEarth in `sources/paraglidingearth/sites/` have the texts as they are in the
+source, with the contacts. The stored records of FFVL and OpenStreetMap have no contacts of persons.
 
 ## For maintainers
 

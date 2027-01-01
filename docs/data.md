@@ -269,15 +269,6 @@ one at once.
 5. Tell the developers of the apps to build in the two keys of now. An app that still has the old key accepts what a thief
    signs with it, until it is updated.
 
-### The snapshot for Cloudbase Predictor
-
-`node src/build.mjs <source folder> <output folder>` makes tiles with the records of ParaglidingEarth as they are. The
-site of Cloudbase Predictor serves its output to installed apps (1.9.1 to 1.12.1), so keep the arguments and the
-output as they are, and let `generatedAt` grow with new data: these apps take it only then. The import does so. When
-the output changes without an import, raise `generatedAt` in `dataset.json` and `dataDate` in `import.json` of
-ParaglidingEarth to the same later time. Its deploy runs this script on `sources/paraglidingearth/`, so do not move or
-rename them.
-
 ## Records of ParaglidingEarth
 
 A file is a list of sites with one property per line, so a diff shows which field changed. This is a site of `ar.json`:

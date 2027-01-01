@@ -142,7 +142,6 @@ function buildKind(kind, set, areaOf) {
     compare: byId,
     textOf: (list) => `${JSON.stringify({ [kind]: list })}\n`,
     folder: kind,
-    countName: "count",
     moreOf: (list, corner) => list.some(({ texts }) => texts) && { area: areaOf(corner) },
   });
   const names = buildNames(kind, tiles.sites, set);

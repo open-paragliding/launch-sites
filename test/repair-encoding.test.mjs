@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { repairText, repairTexts } from "../src/repair-encoding.mjs";
-import { readSource, SOURCES_DIR } from "../src/source.mjs";
+import { readSiteFiles, SOURCES_DIR } from "../src/source.mjs";
 
 const cases = JSON.parse(await readFile(new URL("fixtures/encoding-repair-cases.json", import.meta.url), "utf8"));
 
@@ -31,7 +31,8 @@ test("a capital before a letter of Windows-1252 stays in every word", () => {
 });
 
 test("the stored names stay as they are, also in capitals", async () => {
-  const { sites } = await readSource(path.join(SOURCES_DIR, "paraglidingearth"));
+  const files = await readSiteFiles(path.join(SOURCES_DIR, "paraglidingearth"));
+  const sites = [...files.values()].flatMap((text) => JSON.parse(text));
   for (const { name } of sites) for (const text of [name, name.toUpperCase()]) assert.equal(repairText(text), text);
 });
 
