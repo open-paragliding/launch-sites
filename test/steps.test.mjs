@@ -18,10 +18,10 @@ function wayOf(action, kind) {
 }
 
 test("each action has its way to the end", () => {
-  assert.deepEqual(wayOf("add", "launch"), [BASICS, "wind", "place-landings", "list", "check", "send"]);
-  assert.deepEqual(wayOf("add", "landing"), [BASICS, "list", "check", "send"]);
-  assert.deepEqual(wayOf("correct", "launch"), ["list", "check", "send"]);
-  assert.deepEqual(wayOf("gone", "launch"), ["check", "send"]);
+  assert.deepEqual(wayOf("add", "launch"), [BASICS, "wind", "place-landings", "list", "check"]);
+  assert.deepEqual(wayOf("add", "landing"), [BASICS, "list", "check"]);
+  assert.deepEqual(wayOf("correct", "launch"), ["list", "check"]);
+  assert.deepEqual(wayOf("gone", "launch"), ["check"]);
 });
 
 test("a topic opened from the list leads back to it", () => {
@@ -34,31 +34,33 @@ test("a topic opened from the list leads back to it", () => {
 
 test("the steps show what is done, also when a topic is open and when it is sent", () => {
   const states = (...args) => stepsOf(...args).map(([name, state]) => `${name} ${state}`);
-  assert.deepEqual(states("correct", "wind"), ["change now", "check later", "send later"]);
-  assert.deepEqual(states("correct", "send"), ["change done", "check done", "send now"]);
-  assert.deepEqual(states("gone", "check"), ["check now", "send later"]);
-  assert.deepEqual(states("add", "send", { isSent: true }), ["change done", "check done", "send done"]);
+  assert.deepEqual(states("correct", "wind"), ["change now", "check later"]);
+  assert.deepEqual(states("correct", "check"), ["change done", "check now"]);
+  assert.deepEqual(states("gone", "check"), ["check now"]);
+  assert.deepEqual(states("add", "check", { isSent: true }), ["change done", "check done"]);
 });
 
-test("the last step asks for one thing at a time", () => {
+test("sending asks for one thing at a time", () => {
   assert.equal(sendState({ isLoading: true }), "wait");
   assert.equal(sendState({}), "choose");
   assert.equal(sendState({ isWaiting: true, isSignedIn: true }), "mail", "an address that is not confirmed cannot send");
   assert.equal(sendState({ hasLink: true }), "link");
-  assert.equal(sendState({ isSignedIn: true, hasLink: true }), "ready");
-  assert.equal(sendState({ isSending: true, isSignedIn: true }), "sending");
+  assert.equal(sendState({ isSignedIn: true, hasLink: true }), "agree");
+  assert.equal(sendState({ isSignedIn: true, hasAgreed: true }), "ready");
+  assert.equal(sendState({ hasAgreed: true }), "choose", "also who has agreed signs in");
+  assert.equal(sendState({ isSending: true, isSignedIn: true, hasAgreed: true }), "sending");
   assert.equal(sendState({ isSent: true }), "sent", "also after signing out");
 });
 
 test("who has to sign in does it first, and the number of steps stays up to the end", () => {
   const names = (...args) => stepsOf(...args).map(([name, state]) => `${name} ${state}`);
   const hasSignIn = true;
-  assert.deepEqual(names("correct", "sign-in", { hasSignIn }), ["sign-in now", "change later", "check later", "send later"]);
-  assert.deepEqual(names("add", BASICS, { hasSignIn }), ["sign-in done", "change now", "check later", "send later"]);
-  assert.deepEqual(names("gone", "check", { hasSignIn }), ["sign-in done", "check now", "send later"]);
-  for (const part of ["list", "wind", "check", "send"]) assert.equal(stepsOf("correct", part, { hasSignIn }).length, 4, part);
-  assert.equal(stepsOf("correct", "send", { hasSignIn, isSent: true }).length, 4);
-  assert.equal(stepsOf("correct", "list").length, 3, "who is signed in does not see it");
+  assert.deepEqual(names("correct", "sign-in", { hasSignIn }), ["sign-in now", "change later", "check later"]);
+  assert.deepEqual(names("add", BASICS, { hasSignIn }), ["sign-in done", "change now", "check later"]);
+  assert.deepEqual(names("gone", "check", { hasSignIn }), ["sign-in done", "check now"]);
+  for (const part of ["list", "wind", "check"]) assert.equal(stepsOf("correct", part, { hasSignIn }).length, 3, part);
+  assert.equal(stepsOf("correct", "check", { hasSignIn, isSent: true }).length, 3);
+  assert.equal(stepsOf("correct", "list").length, 2, "who is signed in does not see it");
 });
 
 test("what was pressed comes back from the storage or an address as it was", () => {
@@ -72,7 +74,7 @@ test("what was pressed comes back from the storage or an address as it was", () 
     { action: "correct", kind: "launch", id: "pge:1", ...place },
     { action: "correct", kind: "launch", id: "pge:1", ...place, part: "wind" },
     { action: "gone", kind: "landing", id: "pge:landing-1", ...place },
-    { action: "correct", kind: "launch", id: "pge:1", ...place, part: "send", draftId: "x" },
+    { action: "correct", kind: "launch", id: "pge:1", ...place, part: "check", draftId: "x" },
     { action: "add", kind: "launch", ...place, name: "Hill" },
     { action: "add", isRing: true, view, name: "Hill", isLanding: true, isAnew: false },
     { action: "add", isRing: true, lat: 47, lon: 11, view, name: "", isLanding: false, isAnew: true },
@@ -87,7 +89,7 @@ test("a link says only the action and the id of the place", () => {
   const links = [
     [{ action: "correct", kind: "launch", id: "pge:1", ...place }, "ask=correct&place=pge%3A1"],
     [{ action: "correct", kind: "launch", id: "pge:1", ...place, part: "wind" }, "ask=wind&place=pge%3A1"],
-    [{ action: "correct", kind: "launch", id: "pge:1", ...place, part: "send", draftId: "x" }, "ask=correct&place=pge%3A1"],
+    [{ action: "correct", kind: "launch", id: "pge:1", ...place, part: "check", draftId: "x" }, "ask=correct&place=pge%3A1"],
     [{ action: "gone", kind: "landing", id: "pge:landing-1", ...place }, "ask=gone&place=pge%3Alanding-1"],
     [{ action: "add", isRing: true, ...place, view: { zoom: 15, lat: 47.123, lon: 11.456 } }, "ask=add"],
     [{ action: "add", kind: "launch", ...place, draftId: "x" }, "ask=add"],
@@ -119,10 +121,9 @@ test("what nobody could have pressed is not opened", () => {
   assert.equal(readPressed({ ...good, kind: "landing", id: "pge:landing-1", part: "wind" }).part, undefined, "a landing place has no wind");
 });
 
-test("a form that lost its contact does not come back in the step that sends it", () => {
-  assert.equal(partToRestore("send", true), "check");
-  assert.deepEqual(["send", "check", "wind"].map((part) => partToRestore(part, false)), ["send", "check", "wind"]);
-  assert.equal(partToRestore("wind", true), "wind");
+test("what an older page remembers of its step to send opens the check", () => {
+  assert.deepEqual(["send", "check", "wind"].map(partToRestore), ["check", "check", "wind"]);
+  assert.equal(readPressed({ action: "gone", kind: "launch", id: "pge:1", lat: 47, lon: 11, part: "send" }).part, "check");
 });
 
 test("Back keeps a form open that would lose something", () => {
@@ -133,6 +134,6 @@ test("Back keeps a form open that would lose something", () => {
 });
 
 test("a marker moves only in the part that asks for its place, not while the form is checked and sent", () => {
-  for (const part of ["list", "check", "send", "wind", BASICS]) assert.ok(!isPlacedIn("position", part) && !isPlacedIn("place-parking", part), part);
+  for (const part of ["list", "check", "wind", BASICS]) assert.ok(!isPlacedIn("position", part) && !isPlacedIn("place-parking", part), part);
   assert.ok(isPlacedIn("position", "position") && isPlacedIn("place-parking", "place-parking"));
 });

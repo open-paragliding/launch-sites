@@ -41,7 +41,7 @@ What happens then:
 
 ## Licence of your contribution
 
-The form asks for your consent to this text:
+The page asks once for your consent to this text, after you have signed in, and the form on GitHub each time:
 
 > I collected this data myself or have the right to share it. I license it under CC BY-SA 4.0 or ODbL 1.0, at the choice
 > of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under
