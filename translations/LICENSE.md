@@ -18,8 +18,8 @@ from the sources and not checked by them.
 When a source publishes its texts under another free and open licence, the work of the contributors on their translations is under that licence
 too. So a source can take the translations of its texts and publish them with its own data.
 
-In the published files each source has a folder of its own. In the archive of the combined set the translations are released under the licence of
-that set, CC BY-SA 4.0.
+In the published files by area each source has a folder of its own. In the archives of the combined set and in its file of each language
+the translations are released under the licence of that set, CC BY-SA 4.0.
 
 [LICENSE-DATA.md](../LICENSE-DATA.md) has the licences of the sources.
 [Translate with a language model](../docs/machine-translation/README.md) says how the translations are made and how to add some.
