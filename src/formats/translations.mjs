@@ -1,12 +1,13 @@
 // The published translations, docs/v2/format.md: v2/translations/<lang>/<source>/<area>.json, once for all sets, and an index for each
 // language. The files of a source have the translations of the texts in its set, so those of a correction are there too. Each text
-// has one translation, whatever the source and the area: a reader needs only its id.
+// has one translation, whatever the source and the area: a reader needs only its id. The outdated ones are of their source alone.
 //
 // The areas are one division of the map, made from the originals of all sources together: every tile is inside one, whatever
 // the language, the source and the set.
 
 import { joinTexts } from "../merge.mjs";
 import { sourceOf, wordsOf } from "../model.mjs";
+import { formerTranslations } from "../outdated.mjs";
 import { formatJson } from "../source.mjs";
 import { idInLanguage } from "../text-files.mjs";
 import { sha256, TILE_SIZE_DEGREES, tileIndexOf } from "../tiles.mjs";
@@ -82,13 +83,13 @@ function divide(cells, texts) {
   return areas;
 }
 
-/** The text of a file; of the two maps one without an entry is left out. */
-export function fileText(lang, entries) {
+/** The text of a file; a map without an entry is left out. `outdated` are entries of formerTranslations. */
+export function fileText(lang, entries, outdated = []) {
   const mapOf = (isWanted) => {
     const chosen = entries.filter(([, { isByPerson }]) => isByPerson === isWanted);
     return chosen.length > 0 ? Object.fromEntries(chosen.map(([id, { text }]) => [id, text])) : undefined;
   };
-  return `${JSON.stringify({ lang, translations: mapOf(true), machineTranslations: mapOf(false) })}\n`;
+  return `${JSON.stringify({ lang, translations: mapOf(true), machineTranslations: mapOf(false), outdatedTranslations: outdated.length > 0 ? Object.fromEntries(outdated) : undefined })}\n`;
 }
 
 const listedFile = (path, text) => ({ path, bytes: Buffer.byteLength(text), sha256: sha256(text) });
@@ -113,9 +114,9 @@ function licenceText(sources) {
  *
  * @param sets the sets of makeSets, before joinTexts
  * @param stored the translations of readTranslations
- * @returns `{ files, areaOf, languages, translationsInto, percentOf }`: the files by their path in the folder; the area of the tile
+ * @returns `{ files, areaOf, languages, translationsInto, formerInto, percentOf }`: the files by their path in the folder; the area of the tile
  *   that begins at `south` and `west`; `{ lang, sources, index }` of each language; the translations into a language by the ids of the
- *   texts; how much of a set is translated into a language, of the texts that need it, in whole percent: 100 only when nothing is missing
+ *   texts; the outdated ones for some sources, in the same way; how much of a set is translated into a language, of the texts that need it, in whole percent: 100 only when nothing is missing
  */
 export function buildTranslations(sets = [], stored = new Map()) {
   if (sets.some(({ id }) => id === TRANSLATIONS)) throw new Error(`No set can be called ${TRANSLATIONS}: the translations are in the folder of that name`);
@@ -127,9 +128,13 @@ export function buildTranslations(sets = [], stored = new Map()) {
   /** The translations of all texts by their ids, by language. */
   const chosen = new Map();
   const choices = new Map();
+  const formers = new Map();
   for (const lang of [...stored.keys()].sort(compare)) {
-    const { choose } = chooseTranslations(sets, lang, stored.get(lang));
+    const choice = chooseTranslations(sets, lang, stored.get(lang));
+    const { choose } = choice;
     choices.set(lang, choose);
+    const former = formerTranslations(sets, lang, stored.get(lang), choice);
+    formers.set(lang, former);
     // A machine gives back what was in the language already.
     const isNew = ([id, translation]) => translation && (translation.isByPerson || wordsOf(translation.text) !== wordsOf(texts.get(id).text));
     const translations = new Map([...texts].map(([id, entry]) => [id, choose(entry)]).filter(isNew));
@@ -138,12 +143,16 @@ export function buildTranslations(sets = [], stored = new Map()) {
     for (const [source, { used }] of sources) {
       const byArea = new Map();
       for (const [id, places] of used) {
-        const translation = translations.get(id);
-        if (!translation) continue;
-        for (const area of new Set([...places].map((cell) => areas.get(cell)))) byArea.set(area, [...(byArea.get(area) ?? []), [id, translation]]);
+        const [translation, outdated] = [translations.get(id), former.get(source)?.get(id)];
+        if (!translation && !outdated) continue;
+        for (const area of new Set([...places].map((cell) => areas.get(cell)))) {
+          if (!byArea.has(area)) byArea.set(area, { entries: [], outdated: [] });
+          if (translation) byArea.get(area).entries.push([id, translation]);
+          else byArea.get(area).outdated.push([id, outdated]);
+        }
       }
-      for (const [area, entries] of [...byArea].sort(([a], [b]) => order.get(a) - order.get(b))) {
-        const text = fileText(lang, entries);
+      for (const [area, { entries, outdated }] of [...byArea].sort(([a], [b]) => order.get(a) - order.get(b))) {
+        const text = fileText(lang, entries, outdated);
         const { path, ...rest } = listedFile(`${source}/${area}.json`, text);
         files.set(`${lang}/${path}`, text);
         listed.push({ source, area, path, count: entries.length, ...rest });
@@ -161,6 +170,11 @@ export function buildTranslations(sets = [], stored = new Map()) {
     areaOf: ({ south, west }) => areas.get(`${south} ${west}`),
     languages,
     translationsInto: (lang) => chosen.get(lang) ?? new Map(),
+    formerInto: (lang, keys) => {
+      const found = keys.flatMap((key) => [...(formers.get(lang)?.get(key) ?? [])]);
+      // The first source counts, but a person before a machine: the last entry for an id stays in a Map.
+      return new Map(["machine", "person"].flatMap((by) => found.filter(([, entry]) => entry.by === by).reverse()));
+    },
     percentOf: (set, lang) => {
       const { wanted } = chooseTranslations([set], lang, { machine: new Map(), people: new Map() });
       const ready = wanted.filter((text) => choices.get(lang)?.(text));

@@ -58,7 +58,7 @@ The texts are in many languages. The file of a language has translations by the 
 ${languages.map(({ lang, file, address, bytes, percent }) => `- [${file}](${SITE_URL}${address}): ${languageName(lang)}, \`${lang}\`, ${percent} % translated, ${sizeText(bytes)}\n`).join("")}- [${archive.file}](${SITE_URL}${archive.address}): everything in one archive, launches.geojson, landings.geojson and the files of all languages, ${sizeText(archive.bytes)}
 - [Translations](${SITE_URL}${TRANSLATED}): the same on a page for people
 
-\`translations\` in a file are by people, \`machineTranslations\` by a machine. A machine translation can be wrong, and pilots decide by these texts: show the original with it. A text without a translation has only its original.
+\`translations\` in a file are by people, \`machineTranslations\` by a machine. A machine translation can be wrong, and pilots decide by these texts: show the original with it. A text without a translation has only its original. \`outdatedTranslations\`, where a file has them, are of an earlier version of a text and can say the opposite of it: leave them out, or read [Outdated translations](${SITE_URL}${FORMAT}/format.txt#outdated-translations) first.
 ${languages.length > 0 ? `
 This example puts the translations into ${languageName(languages[0].lang)} beside the originals; for another language take its file. It needs Node.js or a browser:
 

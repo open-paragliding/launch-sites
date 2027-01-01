@@ -8,9 +8,11 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
 import { isSameLanguage } from "../site/contribute/form.js";
+import { fieldsWithContact } from "../site/contribute/personal-data.js";
 import { TRANSLATIONS } from "./formats/translations.mjs";
 import { ARCHIVE_LANGUAGE, KINDS } from "./formats/v2.mjs";
 import { sourceOf, wordsOf } from "./model.mjs";
+import { isOfOrganisation } from "./organisation-contacts.mjs";
 import { isMissing } from "./source.mjs";
 import { idInLanguage } from "./text-files.mjs";
 import { sha256 } from "./tiles.mjs";
@@ -82,21 +84,24 @@ async function readListed(dir, file, { bytes, sha256: hash }, errors) {
   return undefined;
 }
 
-/** Checks one file against its line in the index. Returns `{ source, area, texts, people }`. */
+/** Checks one file against its line in the index. Returns `{ source, area, machine, people, outdated }`. */
 function checkFile({ source, area, path: file, count, bytes }, { lang, content, words, ids = new Set() }, errors) {
-  const { translations: people = {}, machineTranslations: machine = {} } = content;
-  const found = [...Object.keys(people), ...Object.keys(machine)];
+  const { translations: people = {}, machineTranslations: machine = {}, outdatedTranslations: outdated = {} } = content;
+  const translated = [...Object.keys(people), ...Object.keys(machine)];
+  const found = [...translated, ...Object.keys(outdated)];
   const report = (error) => errors.push(`${TRANSLATIONS}/${lang}/${file} ${error}`);
   if (content.lang !== lang) report("names another language");
   if (file !== `${source}/${area}.json`) report("is not at the place of its source and area");
-  if (found.length !== count || count === 0) report(`has ${found.length} translations, the index says ${count}`);
-  if (new Set(found).size !== found.length) report("has a text both by a person and by a machine");
-  if ([content.translations, content.machineTranslations].some((map) => map && Object.keys(map).length === 0)) report("has an empty list");
+  if (translated.length !== count || found.length === 0) report(`has ${translated.length} translations, the index says ${count}`);
+  if (new Set(found).size !== found.length) report("has a text in two of its lists: both by a person and by a machine, or also as outdated");
+  if ([content.translations, content.machineTranslations, content.outdatedTranslations].some((map) => map && Object.keys(map).length === 0)) report("has an empty list");
   if (bytes > MAX_FILE_BYTES) report(`is larger than ${MAX_FILE_BYTES} bytes`);
   const foreign = found.filter((id) => !ids.has(id));
   if (foreign.length > 0) report(`has ${foreign.length} translations of texts that ${source} does not have in this area, such as ${foreign[0]}`);
   if (found.some((id) => words.has(id) && isSameLanguage(words.get(id).lang, lang))) report("has a translation of a text in this language");
-  return { source, area, machine, people };
+  const contacts = fieldsWithContact(Object.entries(outdated).flatMap(([id, { text, original }]) => [{ field: id, text }, { field: id, text: original }]), isOfOrganisation);
+  if (contacts.length > 0) report(`has contact data in the outdated translation for ${contacts.join(", ")}`);
+  return { source, area, machine, people, outdated };
 }
 
 /** The translations of a text in some files, as they are for an entry: `{ translations }` or `{ machineTranslations }`. */
@@ -170,7 +175,10 @@ async function checkWhole({ folder, manifest, sources, tiles }, byLanguage, erro
       return entries.length > 0 ? { [name === "people" ? "translations" : "machineTranslations"]: Object.fromEntries(entries) } : {};
     };
     const content = JSON.parse(await readFile(path.join(folder, file.path), "utf8"));
-    if (!isDeepStrictEqual(content, { lang, ...mapOf("people"), ...mapOf("machine") })) report(file.path, "has other translations than the files by area");
+    // Of the outdated ones that by a person counts, then that of the first source.
+    const outdated = ["machine", "person"].flatMap((by) => own.flatMap((it) => Object.entries(it.outdated)).filter(([id, entry]) => ids.has(id) && entry.by === by).reverse());
+    const expected = { lang, ...mapOf("people"), ...mapOf("machine"), ...(outdated.length > 0 && { outdatedTranslations: Object.fromEntries(outdated) }) };
+    if (!isDeepStrictEqual(content, expected)) report(file.path, "has other translations than the files by area");
   }
   try {
     if (bytes > MAX_ARCHIVE_BYTES) report(archiveFile, `is larger than ${MAX_ARCHIVE_BYTES} bytes`);

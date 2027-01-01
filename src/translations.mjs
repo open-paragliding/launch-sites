@@ -15,7 +15,7 @@ import path from "node:path";
 import { isSameLanguage, UNKNOWN_LANGUAGE } from "../site/contribute/form.js";
 import { fieldsWithContact } from "../site/contribute/personal-data.js";
 import { CONTRIBUTED, readContributed } from "./contributed.mjs";
-import { day, fieldErrors, filledText, matches, text as isText } from "./fields.mjs";
+import { day, fieldErrors, filledText, matches, optional, text as isText } from "./fields.mjs";
 import { isLanguage } from "./model.mjs";
 import { isOfOrganisation } from "./organisation-contacts.mjs";
 import { isMissing } from "./source.mjs";
@@ -35,7 +35,7 @@ function personErrors(entry) {
 }
 
 const isPlace = matches(/^[a-z][a-z\d]*:[\w.-]+ [a-zA-Z]+$/u);
-const OUTDATED_FIELDS = { lang: isLanguage, text: filledText, places: (value) => Array.isArray(value) && value.length > 0 && value.every(isPlace), by: (value) => ["person", "machine"].includes(value) };
+const OUTDATED_FIELDS = { lang: isLanguage, text: filledText, places: (value) => Array.isArray(value) && value.length > 0 && value.every(isPlace), by: (value) => ["person", "machine"].includes(value), isPrivate: optional((value) => value === true) };
 /** In the place of a contact that was removed from an old text, which then has another id. */
 const REMOVED = /\[[a-z -]+ removed\]/u;
 function outdatedErrors(record, id) {
@@ -75,6 +75,19 @@ export async function outdatedKeys(root, lang) {
   return names.filter((name) => /^(?:[a-z][a-z\d]*|[1-9]\d*)\.json$/u.test(name)).map((name) => name.slice(0, -".json".length)).sort();
 }
 
+/** The records of outdated translations by their file and the old id. */
+export const readOutdatedFiles = async (root, lang) => readTextFiles(root, outdatedFiles(lang), (await outdatedKeys(root, lang)).map((key) => ({ key })));
+
+/** The records of all files by the old id. Two changes at the same time can each record a text, with the places that they know. */
+export function joinedRecords(files) {
+  const records = {};
+  for (const [id, record] of [...files.values()].flatMap(Object.entries)) {
+    const known = records[id];
+    records[id] = { ...record, places: [...new Set([...(known?.places ?? []), ...record.places])], ...(known?.isPrivate && { isPrivate: true }) };
+  }
+  return records;
+}
+
 /** The stored translations into a language as `{ machine, people, contributed }`: the entries by the source and the id of the text, and the files of readContributed. */
 export const readLanguage = async (root, lang, sources) => ({
   machine: await readTextFiles(root, machineFiles(lang), sources),
@@ -82,11 +95,11 @@ export const readLanguage = async (root, lang, sources) => ({
   contributed: await readContributed(root, lang),
 });
 
-/** The same for all languages, by the language. */
+/** The same for all languages, by the language, with `outdated`: the records of joinedRecords. */
 export async function readTranslations(root, sources) {
   const languages = await languageFolders(root);
   languages.forEach(assertLanguage);
-  return new Map(await Promise.all(languages.map(async (lang) => [lang, await readLanguage(root, lang, sources)])));
+  return new Map(await Promise.all(languages.map(async (lang) => [lang, { ...(await readLanguage(root, lang, sources)), outdated: joinedRecords(await readOutdatedFiles(root, lang)) }])));
 }
 
 /** Checks all files of the translations but the contributed ones, which need the texts: checkContributed. `keys` are the keys of the sources. */

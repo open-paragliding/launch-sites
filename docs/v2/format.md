@@ -154,6 +154,8 @@ and that file:
 ```
 
 - `translations` are by people, `machineTranslations` by a machine. A text is in one of them only, and one without an entry is left out.
+  `count` is the number of both together. It can be 0, and the manifest can name a language, where there are only outdated ones.
+- `outdatedTranslations`, where there are any, are of an [earlier version](#outdated-translations) of a text. An app can ignore them.
 - The files serve all sets. Take those whose `source` is among the `sources` of your manifest.
 - An area is a part of the map with several tiles, the same for all languages and sources. A tile whose places have texts names its
   own in `area`. The name is only a name, and the division can change with the data. An area without translations has no file.
@@ -179,10 +181,10 @@ still has nothing after step 2. For use without network take both.
 ```js
 const json = async (url) => (await fetch(url)).json();
 
-/** The translations into `lang`, for one area or for the whole world: { people, machine }, texts by their ids. */
+/** The translations into `lang`, for one area or for the whole world: { people, machine, outdated }, by the ids of the texts. */
 async function translationsInto(lang, manifest, manifestUrl, area) {
   const language = manifest.translations.find((it) => it.lang === lang);
-  if (!language) return { people: {}, machine: {} };
+  if (!language) return { people: {}, machine: {}, outdated: {} };
   const indexUrl = new URL(language.index.path, manifestUrl);
   const sources = manifest.sources.map(({ key }) => key);
   const files = (await json(indexUrl)).files.filter((it) => sources.includes(it.source) && (!area || it.area === area));
@@ -190,19 +192,24 @@ async function translationsInto(lang, manifest, manifestUrl, area) {
   return {
     people: Object.assign({}, ...parts.map((part) => part.translations)),
     machine: Object.assign({}, ...parts.map((part) => part.machineTranslations)),
+    outdated: Object.assign({}, ...parts.map((part) => part.outdatedTranslations)),
   };
 }
 
 /**
  * What to show of a text. `languages` are those that the reader reads, such as ["de"]; `lists` are the translations into the
- * language of the reader and into English, in this order.
+ * language of the reader and into English, in this order. With `takesOutdated` the result can have `isOutdated`: mark it, and show
+ * the original with it.
  */
-function textFor({ id, lang, text }, languages, lists) {
+function textFor({ id, lang, text }, languages, lists, takesOutdated = false) {
   const base = (tag) => tag.split("-")[0];
   if (languages.some((it) => base(it) === base(lang))) return { lang, text };
   for (const { lang: into, people, machine } of lists) {
     if (people[id]) return { lang: into, text: people[id] };
     if (machine[id]) return { lang: into, text: machine[id], isMachine: true };
+  }
+  for (const { lang: into, outdated } of takesOutdated ? lists : []) {
+    if (outdated[id]) return { lang: into, text: outdated[id].text, isMachine: outdated[id].by === "machine", isOutdated: true };
   }
   return { lang, text };
 }
@@ -212,6 +219,31 @@ A list is `{ lang: "de", ...(await translationsInto("de", manifest, manifestUrl,
 
 A file of another version does no harm: a text whose words or language have
 changed has another `id`, so it is without a translation until the new file is there, and never gets that of other words.
+
+### Outdated translations
+
+When an original changes, its translation ends. Until the new text has one, a file can have the former translation, by the `id` of
+the new text:
+
+```json
+{ "lang": "de", "outdatedTranslations": { "3f0c1b7e5a9d2468": { "text": "Bei Westwind verboten.", "original": "Interdit par vent d'ouest.", "by": "person" } } }
+```
+
+| Field | Meaning |
+|---|---|
+| `text` | the former translation |
+| `original` | the former text, of which it is the translation. Compare it with the new one to judge how much has changed |
+| `originalLang` | the language of `original`, only where it differs from that of the new text. The new text is often `und` at first |
+| `by` | `person` or `machine`; that by a machine is marked as such too |
+
+**It can say the opposite of what holds now**, as here, where the new text forbids flying in east wind. So:
+
+- take it only after the steps 1 to 3 above, when a text has no right translation, and only if your app wants it;
+- always mark it, such as “translation of an earlier version”, and show the new original beside it;
+- better leave it out for `rules` and `warnings`.
+
+It is there only when the new text clearly is another version of the old one, in the same place and topic. The
+percentages of the translated texts do not count it, and `with-english.zip` does not have it.
 
 ### The whole world
 
@@ -224,7 +256,7 @@ How much of each language is translated is on the [page of the translations](htt
 
 ### Licence of the translations
 
-A file by area has translations of the texts of one source. They have the licence of these texts, so name the source; those of
+A file by area has translations of the texts of one source, and former texts of the same source. They have the licence of these texts, so name the source; those of
 ParaglidingEarth are under CC BY-SA 3.0 or 4.0, as you choose. `LICENSE.txt` in `translations/` names the licence of each source. The file of a
 language of the combined set has texts of several sources: it is under the licence of the set, as the archives are.
 
