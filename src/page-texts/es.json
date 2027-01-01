@@ -184,6 +184,8 @@
     "The language of the published text was not known. Now it is {language}.": "Se desconocía el idioma del texto publicado. Ahora figura como {language}.",
     "The other published texts stay ({languages}).": "Se conservan los demás textos publicados ({languages}).",
     "The other published text stays ({languages}).": "Se conserva el otro texto publicado ({languages}).",
+    "There is also a text ({language}):": "También hay un texto ({language}):",
+    "If another text on the topic ({languages}) is outdated too, write so here.": "Si otro texto sobre el tema ({languages}) también está desactualizado, escríbelo aquí.",
     "The published texts stay ({languages}).": "Se conservan los textos publicados ({languages}).",
     "The published text stays ({languages}).": "Se conserva el texto publicado ({languages}).",
     "not given": "sin datos",

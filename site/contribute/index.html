@@ -211,6 +211,7 @@
 <select id="text-language" name="text-language" aria-describedby="language-hint"></select>
 <p id="language-hint" class="hint">For the rules, the description, the warnings and the way there. English reaches the most pilots.</p>
 </div>
+<div data-topic="place-rules place-description place-warnings place-access" id="other-texts"></div>
 <fieldset data-topic="place-access-by" class="field" id="place-access-by" tabindex="-1">
 <legend>How to get there</legend>
 <div id="place-access-by-list" class="checks"></div>
@@ -324,8 +325,9 @@
 </div>
 <div class="field">
 <label for="basis" id="basis-label">How do you know it <span class="needed">needed</span> <span class="optional">optional</span></label>
-<textarea dir="auto" id="basis" name="basis" rows="2" maxlength="300" aria-describedby="basis-hint"></textarea>
+<textarea dir="auto" id="basis" name="basis" rows="2" maxlength="300" aria-describedby="basis-hint basis-others"></textarea>
 <p id="basis-hint" class="hint">For example: I flew there, or it is on the board there.</p>
+<p id="basis-others" class="hint"></p>
 </div>
 </div>
 <p id="found-said" class="hidden-text" role="status"></p>

@@ -6,7 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { textKey } from "../site/contribute/form.js";
-import { translationOf } from "../site/contribute/texts.js";
+import { textsBesideEdited, translationOf } from "../site/contribute/texts.js";
 import { translationLoader } from "../site/contribute/translations.js";
 import { buildSite, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
@@ -538,4 +538,16 @@ test("the script keeps the files of other languages too, and refuses what is no 
   assert.deepEqual(await addTranslations(root, "id", [{ id: textId("Pré"), text: "Padang rumput" }]), []);
   assert.deepEqual(await readJson(path.join(root, "translations/id/own.json")), { [textId("Pré")]: "Padang rumput" });
   await assert.rejects(addTranslations(root, "../x", []), /no tag of a language/u);
+});
+
+test("beside an edited text are the others of its topic, and none beside an added or translated one", () => {
+  const [french, german, unknown] = [entry("fr", RULE), entry("de", "Nicht bei Westwind."), entry("und", "S")];
+  const texts = [french, german, unknown];
+  const beside = (lang, edited) => textsBesideEdited(texts, { lang, key: edited && textKey(edited) });
+  assert.deepEqual(beside("fr", french), [german, unknown]);
+  assert.deepEqual(beside("en", unknown), [french, german]);
+  assert.deepEqual(beside("fr"), []);
+  assert.deepEqual(beside("en", french), [], "a translation replaces nothing");
+  assert.deepEqual(beside("fr", entry("fr", "gone")), []);
+  assert.deepEqual(textsBesideEdited([french], { lang: "fr", key: textKey(french) }), []);
 });

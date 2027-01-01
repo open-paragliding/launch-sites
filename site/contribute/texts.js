@@ -1,6 +1,6 @@
 // The published texts of a place. Strangers have written them: everything becomes text or a link made here, never markup.
 
-import { isSameLanguage, UNKNOWN_LANGUAGE } from "./form.js";
+import { isSameLanguage, replacedTexts, UNKNOWN_LANGUAGE } from "./form.js";
 import { t } from "./i18n.js";
 
 const TOPIC_NAMES = {
@@ -26,6 +26,15 @@ export function topicsOf(texts = {}, language) {
     .sort(([a], [b]) => place(a) - place(b))
     .map(([topic, entries]) => [topic, [...entries].sort((a, b) => isForeign(a) - isForeign(b))]);
   return [topics.filter(([topic]) => topic === "warnings"), topics.filter(([topic]) => topic !== "warnings")];
+}
+
+/**
+ * The other texts of a topic while one of them is edited: the same fact can have made them outdated too. None for a text that is
+ * added. The second argument is that of `replacedTexts`.
+ */
+export function textsBesideEdited(texts, edited) {
+  const replaced = replacedTexts(texts, edited);
+  return replaced.length > 0 ? texts.filter((entry) => !replaced.includes(entry)) : [];
 }
 
 /** A text in parts: strings, and `{ text, url }` for the addresses of pages in it. */

@@ -184,6 +184,8 @@
     "The language of the published text was not known. Now it is {language}.": "Язык опубликованного текста был неизвестен. Теперь указан язык: {language}.",
     "The other published texts stay ({languages}).": "Остальные опубликованные тексты сохранятся ({languages}).",
     "The other published text stays ({languages}).": "Другой опубликованный текст сохранится ({languages}).",
+    "There is also a text ({language}):": "Есть ещё текст ({language}):",
+    "If another text on the topic ({languages}) is outdated too, write so here.": "Если другой текст на эту тему ({languages}) тоже устарел, напишите об этом здесь.",
     "The published texts stay ({languages}).": "Опубликованные тексты сохранятся ({languages}).",
     "The published text stays ({languages}).": "Опубликованный текст сохранится ({languages}).",
     "not given": "не указано",
