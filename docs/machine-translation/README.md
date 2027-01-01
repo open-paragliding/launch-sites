@@ -72,6 +72,8 @@ say. Write the answers to `de-001.json` into `de-001.out.json` beside it:
 [{ "id": "a4348891a73660a7", "text": "Alle Windrichtungen außer NW und W, ausgenommen bei schwachem Wind." }]
 ```
 
+- A text with `was` has changed since it was translated: `was` has its old text, the old translation, and whether a person or a machine has made it. Change in
+  that translation only what has changed in the text, and keep its other words; when little is the same, translate anew. The answer has the same form.
 - Several batches can go to subagents. Each one needs the rules and the glossary.
 - Leave out what you are not sure of. It stays open for others.
 - When the limit of the subscription comes near, stop: what is done can be delivered.

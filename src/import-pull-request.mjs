@@ -19,6 +19,7 @@ import { LANGUAGE_FILES } from "./languages.mjs";
 import { readSources } from "./pipeline.mjs";
 import { BASE_BRANCH, check, POLL_MS, pushBranch, runGit, runWorkflow } from "./pull-request.mjs";
 import { loadAdapter, readJson, SOURCE_FILE, SOURCES_DIR } from "./source.mjs";
+import { TRANSLATIONS_FOLDER } from "./translations.mjs";
 
 const PUBLISH_WORKFLOW = "publish.yml";
 const MERGE_ATTEMPTS = 4;
@@ -49,8 +50,8 @@ export async function proposeImport({ api, git = runGit, wait = sleep, key, fold
   if (!["within-limits", "outside-limits"].includes(outcome)) throw new Error(`Nothing to propose after ${outcome}`);
   const branch = importBranch(key, now);
   const title = `Update the data of ${name}`;
-  // The import removes the corrections that the source has taken over, perhaps with their file, and keeps their languages.
-  const sha = await pushBranch(git, { branch, paths: [`sources/${folder}`, CORRECTIONS_FOLDER, LANGUAGE_FILES.folder], message: title });
+  // The import removes the corrections that the source has taken over, perhaps with their file, and keeps their languages. It records outdated translations.
+  const sha = await pushBranch(git, { branch, paths: [`sources/${folder}`, CORRECTIONS_FOLDER, LANGUAGE_FILES.folder, TRANSLATIONS_FOLDER], message: title });
   const pull = await api("POST", "pulls", { title, head: branch, base: BASE_BRANCH, body: reading ? `${summary}\n${READING_NOTE}\n` : summary });
   if (reading) {
     try {

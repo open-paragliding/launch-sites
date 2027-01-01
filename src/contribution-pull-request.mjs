@@ -17,9 +17,11 @@ import { pathToFileURL } from "node:url";
 import { ACTIONS } from "../site/contribute/form.js";
 import { planContribution } from "./contribution.mjs";
 import { AUTHOR, listAll, repositoryApi } from "./github.mjs";
+import { noteOutdated } from "./outdated.mjs";
 import { readSources } from "./pipeline.mjs";
 import { BASE_BRANCH, check, pushBranch, ROOT, runGit } from "./pull-request.mjs";
 import { readJson } from "./source.mjs";
+import { TRANSLATIONS_FOLDER } from "./translations.mjs";
 
 const BRANCH_PREFIX = "contribution/";
 export const MAX_OPEN_PULLS = 5;
@@ -27,6 +29,8 @@ export const MAX_OPEN_PULLS = 5;
 const MAX_PULLS = 5;
 /** A merge closes the issue as well. After this time GitHub shows it at the pull request. */
 const MERGE_MS = 30_000;
+/** GitHub takes 65,536 characters in a description. */
+const MAX_BODY_LENGTH = 65_500;
 const MARKER = "<!-- contribution -->";
 
 export const contributionBranch = (issue) => `${BRANCH_PREFIX}${issue}`;
@@ -159,10 +163,11 @@ export async function withdrawContribution({ api, owner, issue, problemsOf, wait
 
 /**
  * Creates or updates the pull request of an issue. `issue` is that of the event, `plan` the result of planContribution,
- * `write` writes its files. `isManual` says that a maintainer has started it. Returns `{ sha, answer }`; without `sha` nothing
+ * `write` writes its files, `recordTranslations` then records the translations that they make outdated and gives the text about them,
+ * in a given length. `isManual` says that a maintainer has started it. Returns `{ sha, answer }`; without `sha` nothing
  * has changed.
  */
-export async function proposeContribution({ api, git = runGit, write = writePlan, owner, issue, plan, isManual = false }) {
+export async function proposeContribution({ api, git = runGit, write = writePlan, recordTranslations = async () => "", owner, issue, plan, isManual = false }) {
   if (!(await isCurrent(api, issue))) return {};
 
   const branch = contributionBranch(issue.number);
@@ -186,8 +191,9 @@ export async function proposeContribution({ api, git = runGit, write = writePlan
   }
 
   await write(plan.files);
-  const sha = await pushBranch(git, { branch, paths: [...plan.files.keys()], message: plan.title });
-  const content = { title: plan.title, body: plan.summary };
+  const outdated = await recordTranslations(MAX_BODY_LENGTH - plan.summary.length);
+  const sha = await pushBranch(git, { branch, paths: [...plan.files.keys(), ...(outdated ? [TRANSLATIONS_FOLDER] : [])], message: plan.title });
+  const content = { title: plan.title, body: outdated ? `${plan.summary}\n${outdated}\n` : plan.summary };
   if (pull) await api("PATCH", `pulls/${pull.number}`, content);
   else pull = await api("POST", "pulls", { ...content, head: branch, base: BASE_BRANCH });
   await dismissApprovals(api, { number: pull.number, sha });
@@ -252,10 +258,11 @@ async function main() {
     },
     async propose() {
       const plan = planOf(issue.body);
+      const recordTranslations = async (room) => noteOutdated(ROOT, input, await readSources(ROOT).catch(() => undefined), room);
       const { sha = "", answer } =
         issue.state !== "open" || plan.problems.length > 0
           ? await withdrawContribution({ api: repositoryApi(), owner, issue, problemsOf: (body) => planOf(body).problems })
-          : await proposeContribution({ api: repositoryApi(), owner, issue, plan, isManual: !event.issue });
+          : await proposeContribution({ api: repositoryApi(), recordTranslations, owner, issue, plan, isManual: !event.issue });
       await writeOutputs({ sha, answer: answer === undefined ? "" : JSON.stringify(answer) });
     },
     async check() {

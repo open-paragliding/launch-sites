@@ -15,6 +15,8 @@ from the sources and not checked by them.
 | OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | OpenStreetMap contributors |
 | contributors of this repository | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) or [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), as you choose | launch-sites contributors |
 
+The files `outdated.json` have former texts of the sources themselves, each under the licence of its source.
+
 When a source publishes its texts under another free and open licence, the work of the contributors on their translations is under that licence
 too. So a source can take the translations of its texts and publish them with its own data.
 

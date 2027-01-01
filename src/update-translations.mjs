@@ -1,12 +1,19 @@
 // Keeps the files of the machine translations up to date, see src/translations.mjs. It translates nothing. <lang> is the language to
 // translate into, such as en or de. The translations by people are not in these files, and nothing here lists or removes them.
 //
-// Usage: node src/update-translations.mjs missing <lang> <file>     writes the texts without a translation: [{ id, lang, topic, text }]
+// Usage: node src/update-translations.mjs missing <lang> <file>     writes the texts without a translation: [{ id, lang, topic, text }], with
+//                                                                   `was` for a changed one: its old { lang, text, translation, by }
 //        node src/update-translations.mjs add <lang> <file>         takes translations: [{ id, text }], new ones and better ones
-//        node src/update-translations.mjs unused <lang>             lists the translations whose text is gone
+//        node src/update-translations.mjs unused <lang>             lists the translations whose text is gone, without the outdated ones
 //        node src/update-translations.mjs remove-unused <lang>      removes them
 //        node src/update-translations.mjs compare <lang> [<file>]   lists those with other numbers than their original, to be read;
 //                                                                   with a file as for "add" those in it, else those that are published
+//
+// For the outdated translations, whose text has changed, also those by people, see src/outdated.mjs:
+//        node src/update-translations.mjs outdated <lang>                lists them: what the text was, what it is now, the translation
+//        node src/update-translations.mjs keep <lang> <old id> <new id>  binds one to the new text, where it is still right
+//        node src/update-translations.mjs record <folder>                records them after a change by hand or of a script; the folder is
+//                                                                        a checkout from before it
 //
 // For the translations of other people, see src/contributed.mjs. The folders are outside the repository, a new one each time:
 //        node src/update-translations.mjs parts <lang>                              lists what is left in the sixteen big parts
@@ -20,27 +27,30 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { numberDifferences } from "./compare-translations.mjs";
-import { deliver, listParts, readContributed, unusedContributed, writeReview, writeWork } from "./contributed.mjs";
+import { deliver, listParts, unusedContributed, writeReview, writeWork } from "./contributed.mjs";
 import { cleanText, wordsOf } from "./model.mjs";
+import { formerOf, keepTranslation, outdatedLines, outdatedNote, readOutdated, recordOutdated, tidyOutdated } from "./outdated.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
-import { addEntries, missingEntries, readTextFiles, runCommand, unusedEntries } from "./text-files.mjs";
+import { addEntries, missingEntries, runCommand, unusedEntries } from "./text-files.mjs";
 import { hasOtherContact } from "./translation-texts.mjs";
-import { assertLanguage, chooseTranslations, machineFiles, peopleFiles } from "./translations.mjs";
+import { assertLanguage, chooseTranslations, machineFiles, readLanguage } from "./translations.mjs";
 
-/** The texts that a machine should translate, what is stored of it, and the choice that the published files are made with. */
+/** The texts that a machine should translate, what is stored of it, the choice that the published files are made with, and what is outdated. */
 async function stateOf(root, lang, input) {
   assertLanguage(lang);
-  const [stored, people] = await Promise.all([machineFiles(lang), peopleFiles(lang)].map((kind) => readTextFiles(root, kind, input.sources)));
-  const contributed = await readContributed(root, lang);
-  return { sources: input.sources, stored, contributed, ...chooseTranslations(makeSets(input), lang, { machine: stored, people, contributed }) };
+  const stored = await readLanguage(root, lang, input.sources);
+  const outdated = await readOutdated(root, lang, input, stored);
+  const { machine, contributed } = stored;
+  return { input, sources: input.sources, stored: machine, contributed, outdated, former: formerOf(outdated), ...chooseTranslations(makeSets(input), lang, stored) };
 }
 
 export const readState = async (root, lang) => stateOf(root, lang, await readSources(root));
 
 /** The texts for a machine that have no translation into a language yet. `input` is what readSources gives. */
 export async function missingTranslationsIn(root, lang, input) {
-  const { wanted, choose } = await stateOf(root, lang, input);
-  return missingEntries({ wanted: wanted.filter((text) => !choose(text)), stored: new Map() });
+  const { wanted, choose, former } = await stateOf(root, lang, input);
+  const open = wanted.filter((text) => !choose(text)).map((text) => (former.has(text.id) ? { ...text, was: former.get(text.id) } : text));
+  return missingEntries({ wanted: open, stored: new Map() });
 }
 export const missingTranslations = async (root, lang) => missingTranslationsIn(root, lang, await readSources(root));
 
@@ -51,13 +61,19 @@ export async function addTranslations(root, lang, list) {
   const errors = state.wanted
     .filter(({ id, text }) => given.get(id) && hasOtherContact(given.get(id), text))
     .map(({ id }) => `${id} has a contact that its original does not have`);
-  return addEntries(root, machineFiles(lang), state, given, errors);
+  const unknown = await addEntries(root, machineFiles(lang), state, given, errors);
+  await tidyOutdated(root, lang, state.input);
+  return unknown;
 }
 
-/** Unused is also one whose text has one of its source in this language beside it, or no longer a known language. */
+/** Unused is also one whose text has one of its source in this language beside it, or no longer a known language. One that is outdated is still of use. */
 export async function unusedTranslations(root, lang, options) {
   const state = await readState(root, lang);
-  return [...(await unusedEntries(root, machineFiles(lang), state, options)), ...(await unusedContributed(root, lang, state, options))];
+  const sources = new Set(state.sources.map(({ key }) => key));
+  const used = { ...state, wanted: [...state.wanted, ...state.outdated.map(({ id }) => ({ id, sources }))] };
+  const unused = [...(await unusedEntries(root, machineFiles(lang), used, options)), ...(await unusedContributed(root, lang, used, options))];
+  if (options?.isRemoved) await tidyOutdated(root, lang, state.input);
+  return unused;
 }
 
 /**
@@ -100,8 +116,18 @@ async function batchLines(root, lang, written) {
   return [...written.map((batch) => `${batch.name}  ${batch.count} texts`), `${count} texts in ${written.length} batches`, ...(await guides(root, lang))];
 }
 
-/** The commands for the translations of other people: the number of their arguments, and what gives the lines to print. */
+/** Records what has become outdated since the checkout in a folder. Its own scripts read it: they can be what has changed. */
+export async function recordSince(root, folder) {
+  const before = path.resolve(folder);
+  const { readSources: readBefore } = await import(pathToFileURL(path.join(before, "src", "pipeline.mjs")).href);
+  return recordOutdated(root, await readBefore(before), await readSources(root));
+}
+
+/** The commands for outdated translations and for those of other people: the number of their arguments, and what gives the lines to print. */
 const SHARED_COMMANDS = {
+  outdated: [1, async (root, lang) => outdatedLines((await readState(root, lang)).outdated, lang)],
+  keep: [3, async (root, lang, oldId, newId) => [`${newId} has the translation now: ${(await keepTranslation(root, lang, oldId, newId)).text}`]],
+  record: [1, async (root, folder) => [outdatedNote(await recordSince(root, folder)) || "No translation is outdated by the change"]],
   parts: [1, async (root, lang) => {
     const parts = listParts(await readState(root, lang));
     return [...parts.map(({ part, count }) => `${part}  ${count} texts`), `${parts.length} parts with texts to translate`];
@@ -118,7 +144,7 @@ const SHARED_COMMANDS = {
     return [...(await batchLines(root, lang, written)), ...(goneCount > 0 ? [`${goneCount} more have no original any more`] : [])];
   }],
 };
-const SHARED_USAGE = "parts <lang> | work <lang> <folder> <part> | deliver <lang> <folder> <model> <effort> | review <file> <folder>";
+const SHARED_USAGE = "outdated <lang> | keep <lang> <old id> <new id> | record <folder> | parts <lang> | work <lang> <folder> <part> | deliver <lang> <folder> <model> <effort> | review <file> <folder>";
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = fileURLToPath(new URL("..", import.meta.url));

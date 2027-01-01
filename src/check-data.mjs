@@ -15,6 +15,7 @@ import { count, day, fieldErrors, filledText, isObject, matches, optional, text,
 import { LANGUAGE_FILES, needlessMarks } from "./languages.mjs";
 import { positionNotices } from "./merge.mjs";
 import { sourceOf } from "./model.mjs";
+import { checkOutdated } from "./outdated.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
 import {
   compareIds,
@@ -268,13 +269,19 @@ async function main() {
   const sets = makeSets(input);
   for (const notice of sets.flatMap(positionNotices)) console.warn(`  - ${notice}`);
   const contributedErrors = [];
+  const outdatedErrors = [];
   for (const lang of await languageFolders(root)) {
     const { wanted } = chooseTranslations(sets, lang, { machine: new Map(), people: new Map() });
     const { errors: found, notices } = await checkContributed(root, lang, wanted);
     contributedErrors.push(...found);
     for (const notice of notices) console.warn(`  - ${notice}`);
+    if (found.length > 0) continue;
+    const { errors: unrecorded, machineCount } = await checkOutdated(root, lang, input);
+    outdatedErrors.push(...unrecorded);
+    if (machineCount > 0) console.warn(`  - ${lang}: ${machineCount} machine translations are outdated, and their new texts wait for a language or a translation`);
   }
   printResult("contributed translations", contributedErrors);
+  printResult("outdated translations", outdatedErrors);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

@@ -143,15 +143,16 @@ export function listParts(state) {
 /** Writes texts as `<name>-001.json` and so on into a new folder, the warnings and rules first. Returns the names with the number of texts. */
 async function writeBatches(dir, name, texts) {
   const keyOf = ({ topic, text }) => `${FIRST_TOPICS.includes(topic) ? 0 : 1} ${topic} ${text}`;
+  const lengthOf = ({ text, was }) => text.length + (was ? was.text.length + was.translation.length : 0);
   const batches = [];
   let signs = Infinity;
   for (const text of texts.toSorted((a, b) => (keyOf(a) < keyOf(b) ? -1 : 1))) {
-    if (signs + text.text.length > MAX_BATCH_SIGNS || batches.at(-1).length === MAX_BATCH_TEXTS) {
+    if (signs + lengthOf(text) > MAX_BATCH_SIGNS || batches.at(-1).length === MAX_BATCH_TEXTS) {
       batches.push([]);
       signs = 0;
     }
     batches.at(-1).push(text);
-    signs += text.text.length;
+    signs += lengthOf(text);
   }
   await mkdir(dir, { recursive: true });
   if ((await readdir(dir)).length > 0) throw new Error("The folder is not empty. Take a new one");
@@ -160,10 +161,11 @@ async function writeBatches(dir, name, texts) {
   return written.map(({ name: file, batch }) => ({ name: file, count: batch.length }));
 }
 
-/** Writes the texts of a part without a translation in batches of [{ id, lang, topic, text }]. */
+/** Writes the texts of a part without a translation in batches of [{ id, lang, topic, text, was }], with `was` as formerOf in src/outdated.mjs gives it. */
 export async function writeWork(lang, dir, part, state) {
   if (!/^[\da-f]{1,2}$/u.test(part)) throw new Error("A part is the first sign or the first two of the ids, such as 3 or 3a");
-  const texts = openTexts(state).filter(({ id }) => id.startsWith(part)).map(({ id, lang: from, topic, text }) => ({ id, lang: from, topic, text }));
+  const texts = openTexts(state).filter(({ id }) => id.startsWith(part))
+    .map(({ id, lang: from, topic, text }) => ({ id, lang: from, topic, text, was: state.former.get(id) }));
   const written = await writeBatches(dir, lang, texts);
   await writeFile(path.join(dir, NOTE), formatJson({ lang, part }), "utf8");
   return written;

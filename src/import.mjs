@@ -1,7 +1,7 @@
 // Imports a source: downloads its answer, checks it, compares it with the stored sites and writes sites/ and
 // import.json, for ParaglidingEarth also the date in dataset.json. It removes the corrections that the source has taken
 // over from corrections/<key>.json. When it does not tell the language of such a text, the one that a person has told goes
-// into languages/<key>.json.
+// into languages/<key>.json. The translations whose text has changed are recorded, see src/outdated.mjs.
 //
 // Usage: node src/import.mjs <key> [--from <file with a raw answer>] [--summary <file for a Markdown summary>]
 //          [--reading <file for the list of what a person should read>]
@@ -30,6 +30,7 @@ import { cleanSites } from "./clean.mjs";
 import { changedTextsOf, readCorrections, splitTaken, writeCorrections } from "./corrections.mjs";
 import { LANGUAGE_FILES } from "./languages.mjs";
 import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges, otherReasons } from "./limits.mjs";
+import { noteOutdated } from "./outdated.mjs";
 import { readSources } from "./pipeline.mjs";
 import { readingList } from "./reading-list.mjs";
 import {
@@ -103,10 +104,12 @@ function siteFiles(records, adapter) {
   return new Map(sorted);
 }
 
+/** What readSources gives; undefined when it fails: the checks of the pull request find that, and it stops no import. */
+const readInput = (root) => readSources(root).catch(() => undefined);
+
 /** The ids of the texts of all sources that wait for a language and for an English translation. A failure stops no import. */
-async function waitingTexts(root) {
+async function waitingTexts(root, input) {
   try {
-    const input = await readSources(root);
     const lists = { languages: missingLanguagesIn(input), translations: await missingTranslationsIn(root, "en", input) };
     return Object.fromEntries(Object.entries(lists).map(([name, texts]) => [name, texts.map(({ id }) => id)]));
   } catch {
@@ -121,7 +124,7 @@ function waitingText(before, after) {
   return `Texts of all sources without a known language: ${countOf("languages")}\n\nTexts of all sources without their English translation: ${countOf("translations")}`;
 }
 
-function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons, taken, waiting }) {
+function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons, taken, outdated, waiting }) {
   // Without the key of the source: all ids are of this one.
   const listOf = (ids) => {
     const listed = ids.slice(0, MAX_LISTED_IDS).map((id) => id.slice(id.indexOf(":") + 1));
@@ -132,6 +135,7 @@ function summaryOf({ source, dataDate, recordCount, comparisons, others, reasons
     ...(taken.length > 0
       ? [`Corrections removed, because the source has their value now: ${taken.length} (${listOf(taken.map(({ id, field }) => `${id} ${field}`))})`]
       : []),
+    ...(outdated ? [outdated] : []),
     ...(waiting ? [waiting] : []),
   ];
   const verdict =
@@ -170,8 +174,8 @@ async function writeImport(dir, { files, stored, lastImport, dataset }) {
 
 /**
  * Imports the source in the folder `dir`. `answer` is a raw answer that was saved before, as `{ raw, date }`; without
- * it the source is asked, unless it is paused. `root` is the repository, for its corrections and the numbers of the texts
- * that wait; without it there are none. import.json names the places whose texts are no longer those that a correction was
+ * it the source is asked, unless it is paused. `root` is the repository, for its corrections, its translations and the numbers of the
+ * texts that wait; without it there are none. import.json names the places whose texts are no longer those that a correction was
  * read in, for src/check-data.mjs. Returns `{ outcome, reasons, summary, reading }`, for an unreachable source
  * `{ outcome, error }`.
  */
@@ -226,10 +230,12 @@ export async function importSource({ root, dir, adapter, answer, fetch = globalT
     ...Object.fromEntries(Object.entries(comparisons).map(([kind, comparison]) => [kind, numbersOf(comparison)])),
     ...(changedTexts.length > 0 && { changedTexts }),
   };
-  const waitingBefore = root && (await waitingTexts(root));
+  const inputBefore = root && (await readInput(root));
+  const waitingBefore = root && (await waitingTexts(root, inputBefore));
   if (Object.keys(languages).length > 0) await putEntries(root, LANGUAGE_FILES, adapter.key, languages);
   await writeImport(dir, { files, stored, lastImport, dataset: await readJsonIfExists(path.join(dir, DATASET_FILE)) });
   if (taken.length > 0) await writeCorrections(root, adapter.key, kept);
+  const inputAfter = root && (await readInput(root));
   return {
     outcome: reasons.length === 0 ? "within-limits" : "outside-limits",
     reasons,
@@ -241,7 +247,8 @@ export async function importSource({ root, dir, adapter, answer, fetch = globalT
       others,
       reasons,
       taken,
-      waiting: root && waitingText(waitingBefore, await waitingTexts(root)),
+      outdated: root && (await noteOutdated(root, inputBefore, inputAfter)),
+      waiting: root && waitingText(waitingBefore, await waitingTexts(root, inputAfter)),
     }),
     reading: readingList(cleanBefore, cleanAfter, corrections, adapter.key, previousImport?.changedTexts),
   };
