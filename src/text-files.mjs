@@ -95,11 +95,13 @@ export function collectTexts(places, { idOf, choose, describe }) {
 // For the scripts. `state` is `{ sources, wanted, stored }`: the sources, the texts that can have an entry as collectTexts
 // gives them, and the entries as readTextFiles gives them.
 
-/** Writes the file of a source in the order of the ids. */
+/** The text of a file, in the order of the ids. */
+export const entriesText = (entries) => formatJson(Object.fromEntries(Object.entries(entries).sort(([a], [b]) => (a < b ? -1 : 1))));
+
+/** Writes the file of a source. */
 export async function writeEntries(root, kind, { key }, entries) {
-  const sorted = Object.entries(entries).sort(([a], [b]) => (a < b ? -1 : 1));
   await mkdir(path.join(root, kind.folder), { recursive: true });
-  await writeFile(path.join(root, textFile(kind, key)), formatJson(Object.fromEntries(sorted)), "utf8");
+  await writeFile(path.join(root, textFile(kind, key)), entriesText(entries), "utf8");
 }
 
 /** The texts that have no entry yet. */

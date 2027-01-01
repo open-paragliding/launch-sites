@@ -1,4 +1,5 @@
-// Turns an issue of the form .github/ISSUE_TEMPLATE/launch.yml into changes of sources/own/ or corrections/.
+// Turns an issue of the form .github/ISSUE_TEMPLATE/launch.yml into changes of sources/own/ or corrections/, and one with a corrected
+// translation into those of src/translation-contribution.mjs.
 //
 // The text of an issue comes from anybody. Only the values that site/contribute/form.js accepts are used; the paths of the
 // files are made from the number of the issue and from keys in sets.json; and no text of the issue gets into a comment,
@@ -9,7 +10,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { ANSWERS } from "../site/contribute/answers.js";
 import { countryAt, countryFor, partOf } from "../site/contribute/borders.js";
-import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, isSameLanguage, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, readValues, replacedTexts, RULES_PROBLEM, SAME_LANDING_METRES, TEXT_TOPICS, textKey, UNKNOWN_LANGUAGE, visibleText } from "../site/contribute/form.js";
+import { BOX_SEPARATOR, CONSENT, CONSENT_LABEL, contactKey, FAR_LANDING_PROBLEM, FIELDS, fieldsOf, isSameLanguage, KINDS, labelOf, lacksRules, MAX_LANDING_METRES, NONE, readValues, replacedTexts, RULES_PROBLEM, SAME_LANDING_METRES, TEXT_TOPICS, textKey, typedText, UNKNOWN_LANGUAGE } from "../site/contribute/form.js";
 import { applyCorrections, compareCorrections, correctionErrors, correctionsFile, isEmptyList, placeHashOf, valueOf, withValue } from "./corrections.mjs";
 import { markedBy, seenBy } from "./languages.mjs";
 import { distanceOf, nameKey } from "./match.mjs";
@@ -20,6 +21,8 @@ import { contactProblems, publicContactsFor, removedNote, withoutHiddenPersonalD
 import { makeSets } from "./pipeline.mjs";
 import { formatJson, isMissing } from "./source.mjs";
 import * as own from "./sources/own.mjs";
+import { idInLanguage } from "./text-files.mjs";
+import { planTranslation, shownValues } from "./translation-contribution.mjs";
 
 const NEAR_METRES = 300;
 /** So many of the places nearby are named in the pull request, the nearest first. */
@@ -53,17 +56,8 @@ const TEXT_SOURCES = {
   basis: "basis",
 };
 
-/**
- * Reads the body of an issue. It must have the headings of the form, each once and in their order, only those of
- * LATER_FIELDS may be missing; a heading inside a
- * text makes the issue invalid, it cannot fill another field.
- *
- * `textsOf` gives the published texts of the place that a contribution corrects.
- *
- * @returns `{ contribution, problems, notes }`; `problems` and `notes` are texts without any words from the issue
- */
-export function readIssue(body, now = new Date(), textsOf = () => undefined) {
-  const labels = [...FIELDS.map(({ label }) => label), CONSENT_LABEL];
+/** The sections of an issue as `{ label, lines }`, by the headings with these labels; `label` is null for what stands before the first. */
+function sectionsOf(body, labels) {
   const sections = [];
   for (const line of String(body ?? "").replace(/\r\n?/gu, "\n").split("\n")) {
     const label = labels.find((it) => line.trimEnd() === `### ${it}`);
@@ -71,8 +65,26 @@ export function readIssue(body, now = new Date(), textsOf = () => undefined) {
     else if (sections.length > 0) sections.at(-1).lines.push(line);
     else if (line.trim() !== "") sections.push({ label: null, lines: [] });
   }
-  const found = new Map(sections.map(({ label, lines }) => [label, lines.join("\n").trim()]));
-  const mayMiss = LATER_FIELDS.map(labelOf);
+  return sections;
+}
+const textOf = ({ lines }) => lines.join("\n").trim();
+
+/**
+ * Reads the body of an issue. It must have the headings of the form, each once and in their order, only those of
+ * LATER_FIELDS and those that only say something to people may be missing; a heading inside a
+ * text makes the issue invalid, it cannot fill another field.
+ *
+ * `textsOf` gives the published texts of the place that a contribution corrects.
+ *
+ * @returns `{ contribution, problems, notes }`; `problems` and `notes` are texts without any words from the issue
+ */
+export function readIssue(body, now = new Date(), textsOf = () => undefined) {
+  const [first] = sectionsOf(body, FIELDS.slice(0, 2).map(({ label }) => label));
+  const fields = fieldsOf(first?.label === FIELDS[0].label ? textOf(first) : undefined);
+  const labels = [...fields.map(({ label }) => label), CONSENT_LABEL];
+  const sections = sectionsOf(body, labels);
+  const found = new Map(sections.map((section) => [section.label, textOf(section)]));
+  const mayMiss = [...LATER_FIELDS.map(labelOf), ...fields.filter(({ isShown }) => isShown).map(({ label }) => label)];
   const expected = labels.filter((label) => found.has(label) || !mayMiss.includes(label));
   if (sections.map(({ label }) => label).join("\n") !== expected.join("\n")) {
     const text = "The headings of the form are changed, repeated or missing. Restore them, or open a new issue with the form.";
@@ -86,7 +98,7 @@ export function readIssue(body, now = new Date(), textsOf = () => undefined) {
     const lines = text.split("\n").filter((line) => line.trim() !== "" && !line.startsWith("- [ ] "));
     return lines.map((line) => /^- \[[xX]\] (.+)$/u.exec(line)?.[1] ?? "?").join(BOX_SEPARATOR);
   };
-  const values = Object.fromEntries(FIELDS.map((field) => [field.id, valueFor(field)]));
+  const values = Object.fromEntries(fields.filter(({ isShown }) => !isShown).map((field) => [field.id, valueFor(field)]));
   const { contribution, problems } = readValues(values, now);
   const wrong = [...problems.map(({ text }) => text), ...contactProblems(contribution.fields).map(({ text }) => text)];
   if (!["x", "X"].some((mark) => found.get(CONSENT_LABEL) === `- [${mark}] ${CONSENT}`)) {
@@ -106,6 +118,8 @@ function cleanContribution(contribution, published) {
     holder[name] = text;
   };
   const { fields } = contribution;
+  // The plan of a translation does it: it knows the original.
+  if (contribution.action === "translate") return notes;
   clean(fields, "name", TEXT_SOURCES.name);
   for (const topic of Object.values(TEXT_TOPICS)) clean(fields, topic, TEXT_SOURCES[topic], publicContactsFor(topic, contribution, published));
   clean(fields.otherNames?.added[0], "name", TEXT_SOURCES.otherName);
@@ -229,14 +243,24 @@ const recordsOf = (place, kind, sources) =>
     const source = sources.find(({ key }) => key === sourceOf({ id }));
     return (source.unmarked ?? source)[LISTS[kind]].find((site) => site.id === id);
   });
-/** The published texts of the place that a contribution corrects, by their topics, in the languages that the person has seen. */
+/**
+ * The published texts of the place that a contribution corrects, by their topics, in the languages that the person has seen; for a
+ * translation with their ids.
+ */
 export function publishedTexts({ sources, languages = new Map() }, sets, contribution) {
-  const place = contribution.action === "correct" ? publishedPlace(sets, contribution) : undefined;
+  const { action } = contribution;
+  const place = ["correct", "translate"].includes(action) ? publishedPlace(sets, contribution) : undefined;
   if (!place) return undefined;
+  if (action === "translate") {
+    return Object.fromEntries(Object.entries(place.texts ?? {}).map(([topic, entries]) => [topic, entries.map((entry) => ({ id: idInLanguage(entry), ...entry }))]));
+  }
   const records = recordsOf(place, contribution.kind, sources);
   const textsOf = (topic) => records.flatMap(({ texts }) => texts?.[topic] ?? []).map(seenBy(contribution.replaced[topic], languages));
   return Object.fromEntries(Object.values(TEXT_TOPICS).map((topic) => [topic, textsOf(topic)]));
 }
+/** What an issue of the queue says beside the values, for who reads it. */
+export const shownInIssue = ({ translations }, sets, contribution) =>
+  contribution.action === "translate" ? shownValues(contribution, { place: publishedPlace(sets, contribution), sets, translations }) : {};
 const UNKNOWN_LANDING =
   `“${labelOf("place-landings")}” has an id that is not one of a published landing place in the same set as the launch.`;
 const NO_NEW_LANDING =
@@ -293,7 +317,7 @@ function textLists(topic, text, { language, replaced }, members, languages) {
   // The published tag of the same language can say more, such as pt-BR.
   const lang = old.find((entry) => language && isSameLanguage(entry.lang, language))?.lang ?? language;
   // Only the language of a published text is told: it stays the text of its source.
-  const isUnchanged = (entry) => visibleText(entry.text).trim() === text;
+  const isUnchanged = (entry) => typedText(entry.text).trim() === text;
   const isTold = (entry) => asSeen(entry).lang === UNKNOWN_LANGUAGE;
   const newEntry = (entry) => {
     if (!isUnchanged(entry)) return textEntry(text, lang);
@@ -577,10 +601,11 @@ export function summaryOf(plan) {
   return summary;
 }
 
-function summaryWith({ issue, kind, places, near, nearIntro, made = [], notes }, lines) {
+function summaryWith({ issue, kind, page, places, near, nearIntro, made = [], notes }, lines) {
   const parts = [
     `Closes #${issue}`,
     displayText(lines),
+    ...(page ? [page] : []),
     places.map(([label, place]) => `- ${label}: ${mapLinks(place)}`).join("\n"),
     ...(near ? [nearText(near, kind, nearIntro)] : []),
     ...made.map(madeText),
@@ -592,7 +617,7 @@ function summaryWith({ issue, kind, places, near, nearIntro, made = [], notes },
 }
 
 /**
- * What a contribution changes. `input` is the result of readSources, `sets` that of makeSets for it.
+ * What a contribution changes. `input` is the result of readSources, for a translation with withTranslations, `sets` that of makeSets for it.
  *
  * @returns `{ problems }` or `{ action, kind, files, title, summary, notes }`; `files` is a map from paths below the root to texts, null
  *   for a file to delete
@@ -601,7 +626,10 @@ export function planContribution({ body, issue, input, sets = makeSets(input), n
   if (!Number.isSafeInteger(issue) || issue <= 0) throw new Error("Not a number of an issue");
   const { contribution, problems, notes } = readIssue(body, now, (it) => publishedTexts(input, sets, it));
   if (problems.length > 0) return { problems };
-  const plan = (contribution.action === "add" ? addPlace : changePlace)({ contribution, issue, sets, sources: input.sources, languages: input.languages });
+  const { sources, languages, translations } = input;
+  const plan = contribution.action === "translate"
+    ? planTranslation({ contribution, issue, place: publishedPlace(sets, contribution), sets, sources, translations, now })
+    : (contribution.action === "add" ? addPlace : changePlace)({ contribution, issue, sets, sources, languages });
   if (plan.problems) return plan;
   const all = [...notes, ...(plan.notes ?? [])];
   const { action, kind } = contribution;

@@ -10,4 +10,7 @@ export const ANSWERS = {
   deleted: "A person has deleted it.",
   sameLaunch: "The published launch has these values already.",
   sameLanding: "The published landing place has these values already.",
+  textGone: "The original text has changed or is gone since the page was opened, so the translation cannot be used.",
+  noTranslation: "The text has no published translation into this language that could be corrected.",
+  sameTranslation: "The published translation has these words already.",
 };

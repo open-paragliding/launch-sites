@@ -22,6 +22,7 @@ export const ENGLISH_ONLY = new Set([
   "Use open, restricted or closed.", "Use yes or no.", "Leave “{label}” empty for a new place.", "Leave its text as it is.",
   "Nothing can be removed from “{label}” of a new place.", "Leave “{label}” empty for a place that is missing.", "“Kind of place” and “Id” do not fit together.",
   "Leave “{label}” empty for a landing place.", "Leave “{label}” empty for a place that is gone.", "removed, see the source record]",
+  "Place on the map", "Topic of the text", "Id of the text", "Language of the translation", "Published translation to replace", "Original", "Translation before",
 ]);
 
 /**

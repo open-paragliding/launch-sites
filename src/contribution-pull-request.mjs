@@ -22,7 +22,7 @@ import { noteOutdated, tryReadSources } from "./outdated.mjs";
 import { readSources } from "./pipeline.mjs";
 import { BASE_BRANCH, check, pushBranch, ROOT, runGit } from "./pull-request.mjs";
 import { readJson } from "./source.mjs";
-import { TRANSLATIONS_FOLDER } from "./translations.mjs";
+import { TRANSLATIONS_FOLDER, withTranslations } from "./translations.mjs";
 
 const BRANCH_PREFIX = "contribution/";
 export const MAX_OPEN_PULLS = 5;
@@ -194,6 +194,8 @@ export async function proposeContribution({ api, git = runGit, write = writePlan
   await write(plan.files);
   const paths = [...plan.files.keys()];
   const contributor = contributorOf(issue);
+  // With a translation the pull request alone is enough to read.
+  const summary = contributor && plan.action === "translate" ? `${plan.summary}\nSent by contributor ${contributor}.\n` : plan.summary;
   if (contributor) {
     // The file alone would make a pull request of a contribution that changes nothing.
     if ((await git("status", "--porcelain", "--", ...paths)) === "") throw new Error("The contribution changes nothing");
@@ -201,10 +203,10 @@ export async function proposeContribution({ api, git = runGit, write = writePlan
     await write(file);
     paths.push(...file.keys());
   }
-  const outdated = await recordTranslations(MAX_BODY_LENGTH - plan.summary.length);
+  const outdated = await recordTranslations(MAX_BODY_LENGTH - summary.length);
   if (outdated) paths.push(TRANSLATIONS_FOLDER);
   const sha = await pushBranch(git, { branch, paths, message: plan.title });
-  const content = { title: plan.title, body: outdated ? `${plan.summary}\n${outdated}\n` : plan.summary };
+  const content = { title: plan.title, body: outdated ? `${summary}\n${outdated}\n` : summary };
   if (pull) await api("PATCH", `pulls/${pull.number}`, content);
   else pull = await api("POST", "pulls", { ...content, head: branch, base: BASE_BRANCH });
   await dismissApprovals(api, { number: pull.number, sha });
@@ -254,7 +256,7 @@ async function main() {
   const [step] = process.argv.slice(2);
   const event = await readJson(process.env.GITHUB_EVENT_PATH);
   const issue = await issueOf(event);
-  const input = ["read", "propose"].includes(step) ? await readSources(ROOT) : null;
+  const input = ["read", "propose"].includes(step) ? await withTranslations(ROOT, await readSources(ROOT)) : null;
   const planOf = (body) => planContribution({ body, issue: issue.number, input });
   const owner = process.env.GITHUB_REPOSITORY_OWNER;
   const steps = {

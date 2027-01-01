@@ -117,6 +117,23 @@ This and the weekly import need the setting “Allow GitHub Actions to create an
 [organization](https://github.com/organizations/open-paragliding/settings/actions) and of the
 [repository](https://github.com/open-paragliding/launch-sites/settings/actions).
 
+## Corrected translations
+
+“Correct the translation” on the page sends the id of the text, the language and the new translation, as an issue of the action
+`translate`. Its pull request writes `{ "text", "date", "issue" }` into
+[`translations/<lang>/people/`](translating.md#what-is-where), into the file of each source that has the text. Only a
+published translation can be corrected; the original and its language never change.
+
+- When the text has changed or is gone, its id is too: nothing is applied, and the issue says so.
+- When the published translation has changed since the person began, the numbers differ from those of the original, or a link is new, the pull
+  request says so. Compare the texts there.
+- An import can change the text while the pull request waits. So it also brings a record of the original, `translations/<lang>/outdated/<issue>.json`.
+  The record counts only once the text is gone: the translation is then listed as an [outdated one](translating.md#outdated-translations), also
+  when the import was merged first, and there is nothing to press. From this record alone nothing is published. A later import clears the file away.
+- Before a name or a contact is taken out of a text, close the open pull requests that correct its translation: they have the text too.
+- Markup is refused. A contact that the original does not have is removed.
+- The topic, the original and the translation before are in the issue only to be read: they come from the data, and an edit of them changes nothing.
+
 ## The country
 
 A new place gets its country by its position, from the borders of [Natural Earth](https://www.naturalearthdata.com/), 1:10m,
@@ -159,7 +176,7 @@ the queue, with contact data already removed from the texts.
 Looking at the map needs no account. Whoever wants to correct or add a place signs in first, agrees to the licence once and
 then comes to what they have pressed, also after the page was loaded anew, in another language or through the link of an
 e-mail. That link has the action and the id of the place in its address, such as `?ask=wind&place=pge:11216`, so that it works in
-another browser too; for a new place it has the view of the map, such as `?ask=add&map=16/47.66341/11.51234`, or the position
+another browser too; for a translation also `text` and `into`, the id of the text and the language; for a new place it has the view of the map, such as `?ask=add&map=16/47.66341/11.51234`, or the position
 and the kind once its form is open. What was typed stays in the browser, which also knows better than the link what was pressed.
 The link of an e-mail also has `for`, the first six characters of the SHA-256 of the address it was sent to. Where somebody is signed in
 with another address the page says so, and the person chooses with which one to go on.

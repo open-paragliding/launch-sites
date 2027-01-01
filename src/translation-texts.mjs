@@ -1,6 +1,6 @@
 // What a translation may hold, see src/translations.mjs. The messages do not repeat it: it can hold a contact.
 
-import { fieldsWithContact } from "../site/contribute/personal-data.js";
+import { contactsOfOriginal, fieldsWithContact } from "../site/contribute/personal-data.js";
 import { isPlain } from "./clean.mjs";
 import { cleanText } from "./model.mjs";
 import { isOfOrganisation } from "./organisation-contacts.mjs";
@@ -22,10 +22,7 @@ export function translationTextErrors(text) {
 }
 
 /** Whether a translation has a contact that its original does not have: it would be that of somebody else. */
-export function hasOtherContact(text, original) {
-  const bare = (value) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  return fieldsWithContact([{ field: "text", text }], (contact) => bare(original).includes(bare(contact))).length > 0;
-}
+export const hasOtherContact = (text, original) => fieldsWithContact([{ field: "text", text }], contactsOfOriginal(original)).length > 0;
 
 // The rest is only for the files that other people send, see src/contributed.mjs.
 
@@ -57,6 +54,8 @@ const linksOf = (text, pattern = LINK) =>
   (text.normalize("NFKC").replaceAll("\u3002", ".").match(pattern) ?? []).map((link) => link.replace(/[^\p{L}\d]+$/u, "").toLowerCase());
 export const hasSureLink = (text) => linksOf(text, SURE_LINK).length > 0;
 
+/** The links of a text that none of the others has. */
+export const newLinks = (text, others) => [...new Set(linksOf(text))].filter((link) => !others.some((other) => linksOf(other).includes(link)));
 function hasOtherLinks(text, original) {
   const isWithout = (ones, others) => ones.some((link) => !others.includes(link));
   return isWithout(linksOf(text), linksOf(original)) || isWithout(linksOf(original, SURE_LINK), linksOf(text, SURE_LINK));

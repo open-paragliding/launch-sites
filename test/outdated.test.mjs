@@ -1,23 +1,26 @@
 // The translations whose original has changed: what is recorded, who gets it, and when it goes.
 
 import assert from "node:assert/strict";
-import { cp, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
+import { CONSENT, translationKey } from "../site/contribute/form.js";
 import { buildSite, writeSite } from "../src/build-site.mjs";
 import { checkSite } from "../src/check-build.mjs";
 import { deliver, writeWork } from "../src/contributed.mjs";
+import { planContribution } from "../src/contribution.mjs";
 import { proposeContribution } from "../src/contribution-pull-request.mjs";
 import { importSource } from "../src/import.mjs";
 import { checkOutdated, keepTranslation, noteOutdated, outdatedLines, outdatedNote, recordOutdated } from "../src/outdated.mjs";
 import { makeSets, readSources } from "../src/pipeline.mjs";
+import { issueBody } from "../src/queue-worker.mjs";
 import { formatJson, readJson } from "../src/source.mjs";
 import * as pge from "../src/sources/pge.mjs";
 import { idInLanguage, idOfWords } from "../src/text-files.mjs";
 import { sha256 } from "../src/tiles.mjs";
-import { checkTranslations, readTranslations } from "../src/translations.mjs";
+import { checkTranslations, readTranslations, withTranslations } from "../src/translations.mjs";
 import { addLanguages } from "../src/update-languages.mjs";
 import { addTranslations, missingTranslations, readState, recordSince, unusedTranslations } from "../src/update-translations.mjs";
 import { readZip } from "../src/zip.mjs";
@@ -323,6 +326,81 @@ test("an import records a translation by a person that came while a correction o
   await recordOutdated(root, "pge", input, input);
   assert.deepEqual(await recorded(root, "pge"), { [idOf(OLD)]: { lang: "fr", text: OLD, places: ["pge:1 rules"], by: "person" } });
   assert.deepEqual([await errorsIn(root), (await missingTranslations(root, "de"))[0].was.translation], [[], GERMAN]);
+});
+
+/** A repository with a translation of `old` by a machine, and the files of the contribution that corrects it. */
+async function corrected(t, old, translation) {
+  const machine = "Von der Maschine.";
+  const root = await repository(t, { ...placesOf({ 12: { rules: old } }), [MACHINE]: { [idOf(old)]: machine } });
+  const body = issueBody({
+    "change-type": "translate", "place-kind": "launch", "place-id": "own:12", "text-id": idOf(old), "translation-language": "de",
+    "replaced-translation": translationKey(machine), translation,
+  }, CONSENT);
+  const { problems, files } = planContribution({ body, issue: 7, input: await withTranslations(root, await readSources(root)) });
+  assert.deepEqual(problems, []);
+  const merge = () => Promise.all([...files].map(async ([file, text]) => {
+    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await writeFile(path.join(root, file), text);
+  }));
+  return { root, merge };
+}
+/** An import and the contribution, in this order; the branch of the one that is merged last knows nothing of the other. */
+const ORDERS = {
+  "import first": async ({ root, merge }, places) => {
+    await change(root, places);
+    await merge();
+  },
+  "translation first": async ({ root, merge }, places) => {
+    const branch = path.join(root, "branch");
+    await cp(path.join(root, "translations"), branch, { recursive: true });
+    await merge();
+    const merged = path.join(root, "merged");
+    await rename(path.join(root, "translations"), merged);
+    await rename(branch, path.join(root, "translations"));
+    await change(root, places);
+    await cp(merged, path.join(root, "translations"), { recursive: true });
+    await rm(merged, { recursive: true });
+  },
+};
+const NAMED = "Demander toujours a Jean Dupont avant de voler depuis le sommet.";
+const WITHOUT_NAME = "Demander toujours a la mairie avant de voler depuis le sommet.";
+
+test("when the text of a corrected translation changes before its merge, the check stays green and the translation is listed", async (t) => {
+  for (const [name, merges] of Object.entries(ORDERS)) for (const places of [{ 12: { rules: NEW } }, { 12: { access: OTHER } }, { 12: null }]) {
+    const contribution = await corrected(t, OLD, GERMAN);
+    await merges(contribution, places);
+    assert.deepEqual(await errorsIn(contribution.root), [], name);
+    assert.deepEqual((await outdatedIn(contribution.root)).map(({ id, translation }) => [id, translation.text]), [[idOf(OLD), GERMAN]], name);
+  }
+});
+
+test("what an import has taken out is not published from the record that a corrected translation brings, also not after the next import", async (t) => {
+  const cuts = [{ 12: { rules: "Demander toujours avant de voler depuis le sommet." } }, { 12: { access: OTHER } }];
+  for (const [name, merges] of Object.entries(ORDERS)) for (const places of cuts) {
+    const contribution = await corrected(t, NAMED, "Immer Jean Dupont fragen, bevor man startet.");
+    const { root } = contribution;
+    await merges(contribution, places);
+    assert.equal(await publishedIn(root), undefined, name);
+    await change(root, { 12: { rules: WITHOUT_NAME, access: OTHER } });
+    assert.equal(await publishedIn(root), undefined, `${name}, later`);
+    assert.deepEqual(await errorsIn(root), [], name);
+  }
+});
+
+test("a corrected translation is published as outdated when an import after its merge changes the text, as without its record", async (t) => {
+  const published = [];
+  for (const hasRecord of [true, false]) {
+    const { root, merge } = await corrected(t, OLD, GERMAN);
+    await merge();
+    // While the text is there the record counts nowhere.
+    assert.deepEqual([await outdatedIn(root), await errorsIn(root), await publishedIn(root)], [[], [], undefined]);
+    if (!hasRecord) await rm(path.join(root, OUTDATED, "7.json"));
+    await change(root, { 12: { rules: NEW } });
+    assert.deepEqual(await recorded(root), { [idOf(OLD)]: { lang: "fr", text: OLD, places: ["own:12 rules"], by: "person" } });
+    published.push(await publishedIn(root));
+  }
+  assert.deepEqual(published[0], { [idOf(NEW)]: { text: GERMAN, original: OLD, by: "person" } });
+  assert.deepEqual(published[0], published[1]);
 });
 
 test("when the text or the place is gone, only the translation of a person is kept", async (t) => {

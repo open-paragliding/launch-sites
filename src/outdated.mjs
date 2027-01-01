@@ -8,6 +8,10 @@
 // writer has a file of its own, so that no two open pull requests conflict: an import that of its source, a contribution that of its
 // issue, and who repairs by hand `repair`. All are read together.
 //
+// A contribution that corrects a translation brings the record of its text with it, marked "isInAdvance": true, see
+// translation-contribution.mjs: an import can change the text before the merge. Such a record only keeps the translation for a repair. It is
+// never published; what a step records that has seen the change counts instead.
+//
 // The translation itself stays where it is, in the file of a person, of a source or of a contribution: so it is stored once, it counts
 // again when the source takes its change back, and who takes it out of its file takes it out here too.
 //
@@ -131,7 +135,7 @@ const cutPlaces = (gone, now, before) => gone.flatMap((old) => [...old.places].f
  * @param choice what chooseTranslations gives for them
  */
 export function formerTranslations(sets, lang, stored, { wanted, choose }) {
-  const records = Object.entries(stored.outdated ?? {}).filter(([, { isPrivate }]) => !isPrivate);
+  const records = Object.entries(stored.outdated ?? {}).filter(([, { isPrivate, isInAdvance }]) => !isPrivate && !isInAdvance);
   if (records.length === 0) return new Map();
   const { byId, byPlace } = textsOf({ sources: sets.filter(({ kind }) => kind === "source") });
   const forMachine = new Set(wanted.map(({ id }) => id));
@@ -239,8 +243,8 @@ export async function recordOutdated(root, writer, before, after) {
     const known = outdatedOf(lang, { input: before, texts: old, stored, records }).filter(({ record }) => record).map(({ id, record }) => [id, record]);
     const outdated = outdatedOf(lang, { input: after, texts: now, stored, records: { ...Object.fromEntries(known), ...added } });
     const counting = new Map(outdated.filter(({ record }) => record).map(({ id, record, translation }) => {
-      const { lang: from, text, places, isPrivate } = record;
-      return [id, { lang: from, text, places, by: byOf(translation), ...((isPrivate || isIn(record)) && { isPrivate: true }) }];
+      const { lang: from, text, places, isPrivate, isInAdvance } = record;
+      return [id, { lang: from, text, places, by: byOf(translation), ...((isPrivate || isIn(record)) && { isPrivate: true }), ...(isInAdvance && { isInAdvance: true }) }];
     }));
     // One that does not count can still be in the file of another writer, and count again there: it keeps its mark.
     const marked = Object.keys(records).filter((id) => (records[id].isPrivate || hidden.includes(id)) && !now.byId.has(id) && translationOf(stored, id));

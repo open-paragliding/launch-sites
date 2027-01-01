@@ -3,7 +3,7 @@
 // contribute.js leaves the fields of the contact out, and what the check removes from texts is removed here too. A contact that
 // is published in the text that the person edits stays.
 
-import { ACTIONS, cleanValues, isChannel, isLandingId, isLevelValue, KINDS, readId } from "./form.js";
+import { ACTIONS, cleanValues, isChannel, isLandingId, isLevelValue, KINDS, readId, readTag, readTextId, readTranslationKey } from "./form.js";
 import { hasHiddenPersonalData, withoutHiddenPersonalData } from "./personal-data.js";
 import { readPosition } from "./positions.js";
 
@@ -20,6 +20,8 @@ const isDraft = (draft) =>
     ? draft.site === undefined
     : typeof draft.site === "string" && readId(draft.site) !== undefined && isLandingId(draft.site) === (draft.kind === "landing")) &&
   Number.isFinite(draft.place?.lat) && Number.isFinite(draft.place?.lon) &&
+  // For a translation: the id of its text, its language, and the key of the published one that the person has begun with.
+  (draft.action !== "translate" || [[draft.text, readTextId], [draft.into, readTag], [draft.key, readTranslationKey]].every(([value, read]) => typeof value === "string" && read(value) !== undefined)) &&
   isObject(draft.changes) && Object.values(draft.changes).every((value) => typeof value === "string");
 
 /** The drafts, the newest first. */
@@ -83,11 +85,13 @@ export function takeDraft(from, to) {
 /** The draft is sent or discarded. */
 export const endDraft = (draftId) => store(readDrafts().filter(({ id }) => id !== draftId));
 
-/** The newest draft for an action at a published place, or at the position of a new one. */
-export function draftFor({ action, kind, site, place }) {
+/** The drafts, the newest first, for an action at a published place, or at the position of a new one; with `text` and `into` only that for this translation. */
+export function draftsFor({ action, kind, site, place, text, into }) {
+  const isOfText = (draft) => text === undefined || (draft.text === text && draft.into === into);
   const isHere = (draft) =>
     site
       ? draft.site === site.id || Boolean(site.members?.includes(draft.site))
       : ["lat", "lon"].every((name) => draft.place[name].toFixed(6) === place[name].toFixed(6));
-  return readDrafts().find((draft) => draft.action === action && draft.kind === kind && isHere(draft));
+  return readDrafts().filter((draft) => draft.action === action && draft.kind === kind && isHere(draft) && isOfText(draft));
 }
+export const draftFor = (about) => draftsFor(about)[0];

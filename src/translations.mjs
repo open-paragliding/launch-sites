@@ -35,7 +35,7 @@ function personErrors(entry) {
 }
 
 const isPlace = matches(/^[a-z][a-z\d]*:[\w.-]+ [a-zA-Z]+$/u);
-const OUTDATED_FIELDS = { lang: isLanguage, text: filledText, places: (value) => Array.isArray(value) && value.length > 0 && value.every(isPlace), by: (value) => ["person", "machine"].includes(value), isPrivate: optional((value) => value === true) };
+const OUTDATED_FIELDS = { lang: isLanguage, text: filledText, places: (value) => Array.isArray(value) && value.length > 0 && value.every(isPlace), by: (value) => ["person", "machine"].includes(value), isPrivate: optional((value) => value === true), isInAdvance: optional((value) => value === true) };
 /** In the place of a contact that was removed from an old text, which then has another id. */
 const REMOVED = /\[[a-z -]+ removed\]/u;
 function outdatedErrors(record, id) {
@@ -78,12 +78,19 @@ export async function outdatedKeys(root, lang) {
 /** The records of outdated translations by their file and the old id. */
 export const readOutdatedFiles = async (root, lang) => readTextFiles(root, outdatedFiles(lang), (await outdatedKeys(root, lang)).map((key) => ({ key })));
 
-/** The records of all files by the old id. Two changes at the same time can each record a text, with the places that they know. */
+/**
+ * The records of all files by the old id. Two changes at the same time can each record a text, with the places that they know. Beside
+ * one of a step that has seen the change, one in advance counts no more, but for a private mark.
+ */
 export function joinedRecords(files) {
   const records = {};
   for (const [id, record] of [...files.values()].flatMap(Object.entries)) {
     const known = records[id];
-    records[id] = { ...record, places: [...new Set([...(known?.places ?? []), ...record.places])], ...(known?.isPrivate && { isPrivate: true }) };
+    const isPrivate = known?.isPrivate || record.isPrivate;
+    const counting = [known, record].filter(Boolean);
+    const seen = counting.filter(({ isInAdvance }) => !isInAdvance);
+    const used = seen.length > 0 ? seen : counting;
+    records[id] = { ...used.at(-1), places: [...new Set(used.flatMap(({ places }) => places))], ...(isPrivate && { isPrivate: true }) };
   }
   return records;
 }
@@ -101,6 +108,9 @@ export async function readTranslations(root, sources) {
   languages.forEach(assertLanguage);
   return new Map(await Promise.all(languages.map(async (lang) => [lang, { ...(await readLanguage(root, lang, sources)), outdated: joinedRecords(await readOutdatedFiles(root, lang)) }])));
 }
+
+/** What readSources gives, with the stored translations, for the contributions that correct one. */
+export const withTranslations = async (root, input) => ({ ...input, translations: await readTranslations(root, input.sources) });
 
 /** Checks all files of the translations but the contributed ones, which need the texts: checkContributed. `keys` are the keys of the sources. */
 export async function checkTranslations(root, keys) {

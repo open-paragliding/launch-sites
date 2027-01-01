@@ -66,7 +66,29 @@ export const FIELDS = [
   { id: "observed", label: "Date of the observation", max: 10 },
   { id: "basis", label: "How do you know it", max: 300, isLong: true },
 ];
-export const labelOf = (id) => FIELDS.find((field) => field.id === id).label;
+/** The field of the corrected text in TRANSLATION_FIELDS, and the part of the form that asks for it. */
+export const TRANSLATION = "translation";
+/**
+ * The fields of a corrected translation, which has an issue of its own kind. Those with `isShown` are for who reads the issue: the queue
+ * fills them in from the data, and what an issue says there is never read.
+ */
+export const TRANSLATION_FIELDS = [
+  ...FIELDS.slice(0, 3),
+  { id: "place-link", label: "Place on the map", isShown: true },
+  { id: "text-topic", label: "Topic of the text", isShown: true },
+  { id: "text-id", label: "Id of the text", max: 16 },
+  { id: "translation-language", label: "Language of the translation", max: 35 },
+  { id: "replaced-translation", label: "Published translation to replace", max: 8 },
+  { id: "original-text", label: "Original", isShown: true },
+  { id: "translation-before", label: "Translation before", isShown: true },
+  { id: TRANSLATION, label: "Corrected translation", max: 12_000, isLong: true },
+];
+/** The fields that an entry of the queue and its issue have. */
+export const fieldsOf = (action) => (action === "translate" ? TRANSLATION_FIELDS : FIELDS);
+/** What a contribution can give in any of them. */
+const GIVEN_FIELDS = [...new Set([...FIELDS, ...TRANSLATION_FIELDS])].filter(({ isShown }) => !isShown);
+export const fieldOf = (id) => GIVEN_FIELDS.find((field) => field.id === id);
+export const labelOf = (id) => fieldOf(id).label;
 
 /** A text with a value for each name in {braces}. */
 export const fillText = (text, values) => text.replace(/\{(\w+)\}/gu, (_, name) => values[name]);
@@ -84,7 +106,7 @@ export const TEXT_TOPICS = {
   "place-description": "description", "place-warnings": "warnings", "place-access": "access", "place-rules": "rules",
 };
 /** The fields with free text, from which contact data is removed. */
-export const TEXT_FIELDS = ["site-name", "other-name", ...Object.keys(TEXT_TOPICS), "basis"];
+export const TEXT_FIELDS = ["site-name", "other-name", ...Object.keys(TEXT_TOPICS), "basis", TRANSLATION];
 /** An unknown language, or several in one text. */
 export const UNKNOWN_LANGUAGE = "und";
 /** The version of the published format: the folder of its files, and its name in index.json. */
@@ -95,6 +117,7 @@ export const ACTIONS = {
   add: (kind) => ({ launch: "Add a launch", landing: "Add a landing place" })[kind],
   correct: (kind) => ({ launch: "Correct a launch", landing: "Correct a landing place" })[kind],
   gone: (kind) => ({ launch: "Report that a launch is gone", landing: "Report that a landing place is gone" })[kind],
+  translate: () => "Correct a translation",
 };
 /** The values of `launchBy` in the common model. */
 export const LAUNCH_METHODS = { hill: "From a hill", winch: "By winch or tow" };
@@ -150,10 +173,10 @@ export const COUNTRIES = (
 
 /** The value of a field as it is checked and sent: without what is not visible. */
 function cleanValue({ id, isLong }, values) {
-  const text = visibleText(String(values[id] ?? "").toWellFormed().replace(/\r\n?/gu, "\n"));
+  const text = typedText(String(values[id] ?? ""));
   return (isLong ? text : text.replace(/\s+/gu, " ")).trim();
 }
-export const cleanValues = (values) => Object.fromEntries(FIELDS.map((field) => [field.id, cleanValue(field, values)]).filter(([, text]) => text !== ""));
+export const cleanValues = (values) => Object.fromEntries(GIVEN_FIELDS.map((field) => [field.id, cleanValue(field, values)]).filter(([, text]) => text !== ""));
 
 /** Whether a text is only the word "null": some program has written it for "no text". */
 export const isNullText = (text) => /^\s*null\s*$/iu.test(text);
@@ -186,6 +209,11 @@ export const visibleText = (text) =>
   text.replace(INVISIBLE, (char, at) =>
     /[\u200c\u200d]/u.test(char) && [text[at - 1], text[at + 1]].every((next) => JOINED_LETTER.test(next ?? "")) ? char : "",
   );
+
+/** A tab stands between words: without a space they would be glued. */
+export const withoutTabs = (text) => text.replace(/\t/gu, " ");
+/** A text with the signs that the form lets through. A published one has to be read like this before it is compared with one from the form. */
+export const typedText = (text) => visibleText(withoutTabs(text.toWellFormed().replace(/\r\n?/gu, "\n")));
 
 /** Entries of `allowed` from a text such as "S, SW", in the order of `allowed`; undefined when another one is in it. */
 function readList(text, allowed) {
@@ -276,6 +304,8 @@ function keyOf(...values) {
 export const contactKey = ({ role, name, phone, email, url, note }) => keyOf(role, name, phone, email, url, note);
 export const otherNameKey = ({ name, lang }) => keyOf(name, lang);
 export const textKey = ({ source, lang, text }) => keyOf(source, lang, text);
+/** Names the published translation that a person has seen. */
+export const translationKey = (text) => keyOf(text);
 /** The text that a draft names by its key, also when its language was unknown then, or another of its sources was the only one. */
 export function textOfKey(texts, key) {
   const keysOf = ({ source, sources = [source], lang, text }) =>
@@ -283,6 +313,12 @@ export function textOfKey(texts, key) {
   return texts.find((entry) => textKey(entry) === key) ?? texts.find((entry) => keysOf(entry).includes(key));
 }
 
+/** The id of a text in the published files. */
+export const readTextId = (text) => (/^[0-9a-f]{16}$/u.test(text) ? text : undefined);
+/** A tag such as de or pt-BR. */
+export const readTag = (text) => (/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/u.test(text) ? text : undefined);
+/** The key of a translation, see translationKey. */
+export const readTranslationKey = (text) => (/^[0-9a-f]{8}$/u.test(text) ? text : undefined);
 const readLanguage = (text) => LANGUAGES.find((code) => code === text.toLowerCase());
 /** The keys of the texts that a person has edited, by their topics, from a text such as "description 1a2b3c4d; rules 5e6f7a8b". */
 function readTextKeys(text) {
@@ -325,20 +361,14 @@ function readDay(text, now) {
   return text >= FIRST_DAY && time <= now.getTime() + DAY_MS ? text : undefined;
 }
 
-/**
- * Reads the values of a contribution: texts by the ids of the fields, a missing or empty one is not given, nor a long
- * text that is only "null". `published` is the place to correct: what its lists have can be kept, also a value that a page
- * loaded some time ago does not know yet.
- *
- * @returns `{ contribution, problems }`. A problem is as `problemOf` gives it; its text never repeats a value.
- */
-export function readValues(values, now = new Date(), published = {}) {
+/** Opens the values for these fields: `given` are those that are there and not too long, `read` reads one of them and notes what is wrong in `problems`. */
+function openValues(fields, values) {
   const problems = [];
   const problem = (...given) => {
     problems.push(problemOf(...given));
   };
   const given = new Map();
-  for (const field of FIELDS) {
+  for (const field of fields) {
     const { id, max, isLong } = field;
     const text = cleanValue(field, values);
     if (text.length > max) problem(id, ["“{label}” is too long: {count} characters, at most {max} are possible.", { count: text.length, max }]);
@@ -352,13 +382,56 @@ export function readValues(values, now = new Date(), published = {}) {
     if (value === undefined) problem(id, "“{label}” cannot be read.", ...hints);
     return value;
   };
-  const readText = (id) => read(id, (text) => (/[\p{L}\p{N}]/u.test(text) ? text : undefined), "Write it with letters or digits.");
+  return {
+    given, problems, problem, read,
+    readText: (id) => read(id, (text) => (/[\p{L}\p{N}]/u.test(text) ? text : undefined), "Write it with letters or digits."),
+    readKind: () => read("place-kind", (text) => (Object.hasOwn(KINDS, text) ? text : undefined), "Use launch or landing."),
+    readPlaceId: () => read("place-id", readId, "Use an id such as pge:11216 or pge:landing-11216."),
+  };
+}
+
+export const PLAIN_TEXT_PROBLEM = problemOf(TRANSLATION, "“{label}” has markup or signs that cannot be shown. Write plain text.");
+/** What nobody writes in a plain text. src/translation-contribution.mjs checks the rest. */
+const MARKUP = /<[a-z/!]|&(?:#x?[\da-f]+|lt|gt|amp|quot|apos|nbsp);|[\p{Co}\uFFFD]/iu;
+
+/** Reads a corrected translation: `textId` names its text, `lang` the language of the translation, `key` the one that the person has seen. */
+function readTranslation(values) {
+  const { given, problems, problem, read, readText, readKind, readPlaceId } = openValues(TRANSLATION_FIELDS.filter(({ isShown }) => !isShown), values);
+  const contribution = {
+    action: "translate",
+    kind: readKind(),
+    id: readPlaceId(),
+    textId: read("text-id", readTextId, KEYS_HINT),
+    lang: read("translation-language", readTag, LANGUAGE_HINT),
+    key: read("replaced-translation", readTranslationKey, KEYS_HINT),
+    text: readText(TRANSLATION),
+    fields: {},
+  };
+  for (const { id, isShown } of TRANSLATION_FIELDS) {
+    if (!isShown && !given.has(id) && !problems.some(({ field }) => field === id)) problem(id, "“{label}” is missing.");
+  }
+  if (contribution.text && MARKUP.test(contribution.text)) problems.push(PLAIN_TEXT_PROBLEM);
+  const { kind, id } = contribution;
+  if (kind && id && isLandingId(id) !== (kind === "landing")) problem("place-kind", "“Kind of place” and “Id” do not fit together.");
+  return { contribution, problems };
+}
+
+/**
+ * Reads the values of a contribution: texts by the ids of the fields, a missing or empty one is not given, nor a long
+ * text that is only "null". `published` is the place to correct: what its lists have can be kept, also a value that a page
+ * loaded some time ago does not know yet.
+ *
+ * @returns `{ contribution, problems }`. A problem is as `problemOf` gives it; its text never repeats a value.
+ */
+export function readValues(values, now = new Date(), published = {}) {
+  if (cleanValue(FIELDS[0], values) === "translate") return readTranslation(values);
+  const { given, problems, problem, read, readText, readKind, readPlaceId } = openValues(FIELDS, values);
   const readWords = (id, name, words) => read(id, (text) => readList(text, [...new Set([...words, ...(published[name] ?? [])])]), ["Use {words}.", { words: words.join(", ") }]);
   const directions = ["Use {words}, for example: S, SW", { words: DIRECTIONS.join(", ") }];
 
   const action = read("change-type", (text) => (Object.hasOwn(ACTIONS, text) ? text : undefined), "Use add, correct or gone.");
-  const kind = read("place-kind", (text) => (Object.hasOwn(KINDS, text) ? text : undefined), "Use launch or landing.");
-  const id = read("place-id", readId, "Use an id such as pge:11216 or pge:landing-11216.");
+  const kind = readKind();
+  const id = readPlaceId();
   const good = read("wind-good", (text) => readList(text, DIRECTIONS), directions);
   const possible = read("wind-possible", (text) => readList(text, DIRECTIONS), directions);
   const bad = read("wind-bad", (text) => readList(text, DIRECTIONS), directions);

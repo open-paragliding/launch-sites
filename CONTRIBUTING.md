@@ -26,6 +26,7 @@ What happens then:
 - The name is the one that people use there. A name in another language goes into “Another name” and is added to it.
 - Before you send a correction, the page shows each change as it was and as it will be. A form that you have not finished
   stays in your browser for up to 30 days, without the contact.
+- To repair a translation, press “Correct the translation” below it. The original stays as it is.
 - When you correct other names, parking places, landing places, contacts, radio channels or levels, only what you add or remove changes.
 - To change something, edit your issue. The pull request follows. If something is wrong, a comment says what to fix.
   A pull request is open only while its issue is open and valid; after five for one issue a maintainer has to start the next.
@@ -53,7 +54,8 @@ The texts of the launches need translations into many languages. Your AI agent c
 and open a pull request: [Translate with a language model](docs/machine-translation/README.md)
 is the guide for it. It needs a strong model, such as GPT-6.3 Astra or Claude Opus 5.6 with high reasoning effort, and the pull request names
 both. You look at the result before it is sent. [Languages and
-translations of the texts](docs/translating.md#languages-and-repairs-by-hand) says how to repair a wrong one.
+translations of the texts](docs/translating.md#languages-and-repairs-by-hand) says how to repair several wrong ones; a single one
+you correct on the [page with the map](https://openlaunches.org/contribute/), below the text.
 
 ## Pull requests
 

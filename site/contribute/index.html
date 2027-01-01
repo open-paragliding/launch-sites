@@ -124,6 +124,12 @@
 </div>
 
 <div id="fields">
+<div data-topic="translation" class="field">
+<h3 id="original-title"></h3>
+<p id="original" class="original" dir="auto"></p>
+<label for="translation" id="translation-label"></label>
+<textarea dir="auto" id="translation" name="translation" rows="6"></textarea>
+</div>
 <div data-topic="site-name" class="field">
 <label for="site-name">Name <span class="optional for-landing">optional</span></label>
 <input id="site-name" name="site-name" autocomplete="off" maxlength="100" dir="auto" aria-describedby="name-hint name-hint-more">
@@ -462,7 +468,7 @@
 <summary>How your data is used</summary>
 <ul>
 <li><strong>Firebase, not public.</strong> This service of Google signs you in and takes your contributions. It stores your e-mail address, for signing in by e-mail also a random password that this page makes, the name and the address of the picture of your Google or GitHub account, when you signed in, your IP address in a log, your number, your contributions until they are on GitHub, and for a while what became of them. Only I can see it. Nothing goes there before you begin a contribution or press “Sign in”.</li>
-<li><strong>The link in an e-mail.</strong> It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it names where that is on the map. A short check value, made from your e-mail address, shows whether somebody else is signed in where the link is opened. The address itself is not in the link.</li>
+<li><strong>The link in an e-mail.</strong> It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a translation it also names the text and the language. For a new place it names where that is on the map. A short check value, made from your e-mail address, shows whether somebody else is signed in where the link is opened. The address itself is not in the link.</li>
 <li><strong>GitHub, public.</strong> What you write in a contribution, and your number, for example “contributor 7”.</li>
 <li><strong>This site, public.</strong> Which contributions are in the database, by the number of the contributor.</li>
 <li><strong>This browser.</strong> A form that you have not finished, for up to 30 days and without the contact. That you are signed in, until you sign out. What you have pressed, until you are signed in and have agreed to the licence. That you have agreed, until you delete your account. When you sign in by e-mail, your address, and the random password until the address is confirmed.</li>

@@ -5,11 +5,12 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { changedTopics, placeAfter, topicOfEntry, topicOfField, topicsFor, withoutTopic } from "../site/contribute/changes.js";
+import { TRANSLATION } from "../site/contribute/form.js";
 
 test("each field of the form belongs to one topic, and each topic has its place in the page", async () => {
   const html = await readFile(new URL("../site/contribute/index.html", import.meta.url), "utf8");
   const inPage = [...html.matchAll(/data-topic="([^"]+)"/gu)].flatMap(([, topics]) => topics.split(" "));
-  assert.deepEqual(new Set(inPage), new Set(topicsFor("launch")));
+  assert.deepEqual(new Set(inPage), new Set([...topicsFor("launch"), TRANSLATION]));
   const ofAll = ["observed", "basis", "text-language"];
   const fields = html.slice(html.indexOf('<div id="fields"'), html.indexOf('id="empty-said"'));
   for (const [, id] of fields.matchAll(/<(?:input|select|textarea)[^>]* id="([^"]+)"/gu)) assert.ok(topicOfField(id) || ofAll.includes(id), id);

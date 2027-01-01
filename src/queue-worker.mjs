@@ -21,10 +21,10 @@ import { isMainThread, Worker } from "node:worker_threads";
 
 import { ANSWERS } from "../site/contribute/answers.js";
 import { FIREBASE } from "../site/contribute/firebase-config.js";
-import { cleanValues, CONSENT, CONSENT_LABEL, FIELDS, readValues } from "../site/contribute/form.js";
+import { cleanValues, CONSENT, CONSENT_LABEL, fieldsOf, readValues } from "../site/contribute/form.js";
 import { openQueue } from "../site/contribute/queue.js";
 import { contributorOf, contributorTitle, MAX_OPEN_PULLS, openPullsByPerson, personOf, pullsOf, readIssue } from "./contribution-pull-request.mjs";
-import { planContribution, publishedTexts } from "./contribution.mjs";
+import { planContribution, publishedTexts, shownInIssue } from "./contribution.mjs";
 import { AUTHOR, listAll, repositoryApi } from "./github.mjs";
 import { removedNote, withoutContacts } from "../site/contribute/personal-data.js";
 import { makeSets } from "./pipeline.mjs";
@@ -74,17 +74,19 @@ export function readContent(content) {
   } catch {
     return null;
   }
-  const isKnown = ([id, value]) => FIELDS.some((field) => field.id === id) && typeof value === "string";
+  const isKnown = ([id, value]) => fieldsOf(values["change-type"]).some((field) => field.id === id && !field.isShown) && typeof value === "string";
   return typeof values === "object" && values !== null && !Array.isArray(values) && Object.entries(values).every(isKnown) ? values : null;
 }
 
 /**
  * The issue for the values, as the form makes it. It is written in the name of the workflow, so nothing in it may work as
- * markup: an invisible character breaks it up, and the parser drops invisible characters.
+ * markup: an invisible character breaks it up, and the parser drops invisible characters. `shown` are values of our own for who reads it;
+ * only the link to the place works.
  */
-export function issueBody(values, consent) {
-  const sections = FIELDS.map(({ id, label, isBox }) => {
-    const text = (values[id] ?? "").trim();
+export function issueBody(values, consent, shown = {}) {
+  const sections = fieldsOf(values["change-type"]).map(({ id, label, isBox, isShown }) => {
+    const text = (isShown ? (shown[id] ?? "") : (values[id] ?? "")).trim();
+    if (id === "place-link" && text !== "") return `### ${label}\n\n${text}`;
     if (isBox && text !== "") return `### ${label}\n\n- [x] ${text}`;
     return `### ${label}\n\n${text === "" ? "_No response_" : text.replace(MARKUP, `$&${ZERO_WIDTH_SPACE}`)}`;
   });
@@ -101,7 +103,7 @@ export function planEntry({ content, consent }, { input, now }) {
   if (wrong.length > 0) return { problems: wrong.map(({ text }) => text) };
   const sets = makeSets(input);
   const { values, changed } = withoutContacts(cleanValues(sent), publishedTexts(input, sets, contribution));
-  const body = issueBody(values, consent);
+  const body = issueBody(values, consent, shownInIssue(input, sets, contribution));
   // The number of the issue is not known yet; it changes nothing in the checks.
   const { problems } = planContribution({ body, issue: 1, input, sets, now });
   const { action, kind } = contribution;
