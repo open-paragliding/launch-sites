@@ -194,7 +194,7 @@
 <div data-topic="place-description" class="field">
 <label for="place-description">Description <span class="optional">optional</span></label>
 <textarea dir="auto" id="place-description" name="place-description" rows="6" aria-describedby="description-hint"></textarea>
-<p id="description-hint" class="hint">In your own words. <span class="for-launch">How large and steep is the launch, how many wings fit? </span>You can write everything here. Phone numbers, e-mail addresses and names of persons go into “Whom to ask before flying”: the page helps you to move them, but it does not recognise every name.</p>
+<p id="description-hint" class="hint">In your own words. <span class="for-launch">How large and steep is the launch, how many wings fit?</span></p>
 </div>
 <div data-topic="place-warnings" class="field">
 <label for="place-warnings">Warnings <span class="optional">optional</span></label>
@@ -225,16 +225,13 @@
 <h3 id="contact-title" class="hidden-text">Whom to ask before flying</h3>
 <fieldset class="field" id="place-contact" tabindex="-1" aria-labelledby="contact-title" aria-describedby="contact-hint">
 <ul id="contact-list" class="entries"></ul>
-<p id="contact-hint" class="hint">The club, the owner or the caretaker. A phone number, an e-mail address or a link is enough. It is published as you write it.</p>
+<div class="field">
+<label for="contact-note">How to get in touch</label>
+<textarea dir="auto" id="contact-note" name="contact-note" rows="2" aria-describedby="note-hint"></textarea>
+<p id="note-hint" class="hint">For example: Telegram @club, sign up on the website, ring in the evening.</p>
+</div>
+<p id="contact-hint" class="hint">One of the fields is enough, but not the role alone. All is published as you write it.</p>
 <div class="columns">
-<div class="field">
-<label for="contact-role">Role</label>
-<select id="contact-role" name="contact-role"><option value="">Not known</option></select>
-</div>
-<div class="field">
-<label for="contact-name">Name of the contact</label>
-<input id="contact-name" name="contact-name" autocomplete="off" maxlength="60">
-</div>
 <div class="field">
 <label for="contact-phone">Phone</label>
 <input id="contact-phone" name="contact-phone" type="tel" autocomplete="off" maxlength="30">
@@ -244,8 +241,20 @@
 <input id="contact-email" name="contact-email" inputmode="email" autocomplete="off" maxlength="80">
 </div>
 </div>
+<div class="field">
 <label for="contact-url">Link</label>
 <input id="contact-url" name="contact-url" inputmode="url" autocomplete="off" maxlength="120">
+</div>
+<div class="columns">
+<div class="field">
+<label for="contact-role">Role</label>
+<select id="contact-role" name="contact-role"><option value="">Not known</option></select>
+</div>
+<div class="field">
+<label for="contact-name">Name of the contact</label>
+<input id="contact-name" name="contact-name" autocomplete="off" maxlength="60">
+</div>
+</div>
 </fieldset>
 <div class="field" id="contact-box" hidden>
 <label class="check"><input type="checkbox" id="contact-consent" name="contact-consent" aria-describedby="consent-hint"> <span id="contact-consent-text"></span></label>
@@ -326,7 +335,7 @@
 <div class="field">
 <label for="basis" id="basis-label">How do you know it <span class="needed">needed</span> <span class="optional">optional</span></label>
 <textarea dir="auto" id="basis" name="basis" rows="2" maxlength="300" aria-describedby="basis-hint basis-others"></textarea>
-<p id="basis-hint" class="hint">For example: I flew there, or it is on the board there.</p>
+<p id="basis-hint" class="hint">For example: I flew there, or it is on the board there. Without phone numbers and names of persons.</p>
 <p id="basis-others" class="hint"></p>
 </div>
 </div>
@@ -344,7 +353,7 @@
 <div id="send-here"></div>
 <div id="sent" hidden>
 <p>After moderation it goes into the open database that apps and websites use, and appears on the map.</p>
-<p><a href="https://github.com/open-paragliding/launch-sites/pulls" target="_blank" rel="noopener">Follow it on GitHub</a></p>
+<p id="sent-where"></p>
 <h3>What you have sent</h3>
 <ul id="sent-list" class="entries"></ul>
 </div>
@@ -445,7 +454,7 @@
 <summary>How your data is used</summary>
 <ul>
 <li><strong>Firebase, not public.</strong> This service of Google signs you in and takes your contributions. It stores your e-mail address, for signing in by e-mail also a random password that this page makes, the name and the address of the picture of your Google or GitHub account, when you signed in, your IP address in a log, your number, your contributions until they are on GitHub, and for a while what became of them. Only I can see it. Nothing goes there before you begin a contribution or press “Sign in”.</li>
-<li><strong>The link to sign in, in an e-mail.</strong> It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it does not say where that is.</li>
+<li><strong>The link to sign in, in an e-mail.</strong> It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it names where that is on the map.</li>
 <li><strong>GitHub, public.</strong> What you write in a contribution, and your number, for example “contributor 7”.</li>
 <li><strong>This site, public.</strong> Which contributions are in the database, by the number of the contributor.</li>
 <li><strong>This browser.</strong> A form that you have not finished, for up to 30 days and without the contact. That you are signed in, until you sign out. What you have pressed, until you are signed in and have agreed to the licence. That you have agreed, until you delete your account. When you sign in by e-mail, your address, and the random password until the address is confirmed.</li>

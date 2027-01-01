@@ -56,6 +56,7 @@ export const FIELDS = [
   { id: "place-radio", label: "Radio", max: 100 },
   { id: "pilot-level", label: "Pilot level", max: 120 },
   { id: "place-contact", label: "Whom to ask before flying", max: 200 },
+  { id: "contact-note", label: "How to get in touch", max: 200, isLong: true },
   { id: "contact-role", label: "Role of the contact", max: 10 },
   { id: "contact-name", label: "Name of the contact", max: 60 },
   { id: "contact-phone", label: "Phone of the contact", max: 30 },
@@ -423,8 +424,8 @@ export function readValues(values, now = new Date(), published = {}) {
       phone: read("contact-phone", readPhone, "Write digits, for example: +43 660 1234567"),
       email: read("contact-email", readEmail, "Write an address, for example: club@example.org"),
       url: read("contact-url", readUrl, "Write an address, for example: https://example.org/"),
-      // One line in the words of the person, as the form had it at first.
-      note: removed.length > 0 ? undefined : readText("place-contact"),
+      // In the words of the person. The form on GitHub asks for it in the field that the page has for what is removed.
+      note: readText("contact-note") ?? (removed.length > 0 ? undefined : readText("place-contact")),
     };
     const consents = read(
       "contact-consent",
@@ -432,7 +433,7 @@ export function readValues(values, now = new Date(), published = {}) {
       "Leave its text as it is.",
     );
     const filled = Object.entries(contact).filter(([, value]) => value !== undefined);
-    if (filled.length === 1 && contact.role) problem("contact-name", "Give a name, a phone number, an e-mail address or a link of the contact.");
+    if (filled.length === 1 && contact.role) problem("contact-note", "Write how to get in touch, or give a phone number, an e-mail address, a link or a name.");
     const added = filled.length > 0 ? [Object.fromEntries(filled)] : [];
     if (added.length > 0 && ![CONTACT_CONSENT, consentFor(contact.role)].some((text) => consents?.includes(text))) {
       problem("contact-consent", "Tick the box for the contact, or delete the contact. It is published only with this consent.");

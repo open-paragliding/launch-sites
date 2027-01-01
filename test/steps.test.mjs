@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { askOfLink, BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, readPressed, RING, sendState, stepsOf, topicsIn, wayBack } from "../site/contribute/steps.js";
+import { askOfLink, BASICS, firstPart, isPlacedIn, isSamePressed, linkOf, nextPart, partToRestore, readPressed, RING, sendState, stepsOf, topicsIn, wayBack } from "../site/contribute/steps.js";
 
 /** The parts that a person sees who only presses the main button. */
 function wayOf(action, kind) {
@@ -32,12 +32,11 @@ test("a topic opened from the list leads back to it", () => {
   assert.deepEqual(topicsIn(RING), [], "the ring is left by Back, and takes back nothing");
 });
 
-test("the steps show what is done, also when a topic is open and when it is sent", () => {
+test("the steps show what is done, also when a topic is open", () => {
   const states = (...args) => stepsOf(...args).map(([name, state]) => `${name} ${state}`);
   assert.deepEqual(states("correct", "wind"), ["change now", "check later"]);
   assert.deepEqual(states("correct", "check"), ["change done", "check now"]);
   assert.deepEqual(states("gone", "check"), ["check now"]);
-  assert.deepEqual(states("add", "check", { isSent: true }), ["change done", "check done"]);
 });
 
 test("sending asks for one thing at a time", () => {
@@ -59,7 +58,6 @@ test("who has to sign in does it first, and the number of steps stays up to the 
   assert.deepEqual(names("add", BASICS, { hasSignIn }), ["sign-in done", "change now", "check later"]);
   assert.deepEqual(names("gone", "check", { hasSignIn }), ["sign-in done", "check now"]);
   for (const part of ["list", "wind", "check"]) assert.equal(stepsOf("correct", part, { hasSignIn }).length, 3, part);
-  assert.equal(stepsOf("correct", "check", { hasSignIn, isSent: true }).length, 3);
   assert.equal(stepsOf("correct", "list").length, 2, "who is signed in does not see it");
 });
 
@@ -82,7 +80,7 @@ test("what was pressed comes back from the storage or an address as it was", () 
   for (const value of all) assert.deepEqual(read(value), value);
 });
 
-test("a link says only the action and the id of the place", () => {
+test("a link says the action and the id of the place, or where a new one is", () => {
   const view = { zoom: 5, lat: 48, lon: 9 };
   const read = (link) => askOfLink(new URLSearchParams(link), view);
   const place = { lat: 47.123, lon: 11.456, name: "Secret", isLanding: false };
@@ -91,15 +89,36 @@ test("a link says only the action and the id of the place", () => {
     [{ action: "correct", kind: "launch", id: "pge:1", ...place, part: "wind" }, "ask=wind&place=pge%3A1"],
     [{ action: "correct", kind: "launch", id: "pge:1", ...place, part: "check", draftId: "x" }, "ask=correct&place=pge%3A1"],
     [{ action: "gone", kind: "landing", id: "pge:landing-1", ...place }, "ask=gone&place=pge%3Alanding-1"],
-    [{ action: "add", isRing: true, ...place, view: { zoom: 15, lat: 47.123, lon: 11.456 } }, "ask=add"],
-    [{ action: "add", kind: "launch", ...place, draftId: "x" }, "ask=add"],
+    [{ action: "add", isRing: true, name: "Secret", view: { zoom: 15, lat: 47.123456789, lon: -11.4 } }, "ask=add&map=15%2F47.12346%2F-11.4"],
+    [{ action: "add", isRing: true, ...place, view: { zoom: 15, lat: 47, lon: 11 } }, "ask=add&map=15%2F47%2F11&at=47.123%2F11.456"],
+    [{ action: "add", isRing: true, ...place, isAnew: true, view: { zoom: 15, lat: 47, lon: 11 } }, "ask=add&map=15%2F47%2F11&from=47.123%2F11.456"],
+    [{ action: "add", kind: "landing", ...place, draftId: "x" }, "ask=add&kind=landing&at=47.123%2F11.456"],
   ];
   for (const [ask, link] of links) {
     assert.equal(linkOf(ask), link);
     assert.equal(linkOf(read(link)), link, "it is read as it was written");
     assert.equal(read(link).name, "");
   }
+  assert.deepEqual(read("ask=add&map=15/47/11&from=47.1/11.1"), { action: "add", isRing: true, lat: 47.1, lon: 11.1, view: { zoom: 15, lat: 47, lon: 11 }, name: "", isLanding: false, isAnew: true });
   assert.deepEqual([read("ask=wind&place=pge:1").part, read("ask=gone&place=pge:landing-1").kind, read("ask=add").view], ["wind", "landing", view]);
+});
+
+test("what is wrong in the link for a new place is left out", () => {
+  const view = { zoom: 5, lat: 48, lon: 9 };
+  const ring = { action: "add", isRing: true, lat: undefined, lon: undefined, view, name: "", isLanding: false, isAnew: false };
+  for (const link of ["map=15", "map=99/47/11", "map=15/91/11", "map=x/47/11", "at=47", "at=47/181&kind=launch", "from=a/b", "kind=launch"]) {
+    assert.deepEqual(askOfLink(new URLSearchParams(`ask=add&${link}`), view), ring, link);
+  }
+  for (const kind of ["hut", "constructor", ""]) assert.deepEqual(askOfLink(new URLSearchParams(`ask=add&at=47/11&kind=${kind}`), view), { ...ring, lat: 47, lon: 11 });
+});
+
+test("the browser knows what a link means, also when the map was elsewhere", () => {
+  const ring = { action: "add", isRing: true, view: { zoom: 5, lat: 48, lon: 9 } };
+  assert.ok(isSamePressed(ring, { action: "add", kind: "launch", lat: 47, lon: 11, part: "check" }));
+  assert.ok(isSamePressed({ action: "correct", id: "pge:1", part: "correct" }, { action: "correct", id: "pge:1", part: "check" }));
+  for (const other of [{ action: "gone", id: "pge:1" }, { action: "correct", id: "pge:2" }, { action: "correct", id: "pge:1", part: "wind" }]) {
+    assert.ok(!isSamePressed({ action: "correct", id: "pge:1" }, other));
+  }
 });
 
 test("a link with anything else opens nothing", () => {

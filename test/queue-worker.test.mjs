@@ -539,7 +539,7 @@ test("no field of the longest length is too much for the queue", () => {
   const takes = (id, text) => !readValues({ [id]: text }, NOW).problems.some((problem) => problem.field === id && problem.text.includes("cannot be read"));
   const wide = FIELDS.filter(({ id }) => ['a"', "a\\@b.cd", "b.cd/\\"].some((text) => text.length <= max(id) && takes(id, text))).map(({ id }) => id);
   assert.deepEqual(wide, [
-    "site-name", "other-name", "place-description", "place-warnings", "place-access", "place-rules", "place-contact", "contact-name", "contact-email", "contact-url", "basis",
+    "site-name", "other-name", "place-description", "place-warnings", "place-access", "place-rules", "place-contact", "contact-note", "contact-name", "contact-email", "contact-url", "basis",
   ]);
   const content = JSON.stringify(Object.fromEntries(FIELDS.map(({ id, max }) => [id, (wide.includes(id) ? '"' : "a").repeat(max)])));
   assert.ok(content.length <= 40_000);

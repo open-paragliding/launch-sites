@@ -11,7 +11,7 @@ const TOPIC_NAMES = {
   "site-name": [], position: [], sports: [], "launch-type": ["launch-by"], wind: ["wind-good", "wind-possible", "wind-bad"],
   "place-status": [], "place-rules": [], "place-landings": ["landing"], "place-description": [], "place-warnings": [], "place-access": [],
   "place-access-by": ["accessBy"], "place-parking": ["parking", "published-parking"],
-  "place-contact": ["contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent"],
+  "place-contact": ["contact-note", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent"],
   "other-name": ["other-name-language", "removed-names", "otherNames"], altitude: [], country: [], "place-official": [],
   "place-surface": ["surface"], "place-amenities": ["amenities"], "place-radio": ["radio", "radio-channel", "radio-use"],
   "pilot-level": ["level", "level-system", "level-name", "level-value"],
