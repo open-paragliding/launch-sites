@@ -2,7 +2,9 @@
 // index.json with the list of sets, the pages for people, and llms.txt with the documents of the format for agents, with the
 // static files of site/ beside them.
 //
-// Usage: node src/build-site.mjs <output folder>
+// Usage: node src/build-site.mjs <output folder> [--whole-history]
+// Which contributions are merged is read from the history of Git. Without the whole history the page does not show it; with
+// --whole-history, as for the published site, the build fails instead.
 
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -19,6 +21,7 @@ import { buildFiles, KINDS, namesOf } from "./formats/v2.mjs";
 import { launchMap } from "./landing-map.mjs";
 import { landingPage, MAP_FILE } from "./landing-page.mjs";
 import { documentPages, LLMS_FILE, llmsText } from "./llms.mjs";
+import { LOG, MERGED_FILE, mergedIn } from "./merged-contributions.mjs";
 import { joinTexts, positionNotices } from "./merge.mjs";
 import { offeredLanguages } from "./page-texts.mjs";
 import { writeVersions } from "./page-versions.mjs";
@@ -128,10 +131,12 @@ export async function writeSite(outputDir, { folders, pages }) {
   await writeAll(outputDir, pages);
 }
 
+const MAX_GIT_BYTES = 200_000_000;
+
 /** The answer of Git; undefined outside a repository. */
 function git(root, ...args) {
   try {
-    return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: MAX_GIT_BYTES, stdio: ["ignore", "pipe", "ignore"] }).trim();
   } catch {
     return undefined;
   }
@@ -148,9 +153,22 @@ export function commitTime(root, paths) {
   return time ? new Date(time).toISOString() : undefined;
 }
 
+/** The merged contributions by the number of the contributor, see mergedIn; undefined without the whole history. */
+export function mergedContributions(root) {
+  if (git(root, "rev-parse", "--is-shallow-repository") !== "false") return undefined;
+  const messages = git(root, ...LOG);
+  return messages === undefined ? undefined : mergedIn(messages);
+}
+
 async function main() {
-  const [outputDir] = process.argv.slice(2);
-  if (!outputDir) throw new Error("Usage: node src/build-site.mjs <output folder>");
+  const [outputDir, option] = process.argv.slice(2);
+  if (!outputDir || ![undefined, "--whole-history"].includes(option)) throw new Error("Usage: node src/build-site.mjs <output folder> [--whole-history]");
+  const merged = mergedContributions(ROOT);
+  if (!merged) {
+    const text = "The whole history of Git is not here, so nobody can tell which contributions are merged.";
+    if (option) throw new Error(`${text} Fetch it: git fetch --unshallow`);
+    console.warn(`${text} The page is built without them.`);
+  }
   const input = await readSources(ROOT);
   const sets = makeSets({ ...input, changedAt: (paths) => commitTime(ROOT, paths) });
   const stored = await readTranslations(ROOT, input.sources);
@@ -160,6 +178,9 @@ async function main() {
   await writeAll(outputDir, await documentPages());
   const site = buildSite({ sets, stored, sources: input.sources, sourceCommit: git(ROOT, "rev-parse", "HEAD"), languages });
   await writeSite(outputDir, site);
+  // That of an earlier build does not stay.
+  await rm(path.join(outputDir, MERGED_FILE), { force: true });
+  if (merged) await writeAll(outputDir, [[MERGED_FILE, formatJson(merged)]]);
   await writeVersions(outputDir);
   for (const { id, report, ...set } of sets) {
     for (const kind of KINDS) {

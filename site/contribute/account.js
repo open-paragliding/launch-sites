@@ -9,7 +9,7 @@ import { FIREBASE } from "./firebase-config.js";
 import { ACTIONS, CONSENT, KINDS, labelOf, TEXT_FIELDS } from "./form.js";
 import { LANGUAGE, parts, t } from "./i18n.js";
 import { REMOVED_NOTE, removedNote } from "./personal-data.js";
-import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, sendEntry, withdrawEntry } from "./queue.js";
+import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, readNumber, sendEntry, withdrawEntry } from "./queue.js";
 import { checkReach, isFault } from "./reach.js";
 import { linkOf, readPressed, sendState } from "./steps.js";
 
@@ -17,6 +17,9 @@ const SDK = "./firebase-13.5.1/";
 const REPOSITORY = "https://github.com/open-paragliding/launch-sites/";
 /** Firebase deletes an account only shortly after a sign-in: within five minutes. */
 const FRESH_MS = 4 * 60 * 1000;
+/** The merged contributions of everybody, made by src/merged-contributions.mjs. */
+const MERGED = new URL("merged.json", import.meta.url);
+const MERGED_MS = 5000;
 
 const byId = (id) => document.getElementById(id);
 /** Google opens no sign-in in the browser inside another app. What the page hears of it is only that the window was closed or did not open. */
@@ -261,6 +264,7 @@ const STATES = {
   refused: ({ reasons = [], issue }) => [
     ...parts("Not taken: {reasons}", { reasons: answers(reasons) }), ...(issue ? [" ", ...parts("See {issue}", { issue: linkToIssue(issue) })] : []),
   ],
+  merged: ({ issue }) => parts("Added to the database: {issue}", { issue: linkToIssue(issue) }),
 };
 const linkToIssue = (number) => link(`issues/${number}`, t("issue #{number}", { number }));
 /** Texts of the worker with spaces between them. What the page cannot translate, because it has a value in it, stays English. */
@@ -273,7 +277,7 @@ const answers = (texts) =>
   });
 /** The title of an entry is stored in English: what is to be done with the place is shown in the language of the page. */
 function titleOf(label) {
-  const action = Object.values(ACTIONS).flatMap((titleFor) => Object.keys(KINDS).map(titleFor)).find((it) => label.startsWith(`${it}:`));
+  const action = Object.values(ACTIONS).flatMap((titleFor) => Object.keys(KINDS).map(titleFor)).find((it) => label === it || label.startsWith(`${it}:`));
   return action ? t(action) + label.slice(action.length) : label;
 }
 
@@ -287,9 +291,31 @@ function paragraph(className, ...children) {
   return element;
 }
 
+/** The contributions of a person that are in the database, the newest first. None when that cannot be found out: the list is there without it. */
+async function readMerged(uid) {
+  try {
+    const [number, response] = await Promise.all([readNumber(queue, uid), fetch(MERGED, { signal: AbortSignal.timeout(MERGED_MS) })]);
+    return (response.ok && (await response.json())[number]) || [];
+  } catch {
+    return [];
+  }
+}
+
+/** The entries of the queue, which forgets them after a while, and the merged contributions, which stay. */
+function withMerged(entries, merged) {
+  const issues = new Set(merged.map(({ issue }) => issue));
+  const known = new Set(entries.map(({ issue }) => issue));
+  const older = merged.filter(({ issue }) => !known.has(issue));
+  return [
+    ...entries.map((entry) => (issues.has(entry.issue) ? { ...entry, state: "merged" } : entry)),
+    ...older.map(({ issue, action, kind }) => ({ state: "merged", issue, label: ACTIONS[action](kind) })),
+  ];
+}
+
 async function showEntries() {
   const { uid } = emailWay.user;
-  const entries = await readEntries(queue, uid);
+  const [stored, merged] = await Promise.all([readEntries(queue, uid), readMerged(uid)]);
+  const entries = withMerged(stored, merged);
   if (auth.currentUser?.uid !== uid) return;
   const items = entries.map((entry) => {
     const item = document.createElement("li");
@@ -315,7 +341,8 @@ async function showEntries() {
   const list = Object.assign(document.createElement("ul"), { className: "entries" });
   list.append(...items);
   // Beside a contribution that is ready to be sent an empty list says nothing.
-  byId("entries").replaceChildren(...(items.length > 0 ? [list] : draft ? [] : [paragraph("state", t("You have sent nothing here yet."))]));
+  const count = merged.length > 0 ? [paragraph("", t("In the database: {count}", { count: merged.length }))] : [];
+  byId("entries").replaceChildren(...(items.length > 0 ? [...count, list] : draft ? [] : [paragraph("state", t("You have sent nothing here yet."))]));
 }
 
 // --- Signing in ---

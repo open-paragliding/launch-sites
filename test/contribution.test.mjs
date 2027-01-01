@@ -1056,8 +1056,8 @@ const pull = (number, ref, changes = {}) => ({
 });
 
 /** Runs proposeContribution on a repository with these pull requests, issues and reviews. */
-async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {}, closers = {}, problemsOf, onWait, onClose, isManual } = {}) {
-  const issue = { number: 12, state: "open", body: issueBody(ADD), user: USER };
+async function propose({ pulls = [], current = {}, owners = {}, reviews = [], missing = {}, closers = {}, problemsOf, onWait, onClose, isManual, event = {} } = {}) {
+  const issue = { number: 12, state: "open", body: issueBody(ADD), user: USER, ...event };
   const calls = [];
   const api = async (method, path, body) => {
     calls.push([`${method} ${path}`, body]);
@@ -1313,4 +1313,19 @@ test("the issue has one comment, which is updated; a comment of somebody else st
   // A job that failed gives no text.
   assert.equal(answerText('"Fix it"'), "Fix it");
   assert.match(answerText(""), /error on our side/u);
+});
+
+test("the pull request of a contribution from the queue carries the number of the contributor into the history", async () => {
+  const line = "Contribution: issue 12, contributor 3, add launch";
+  const messageOf = ({ commands }) => commands.find((args) => args.includes("commit")).at(-1);
+  const fromQueue = { user: { login: "github-actions[bot]" }, title: "Add a launch (contributor 3, contribution 1)" };
+  const made = await propose({ event: fromQueue });
+  assert.equal(messageOf(made), `Add a launch from issue 12\n\n${line}`);
+  assert.ok(made.changes[0][1].body.endsWith(`\n\n${line}\n`));
+  const updated = await propose({ event: fromQueue, pulls: [pull(40, BRANCH)] });
+  assert.ok(updated.changes[0][1].body.endsWith(`\n\n${line}\n`));
+  // Somebody with an account of their own has no number, whatever the title says.
+  const own = await propose({ event: { title: fromQueue.title } });
+  assert.equal(messageOf(own), "Add a launch from issue 12");
+  assert.ok(!own.changes[0][1].body.includes("contributor"));
 });

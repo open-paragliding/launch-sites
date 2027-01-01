@@ -178,6 +178,27 @@ Whoever types the address of somebody else stays signed in to that account if th
 did not ask for. That browser then sees, withdraws and sends contributions as the owner, and can delete the account; if the
 owner reports it, delete the account in the list of accounts below.
 
+### Which contributions are in the database
+
+The pull request of a contribution from the queue has a line in the message of its commit and at the end of its description:
+
+```text
+Contribution: issue 12, contributor 3, add launch
+```
+
+With the merge it comes into the history of Git. The build counts these lines and writes `contribute/merged.json`, the merged
+contributions by the number of the contributor; the page reads from it what it shows under “Your contributions”, also when Firestore
+has the entry no more. The file is for the page only and no part of the format. Contributions from the form on GitHub have no such
+line and are not counted. See [`merged-contributions.mjs`](../src/merged-contributions.mjs).
+
+- **When you merge,** leave the line in the message as it is. The title can be changed. A merge commit, a squash and a rebase all keep
+  the line.
+- **When the line is lost or wrong,** put the right one into the message of a later commit on `master`, also an empty one
+  (`git commit --allow-empty`), on a line of its own. For each issue the newest line counts.
+- **A contribution that is corrected, replaced or reverted later** still counts.
+- **The published site is built only with the whole history** (`npm run build -- --whole-history`), and the build fails without it. Any
+  other build without it says so and leaves the file out; the page then shows the list without the count.
+
 For maintainers:
 
 - **The e-mails:** the name of the sender is set under [Email address
