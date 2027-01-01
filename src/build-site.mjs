@@ -54,6 +54,12 @@ function catalogEntry(set) {
   };
 }
 
+/** `{ set, archive, languages }`: the archive with everything, and the file of each language with how much is translated. */
+function offerOf(set, { fullArchive, translations: listed }, translations) {
+  const at = ({ path: file, bytes }) => ({ file, address: `${FORMAT}/${set.id}/${file}`, bytes });
+  return { set: set.id, archive: at(fullArchive), languages: listed.map(({ lang, file }) => ({ lang, ...at(file), percent: translations.percentOf(set, lang) })) };
+}
+
 /**
  * Builds all files of the site in memory.
  *
@@ -73,24 +79,20 @@ export function buildSite({ sets: separate, stored, sources = [], sourceCommit, 
   }
   folders.set("reports/cleaning", buildCleaningReport(sources));
   folders.set("reports/corrections", buildCorrectionReport(sources));
-  // The archives of the combined database, with how much of it is translated.
+  // What the pages and llms.txt offer with translations: the archive of the combined database, and each language with its percentage.
   const main = separate.find((set) => set.kind === "combined");
-  const { archives: listed = [] } = main ? JSON.parse(folders.get(`${FORMAT}/${main.id}`).get("manifest.json")) : {};
-  const archives = listed.map(({ lang, path: file, bytes }) => ({
-    set: main.id, lang, file, address: `${FORMAT}/${main.id}/${file}`, bytes, percent: translations.percentOf(main, lang),
-    hasFiles: translations.files.has(`${lang}/index.json`),
-  }));
+  const translated = main && offerOf(main, JSON.parse(folders.get(`${FORMAT}/${main.id}`).get("manifest.json")), translations);
   const pages = new Map([
     ["index.json", formatJson({ catalogVersion: 1, sets: entries })],
-    [LLMS_FILE, llmsText({ entries, folders, archives })],
+    [LLMS_FILE, llmsText({ entries, folders, translated })],
   ]);
   // The map shows the combined database only: no launch of a source outside it gets into the picture.
   const mapped = sets.find((set) => set.kind === "combined");
   if (mapped) pages.set(MAP_FILE, launchMap(mapped.launches));
   for (const [language, { texts } = {}] of [["en"], ...Object.entries(languages)]) {
     const add = (page, text) => pages.set(`${language === "en" ? "" : `${language}/`}${page}index.html`, placePage(text, { page, language, languages }));
-    add(LANDING, landingPage({ entries, sets, folders, archives, hasMap: Boolean(mapped), language, texts }));
-    if (main) add(TRANSLATED, translationsPage({ archives, language, texts }));
+    add(LANDING, landingPage({ entries, sets, folders, translated, hasMap: Boolean(mapped), language, texts }));
+    if (translated) add(TRANSLATED, translationsPage({ translated, language, texts }));
   }
   return { folders, pages };
 }

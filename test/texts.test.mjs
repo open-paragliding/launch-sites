@@ -10,6 +10,7 @@ import { translator } from "../site/contribute/i18n.js";
 import { buildSite } from "../src/build-site.mjs";
 import { languageErrors, readLanguages } from "../src/page-texts.mjs";
 import { CONTRIBUTE, contributePages, keysOfPage, LANDING, pageErrors, textsOfPage, TRANSLATED, translatePage } from "../src/site-pages.mjs";
+import { idInLanguage } from "../src/text-files.mjs";
 import { ENGLISH_ONLY, literalsOf, markedTexts, PAGE_FILES, readPageFile, scriptTexts, SHARED_FILES, siteTexts, translationErrors, unmarkedTexts } from "../src/text-keys.mjs";
 import { DATASET } from "./sites.mjs";
 
@@ -142,10 +143,12 @@ test("each language has pages of its own that name the others and lead to files 
   for (const [code, { name, texts }] of Object.entries(languages)) assert.deepEqual(languageErrors(code, { name, texts }, await siteTexts()), []);
   const licences = [{ id: "ODbL-1.0", name: "ODbL 1.0", url: "https://example.org/odbl" }];
   const from = (key) => ({ key, name: "Hill club", url: DATASET.url, licences, attribution: "Credit.", attributionShort: "©", changes: "None.", dataDate: DATASET.generatedAt });
-  const launches = [{ id: "a:1", lat: 46.7, lon: 7.75, country: "CH", members: ["a:1", "a:2"] }, { id: "a:3", lat: 47, lon: 8, country: "AT", members: ["a:3"] }];
+  const texts = { rules: [{ source: "a", lang: "fr", text: "Interdit" }] };
+  const stored = new Map([["en", { machine: new Map([["a", { [idInLanguage(texts.rules[0])]: "Forbidden" }]]), people: new Map() }]]);
+  const launches = [{ id: "a:1", texts, lat: 46.7, lon: 7.75, country: "CH", members: ["a:1", "a:2"] }, { id: "a:3", lat: 47, lon: 8, country: "AT", members: ["a:3"] }];
   const set = (id, more) => ({ id, kind: "source", title: "Hill club", licences, sources: [from(id)], generatedAt: DATASET.generatedAt, launches, landings: [], ...more });
   const [{ title }] = JSON.parse(await readFile(new URL("../sets.json", import.meta.url), "utf8")).sets;
-  const site = buildSite({ sets: [set("a"), set("b"), set("all", { kind: "combined", title, sources: [from("a")], landings: [{ id: "a:landing-1", lat: 46.7, lon: 7.7, members: ["a:landing-1"] }] })], languages });
+  const site = buildSite({ sets: [set("a"), set("b"), set("all", { kind: "combined", title, sources: [from("a")], landings: [{ id: "a:landing-1", lat: 46.7, lon: 7.7, members: ["a:landing-1"] }] })], stored, languages });
   const pages = new Map([...site.pages, ...contributePages(html, { languages, scriptKeys: (await scriptTexts()).map(({ text }) => text) })]);
   for (const [folder, files] of site.folders) for (const [file, text] of files) pages.set(`${folder}/${file}`, text);
   const read = async (file) => pages.get(file) ?? readFile(new URL(`../site/${file}`, import.meta.url), "utf8").catch(() => undefined);
@@ -159,7 +162,7 @@ test("each language has pages of its own that name the others and lead to files 
   const landing = pages.get(`de/${LANDING}index.html`);
   assert.match(landing, /href="\.\.\/de\/contribute\/"[^]*href="\.\.\/de\/translations\/"[^]*href="\.\.\/index\.json"/u);
   const translated = pages.get(`de/${TRANSLATED}index.html`);
-  assert.match(translated, /<a href="\.\.\/\.\.\/de\/" translate="no">Open Launches Database<\/a>[^]*<h3>Englisch<\/h3>[^]*<strong>100\s%<\/strong>[^]*href="\.\.\/\.\.\/v2\/all\/with-english\.zip"/u);
+  assert.match(translated, /<a href="\.\.\/\.\.\/de\/" translate="no">Open Launches Database<\/a>[^]*<h3>Englisch<\/h3>[^]*<strong>100\s%<\/strong>[^]*href="\.\.\/\.\.\/v2\/all\/translations\/en\.json"/u);
 
   // The line with both addresses leads to the same page in the same language.
   for (const [file, end] of [["index.html", "?language=en"], ["de/index.html", "de/"], ["contribute/index.html", "contribute/?language=en"], ["de/translations/index.html", "de/translations/"], ["ru/contribute/index.html", "ru/contribute/"]]) {
@@ -167,7 +170,7 @@ test("each language has pages of its own that name the others and lead to files 
   }
 
   // Only names, numbers, addresses and the code example have Latin letters.
-  const names = /Open Launches Database|Cloudbase Predictor|Hill club|ODbL|GeoJSON|CSV|ZIP|LICENSE\.txt|NOTICE\.txt|index\.json|llms\.txt|v2\/all\/manifest\.json|openlaunches\.org|#sources|open-paragliding\.github\.io\/launch-sites|https:\/\/|GitHub Pages|launch-sites|Credit\.|Österreich|Schweiz|Englisch|\b(?:all|a|b)\b/gu;
+  const names = /Open Launches Database|Cloudbase Predictor|Hill club|ODbL|GeoJSON|CSV|JSON|ZIP|LICENSE\.txt|NOTICE\.txt|index\.json|llms\.txt|v2\/all\/manifest\.json|openlaunches\.org|#sources|open-paragliding\.github\.io\/launch-sites|https:\/\/|GitHub Pages|launch-sites|Credit\.|Österreich|Schweiz|Englisch|\b(?:all|a|b)\b/gu;
   const isPlain = (text) => !/\p{Script=Latin}/u.test(text.replace(names, ""));
   const code = /<pre[^]*?<\/pre>/gu;
   assert.deepEqual(textsOfPage(landing.replace(code, "")).filter((text) => !isPlain(text)), []);

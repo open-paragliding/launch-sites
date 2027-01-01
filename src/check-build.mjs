@@ -142,7 +142,8 @@ export async function checkSet(dir, { minLaunches, minLandings, accepts }) {
   const objects = {};
   const lines = [];
   const tiles = [];
-  for (const archive of manifest.archives ?? []) await readListed(dir, archive, errors);
+  const others = [manifest.archive, manifest.fullArchive, ...manifest.translations.map(({ file }) => file)];
+  for (const file of others.filter(Boolean)) await readListed(dir, file, errors);
   for (const kind of KINDS) {
     const part = manifest[kind];
     const found = await checkTiles(dir, manifest, { kind, minimum: minimums[kind] }, errors);

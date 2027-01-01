@@ -83,7 +83,7 @@ function divide(cells, texts) {
 }
 
 /** The text of a file; of the two maps one without an entry is left out. */
-function fileText(lang, entries) {
+export function fileText(lang, entries) {
   const mapOf = (isWanted) => {
     const chosen = entries.filter(([, { isByPerson }]) => isByPerson === isWanted);
     return chosen.length > 0 ? Object.fromEntries(chosen.map(([id, { text }]) => [id, text])) : undefined;

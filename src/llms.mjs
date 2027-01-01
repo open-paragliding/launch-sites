@@ -49,44 +49,39 @@ const listOf = (items) => new Intl.ListFormat("en-GB").format(items);
 
 const languageName = (lang) => nameIn({ language: "en" }, lang);
 
-/** The way to the translations: the archive of a language, or the few lines that do the same with the files. */
-const translationsPart = ({ archives, folder, launches }) => `
+/** The way to the translations: the archive with everything, and the file of each language. */
+const translationsPart = ({ archive, languages }, launches) => `
 ## Translations
 
-The texts are in many languages. For each of these languages one archive has launches.geojson and landings.geojson with the translations in the texts. The percentage is how many of the texts that are known to be in other languages are translated:
+The texts are in many languages. The file of a language has translations by the \`id\` of the text, for the launches and the landing places. The percentage is how many of the texts that are known to be in other languages are translated:
 
-${archives.map(({ lang, file, address, bytes, percent }) => `- [${file}](${SITE_URL}${address}): ${languageName(lang)}, \`${lang}\`, ${percent} % translated, ${sizeText(bytes)}\n`).join("")}
-In an entry of \`texts\` the translation into German is \`machineTranslations.de\`, or \`translations.de\` when a person has made it. An entry without one has only its original, or its \`lang\` is \`de\` already. A machine translation can be wrong, and pilots decide by these texts: show the original with it.
+${languages.map(({ lang, file, address, bytes, percent }) => `- [${file}](${SITE_URL}${address}): ${languageName(lang)}, \`${lang}\`, ${percent} % translated, ${sizeText(bytes)}\n`).join("")}- [${archive.file}](${SITE_URL}${archive.address}): everything in one archive, launches.geojson, landings.geojson and the files of all languages, ${sizeText(archive.bytes)}
+- [Translations](${SITE_URL}${TRANSLATED}): the same on a page for people
 
-The translations are also in separate files, by source and area of the map. The manifest lists the index of each language, \`${FORMAT}/${TRANSLATIONS}/<lang>/index.json\`, and the \`id\` of a text finds its translation. This example needs Node.js or a browser; for another language change \`lang\`:
+\`translations\` in a file are by people, \`machineTranslations\` by a machine. A machine translation can be wrong, and pilots decide by these texts: show the original with it. A text without a translation has only its original.
+${languages.length > 0 ? `
+This example puts the translations into ${languageName(languages[0].lang)} beside the originals; for another language take its file. It needs Node.js or a browser:
 
 \`\`\`js
-const lang = "de";
 const get = async (url) => (await fetch(url)).json();
-const manifest = "${folder}/manifest.json";
-const { sources, translations } = await get(manifest);
-const index = new URL(translations.find((it) => it.lang === lang).index.path, manifest);
-const files = (await get(index)).files.filter(({ source }) => sources.some(({ key }) => key === source));
-const parts = await Promise.all(files.map(({ path }) => get(new URL(path, index))));
-const translated = Object.assign({}, ...parts.map((part) => part.machineTranslations), ...parts.map((part) => part.translations));
+const { translations, machineTranslations } = await get("${SITE_URL}${languages[0].address}");
+const translated = { ...machineTranslations, ...translations };
 
 const { features } = await get("${SITE_URL}${launches}");
 for (const { properties } of features)
   for (const text of Object.values(properties.texts ?? {}).flat())
     if (translated[text.id]) text.translation = translated[text.id];
 \`\`\`
-
-- [Translations](${SITE_URL}${TRANSLATED}): the same list on a page for people
-`;
+` : ""}`;
 
 /**
  * The text of llms.txt.
  *
  * @param entries the sets as index.json lists them
  * @param folders the built files of the site, by folder
- * @param archives those of the combined database, see buildSite
+ * @param translated what there is with translations, see offerOf in build-site.mjs
  */
-export function llmsText({ entries, folders, archives }) {
+export function llmsText({ entries, folders, translated }) {
   // The published site always has a combined set.
   const main = entries.find(({ kind }) => kind === "combined") ?? entries[0];
   const alone = entries.filter(({ id, launchCount }) => id !== main.id && launchCount > 0 && !main.sources.includes(id));
@@ -96,12 +91,11 @@ export function llmsText({ entries, folders, archives }) {
   const sizes = (file) => `${size(file)}, ${sizeText(gzipSync(textOf(file)).length)} compressed`;
   const launches = ({ launchCount }) => `${count(launchCount)} launches`;
   const landings = ({ landingCount }) => `${count(landingCount)} landing places`;
-  const [english, ...others] = archives;
   const titles = main.sources.map((id) => entries.find((entry) => entry.id === id)?.title ?? id);
 
   return `# ${TITLE}
 
-> ${launches(main)} and ${landings(main)} for paragliding and hang gliding, worldwide, from open sources. All launches are in one GeoJSON file: ${SITE_URL}${main.files.launches.geojson}${english ? `. With the texts translated into English: ${SITE_URL}${english.address}${others.length > 0 ? `; there is one also for ${listOf(others.map(({ lang }) => languageName(lang)))}, see Translations` : ""}` : ""}
+> ${launches(main)} and ${landings(main)} for paragliding and hang gliding, worldwide, from open sources. All launches are in one GeoJSON file: ${SITE_URL}${main.files.launches.geojson}${translated ? `. With the landing places and the translations of the texts in one archive: ${SITE_URL}${translated.archive.address}${translated.languages.length > 0 ? `; the languages are ${listOf(translated.languages.map(({ lang }) => languageName(lang)))}, see Translations` : ""}` : ""}
 
 The site has only static files. Reading needs no key and no sign-in.
 
@@ -118,7 +112,7 @@ The combined database, \`${main.id}\`: ${listOf(titles)}, each place once.
 
 - [launches.geojson](${SITE_URL}${main.files.launches.geojson}): ${launches(main)} with all fields and the texts in their original languages, ${sizes(main.files.launches.geojson)}
 - [landings.geojson](${SITE_URL}${main.files.landings.geojson}): ${landings(main)}, ${sizes(main.files.landings.geojson)}
-${english ? translationsPart({ archives, folder, launches: main.files.launches.geojson }) : ""}
+${translated ? translationsPart(translated, main.files.launches.geojson) : ""}
 ## As a table
 
 The main fields, without the texts.

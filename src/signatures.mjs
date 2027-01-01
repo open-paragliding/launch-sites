@@ -121,7 +121,8 @@ async function checkFiles(dir, manifest, errors) {
   for (const { tiles, ...files } of [manifest.launches, manifest.landings]) {
     for (const entry of [...tiles, ...Object.values(files)]) if (entry.sha256) listed.set(entry.path, entry.sha256);
   }
-  for (const { path: file, sha256 } of [manifest.archive, ...(manifest.archives ?? [])].filter(Boolean)) listed.set(file, sha256);
+  const others = [manifest.archive, manifest.fullArchive, ...(manifest.translations ?? []).map(({ file }) => file)];
+  for (const { path: file, sha256 } of others.filter(Boolean)) listed.set(file, sha256);
   let right = 0;
   const files = await filesIn(dir);
   for (const file of files) {

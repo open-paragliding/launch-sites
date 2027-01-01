@@ -323,15 +323,15 @@
             "type": "list",
             "of": {
               "type": "object",
-              "fields": {"lang": {"always": true, "type": "string"}, "index": {"always": true, "ref": "file"}}
+              "fields": {
+                "lang": {"always": true, "type": "string"},
+                "index": {"always": true, "ref": "file"},
+                "file": {"always": "combined", "ref": "file"}
+              }
             }
           },
           "archive": {"always": "combined", "ref": "file"},
-          "archives": {
-            "always": "combined",
-            "type": "list",
-            "of": {"type": "object", "include": ["file"], "fields": {"lang": {"always": true, "type": "string"}}}
-          }
+          "fullArchive": {"always": "combined", "ref": "file"}
         }
       }
     },
@@ -580,7 +580,7 @@
       ]
     },
     "archive": {"address": "v2/{set}/with-english.zip", "only": "combined", "kind": "zip"},
-    "archives": {"address": "v2/{set}/with-{language}.zip", "only": "combined", "kind": "zip"},
+    "fullArchive": {"address": "v2/{set}/with-translations.zip", "only": "combined", "kind": "zip"},
     "translationIndex": {
       "address": "v2/translations/{lang}/index.json",
       "kind": "json",
@@ -606,6 +606,19 @@
     },
     "translationFile": {
       "address": "v2/translations/{lang}/{source}/{area}.json",
+      "kind": "json",
+      "content": {
+        "type": "object",
+        "fields": {
+          "lang": {"always": true, "type": "string"},
+          "translations": {"type": "map", "of": {"type": "string"}},
+          "machineTranslations": {"type": "map", "of": {"type": "string"}}
+        }
+      }
+    },
+    "wholeTranslation": {
+      "address": "v2/{set}/translations/{lang}.json",
+      "only": "combined",
       "kind": "json",
       "content": {
         "type": "object",

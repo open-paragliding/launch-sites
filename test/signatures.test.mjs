@@ -154,6 +154,8 @@ test("the translations are checked from the manifest through the index to the fi
     "a file that nobody has listed": [(at) => writeFile(at("translations/en/test/new.json"), "{}"), ["translations/en/test/new.json is in no index that a manifest names, so nothing says where it is from"]],
     "no folder": [(at) => rm(at("translations"), { recursive: true }), ["v2/translations/ is missing"]],
     "a changed archive": [(at) => appendFile(at("all/with-english.zip"), " "), ["all: with-english.zip does not match its hash in the manifest"]],
+    "a changed archive with everything": [(at) => appendFile(at("all/with-translations.zip"), " "), ["all: with-translations.zip does not match its hash in the manifest"]],
+    "a changed file for the whole world": [(at) => appendFile(at("all/translations/en.json"), " "), ["all: translations/en.json does not match its hash in the manifest"]],
   };
   for (const [name, [change, expected]] of Object.entries(cases)) {
     const dir = path.join(path.dirname(original), "changed");

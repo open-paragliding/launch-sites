@@ -110,7 +110,7 @@ const KINDS = ["launches", "landings"];
 const titleOf = ({ t }, kind) => ({ launches: t("Launches"), landings: t("Landing places") })[kind];
 
 /** What the page shows of a set: its entry of index.json with the values that only the page needs. */
-function describe(say, entry, set, files, archives) {
+function describe(say, entry, set, files) {
   return {
     ...entry,
     // Without the kinds of which the set has none.
@@ -124,7 +124,6 @@ function describe(say, entry, set, files, archives) {
     merged: set.launches.filter((site) => site.members?.length > 1).length,
     dataDate: set.sources[0].dataDate,
     folder: `${FORMAT}/${entry.id}`,
-    languages: archives.filter((archive) => archive.set === entry.id).map(({ lang }) => languageName(say, lang)),
   };
 }
 
@@ -146,6 +145,15 @@ const downloads = (entry) => entry.kinds.map(({ title, files: [geojson, csv] }) 
       <a href="${geojson.address}" aria-label="${title}, GeoJSON">GeoJSON <span>${geojson.size}</span></a>
       <a href="${csv.address}" aria-label="${title}, CSV">CSV <span>${csv.size}</span></a>
     </p>`);
+
+/** The link to the archive with everything; `root` is the way to the root of the site. */
+export function archiveLink(say, { address, bytes }, root = "") {
+  const { t } = say;
+  const title = t("Launches, landing places and all translations");
+  return html`<p class="downloads"><b>${title}</b>
+      <a href="${root}${address}" aria-label="${title}, ZIP">ZIP <span>${sizeText(say, bytes)}</span></a>
+    </p>`;
+}
 
 const numberOf = ({ pluralParts, count }, { kind, number }) => {
   const values = { count: strong(count(number)) };
@@ -274,7 +282,7 @@ const creditDetails = ({ t, parts }, entry, attribution, note) => html`<details 
       <p>${parts("Keep with the file: {files}", { files: html`<a href="${entry.folder}/LICENSE.txt">LICENSE.txt</a> · <a href="${entry.folder}/NOTICE.txt">NOTICE.txt</a>` })}</p>
     </details>`;
 
-function combinedCard(say, given, sources) {
+function combinedCard(say, given, sources, translated) {
   const { t, parts, pluralParts, count, listOf } = say;
   // The titles of the combined sets are ours, those of the sources are names.
   const entry = { ...given, title: t(given.title) };
@@ -297,9 +305,8 @@ function combinedCard(say, given, sources) {
       <div id="files" class="files">
         <h4>${t("Download the files")}</h4>
         ${downloads(entry)}
-        ${entry.languages.length > 0 && html`<p class="downloads"><b>${t("Both with translations")}</b>
-      <a href="${TRANSLATED}">${t("Choose a language")} <span>${listOf(entry.languages)}</span></a>
-    </p>`}
+        ${translated?.set === entry.id && html`${archiveLink(say, translated.archive)}
+        <p class="more"><a href="${TRANSLATED}">${t("Translations by language")}</a></p>`}
       </div>
       ${creditDetails(say, entry, shortCredit(entry), parts("This line is enough, on a page or in an app with the address as a link. It leads to {sources:all sources with their licences}.", { sources: (label) => html`<a href="#sources">${label}</a>` }))}
       <p class="meta">${parts("Changed on {day}", { day: html`<time datetime="${entry.generatedAt}">${day(entry.generatedAt)}</time>` })}</p>
@@ -374,17 +381,17 @@ const launches = parts.flatMap((part) => part.launches);`;
  * @param entries the sets as index.json lists them
  * @param sets the sets of makeSets, in the same order
  * @param folders the built files of the site, by folder
- * @param archives those of the combined database, see buildSite
+ * @param translated what there is with translations, see offerOf in build-site.mjs
  * @param hasMap whether the build writes the picture of the map
  * @param language the language of the page
  * @param texts its translations by the English texts
  */
-export function landingPage({ entries, sets, folders, archives, hasMap = false, language = "en", texts }) {
+export function landingPage({ entries, sets, folders, translated, hasMap = false, language = "en", texts }) {
   const say = sayIn(language, texts);
   const { t, parts } = say;
   // A set that is still empty, such as the contributed launches at first, has nothing to take.
   const all = entries
-    .map((entry, index) => describe(say, entry, sets[index], folders.get(`${FORMAT}/${entry.id}`), archives))
+    .map((entry, index) => describe(say, entry, sets[index], folders.get(`${FORMAT}/${entry.id}`)))
     .filter((entry) => entry.kinds.length > 0);
   const combined = all.filter((entry) => entry.kind === "combined");
   const sources = all.filter((entry) => entry.kind === "source");
@@ -407,7 +414,7 @@ ${licenceNote(say, combined, alone)}
 <section id="data" class="band" aria-labelledby="data-title">
   <h2 id="data-title">${t("One combined database")}</h2>
   <p class="intro">${t("Sources whose licences fit together are combined into one database without duplicates.")}</p>
-  ${combined.map((entry) => combinedCard(say, entry, sources))}
+  ${combined.map((entry) => combinedCard(say, entry, sources, translated))}
 </section>
 
 <section id="sources" class="band" aria-labelledby="sources-title">

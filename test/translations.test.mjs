@@ -254,27 +254,41 @@ test("the archive has the places of the set with the English translations in the
   assert.deepEqual(readZip(zipOf(new Map([["a.txt", "ä"], ["b.txt", ""]]))), new Map([["a.txt", "ä"], ["b.txt", ""]]));
 });
 
-test("each language of the combined set has an archive that the manifest lists, and the first one is still the English one", async (t) => {
+test("the combined set has one file for each language, and one archive with everything as it is published", async (t) => {
+  const both = "Accord du club.";
   const root = await repository(t, {
-    ...FILES, "translations/de/own.json": { [textId(RULE)]: "Verboten bei Westwind." }, "translations/pt-BR/own.json": { [textId(RULE)]: "Proibido com vento oeste." },
+    ...FILES, "sources/own/sites/14.json": [record("14", 50, { rules: [entry("fr", both)] })],
+    "translations/de/own.json": { [textId(RULE)]: "Verboten bei Westwind." }, "translations/de/people/own.json": { [textId(both)]: byPerson("Der Verein muss zustimmen.") },
+    "translations/pt-BR/own.json": { [textId(RULE)]: "Proibido com vento oeste." },
   });
-  const { dir, json, errors } = await published(t, root);
-  assert.deepEqual(await errors(), []);
-  const { archive, archives } = await json("all/manifest.json");
-  assert.deepEqual(archives.map(({ lang, path: file }) => [lang, file]), [["en", "with-english.zip"], ["de", "with-german.zip"], ["pt-BR", "with-portuguese-br.zip"]]);
-  assert.deepEqual({ lang: "en", ...archive }, archives[0]);
-  assert.equal((await json("own/manifest.json")).archives, undefined);
-  const places = JSON.parse(readZip(await readFile(path.join(dir, "v2/all/with-german.zip"))).get("launches.geojson")).features;
-  assert.deepEqual(places.find(({ id }) => id === "own:13").properties.texts.warnings[0].machineTranslations, { de: "Verboten bei Westwind." });
+  const built = await published(t, root);
+  assert.deepEqual(await built.errors(), []);
+  const at = (file) => path.join(built.dir, "v2/all", file);
+  const manifest = await built.json("all/manifest.json");
+  assert.deepEqual(manifest.translations.map(({ lang, file }) => [lang, file.path]), [["de", "translations/de.json"], ["pt-BR", "translations/pt-BR.json"]]);
+  assert.deepEqual((await built.json("own/manifest.json")).translations.map(({ file }) => file), [undefined, undefined]);
+  assert.deepEqual(await built.json("all/translations/de.json"), {
+    lang: "de", translations: { [textId(both)]: "Der Verein muss zustimmen." }, machineTranslations: { [textId(RULE)]: "Verboten bei Westwind." },
+  });
+  const files = readZip(await readFile(at(manifest.fullArchive.path)));
+  assert.deepEqual([...files.keys()], ["launches.geojson", "landings.geojson", "translations/de.json", "translations/pt-BR.json", "LICENSE.txt", "NOTICE.txt"]);
+  for (const [name, content] of files) assert.equal(content, await readFile(at(name), "utf8"), name);
 
-  const manifest = await json("all/manifest.json");
-  const errorsWith = async (changed) => {
-    await writeFile(path.join(dir, "v2/all/manifest.json"), formatJson({ ...manifest, ...changed }));
-    return (await errors()).join();
+  // With its right hash in the manifest the check still finds what does not fit.
+  const errorsWith = async (file, content, entryOf) => {
+    const original = await readFile(at(file));
+    const changed = structuredClone(manifest);
+    Object.assign(entryOf(changed), { bytes: Buffer.byteLength(content), sha256: sha256(content) });
+    await writeFile(at(file), content);
+    await writeFile(at("manifest.json"), formatJson(changed));
+    const errors = (await built.errors()).join();
+    await writeFile(at(file), original);
+    return errors;
   };
-  assert.match(await errorsWith({ archives: archives.slice(0, 2) }), /archives for other languages than its translations/u);
-  assert.match(await errorsWith({ archive: { ...archive, bytes: 1 } }), /archive is not the English one/u);
-  assert.match(await errorsWith({ archives: [archives[0], { ...archives[2], lang: "de" }, { ...archives[1], lang: "pt-BR" }] }), /with-portuguese-br\.zip has other launches or translations/u);
+  const other = `${JSON.stringify({ lang: "de", machineTranslations: { [textId(RULE)]: "Erlaubt." } })}\n`;
+  assert.match(await errorsWith("translations/de.json", other, ({ translations }) => translations[0].file), /translations\/de\.json has other translations than the files by area[^]*has another translations\/de\.json than the set/u);
+  files.delete("translations/pt-BR.json");
+  assert.match(await errorsWith("with-translations.zip", zipOf(files), ({ fullArchive }) => fullArchive), /with-translations\.zip has other files than the set/u);
 });
 
 test("how much is translated counts the texts that need it, and is whole only when nothing is missing", () => {
@@ -365,8 +379,7 @@ test("the archive, the page and the examples of the documents show the same for 
     assert.deepEqual(shown, expected);
   }
 
-  const forGerman = exampleOf(await readFile(path.join(dir, "llms.txt"), "utf8"), 'const lang = "de";');
-  const { features } = await run(`${forGerman.replace('"de"', '"en"')}\nexport { features };`);
+  const { features } = await run(`${exampleOf(await readFile(path.join(dir, "llms.txt"), "utf8"), "const get =")}\nexport { features };`);
   assert.deepEqual(inCases(features).map(({ translation }) => translation), expected);
 
   const load = translationLoader(fetched);
