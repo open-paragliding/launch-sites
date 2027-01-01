@@ -46,6 +46,15 @@
         "text": {"always": true, "type": "string"}
       }
     },
+    "outdatedTranslation": {
+      "type": "object",
+      "fields": {
+        "text": {"always": true, "type": "string"},
+        "original": {"always": true, "type": "string"},
+        "originalLang": {"type": "string"},
+        "by": {"always": true, "type": "string", "values": ["person", "machine"]}
+      }
+    },
     "position": {
       "type": "object",
       "fields": {
@@ -612,7 +621,8 @@
         "fields": {
           "lang": {"always": true, "type": "string"},
           "translations": {"type": "map", "of": {"type": "string"}},
-          "machineTranslations": {"type": "map", "of": {"type": "string"}}
+          "machineTranslations": {"type": "map", "of": {"type": "string"}},
+          "outdatedTranslations": {"type": "map", "of": {"ref": "outdatedTranslation"}}
         }
       }
     },
@@ -625,7 +635,8 @@
         "fields": {
           "lang": {"always": true, "type": "string"},
           "translations": {"type": "map", "of": {"type": "string"}},
-          "machineTranslations": {"type": "map", "of": {"type": "string"}}
+          "machineTranslations": {"type": "map", "of": {"type": "string"}},
+          "outdatedTranslations": {"type": "map", "of": {"ref": "outdatedTranslation"}}
         }
       }
     },

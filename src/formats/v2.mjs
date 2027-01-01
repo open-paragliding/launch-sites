@@ -180,9 +180,10 @@ export function translatedPlaces(places, lang, translations) {
 }
 
 /** The translations of all texts of a set into a language, by their ids, as in a file of an area. */
-function wholeTranslation(set, lang, translations) {
+function wholeTranslation(set, lang, translations, former) {
   const ids = new Set(KINDS.flatMap((kind) => set[kind]).flatMap(({ texts = {} }) => Object.values(texts).flat()).map(({ id }) => id));
-  return fileText(lang, [...translations].filter(([id]) => ids.has(id)));
+  const ofSet = (entries) => [...entries].filter(([id]) => ids.has(id));
+  return fileText(lang, ofSet(translations), ofSet(former));
 }
 
 /**
@@ -206,7 +207,7 @@ export function buildFiles(given, { sourceCommit, translations = buildTranslatio
       ["LICENSE.txt", licence],
       ["NOTICE.txt", notice],
     ]));
-    for (const { lang } of languages) whole.set(`${TRANSLATIONS}/${lang}.json`, wholeTranslation(set, lang, translations.translationsInto(lang)));
+    for (const { lang } of languages) whole.set(`${TRANSLATIONS}/${lang}.json`, wholeTranslation(set, lang, translations.translationsInto(lang), translations.formerInto(lang, keys)));
     fullArchive = zipOf(new Map([
       ...KINDS.map((kind) => [`${kind}.geojson`, (kind === "launches" ? launches : landings).files.get(`${kind}.geojson`)]),
       ...whole,

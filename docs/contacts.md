@@ -21,13 +21,16 @@ mean that the person agrees to its publication here.
 - **In the stored records of ParaglidingEarth:** ask ParaglidingEarth to change its record. The next import that is
   merged takes the change over.
 
-The next publication is without it. The history of git, closed pull requests and the copies of others keep what was
+The next publication is without it. The former version of a changed text can be published with its
+[outdated translation](v2/format.md#outdated-translations), but not where the text was taken out, or something of it was only taken out or replaced by a note. If a
+name is still there after another change, open an issue too. The history of git, closed pull requests and the copies of others keep what was
 published before.
 
 For maintainers: a contact in a text is hidden as [described below](#when-the-check-finds-a-contact), a name by the
 lists in [`src/model/pge.mjs`](../src/model/pge.mjs) and [`src/sources/ffvl.mjs`](../src/sources/ffvl.mjs). One in
 `contacts` can also be deleted from the record in `sources/own/` or its entry in `corrections/`; then delete the issue
 that gave it too, after closing its pull request if that is still open.
+Then search `translations/` for it, also in the pull request that changes the text: delete the entry in `outdated/` that has it, and the translation with the same id.
 
 ## What is shown and what is hidden
 

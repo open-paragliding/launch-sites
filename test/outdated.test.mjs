@@ -6,6 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
+import { buildSite, writeSite } from "../src/build-site.mjs";
+import { checkSite } from "../src/check-build.mjs";
 import { deliver, writeWork } from "../src/contributed.mjs";
 import { proposeContribution } from "../src/contribution-pull-request.mjs";
 import { importSource } from "../src/import.mjs";
@@ -14,10 +16,11 @@ import { makeSets, readSources } from "../src/pipeline.mjs";
 import { formatJson, readJson } from "../src/source.mjs";
 import * as pge from "../src/sources/pge.mjs";
 import { idInLanguage, idOfWords } from "../src/text-files.mjs";
+import { sha256 } from "../src/tiles.mjs";
 import { checkTranslations, readTranslations } from "../src/translations.mjs";
-import { buildTranslations } from "../src/formats/translations.mjs";
 import { addLanguages } from "../src/update-languages.mjs";
 import { addTranslations, missingTranslations, readState, recordSince, unusedTranslations } from "../src/update-translations.mjs";
+import { readZip } from "../src/zip.mjs";
 import { geoJson, repository, site } from "./sites.mjs";
 
 const OLD = "Interdit par vent d'ouest.";
@@ -31,7 +34,7 @@ const idOf = (text, lang = "fr") => idInLanguage({ lang, text });
 const byPerson = (text) => ({ text, date: "2027-01-15", issue: 7 });
 const record = (id, texts) => ({
   id, place: "launch", lat: 48, lon: Number(id), observed: "2026-08-15", issue: Number(id),
-  texts: Object.fromEntries(Object.entries(texts).map(([topic, list]) => [topic, [list].flat().map((text) => ({ source: "own", lang: "fr", text, ...text }))])),
+  texts: Object.fromEntries(Object.entries(texts).map(([topic, list]) => [topic, [list].flat().map((text) => ({ source: "own", lang: "fr", ...(typeof text === "string" ? { text } : text) }))])),
 });
 const fileOf = (id) => `sources/own/sites/${id}.json`;
 const placesOf = (places) => Object.fromEntries(Object.entries(places).map(([id, texts]) => [fileOf(id), [record(id, texts)]]));
@@ -48,6 +51,18 @@ async function change(root, places, writer = "own") {
 const recorded = (root, writer = "own") => readJson(path.join(root, OUTDATED, `${writer}.json`)).catch(({ code }) => code);
 const outdatedIn = async (root) => (await readState(root, "de")).outdated;
 const errorsIn = async (root) => [...(await checkTranslations(root, ["pge", "own"])), ...(await checkOutdated(root, "de", await readSources(root))).errors];
+/** Builds and checks the site. `published` are the outdated translations into German by the new id, the same in the files by area and that of the language. */
+async function build(root) {
+  const input = await readSources(root);
+  const dir = path.join(root, "build");
+  await writeSite(dir, buildSite({ sets: makeSets(input), stored: await readTranslations(root, input.sources) }));
+  const json = (file) => readJson(path.join(dir, "v2", file));
+  const errors = async () => (await checkSite(dir, await readJson(path.join(root, "sets.json")))).errors;
+  assert.deepEqual(await errors(), []);
+  const whole = await json("all/translations/de.json").catch(() => ({}));
+  return { dir, json, errors, whole, published: whole.outdatedTranslations };
+}
+const publishedIn = async (root) => (await build(root)).published;
 async function temporary(t) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "launch-sites-outdated-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -91,10 +106,8 @@ test("a translation by a person stays until it is bound to the new text or taken
     `${idOf(OLD)}  by a person, 2027-01-15, issue 7  own:12 rules\nwas: (fr) ${OLD}\nnow ${idOf(NEW)}: (fr) ${NEW}\nnow ${idOf(OTHER)}: (fr) ${OTHER}\ntranslation: ${GERMAN}\n`,
     "Outdated translations into de: 1 by people and 0 by machines",
   ]);
-  // Nothing of it is published.
-  const input = await readSources(root);
-  const { files } = buildTranslations(makeSets(input), await readTranslations(root, input.sources));
-  assert.doesNotMatch([...files.values()].join(), new RegExp(`${idOf(OLD)}|${GERMAN}`, "u"));
+  // The new texts have translations, so it is not published.
+  assert.doesNotMatch(JSON.stringify((await build(root)).whole), new RegExp(`${idOf(OLD)}|${GERMAN}|outdated`, "u"));
 
   await assert.rejects(keepTranslation(root, "de", idOf(OLD), "0".repeat(16)), /no text/u);
   await assert.rejects(keepTranslation(root, "de", idOf(NEW), idOf(OTHER)), /still there/u);
@@ -119,6 +132,157 @@ test("a machine starts from the translation of a person before that of a machine
   assert.deepEqual(choose(wanted[0]), { text: "Bei Ostwind verboten.", isByPerson: false });
   assert.deepEqual(outdated.map((entry) => [entry.id, entry.now.map((it) => it.id)]), [[idOf(OLD), [id]]]);
   assert.deepEqual(await readJson(path.join(root, PEOPLE)), { [idOf(OLD)]: byPerson(GERMAN) });
+});
+
+test("until the new text has a translation, the former one is published in a list of its own, and counts nowhere", async (t) => {
+  const root = await repository(t, { ...placesOf({ 12: { rules: OLD, access: OTHER } }), [MACHINE]: Object.fromEntries([[idOf(OLD), GERMAN], [idOf(OTHER), "Parkplatz"]].sort()), "translations/en/own.json": { [idOf(OLD)]: "Forbidden in west wind." } });
+  assert.equal(await publishedIn(root), undefined);
+  await change(root, { 12: { rules: NEW, access: OTHER } });
+  const former = { text: GERMAN, original: OLD, by: "machine" };
+  const { dir, json, errors, whole } = await build(root);
+  assert.deepEqual(whole, { lang: "de", machineTranslations: { [idOf(OTHER)]: "Parkplatz" }, outdatedTranslations: { [idOf(NEW)]: former } });
+  const index = await json("translations/de/index.json");
+  assert.deepEqual([index.files[0].count, await json(`translations/de/${index.files[0].path}`)], [1, whole]);
+  // A file can have only outdated ones.
+  assert.deepEqual((await json("translations/en/index.json")).files.map(({ count }) => count), [0]);
+  assert.match(await readFile(path.join(dir, "llms.txt"), "utf8"), /German, `de`, 50 % translated/u);
+  const archive = readZip(await readFile(path.join(dir, "v2/all/with-english.zip")));
+  assert.doesNotMatch([...archive.values()].join(), /Forbidden|utdatedTranslations/u);
+
+  // Only the reader who asks for it gets it, from the example of the document.
+  const [, code] = (await readFile(new URL("../docs/v2/format.md", import.meta.url), "utf8")).match(/```js\n(const json = [^]*?)```/u);
+  const { textFor } = await import(`data:text/javascript,${encodeURIComponent(`${code}\nexport { textFor };`)}`);
+  const lists = [{ lang: "de", people: {}, machine: whole.machineTranslations, outdated: whole.outdatedTranslations }];
+  const entry = { id: idOf(NEW), lang: "fr", text: NEW };
+  assert.deepEqual(textFor(entry, ["de"], lists), { lang: "fr", text: NEW });
+  assert.deepEqual(textFor(entry, ["de"], lists, true), { lang: "de", text: GERMAN, isMachine: true, isOutdated: true });
+
+  // The check of the build, with the right hashes up to the manifests.
+  const errorsWith = async (outdatedTranslations) => {
+    const put = async (file, content) => {
+      await writeFile(path.join(dir, "v2", file), formatJson(content));
+      return { bytes: Buffer.byteLength(formatJson(content)), sha256: sha256(formatJson(content)) };
+    };
+    const line = { ...index.files[0], ...(await put(`translations/de/${index.files[0].path}`, { ...whole, outdatedTranslations })) };
+    const listed = await put("translations/de/index.json", { ...index, files: [line] });
+    for (const set of ["own", "all"]) {
+      const manifest = await json(`${set}/manifest.json`);
+      Object.assign(manifest.translations.find(({ lang }) => lang === "de").index, listed);
+      await put(`${set}/manifest.json`, manifest);
+    }
+    return (await errors()).join("\n");
+  };
+  assert.match(await errorsWith({}), /has an empty list[^]*de\.json has other translations/u);
+  assert.match(await errorsWith({ [idOf(OTHER)]: former }), /in two of its lists/u);
+  assert.match(await errorsWith({ [idOf(OLD)]: former }), /of texts that own does not have/u);
+  const contact = await errorsWith({ [idOf(NEW)]: { ...former, original: `${OLD} Tel. +43 660 0100100` } });
+  assert.match(contact, new RegExp(`contact data in the outdated translation for ${idOf(NEW)}`, "u"));
+  assert.doesNotMatch(contact, /660/u);
+
+  await addTranslations(root, "de", [{ id: idOf(NEW), text: "Bei Ostwind verboten." }]);
+  assert.equal(await publishedIn(root), undefined);
+});
+
+test("one former translation is published for a text: by a person before a machine, and only for the text that took its place", async (t) => {
+  const nearer = "Interdit par vent d'est !";
+  const start = { ...placesOf({ 12: { rules: [OLD, nearer] } }), [PEOPLE]: { [idOf(OLD)]: byPerson(GERMAN) }, [MACHINE]: { [idOf(nearer)]: "Maschine" } };
+  const both = await repository(t, start);
+  await change(both, { 12: { rules: NEW } });
+  assert.deepEqual(await publishedIn(both), { [idOf(NEW)]: { text: GERMAN, original: OLD, by: "person" } });
+
+  // The most similar of two new texts gets it. When that is translated, the other one still does not.
+  const [north, longer] = ["Interdit par vent du nord.", "Interdit par vent d'ouest !"];
+  const two = await repository(t, { ...placesOf({ 12: { rules: OLD } }), [PEOPLE]: { [idOf(OLD)]: byPerson(GERMAN) } });
+  await change(two, { 12: { rules: [north, longer] } });
+  assert.deepEqual(Object.keys(await publishedIn(two)), [idOf(longer)]);
+  await addTranslations(two, "de", [{ id: idOf(longer), text: "Maschine" }]);
+  assert.equal(await publishedIn(two), undefined);
+
+  for (const [name, texts] of Object.entries({ gone: { access: OTHER }, "too different": { rules: "Atterrissage en juin seulement." }, "in the language itself": { rules: { lang: "de", text: NEW } } })) {
+    const root = await repository(t, { ...placesOf({ 12: { rules: OLD } }), [PEOPLE]: { [idOf(OLD)]: byPerson(GERMAN) } });
+    await change(root, { 12: texts });
+    assert.equal(await publishedIn(root), undefined, name);
+  }
+});
+
+test("a text at two places that changes differently gives its translation to both, and each source has only its own former texts", async (t) => {
+  const one = "Interdit par vent du nord-ouest.";
+  const root = await repository(t, { ...placesOf({ 12: { rules: OLD }, 13: { rules: OLD }, 14: { rules: OTHER } }), [MACHINE]: { [idOf(OLD)]: GERMAN } });
+  await change(root, { 12: { rules: NEW }, 13: { rules: one } });
+  const former = { text: GERMAN, original: OLD, by: "machine" };
+  assert.deepEqual(await publishedIn(root), Object.fromEntries([NEW, one].map((text) => [idOf(text), former])));
+
+  // The new text is in two sources, and only in one of them it took the place of another.
+  const pge = await repository(t, {
+    ...placesOf({ 12: { rules: OLD } }), [MACHINE]: { [idOf(OLD)]: GERMAN },
+    "sources/paraglidingearth/sites/at.json": [site("1", 47, 11, { flight_rules: NEW })], "languages/pge.json": { [idOfWords(NEW)]: "fr" },
+  });
+  await change(pge, { 12: { rules: NEW } });
+  const { json } = await build(pge);
+  assert.deepEqual((await json("translations/de/index.json")).files.map(({ source }) => source), ["own"]);
+});
+
+test("a new text without a language has the former translation too, with the language of its original", async (t) => {
+  const root = await repository(t, { ...placesOf({ 12: { rules: OLD } }), [MACHINE]: { [idOf(OLD)]: GERMAN } });
+  await change(root, { 12: { rules: { lang: "und", text: NEW } } });
+  assert.deepEqual(await publishedIn(root), { [idOf(NEW, "und")]: { text: GERMAN, original: OLD, originalLang: "fr", by: "machine" } });
+});
+
+test("what was taken out of a text does not come back with its former translation, also not after the next change", async (t) => {
+  const named = "Demander a Paul Muster avant de voler ici.";
+  for (const [name, text] of Object.entries({ "taken out": "Demander avant de voler ici.", "with a note": "Demander a [private name removed, see the source record] avant de voler ici." })) {
+    const root = await repository(t, { ...placesOf({ 12: { rules: named } }), [PEOPLE]: { [idOf(named)]: byPerson("Paul Muster fragen.") } });
+    await change(root, { 12: { rules: text } }, "7");
+    assert.equal((await recorded(root, "7"))[idOf(named)].isPrivate, true, name);
+    assert.equal(await publishedIn(root), undefined, name);
+    await change(root, { 12: { rules: text.replace("voler", "décoller") } });
+    assert.deepEqual([await publishedIn(root), await errorsIn(root)], [undefined, []], name);
+  }
+  // The name was in two versions, and goes with the second: the record of the first is in the file of another writer.
+  const second = named.replace("voler", "décoller");
+  const root = await repository(t, { ...placesOf({ 12: { rules: named } }), [PEOPLE]: { [idOf(named)]: byPerson("Paul Muster fragen.") } });
+  await change(root, { 12: { rules: second } }, "7");
+  assert.equal(Object.keys(await publishedIn(root)).length, 1);
+  await change(root, { 12: { rules: second.replace("a Paul Muster ", "") } });
+  assert.equal(await publishedIn(root), undefined);
+  // The mark is in the file of the step alone, so that it conflicts with no other open pull request.
+  assert.deepEqual([(await recorded(root, "7"))[idOf(named)].isPrivate, (await recorded(root))[idOf(named)].isPrivate], [undefined, true]);
+  await change(root, { 12: { rules: "Demander avant de décoller là." } });
+  assert.deepEqual([await publishedIn(root), await errorsIn(root)], [undefined, []]);
+
+  // The same for a machine, whose record did not count any more when the name was taken out.
+  const machine = await repository(t, { ...placesOf({ 12: { rules: named } }), [MACHINE]: { [idOf(named)]: "Paul Muster fragen." } });
+  await change(machine, { 12: { rules: second } }, "repair");
+  await addTranslations(machine, "de", [{ id: idOf(second), text: "Vor dem Start Paul Muster fragen." }]);
+  await change(machine, { 12: { rules: second.replace("a Paul Muster ", "") } });
+  await change(machine, { 12: { rules: "Demander avant de décoller là." } });
+  assert.deepEqual([(await recorded(machine))[idOf(named)].isPrivate, await publishedIn(machine)], [true, undefined]);
+
+  // The whole text goes, alone or beside another one, or for one that is too different, and comes back without the name.
+  for (const [name, [before, between]] of Object.entries({
+    alone: [named, undefined], "beside another": [[named, OTHER], OTHER], "beside a similar one": [[named, second], second], different: [named, OTHER],
+  })) {
+    const whole = await repository(t, { ...placesOf({ 12: { rules: before, access: OTHER } }), [PEOPLE]: { [idOf(named)]: byPerson("Paul Muster fragen.") } });
+    await change(whole, { 12: { ...(between && { rules: between }), access: OTHER } });
+    assert.deepEqual([(await recorded(whole))[idOf(named)].isPrivate, await publishedIn(whole)], [true, undefined], name);
+    await change(whole, { 12: { rules: "Demander au club avant de voler ici.", access: OTHER } });
+    assert.deepEqual([await publishedIn(whole), (await outdatedIn(whole)).length, await errorsIn(whole)], [undefined, 1, []], name);
+  }
+
+  // The text with the name is at two places, and goes at one after the other. A former version of it is recorded for the first.
+  const twice = await repository(t, { ...placesOf({ 12: { rules: named }, 13: { rules: second } }), [PEOPLE]: { [idOf(named)]: byPerson("Paul Muster fragen.") } });
+  await change(twice, { 12: { rules: second } });
+  await change(twice, { 12: { rules: "Demander avant de décoller ici." } });
+  assert.equal(await publishedIn(twice), undefined);
+  await change(twice, { 13: { rules: "Demander avant de décoller ici." } });
+  assert.deepEqual([await publishedIn(twice), await errorsIn(twice)], [undefined, []]);
+
+  // A record without the mark, as one from before there was any.
+  const unmarked = await repository(t, {
+    ...placesOf({ 12: { rules: named.replace("a Paul Muster ", "") } }), [PEOPLE]: { [idOf(named)]: byPerson("Paul Muster fragen.") },
+    [`${OUTDATED}/own.json`]: { [idOf(named)]: { lang: "fr", text: named, places: ["own:12 rules"], by: "person" } },
+  });
+  assert.equal(await publishedIn(unmarked), undefined);
 });
 
 test("each changed text of a topic starts from its own old one, also beside one by a person", async (t) => {
