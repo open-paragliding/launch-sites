@@ -1,17 +1,19 @@
-// Builds the snapshot for Cloudbase Predictor from a source folder in the form of ParaglidingEarth: tiles of 2x2 degrees,
-// manifest.json and the name index names.tsv. That project runs this command and publishes the files itself, see
-// docs/data.md. The same data gives the same bytes.
+// Format 1, docs/v1/format.md: the records of ParaglidingEarth as they are, in tiles of 2x2 degrees with manifest.json and the name
+// index names.tsv. NOT IN USE: nothing calls this script, it is kept for reference. It was made for Cloudbase Predictor for
+// Android up to 1.12.1, which now gets a frozen copy from that project. The same data gives the same bytes.
 //
-// Usage: node src/build.mjs <source folder> <output folder>
+// Usage: node src/formats/v1.mjs <source folder> <output folder>
 
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { buildNameIndex, NAME_INDEX_PATH } from "./name-index.mjs";
-import { formatJson, readSource } from "./source.mjs";
-import { buildTiles, TILE_SIZE_DEGREES } from "./tiles.mjs";
+import { buildNameIndex, NAME_INDEX_PATH } from "../name-index.mjs";
+import { formatJson, IMPORT_FILE, readJson, readSiteFiles, SOURCE_FILE } from "../source.mjs";
+import { buildTiles, TILE_SIZE_DEGREES } from "../tiles.mjs";
+
+const SETS_FILE = fileURLToPath(new URL("../../sets.json", import.meta.url));
 
 /** The form of a site in a tile. */
 function featureOf({ id, latitude, longitude, ...properties }) {
@@ -25,11 +27,12 @@ export function buildFiles({ dataset, sites }) {
     // The published tiles order the ids as texts: "10" comes before "9".
     compare: (a, b) => (a.id < b.id ? -1 : 1),
     textOf: (features) => formatJson({ features }),
+    folder: "tiles",
+    countName: "siteCount",
   });
   const source = { name: dataset.name, license: dataset.license };
-  const nameIndex = buildNameIndex(tiles.sites, source);
+  const nameIndex = buildNameIndex(tiles.sites, source, { title: "launch-site-names", path: NAME_INDEX_PATH });
   const manifest = {
-    // Of the snapshot, not of the published format.
     schemaVersion: 1,
     datasetId: tiles.datasetId,
     generatedAt: dataset.generatedAt,
@@ -54,9 +57,18 @@ export async function writeFiles(outputDir, files) {
   }
 }
 
+/** Reads the folder of ParaglidingEarth. */
+async function readSource(dir) {
+  const { name, grants } = await readJson(path.join(dir, SOURCE_FILE));
+  const { licences } = await readJson(SETS_FILE);
+  const { dataDate } = await readJson(path.join(dir, IMPORT_FILE));
+  const sites = [...(await readSiteFiles(dir)).values()].flatMap((text) => JSON.parse(text));
+  return { dataset: { name, license: licences[grants[0].licence].name, generatedAt: dataDate }, sites };
+}
+
 async function main() {
   const [sourceDir, outputDir] = process.argv.slice(2);
-  if (!sourceDir || !outputDir) throw new Error("Usage: node src/build.mjs <source folder> <output folder>");
+  if (!sourceDir || !outputDir) throw new Error("Usage: node src/formats/v1.mjs <source folder> <output folder>");
   const source = await readSource(sourceDir);
   const files = buildFiles(source);
   await writeFiles(outputDir, files);

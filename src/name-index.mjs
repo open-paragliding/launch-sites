@@ -29,7 +29,7 @@ function cleanText(value) {
  * @param path where the file is published
  * @returns `{ text, entry }`, where `entry` is the manifest's `nameIndex` value
  */
-export function buildNameIndex(features, source, { title = "launch-site-names", path = NAME_INDEX_PATH } = {}) {
+export function buildNameIndex(features, source, { title, path }) {
   const rows = [];
   for (const { id, geometry, properties } of features) {
     const name = cleanText(properties.name);

@@ -1,4 +1,4 @@
-// The folders of the sources: source.json, import.json, for ParaglidingEarth dataset.json, and the sites in sites/.
+// The folders of the sources: source.json, import.json, and the sites in sites/.
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -9,7 +9,6 @@ export const SOURCES_DIR = fileURLToPath(new URL("../sources", import.meta.url))
 export const SOURCE_FILE = "source.json";
 /** Written by the import: date of the data and what the last import changed. */
 export const IMPORT_FILE = "import.json";
-export const DATASET_FILE = "dataset.json";
 export const SITES_FOLDER = "sites";
 /** Holds the sites whose country code is not two letters. */
 export const NO_COUNTRY_FILE = "no-country.json";
@@ -52,13 +51,6 @@ export async function readSiteFiles(dir, encoding = "utf8") {
   const files = new Map();
   for (const name of names.sort()) files.set(name, await readFile(path.join(folder, name), encoding));
   return files;
-}
-
-/** Reads a source folder. Returns `{ dataset, sites }`, the sites of all countries in one list. */
-export async function readSource(dir) {
-  const dataset = await readJson(path.join(dir, DATASET_FILE));
-  const files = await readSiteFiles(dir);
-  return { dataset, sites: [...files.values()].flatMap((text) => JSON.parse(text)) };
 }
 
 /** Loads the adapter of a source, `src/sources/<key>.mjs`. */

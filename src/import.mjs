@@ -1,7 +1,6 @@
 // Imports a source: downloads its answer, checks it, compares it with the stored sites and writes sites/ and
-// import.json, for ParaglidingEarth also the date in dataset.json. It removes the corrections that the source has taken
-// over from corrections/<key>.json. When it does not tell the language of such a text, the one that a person has told goes
-// into languages/<key>.json. The translations whose text has changed are recorded, see src/outdated.mjs.
+// import.json. It removes the corrections that the source has taken over from corrections/<key>.json. When it does not tell
+// the language of such a text, the one that a person has told goes into languages/<key>.json. The translations whose text has changed are recorded, see src/outdated.mjs.
 //
 // Usage: node src/import.mjs <key> [--from <file with a raw answer>] [--summary <file for a Markdown summary>]
 //          [--reading <file for the list of what a person should read>]
@@ -29,12 +28,11 @@ import { recordErrors, sourceErrors } from "./check-data.mjs";
 import { cleanSites } from "./clean.mjs";
 import { changedTextsOf, readCorrections, splitTaken, writeCorrections } from "./corrections.mjs";
 import { LANGUAGE_FILES } from "./languages.mjs";
-import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges, otherReasons } from "./limits.mjs";
+import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges } from "./limits.mjs";
 import { noteOutdated, tryReadSources } from "./outdated.mjs";
 import { readingList } from "./reading-list.mjs";
 import {
   compareIds,
-  DATASET_FILE,
   formatJson,
   IMPORT_FILE,
   isImported,
@@ -158,14 +156,13 @@ Records with other changes, which touch none of them: ${others.length}
 ${more.map((text) => `\n${text}\n`).join("")}`;
 }
 
-async function writeImport(dir, { files, stored, lastImport, dataset }) {
+async function writeImport(dir, { files, stored, lastImport }) {
   await mkdir(path.join(dir, SITES_FOLDER), { recursive: true });
   for (const [name, text] of files) {
     if (stored.get(name) !== text) await writeFile(path.join(dir, SITES_FOLDER, name), text, "utf8");
   }
   for (const name of stored.keys()) if (!files.has(name)) await rm(path.join(dir, SITES_FOLDER, name));
   await writeFile(path.join(dir, IMPORT_FILE), formatJson(lastImport), "utf8");
-  if (dataset) await writeFile(path.join(dir, DATASET_FILE), formatJson({ ...dataset, generatedAt: lastImport.dataDate }));
 }
 
 /**
@@ -206,7 +203,6 @@ export async function importSource({ root, dir, adapter, answer, fetch = globalT
     limitReasons(kind, comparison, source.limits[kind]),
   );
   const others = otherChanges(storedRecords, records, adapter);
-  reasons.push(...otherReasons(others, source.limits));
   if (!previousImport || stored.size === 0) reasons.unshift("the first import of this source");
 
   const dataDate = date.toISOString();
@@ -229,7 +225,7 @@ export async function importSource({ root, dir, adapter, answer, fetch = globalT
   const inputBefore = root && (await tryReadSources(root));
   const waitingBefore = root && (await waitingTexts(root, inputBefore));
   if (Object.keys(languages).length > 0) await putEntries(root, LANGUAGE_FILES, adapter.key, languages);
-  await writeImport(dir, { files, stored, lastImport, dataset: await readJsonIfExists(path.join(dir, DATASET_FILE)) });
+  await writeImport(dir, { files, stored, lastImport });
   if (taken.length > 0) await writeCorrections(root, adapter.key, kept);
   const inputAfter = root && (await tryReadSources(root));
   return {

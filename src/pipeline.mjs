@@ -6,8 +6,7 @@
 //   src/build-site.mjs calls both, puts the translations into files of their own (8, src/formats/translations.mjs), joins the same
 //                 texts of several sources (joinTexts in src/merge.mjs) and writes the files (9).
 //
-// The records come from the weekly import, src/import.mjs. The snapshot for Cloudbase Predictor has
-// them as they are and takes no part in this: src/build.mjs.
+// The records come from the weekly import, src/import.mjs.
 
 import path from "node:path";
 

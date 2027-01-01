@@ -18,7 +18,7 @@ function countOf(files) {
 }
 
 /** Checks a source folder with the given files in sites/; a text or bytes are written as they are. */
-async function errorsOf(t, files, { dataset = DATASET, source = SOURCE, lastImport = {}, adapter = pge } = {}) {
+async function errorsOf(t, files, { source = SOURCE, lastImport = {}, adapter = pge } = {}) {
   const parent = await mkdtemp(path.join(os.tmpdir(), "launch-sites-data-"));
   t.after(() => rm(parent, { recursive: true, force: true }));
   const dir = path.join(parent, adapter.folder);
@@ -26,7 +26,6 @@ async function errorsOf(t, files, { dataset = DATASET, source = SOURCE, lastImpo
   const importJson = { dataDate: DATASET.generatedAt, recordCount: countOf(files), launches: NUMBERS, landings: NUMBERS, ...lastImport };
   await writeFile(path.join(dir, "source.json"), formatJson(source));
   await writeFile(path.join(dir, "import.json"), formatJson(importJson));
-  if (dataset) await writeFile(path.join(dir, "dataset.json"), formatJson(dataset));
   for (const [name, content] of Object.entries(files)) {
     await writeFile(path.join(dir, "sites", name), Array.isArray(content) ? formatJson(content) : content);
   }
@@ -104,11 +103,7 @@ test("invalid UTF-8 is found", async (t) => {
 
 test("the metadata files are checked", async (t) => {
   const files = { "at.json": [site("1", 47, 11)] };
-  assert.deepEqual(await errorsOf(t, files, { dataset: { ...DATASET, license: "", generatedAt: "today" } }), [
-    'dataset.json has an invalid license',
-    'dataset.json has an invalid generatedAt',
-    "import.json and dataset.json have different dates",
-  ]);
+  assert.deepEqual(await errorsOf(t, files, { lastImport: { dataDate: "today" } }), ["import.json has an invalid dataDate"]);
   const { maxRemoved: _maxRemoved, ...landings } = SOURCE.limits.landings;
   const source = { ...SOURCE, limits: { ...SOURCE.limits, landings }, fetch: { ...SOURCE.fetch, schedule: "daily" } };
   assert.deepEqual(await errorsOf(t, files, { source, lastImport: { recordCount: 2 } }), [
@@ -142,7 +137,7 @@ test("a source of another form is checked by its adapter", async (t) => {
   };
   const place = (id, changes) => ({ id, area: "n40", lat: 47, lon: 11, name: "Hill", ...changes });
   const files = { "n40.json": [place("n1"), place("n2", { name: "" }), place("n3", { lat: 91 }), place("w 4")] };
-  const errors = await errorsOf(t, files, { adapter, dataset: null, source: { ...SOURCE, key: "test" } });
+  const errors = await errorsOf(t, files, { adapter, source: { ...SOURCE, key: "test" } });
   assert.deepEqual(errors, [
     "sites/n40.json: site n2 has no name",
     "sites/n40.json: site n3 has no valid position",

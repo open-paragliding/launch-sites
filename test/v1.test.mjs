@@ -5,7 +5,7 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promise
 import os from "node:os";
 import path from "node:path";
 
-import { buildFiles, writeFiles } from "../src/build.mjs";
+import { buildFiles, writeFiles } from "../src/formats/v1.mjs";
 import { DATASET, LANDING, site } from "./sites.mjs";
 
 const SITES = [
