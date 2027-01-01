@@ -11,9 +11,9 @@
 //
 // For the outdated translations, whose text has changed, also those by people, see src/outdated.mjs:
 //        node src/update-translations.mjs outdated <lang>                lists them: what the text was, what it is now, the translation
-//        node src/update-translations.mjs keep <lang> <old id> <new id>  binds one to the new text, where it is still right
+//        node src/update-translations.mjs keep <lang> <old id> <new id>  binds one by a person to the new text, where it is still right
 //        node src/update-translations.mjs record <folder>                records them after a change by hand or of a script; the folder is
-//                                                                        a checkout from before it
+//                                                                        a checkout of the commit before it
 //
 // For the translations of other people, see src/contributed.mjs. The folders are outside the repository, a new one each time:
 //        node src/update-translations.mjs parts <lang>                              lists what is left in the sixteen big parts
@@ -29,7 +29,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { numberDifferences } from "./compare-translations.mjs";
 import { deliver, listParts, unusedContributed, writeReview, writeWork } from "./contributed.mjs";
 import { cleanText, wordsOf } from "./model.mjs";
-import { formerOf, keepTranslation, outdatedLines, outdatedNote, readOutdated, recordOutdated, tidyOutdated } from "./outdated.mjs";
+import { formerOf, keepTranslation, outdatedLines, outdatedNote, readOutdated, recordOutdated, REPAIR } from "./outdated.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
 import { addEntries, missingEntries, runCommand, unusedEntries } from "./text-files.mjs";
 import { hasOtherContact } from "./translation-texts.mjs";
@@ -41,7 +41,7 @@ async function stateOf(root, lang, input) {
   const stored = await readLanguage(root, lang, input.sources);
   const outdated = await readOutdated(root, lang, input, stored);
   const { machine, contributed } = stored;
-  return { input, sources: input.sources, stored: machine, contributed, outdated, former: formerOf(outdated), ...chooseTranslations(makeSets(input), lang, stored) };
+  return { sources: input.sources, stored: machine, contributed, outdated, former: formerOf(outdated), ...chooseTranslations(makeSets(input), lang, stored) };
 }
 
 export const readState = async (root, lang) => stateOf(root, lang, await readSources(root));
@@ -61,9 +61,7 @@ export async function addTranslations(root, lang, list) {
   const errors = state.wanted
     .filter(({ id, text }) => given.get(id) && hasOtherContact(given.get(id), text))
     .map(({ id }) => `${id} has a contact that its original does not have`);
-  const unknown = await addEntries(root, machineFiles(lang), state, given, errors);
-  await tidyOutdated(root, lang, state.input);
-  return unknown;
+  return addEntries(root, machineFiles(lang), state, given, errors);
 }
 
 /** Unused is also one whose text has one of its source in this language beside it, or no longer a known language. One that is outdated is still of use. */
@@ -71,9 +69,7 @@ export async function unusedTranslations(root, lang, options) {
   const state = await readState(root, lang);
   const sources = new Set(state.sources.map(({ key }) => key));
   const used = { ...state, wanted: [...state.wanted, ...state.outdated.map(({ id }) => ({ id, sources }))] };
-  const unused = [...(await unusedEntries(root, machineFiles(lang), used, options)), ...(await unusedContributed(root, lang, used, options))];
-  if (options?.isRemoved) await tidyOutdated(root, lang, state.input);
-  return unused;
+  return [...(await unusedEntries(root, machineFiles(lang), used, options)), ...(await unusedContributed(root, lang, used, options))];
 }
 
 /**
@@ -120,7 +116,7 @@ async function batchLines(root, lang, written) {
 export async function recordSince(root, folder) {
   const before = path.resolve(folder);
   const { readSources: readBefore } = await import(pathToFileURL(path.join(before, "src", "pipeline.mjs")).href);
-  return recordOutdated(root, await readBefore(before), await readSources(root));
+  return recordOutdated(root, REPAIR, await readBefore(before), await readSources(root));
 }
 
 /** The commands for outdated translations and for those of other people: the number of their arguments, and what gives the lines to print. */

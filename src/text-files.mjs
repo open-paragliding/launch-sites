@@ -4,8 +4,8 @@
 // language, idInLanguage, and that is the id in the published files too; languages/ tells the language, so there it is only of the
 // words, idOfWords.
 //
-// A kind of these files is `{ folder, others, only, valueErrors }`: `others` names what else is in the folder, `only` the one file of
-// this kind when it is not of a source, `valueErrors` gives what is wrong with one value. The lower half is for the scripts that keep the files up to date.
+// A kind of these files is `{ folder, others, valueErrors }`: `others` names what else is in the folder, `valueErrors` gives
+// what is wrong with one value, for its id. The lower half is for the scripts that keep the files up to date.
 
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -34,7 +34,7 @@ export function textFileErrors(entries, { valueErrors }) {
   return [
     ...(ids.some((id, index) => index > 0 && ids[index - 1] > id) ? ["is not in the order of the ids"] : []),
     ...ids.filter((id) => !/^[\da-f]{16}$/u.test(id)).map((id) => `has an invalid id: ${JSON.stringify(id)}`),
-    ...ids.flatMap((id) => valueErrors(entries[id]).map((error) => `${id} ${error}`)),
+    ...ids.flatMap((id) => valueErrors(entries[id], id).map((error) => `${id} ${error}`)),
   ];
 }
 
@@ -46,8 +46,8 @@ export async function checkTextFiles(root, kind, keys) {
     throw error;
   });
   const errors = [];
-  for (const name of names.filter((it) => (kind.only ? it === kind.only : !["LICENSE.md", ...(kind.others ?? [])].includes(it))).sort()) {
-    if (!kind.only && !keys.some((key) => name === `${key}.json`)) {
+  for (const name of names.filter((it) => !["LICENSE.md", ...(kind.others ?? [])].includes(it)).sort()) {
+    if (!keys.some((key) => name === `${key}.json`)) {
       errors.push(`${name} is not of a source`);
       continue;
     }

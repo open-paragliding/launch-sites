@@ -30,8 +30,7 @@ import { cleanSites } from "./clean.mjs";
 import { changedTextsOf, readCorrections, splitTaken, writeCorrections } from "./corrections.mjs";
 import { LANGUAGE_FILES } from "./languages.mjs";
 import { compareObjects, KINDS, limitReasons, objectsOf, otherChanges, otherReasons } from "./limits.mjs";
-import { noteOutdated } from "./outdated.mjs";
-import { readSources } from "./pipeline.mjs";
+import { noteOutdated, tryReadSources } from "./outdated.mjs";
 import { readingList } from "./reading-list.mjs";
 import {
   compareIds,
@@ -103,9 +102,6 @@ function siteFiles(records, adapter) {
   const sorted = [...sitesByFile].map(([file, sites]) => [file, formatJson(sites.sort((a, b) => compareIds(a.id, b.id)))]);
   return new Map(sorted);
 }
-
-/** What readSources gives; undefined when it fails: the checks of the pull request find that, and it stops no import. */
-const readInput = (root) => readSources(root).catch(() => undefined);
 
 /** The ids of the texts of all sources that wait for a language and for an English translation. A failure stops no import. */
 async function waitingTexts(root, input) {
@@ -230,12 +226,12 @@ export async function importSource({ root, dir, adapter, answer, fetch = globalT
     ...Object.fromEntries(Object.entries(comparisons).map(([kind, comparison]) => [kind, numbersOf(comparison)])),
     ...(changedTexts.length > 0 && { changedTexts }),
   };
-  const inputBefore = root && (await readInput(root));
+  const inputBefore = root && (await tryReadSources(root));
   const waitingBefore = root && (await waitingTexts(root, inputBefore));
   if (Object.keys(languages).length > 0) await putEntries(root, LANGUAGE_FILES, adapter.key, languages);
   await writeImport(dir, { files, stored, lastImport, dataset: await readJsonIfExists(path.join(dir, DATASET_FILE)) });
   if (taken.length > 0) await writeCorrections(root, adapter.key, kept);
-  const inputAfter = root && (await readInput(root));
+  const inputAfter = root && (await tryReadSources(root));
   return {
     outcome: reasons.length === 0 ? "within-limits" : "outside-limits",
     reasons,
@@ -247,7 +243,7 @@ export async function importSource({ root, dir, adapter, answer, fetch = globalT
       others,
       reasons,
       taken,
-      outdated: root && (await noteOutdated(root, inputBefore, inputAfter)),
+      outdated: root && (await noteOutdated(root, adapter.key, inputBefore, inputAfter)),
       waiting: root && waitingText(waitingBefore, await waitingTexts(root, inputAfter)),
     }),
     reading: readingList(cleanBefore, cleanAfter, corrections, adapter.key, previousImport?.changedTexts),

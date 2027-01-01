@@ -2,7 +2,8 @@
 // unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/,
 // languages/, translations/, contributions/, the decisions about duplicates and the minimum numbers in sets.json; readSources stops at contact data in a text.
 //
-// Usage: node src/check-data.mjs [<source folder> ...]     without a folder all in sources/
+// Usage: node src/check-data.mjs [--published] [<source folder> ...]     without a folder all in sources/; with --published, for what
+//          is merged already, a translation by a person that has lost its text is a warning: it must not stop the publication
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -237,7 +238,8 @@ function printResult(name, errors, details = "") {
 }
 
 async function main() {
-  const args = process.argv.slice(2);
+  const isPublished = process.argv.includes("--published");
+  const args = process.argv.slice(2).filter((arg) => arg !== "--published");
   const dirs = args.length > 0 ? args : (await readdir(SOURCES_DIR)).sort().map((name) => path.join(SOURCES_DIR, name));
   const sources = [];
   for (const dir of dirs) {
@@ -283,7 +285,9 @@ async function main() {
     if (machineCount > 0) console.warn(`  - ${lang}: ${machineCount} machine translations are outdated, and their new texts wait for a language or a translation`);
   }
   printResult("contributed translations", contributedErrors);
-  printResult("outdated translations", outdatedErrors);
+  // GitHub shows these lines at the run.
+  if (isPublished && outdatedErrors.length > 0) for (const error of outdatedErrors) console.log(`::warning::${error}`);
+  else printResult("outdated translations", outdatedErrors);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

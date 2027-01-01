@@ -1,17 +1,19 @@
 // The translations whose original has changed. A translation is found by the id of the exact words of its text, so it ends with
 // them. For those that are worth a repair this keeps what they were made from:
 //
-//   translations/<lang>/outdated.json   "<old id>": { "lang", "text", "places": ["pge:12 rules"], "by": "person" or "machine" }
+//   translations/<lang>/outdated/<writer>.json   "<old id>": { "lang", "text", "places": ["pge:12 rules"], "by": "person" or "machine" }
 //
-// It is written in the moment in which the text changes, by the step that knows the data before and after it: recordOutdated. The
-// translation itself stays where it is, in the file of a person, of a source or of a contribution: so it is stored once, it
-// counts again when the source takes its change back, and who takes it out of its file takes it out here too. The file is one for
-// each language, because a contribution is for the texts of all sources, and apart from the big ones, which stay as they are.
+// It is written in the moment in which the text changes, by the step that knows the data before and after it: recordOutdated. Each
+// writer has a file of its own, so that no two open pull requests conflict: an import that of its source, a contribution that of its
+// issue, and who repairs by hand `repair`. All are read together.
+//
+// The translation itself stays where it is, in the file of a person, of a source or of a contribution: so it is stored once, it counts
+// again when the source takes its change back, and who takes it out of its file takes it out here too.
 //
 // A record counts while its text is gone and its translation is there; that of a machine only as long as a text in the same
-// place and topic waits for a translation, or for its language before: a changed text of ParaglidingEarth has none at first. That of a person stays, also when a machine has translated the new text, until the
-// translation is bound to another text or taken out by hand. One that does not count any more is ignored everywhere, and the next step that writes the
-// file leaves it out: so somebody who delivers translations need not change this file. Nothing of it is published.
+// place and topic waits for a translation, or for its language before: a changed text of ParaglidingEarth has none at first. That of a
+// person stays, also when a machine has translated the new text, until the translation is bound to another text or taken out by hand.
+// One that does not count is ignored everywhere. Only recordOutdated leaves it out, when it writes. Nothing of it is published.
 
 import { rm } from "node:fs/promises";
 import path from "node:path";
@@ -19,23 +21,33 @@ import path from "node:path";
 import { isSameLanguage, UNKNOWN_LANGUAGE } from "../site/contribute/form.js";
 import { withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
 import { displayText, shortLine } from "./contribution.mjs";
+import { applyLanguages } from "./languages.mjs";
 import { wordsOf } from "./model.mjs";
 import { isOfOrganisation } from "./organisation-contacts.mjs";
 import { readSources } from "./pipeline.mjs";
-import { addEntries, idInLanguage, readTextFiles, writeEntries } from "./text-files.mjs";
+import { idInLanguage, readTextFiles, textFile, writeEntries } from "./text-files.mjs";
 import { hasOtherContact } from "./translation-texts.mjs";
-import { assertLanguage, chooseTranslations, languageFolders, latestByPerson, machineFiles, outdatedFile, peopleFiles, readLanguage } from "./translations.mjs";
+import { assertLanguage, chooseTranslations, languageFolders, latestByPerson, outdatedFiles, outdatedKeys, peopleFiles, readLanguage } from "./translations.mjs";
 
-/** The name of the file for src/text-files.mjs, which has it in the place of a source. */
-const FILE = { key: "outdated" };
-const readRecords = async (root, lang) => (await readTextFiles(root, outdatedFile(lang), [FILE])).get(FILE.key);
-
+/** The file of changes that are neither an import nor a contribution. */
+export const REPAIR = "repair";
+const isIssue = (writer) => /^\d+$/u.test(writer);
 const byOf = ({ isByPerson }) => (isByPerson ? "person" : "machine");
 
-async function writeRecords(root, lang, entries) {
-  const records = entries.filter(({ record }) => record).map(({ id, record, translation }) => [id, { ...record, by: byOf(translation) }]);
-  if (records.length > 0) await writeEntries(root, outdatedFile(lang), FILE, Object.fromEntries(records));
-  else await rm(path.join(root, outdatedFile(lang).folder, outdatedFile(lang).only), { force: true });
+/** The records by their file and the old id. */
+const readRecords = async (root, lang) => readTextFiles(root, outdatedFiles(lang), (await outdatedKeys(root, lang)).map((key) => ({ key })));
+
+/** The records of all files by the old id. Two changes at the same time can each record a text, with the places that they know. */
+function joined(files) {
+  const records = {};
+  for (const [id, record] of [...files.values()].flatMap(Object.entries)) records[id] = { ...record, places: [...new Set([...(records[id]?.places ?? []), ...record.places])] };
+  return records;
+}
+
+/** Writes a file without the records that do not count. An empty one goes. */
+async function writeRecords(root, lang, writer, records) {
+  if (Object.keys(records).length > 0) await writeEntries(root, outdatedFiles(lang), { key: writer }, records);
+  else await rm(path.join(root, textFile(outdatedFiles(lang), writer)), { force: true });
 }
 
 /** All texts of the sources: `byId` as `{ id, lang, text, places }`, and the same ones in `byPlace`, by "<id of the place> <topic>". */
@@ -63,6 +75,8 @@ function translationOf({ machine, people, contributed }, id) {
   const text = [...machine.values(), ...contributed.map(({ content }) => content.translations)].find((entries) => entries[id] !== undefined)?.[id];
   return text === undefined ? undefined : { text, isByPerson: false };
 }
+
+const peopleIds = ({ people }) => [...people.values()].flatMap((entries) => Object.keys(entries));
 
 /** The sets of the sources: they have all texts that a machine can want. */
 const setsOf = ({ sources }) => sources.map(({ key, launches, landings }) => ({ id: key, launches, landings }));
@@ -93,7 +107,7 @@ function similarity(a, b) {
 function outdatedOf(lang, { input, texts, stored, records }) {
   const { wanted, choose } = chooseTranslations(setsOf(input), lang, stored);
   const open = new Set(wanted.filter((text) => !choose(text)).map(({ id }) => id));
-  const ids = new Set([...Object.keys(records), ...[...stored.people.values()].flatMap((entries) => Object.keys(entries))]);
+  const ids = new Set([...Object.keys(records), ...peopleIds(stored)]);
   const found = [...ids].filter((id) => !texts.byId.has(id)).flatMap((id) => {
     const translation = translationOf(stored, id);
     const record = records[id];
@@ -109,52 +123,62 @@ function outdatedOf(lang, { input, texts, stored, records }) {
 
 /** The same for the stored files. `input` is what readSources gives, `stored` what readLanguage gives. */
 export async function readOutdated(root, lang, input, stored) {
-  const records = await readRecords(root, lang);
-  if ([records, ...stored.people.values()].every((entries) => Object.keys(entries).length === 0)) return [];
+  const records = joined(await readRecords(root, lang));
+  if (Object.keys(records).length + peopleIds(stored).length === 0) return [];
   return outdatedOf(lang, { input, stored, texts: textsOf(input), records });
 }
 
 /**
  * For a machine: the outdated translation that is the best start for a new text, as `{ lang, text, translation, by }` by the id of the new text: one
- * by a person before those by machines, then the one with the most similar original.
+ * by a person for the most similar of its new texts, then the one with the most similar original.
  */
 export function formerOf(outdated) {
   const best = new Map();
   for (const { record, translation, now } of outdated) {
-    for (const { id, isOpen, similarity: common } of now) {
-      const value = common + (translation.isByPerson ? 2 : 0);
+    for (const [index, { id, isOpen, similarity: common }] of now.entries()) {
+      const value = common + (translation.isByPerson && index === 0 ? 2 : 0);
       if (isOpen && !(best.get(id)?.value >= value)) best.set(id, { value, was: { lang: record.lang, text: record.text, translation: translation.text, by: byOf(translation) } });
     }
   }
   return new Map([...best].map(([id, { was }]) => [id, was]));
 }
 
-/** Leaves out the records that do not count any more, after a step that has changed translations. */
-export async function tidyOutdated(root, lang, input) {
-  if (Object.keys(await readRecords(root, lang)).length === 0) return;
-  await writeRecords(root, lang, await readOutdated(root, lang, input, await readLanguage(root, lang, input.sources)));
-}
+/**
+ * The texts before the corrections, of which the source still has the old one where a correction has replaced it. So an import can
+ * record a translation by a person that came in while the contribution with the correction was open.
+ */
+const correctedTexts = ({ sources, languages }) =>
+  textsOf({ sources: sources.map(({ originals: { launches, landings } }) => ({ launches: applyLanguages(launches, languages), landings: applyLanguages(landings, languages) })) });
 
 /**
- * Records the translations whose text a step has changed. `before` and `after` are what readSources gives. Returns those that
- * are new as `{ lang, outdated }` for each language that has some. A language without a lost text keeps its file as it is.
+ * Records the translations whose text a step has changed, in the file of `writer`: the key of an imported source, the number of an
+ * issue or REPAIR. `before` and `after` are what readSources gives. Returns those that are new as `{ lang, outdated }` for each
+ * language that has some. A language without any keeps its files as they are.
  */
-export async function recordOutdated(root, before, after) {
+export async function recordOutdated(root, writer, before, after) {
   const [old, now] = [before, after].map(textsOf);
   const gone = [...old.byId.values()].filter(({ id }) => !now.byId.has(id));
   const changes = [];
-  for (const lang of gone.length > 0 ? await languageFolders(root) : []) {
+  for (const lang of await languageFolders(root)) {
     const stored = await readLanguage(root, lang, after.sources);
+    const files = await readRecords(root, lang);
+    const records = joined(files);
     const lost = gone.filter(({ id }) => translationOf(stored, id));
+    const unrecorded = isIssue(writer) ? [] : peopleIds(stored).filter((id) => !old.byId.has(id) && !now.byId.has(id) && !records[id]);
+    if (unrecorded.length > 0) lost.push(...unrecorded.flatMap((id) => correctedTexts(after).byId.get(id) ?? []));
     if (lost.length === 0) continue;
-    // One that was renewed since counts again with the next new text, if it is not left out before.
-    const known = outdatedOf(lang, { input: before, texts: old, stored, records: await readRecords(root, lang) });
-    const added = lost.map(({ id, lang: from, text, places }) => [id, { lang: from, text: withoutHiddenPersonalData(text, isOfOrganisation), places: [...places] }]);
-    const records = Object.fromEntries([...known.filter(({ record }) => record).map(({ id, record }) => [id, record]), ...added]);
-    const outdated = outdatedOf(lang, { input: after, texts: now, stored, records });
-    await writeRecords(root, lang, outdated);
-    const isNew = new Set(added.map(([id]) => id));
-    const found = outdated.filter(({ id }) => isNew.has(id));
+    const added = Object.fromEntries(lost.map(({ id, lang: from, text, places }) => [id, { lang: from, text: withoutHiddenPersonalData(text, isOfOrganisation), places: [...places] }]));
+    // One whose new text was translated since would count again with the next new text.
+    const known = outdatedOf(lang, { input: before, texts: old, stored, records }).filter(({ record }) => record).map(({ id, record }) => [id, record]);
+    const outdated = outdatedOf(lang, { input: after, texts: now, stored, records: { ...Object.fromEntries(known), ...added } });
+    const counting = new Map(outdated.filter(({ record }) => record).map(({ id, record, translation }) => [id, { ...record, by: byOf(translation) }]));
+    const own = new Set([...Object.keys(files.get(writer) ?? {}), ...Object.keys(added)]);
+    await writeRecords(root, lang, writer, Object.fromEntries([...counting].filter(([id]) => own.has(id))));
+    // No other open pull request changes the file of a contribution that is merged. It goes as a whole, so that two imports can do it.
+    for (const [key, entries] of isIssue(writer) ? [] : files) {
+      if (isIssue(key) && !Object.keys(entries).some((id) => counting.has(id))) await writeRecords(root, lang, key, {});
+    }
+    const found = outdated.filter(({ id }) => Object.hasOwn(added, id));
     if (found.length > 0) changes.push({ lang, outdated: found });
   }
   return changes;
@@ -205,40 +229,40 @@ export function outdatedNote(changes, room = MAX_NOTE) {
   return noteWith(count);
 }
 
-/** Records them for a step that nothing may stop, and gives the text for its pull request. Without the data of before or after there is none to compare. */
-export async function noteOutdated(root, before, after, room) {
+/** For a log that everybody can read: the message of the JSON parser shows a part of the file. */
+const logError = (error) => console.error(error instanceof SyntaxError ? "A file is not valid JSON" : error.message);
+
+/** What readSources gives for a step that nothing may stop: undefined when it fails, as the checks of the pull request find that too. */
+export const tryReadSources = (root) => readSources(root).catch(logError);
+
+/** Records them for such a step, and gives the text for its pull request, see recordOutdated and outdatedNote. */
+export async function noteOutdated(root, writer, before, after, room) {
   try {
-    return outdatedNote(await recordOutdated(root, before, after), room);
-  } catch {
+    if (!before || !after) throw new Error("Outdated translations: the data before or after the change could not be read");
+    return outdatedNote(await recordOutdated(root, writer, before, after), room);
+  } catch (error) {
+    logError(error);
     return "The translations that this makes outdated could not be recorded.";
   }
 }
 
-/** Binds a translation to another text, for which it is right as it is. That of a person moves, that of a machine is added for the new text. */
+/** Binds a translation by a person to another text, for which it is right as it is. */
 export async function keepTranslation(root, lang, oldId, newId) {
   assertLanguage(lang);
   const input = await readSources(root);
-  const { sources } = input;
   const { byId } = textsOf(input);
-  const stored = await readLanguage(root, lang, sources);
-  const translation = translationOf(stored, oldId);
+  const { people } = await readLanguage(root, lang, input.sources);
+  const translation = latestByPerson(people, oldId);
   const text = byId.get(newId);
   const refuse = (reason) => {
     throw new Error(`Nothing is written: ${reason}`);
   };
-  if (!translation) refuse(`there is no translation into ${lang} for ${oldId}`);
   if (byId.has(oldId)) refuse(`the text ${oldId} is still there`);
+  if (!translation) refuse(`there is no translation into ${lang} by a person for ${oldId}. For one by a machine take \`add\``);
   if (!text || isSameLanguage(text.lang, lang)) refuse(`there is no text ${newId} to translate into ${lang}`);
-  if (latestByPerson(stored.people, newId)) refuse(`${newId} has a translation by a person`);
+  if (latestByPerson(people, newId)) refuse(`${newId} has a translation by a person`);
   if (hasOtherContact(translation.text, text.text)) refuse("the translation has a contact that the new text does not have");
-  if (translation.isByPerson) {
-    for (const [key, { [oldId]: entry, ...others }] of stored.people) if (entry) await writeEntries(root, peopleFiles(lang), { key }, { ...others, [newId]: entry });
-  } else {
-    const { wanted } = chooseTranslations(setsOf(input), lang, stored);
-    if (!wanted.some(({ id }) => id === newId)) refuse(`${newId} needs no translation by a machine`);
-    await addEntries(root, machineFiles(lang), { sources, wanted, stored: stored.machine }, new Map([[newId, translation.text]]));
-  }
-  await tidyOutdated(root, lang, input);
+  for (const [key, { [oldId]: entry, ...others }] of people) if (entry) await writeEntries(root, peopleFiles(lang), { key }, { ...others, [newId]: entry });
   return translation;
 }
 
@@ -247,7 +271,7 @@ export async function checkOutdated(root, lang, input) {
   const outdated = await readOutdated(root, lang, input, await readLanguage(root, lang, input.sources));
   const errors = outdated.filter(({ record }) => !record).map(
     ({ id }) => `${lang}: ${id} by a person has no original any more, and it is not recorded which one it had. ` +
-      "Run `node src/update-translations.mjs record <folder>` with a checkout from before the change, or take the translation out",
+      "Run `node src/update-translations.mjs record <folder>` with a checkout of the commit before the text changed, or take the translation out",
   );
   return { errors, machineCount: outdated.filter(({ translation }) => !translation.isByPerson).length };
 }

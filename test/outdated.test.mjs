@@ -24,7 +24,7 @@ const OLD = "Interdit par vent d'ouest.";
 const NEW = "Interdit par vent d'est.";
 const OTHER = "Parking au village.";
 const GERMAN = "Bei Westwind verboten.";
-const OUTDATED = "translations/de/outdated.json";
+const OUTDATED = "translations/de/outdated";
 const PEOPLE = "translations/de/people/own.json";
 const MACHINE = "translations/de/own.json";
 const idOf = (text, lang = "fr") => idInLanguage({ lang, text });
@@ -37,15 +37,15 @@ const fileOf = (id) => `sources/own/sites/${id}.json`;
 const placesOf = (places) => Object.fromEntries(Object.entries(places).map(([id, texts]) => [fileOf(id), [record(id, texts)]]));
 
 /** Changes places as a step does, null for one that goes, and records what that makes outdated. */
-async function change(root, places) {
+async function change(root, places, writer = "own") {
   const before = await readSources(root);
   for (const [id, texts] of Object.entries(places)) {
     if (texts) await writeFile(path.join(root, fileOf(id)), formatJson([record(id, texts)]));
     else await rm(path.join(root, fileOf(id)));
   }
-  return recordOutdated(root, before, await readSources(root));
+  return recordOutdated(root, writer, before, await readSources(root));
 }
-const recorded = (root) => readJson(path.join(root, OUTDATED)).catch(({ code }) => code);
+const recorded = (root, writer = "own") => readJson(path.join(root, OUTDATED, `${writer}.json`)).catch(({ code }) => code);
 const outdatedIn = async (root) => (await readState(root, "de")).outdated;
 const errorsIn = async (root) => [...(await checkTranslations(root, ["pge", "own"])), ...(await checkOutdated(root, "de", await readSources(root))).errors];
 async function temporary(t) {
@@ -78,7 +78,7 @@ test("one changed word: the record has what the translation was made from, and t
 
   assert.deepEqual(await unusedTranslations(root, "de"), [{ source: "own", id: idOf(OLD) }]);
   await addTranslations(root, "de", [{ id: idOf(last), text: "Bei Nordwind verboten." }]);
-  assert.equal(await recorded(root), "ENOENT");
+  assert.deepEqual(await outdatedIn(root), []);
 });
 
 test("a translation by a person stays until it is bound to the new text or taken out, also beside one by a machine", async (t) => {
@@ -101,7 +101,7 @@ test("a translation by a person stays until it is bound to the new text or taken
   await assert.rejects(keepTranslation(root, "de", "0".repeat(16), idOf(NEW)), /no translation/u);
   await keepTranslation(root, "de", idOf(OLD), idOf(NEW));
   assert.deepEqual(await readJson(path.join(root, PEOPLE)), { [idOf(NEW)]: byPerson(GERMAN) });
-  assert.equal(await recorded(root), "ENOENT");
+  assert.deepEqual(await outdatedIn(root), []);
   assert.deepEqual(await errorsIn(root), []);
   const { wanted, choose } = await readState(root, "de");
   assert.deepEqual(choose(wanted.find(({ id }) => id === idOf(NEW))), { text: GERMAN, isByPerson: true });
@@ -118,16 +118,44 @@ test("a machine starts from the translation of a person before that of a machine
   const { wanted, choose, outdated } = await readState(root, "de");
   assert.deepEqual(choose(wanted[0]), { text: "Bei Ostwind verboten.", isByPerson: false });
   assert.deepEqual(outdated.map((entry) => [entry.id, entry.now.map((it) => it.id)]), [[idOf(OLD), [id]]]);
-  assert.deepEqual(Object.keys(await recorded(root)), [idOf(OLD)]);
   assert.deepEqual(await readJson(path.join(root, PEOPLE)), { [idOf(OLD)]: byPerson(GERMAN) });
 });
 
-test("one by a machine can be kept too", async (t) => {
-  const root = await repository(t, { ...placesOf({ 12: { rules: OLD } }), [MACHINE]: { [idOf(OLD)]: GERMAN } });
-  await change(root, { 12: { rules: NEW } });
-  await keepTranslation(root, "de", idOf(OLD), idOf(NEW));
-  assert.equal((await readJson(path.join(root, MACHINE)))[idOf(NEW)], GERMAN);
-  assert.equal(await recorded(root), "ENOENT");
+test("each changed text of a topic starts from its own old one, also beside one by a person", async (t) => {
+  const more = "Parking au bord de la route.";
+  const root = await repository(t, { ...placesOf({ 12: { rules: [OLD, OTHER] } }), [PEOPLE]: { [idOf(OLD)]: byPerson(GERMAN) }, [MACHINE]: { [idOf(OTHER)]: "Parkplatz im Dorf." } });
+  await change(root, { 12: { rules: [NEW, more] } });
+  const found = Object.fromEntries((await missingTranslations(root, "de")).map(({ text, was }) => [text, was.by]));
+  assert.deepEqual(found, { [NEW]: "person", [more]: "machine" });
+  await assert.rejects(keepTranslation(root, "de", idOf(OTHER), idOf(more)), /by a machine take `add`/u);
+});
+
+test("each writer has a file of its own, and an import clears the merged ones of contributions away", async (t) => {
+  const last = "Parking au bord de la route.";
+  const start = { ...placesOf({ 12: { rules: OLD }, 13: { rules: OTHER } }), [MACHINE]: Object.fromEntries([[idOf(OLD), GERMAN], [idOf(OTHER), "Parkplatz"]].sort()) };
+  const root = await repository(t, start);
+  await change(root, { 12: { rules: NEW } }, "7");
+  await change(root, { 13: { rules: last } }, "8");
+  assert.deepEqual(await readdir(path.join(root, OUTDATED)), ["7.json", "8.json"]);
+  assert.equal((await outdatedIn(root)).length, 2);
+  await addTranslations(root, "de", [{ id: idOf(NEW), text: "Bei Ostwind verboten." }]);
+  await change(root, { 12: { rules: "Interdit par vent du nord." } });
+  assert.deepEqual(await readdir(path.join(root, OUTDATED)), ["8.json", "own.json"]);
+  assert.deepEqual(Object.keys(await recorded(root)), [idOf(NEW)]);
+  assert.deepEqual(await errorsIn(root), []);
+});
+
+test("an import records a translation by a person that came while a correction of its text was open", async (t) => {
+  const root = await repository(t, {
+    "sources/paraglidingearth/sites/at.json": [site("1", 47, 11, { flight_rules: OLD })], "languages/pge.json": { [idOfWords(OLD)]: "fr" },
+    "corrections/pge.json": [{ id: "pge:1", field: "texts.rules", was: [{ source: "pge", lang: "und", text: OLD }], value: [{ source: "own", lang: "fr", text: NEW }], reason: "Seen", date: "2026-08-15", issue: 7 }],
+    "translations/de/people/pge.json": { [idOf(OLD)]: byPerson(GERMAN) },
+  });
+  const input = await readSources(root);
+  assert.equal((await errorsIn(root)).length, 1);
+  await recordOutdated(root, "pge", input, input);
+  assert.deepEqual(await recorded(root, "pge"), { [idOf(OLD)]: { lang: "fr", text: OLD, places: ["pge:1 rules"], by: "person" } });
+  assert.deepEqual([await errorsIn(root), (await missingTranslations(root, "de"))[0].was.translation], [[], GERMAN]);
 });
 
 test("when the text or the place is gone, only the translation of a person is kept", async (t) => {
@@ -162,7 +190,7 @@ test("white space changes nothing; another language makes another text, and the 
   });
   assert.deepEqual(await change(root, { 12: { rules: OLD.replace(" ", "\n\n") } }), []);
   await addLanguages(root, [{ id: idOfWords(OTHER), lang: "fr" }]);
-  assert.deepEqual(await recorded(root), { [idOf(OTHER, "und")]: { lang: "und", text: OTHER, places: ["pge:1 rules"], by: "person" } });
+  assert.deepEqual(await recorded(root, "repair"), { [idOf(OTHER, "und")]: { lang: "und", text: OTHER, places: ["pge:1 rules"], by: "person" } });
   assert.deepEqual((await missingTranslations(root, "de")).find(({ id }) => id === idOf(OTHER)).was, { lang: "und", text: OTHER, translation: "Parkplatz im Dorf.", by: "person" });
 });
 
@@ -174,7 +202,7 @@ test("a changed text without a language keeps the record until it has one and is
   const [{ id, was }] = await missingTranslations(root, "de");
   assert.deepEqual([id, was.translation], [idOf(NEW), GERMAN]);
   await addTranslations(root, "de", [{ id, text: "Bei Ostwind verboten." }]);
-  assert.equal(await recorded(root), "ENOENT");
+  assert.deepEqual(await outdatedIn(root), []);
 });
 
 test("a text that comes back has its translation again, and its record does not count", async (t) => {
@@ -197,10 +225,11 @@ test("the check finds a translation of a person that nobody has recorded, and a 
 
 test("the file is checked, and a contact that a new rule removes does not stay in it", async (t) => {
   const good = { lang: "fr", text: OLD, places: ["own:12 rules"], by: "person" };
-  const errorsOf = async (entry) => (await checkTranslations(await repository(t, { [OUTDATED]: { [idOf(OLD)]: entry } }), ["own"])).join();
+  const errorsOf = async (entry) => (await checkTranslations(await repository(t, { [`${OUTDATED}/pge.json`]: { [idOf(OLD)]: entry } }), ["own"])).join();
   assert.equal(await errorsOf(good), "");
-  assert.match(await errorsOf({ ...good, places: [] }), /^de\/outdated\.json .*invalid places/u);
+  assert.match(await errorsOf({ ...good, places: [] }), /^de\/outdated\/pge\.json .*invalid places/u);
   assert.match(await errorsOf({ ...good, more: 1 }), /unknown fields/u);
+  assert.match(await errorsOf({ ...good, text: NEW }), /another text than its id/u);
   const withPhone = `${OLD} Tel. +43 660 0100100`;
   assert.match(await errorsOf({ ...good, text: withPhone }), /contact data/u);
 
@@ -208,8 +237,8 @@ test("the file is checked, and a contact that a new rule removes does not stay i
   const after = await readSources(root);
   const before = structuredClone(after.sources.map(({ key, launches, landings }) => ({ key, launches, landings })));
   before.find(({ key }) => key === "own").launches[0].texts.rules[0].text = withPhone;
-  await recordOutdated(root, { sources: before }, after);
-  assert.doesNotMatch(await readFile(path.join(root, OUTDATED), "utf8"), /660/u);
+  await recordOutdated(root, "own", { sources: before }, after);
+  assert.doesNotMatch(await readFile(path.join(root, OUTDATED, "own.json"), "utf8"), /660/u);
   assert.deepEqual(await errorsIn(root), []);
 });
 
@@ -243,11 +272,11 @@ test("the pull request of a contribution has the records and names them", async 
     api, owner: "owner", issue: { number: 12, body: "" }, plan,
     git: async (...args) => (args[0] === "add" ? added.push(...args) : "abc"),
     write: async (files) => { for (const [name, text] of files) await writeFile(path.join(root, name), text); },
-    recordTranslations: async (room) => noteOutdated(root, before, await readSources(root), room),
+    recordTranslations: async (room) => noteOutdated(root, "12", before, await readSources(root), room),
   });
   assert.deepEqual(added.slice(-2), [fileOf(12), "translations"]);
   assert.match(bodies[0], new RegExp(`^Summary\n[^]*1 by people[^]*translation: ${GERMAN}`, "u"));
-  assert.equal(Object.keys(await recorded(root)).length, 1);
+  assert.equal(Object.keys(await recorded(root, "12")).length, 1);
 });
 
 test("a description is never too long, and its texts mention nobody", () => {
@@ -264,7 +293,7 @@ test("a new rule can change thousands of texts at once", async (t) => {
   const texts = Array.from({ length: 3000 }, (_, index) => `Interdit par vent d'ouest, règle ${index}.`);
   const places = (list) => ({ sources: [{ key: "own", launches: list.map((text, index) => ({ id: `own:${index}`, texts: { rules: [{ source: "own", lang: "fr", text }] } })), landings: [] }] });
   const root = await repository(t, { [MACHINE]: Object.fromEntries(texts.map((text) => [idOf(text), GERMAN]).sort()) });
-  const [{ outdated }] = await recordOutdated(root, places(texts), places(texts.map((text) => text.replace(".", " !"))));
+  const [{ outdated }] = await recordOutdated(root, "own", places(texts), places(texts.map((text) => text.replace(".", " !"))));
   assert.equal(outdated.length, texts.length);
   assert.ok(outdated.every(({ record: { text }, now }) => now.length === 1 && now[0].text === text.replace(".", " !")));
 });

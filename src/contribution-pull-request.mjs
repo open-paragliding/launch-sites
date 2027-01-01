@@ -18,7 +18,7 @@ import { ACTIONS } from "../site/contribute/form.js";
 import { planContribution } from "./contribution.mjs";
 import { AUTHOR, listAll, repositoryApi } from "./github.mjs";
 import { contributionFile } from "./merged-contributions.mjs";
-import { noteOutdated } from "./outdated.mjs";
+import { noteOutdated, tryReadSources } from "./outdated.mjs";
 import { readSources } from "./pipeline.mjs";
 import { BASE_BRANCH, check, pushBranch, ROOT, runGit } from "./pull-request.mjs";
 import { readJson } from "./source.mjs";
@@ -269,7 +269,7 @@ async function main() {
     },
     async propose() {
       const plan = planOf(issue.body);
-      const recordTranslations = async (room) => noteOutdated(ROOT, input, await readSources(ROOT).catch(() => undefined), room);
+      const recordTranslations = async (room) => noteOutdated(ROOT, String(issue.number), input, await tryReadSources(ROOT), room);
       const { sha = "", answer } =
         issue.state !== "open" || plan.problems.length > 0
           ? await withdrawContribution({ api: repositoryApi(), owner, issue, problemsOf: (body) => planOf(body).problems })

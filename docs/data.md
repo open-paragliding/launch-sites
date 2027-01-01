@@ -127,11 +127,11 @@ They count last, the first file by name before the others. [`src/contributed.mjs
 apart from the data of the sources. A translation ends by itself when an import, a correction or a mark changes the words or the
 language of the text. That stops neither the import nor the build.
 
-`translations/<lang>/outdated.json` then keeps what a translation was made from, so that it can be repaired instead of made anew:
+`translations/<lang>/outdated/` then keeps what a translation was made from, so that it can be repaired instead of made anew:
 `"<old id>": { "lang", "text", "places": ["pge:12 rules"], "by": "person" }`. The import, a contribution and a new language of a text write it, as they know
-the texts before and after; until then nothing is stored twice. The translation stays in its own file. The record of a machine's counts until
+the texts before and after, each into a file of its own, so that open pull requests do not conflict: `<source>.json`, `<issue>.json` and `repair.json`. The translation stays in its own file. The record of a machine's counts until
 the text in its place has a language and a translation, that of a person's until the translation is bound to another text or taken out. Records that do not count
-are ignored, and the next step that writes the file leaves them out. Nothing of it is published. [`src/outdated.mjs`](../src/outdated.mjs)
+are ignored, and the import clears them away when it writes. Nothing of it is published. [`src/outdated.mjs`](../src/outdated.mjs)
 does this, and [Outdated translations](translating.md#outdated-translations) says how to repair them.
 
 The commands:
@@ -142,7 +142,7 @@ node src/update-translations.mjs add <lang> <file>        # takes machine transl
 node src/update-translations.mjs unused <lang>            # lists those whose text is gone; remove-unused removes them
 node src/update-translations.mjs compare <lang> [<file>]  # lists those with other numbers than their original, to be read
 node src/update-translations.mjs outdated <lang>         # lists those whose text has changed, with the old and the new one
-node src/update-translations.mjs keep <lang> <old id> <new id>  # binds one to the new text
+node src/update-translations.mjs keep <lang> <old id> <new id>  # binds one by a person to the new text
 node src/update-translations.mjs record <folder>         # records them after other changes, from a checkout from before
 node src/update-translations.mjs parts <lang>             # lists what is left in the sixteen parts of the ids
 node src/update-translations.mjs work <lang> <folder> <part>               # writes a part in batches for a model
@@ -152,6 +152,7 @@ node src/update-translations.mjs review <file> <folder>  # writes a contributed 
 
 `missing` leaves out what a person has translated, and `compare` without a file reads what is published by the machine.
 Those by people whose text is gone stay in their files, and `npm run check` fails for one that is not recorded as outdated.
+With `-- --published`, as for master, an import and a contribution, that is only a warning: what is merged already must not stop the publication.
 
 They are published once for all sets, by language, source and area, as [the format](v2/format.md#translations) says, and for the
 combined set again as one file for each language.
@@ -176,7 +177,7 @@ the source whose place it corrects.
 | `translations/<lang>/<source>.json` | machine translations of the texts of a source, by the ids of the published files, under [their licence](../translations/LICENSE.md) |
 | `translations/<lang>/people/<source>.json` | the same by people, each with its date and its issue |
 | `translations/<lang>/contributed/` | machine translations that other people have sent, for all sources |
-| `translations/<lang>/outdated.json` | the former originals of translations whose text has changed |
+| `translations/<lang>/outdated/` | the former originals of translations whose text has changed |
 | `src/`, `test/` | scripts and their tests, `src/sources/` has one adapter for each source |
 | `site/` | static files of the published site, copied as they are: the page of the contributions, styles, scripts and pictures |
 | `hosting/` | settings of the copy of the site on Cloudflare |

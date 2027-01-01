@@ -43,7 +43,7 @@ jobs:
       - name: Run the tests
         run: npm test
       - name: Check the data
-        run: npm run check
+        run: npm run check -- --published
       - name: Build the published files
         run: npm run build
       - name: Check the built files

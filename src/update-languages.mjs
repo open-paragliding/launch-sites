@@ -9,7 +9,7 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { LANGUAGE_FILES, unknownTexts, unmarkedPlaces } from "./languages.mjs";
-import { recordOutdated } from "./outdated.mjs";
+import { recordOutdated, REPAIR } from "./outdated.mjs";
 import { readSources } from "./pipeline.mjs";
 import { addEntries, collectTexts, idOfWords, missingEntries, runCommand, unusedEntries } from "./text-files.mjs";
 
@@ -30,7 +30,7 @@ export const missingLanguages = async (root) => missingLanguagesIn(await readSou
 export async function addLanguages(root, list) {
   const before = await readSources(root);
   const unknown = await addEntries(root, LANGUAGE_FILES, stateOf(before), new Map(list.map(({ id, lang }) => [id, lang])));
-  await recordOutdated(root, before, await readSources(root));
+  await recordOutdated(root, REPAIR, before, await readSources(root));
   return unknown;
 }
 

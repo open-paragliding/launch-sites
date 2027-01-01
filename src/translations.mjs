@@ -4,7 +4,7 @@
 //   translations/<lang>/<source>.json         by a machine: "<id>": "Steep meadow". src/update-translations.mjs writes them.
 //   translations/<lang>/people/<source>.json  by people: "<id>": { "text", "date", "issue" }
 //   translations/<lang>/contributed/          by the machines of other people, for all sources, see src/contributed.mjs
-//   translations/<lang>/outdated.json         the former originals of translations whose text has changed, see src/outdated.mjs
+//   translations/<lang>/outdated/             the former originals of translations whose text has changed, see src/outdated.mjs
 //
 // Nothing here translates. A machine has none for a text in an unknown language: src/languages.mjs has to know it first.
 // src/formats/translations.mjs publishes them. The sets never have them: contributions and corrections are compared with sets.
@@ -24,7 +24,7 @@ import { hasOtherContact, translationTextErrors } from "./translation-texts.mjs"
 
 export const TRANSLATIONS_FOLDER = "translations";
 const PEOPLE = "people";
-const OUTDATED = "outdated.json";
+const OUTDATED = "outdated";
 /** The sets that get no machine translations. */
 const UNTRANSLATED_SETS = ["osm"];
 
@@ -36,16 +36,21 @@ function personErrors(entry) {
 
 const isPlace = matches(/^[a-z][a-z\d]*:[\w.-]+ [a-zA-Z]+$/u);
 const OUTDATED_FIELDS = { lang: isLanguage, text: filledText, places: (value) => Array.isArray(value) && value.length > 0 && value.every(isPlace), by: (value) => ["person", "machine"].includes(value) };
-function outdatedErrors(record) {
+/** In the place of a contact that was removed from an old text, which then has another id. */
+const REMOVED = /\[[a-z -]+ removed\]/u;
+function outdatedErrors(record, id) {
   const errors = fieldErrors(record, OUTDATED_FIELDS);
   if (errors.length > 0) return errors;
-  return fieldsWithContact([{ field: "text", text: record.text }], isOfOrganisation).length > 0 ? ["has contact data"] : [];
+  return [
+    ...(fieldsWithContact([{ field: "text", text: record.text }], isOfOrganisation).length > 0 ? ["has contact data"] : []),
+    ...(idInLanguage(record) !== id && !REMOVED.test(record.text) ? ["has another text than its id says"] : []),
+  ];
 }
 
 /** The kinds of files of a language, for src/text-files.mjs. */
 export const machineFiles = (lang) => ({ folder: `${TRANSLATIONS_FOLDER}/${lang}`, others: [PEOPLE, CONTRIBUTED, OUTDATED], valueErrors: translationTextErrors });
 export const peopleFiles = (lang) => ({ folder: `${TRANSLATIONS_FOLDER}/${lang}/${PEOPLE}`, valueErrors: personErrors });
-export const outdatedFile = (lang) => ({ folder: `${TRANSLATIONS_FOLDER}/${lang}`, only: OUTDATED, valueErrors: outdatedErrors });
+export const outdatedFiles = (lang) => ({ folder: `${TRANSLATIONS_FOLDER}/${lang}/${OUTDATED}`, valueErrors: outdatedErrors });
 
 /** Fails for what is no language that a text can be translated into. */
 export function assertLanguage(lang) {
@@ -59,6 +64,15 @@ export async function languageFolders(root) {
     throw error;
   });
   return names.filter((name) => name !== "LICENSE.md").sort();
+}
+
+/** The names of the files of outdated translations: of a source, `repair`, or the number of an issue. */
+export async function outdatedKeys(root, lang) {
+  const names = await readdir(path.join(root, outdatedFiles(lang).folder)).catch((error) => {
+    if (isMissing(error)) return [];
+    throw error;
+  });
+  return names.filter((name) => /^(?:[a-z][a-z\d]*|[1-9]\d*)\.json$/u.test(name)).map((name) => name.slice(0, -".json".length)).sort();
 }
 
 /** The stored translations into a language as `{ machine, people, contributed }`: the entries by the source and the id of the text, and the files of readContributed. */
@@ -85,8 +99,8 @@ export async function checkTranslations(root, keys) {
       errors.push(error.message);
       continue;
     }
-    for (const kind of [machineFiles(lang), peopleFiles(lang), outdatedFile(lang)]) {
-      errors.push(...(await checkTextFiles(root, kind, keys)).map((error) => `${kind.folder.slice(TRANSLATIONS_FOLDER.length + 1)}/${error}`));
+    for (const [kind, names] of [[machineFiles(lang), keys], [peopleFiles(lang), keys], [outdatedFiles(lang), await outdatedKeys(root, lang)]]) {
+      errors.push(...(await checkTextFiles(root, kind, names)).map((error) => `${kind.folder.slice(TRANSLATIONS_FOLDER.length + 1)}/${error}`));
     }
   }
   return errors;

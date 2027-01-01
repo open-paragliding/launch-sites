@@ -13,7 +13,7 @@ their languages and translations: the files and repairs by hand. To translate a 
 | `translations/<lang>/<source>.json` | the translation of a text by a machine: `"<id>": "Steep meadow"` |
 | `translations/<lang>/people/<source>.json` | that by a person: `"<id>": { "text": "Steep meadow", "date": "2027-01-15", "issue": 123 }`. It is published instead of the one by a machine, which is not wanted then |
 | `translations/<lang>/contributed/<part>-<date>-<model>-<hash>.json` | what other people have sent, each file for a part of the ids and the texts of all sources: `{ "lang", "model", "effort", "date", "translations": { "<id>": "Steep meadow" } }` |
-| `translations/<lang>/outdated.json` | what translations were made from whose text has changed since, see [below](#outdated-translations); the scripts write it |
+| `translations/<lang>/outdated/` | what translations were made from whose text has changed since, see [below](#outdated-translations); the scripts write it |
 
 Of several translations of a text one is published: that by a person, else that in the file of a source, else that in the first contributed file by name. The build reads all of
 them, so what is merged is published. To take a contribution out, delete its file or revert its pull request.
@@ -82,18 +82,20 @@ node src/update-translations.mjs outdated de
 ```
 
 - **The new text is `und`**, as each changed one of ParaglidingEarth: [add its language](#languages-and-repairs-by-hand) first. That gives it another id.
-- **The translation is still right**, as after a repaired typing error: bind it to the new text with the two ids of the list,
-  `node src/update-translations.mjs keep de <old id> <new id>`. Nothing is bound by itself, not even for a comma.
+- **The translation is still right**, as after a repaired typing error: bind one by a person to the new text with the two ids of the list,
+  `node src/update-translations.mjs keep de <old id> <new id>`, and `add` one by a machine with the new id. Nothing is bound by itself, not even for a comma.
 - **A person renews it:** bind it in the same way, then change `text`, `date` and `issue` in `translations/de/people/`.
 - **A machine renews it:** `missing` and `work` give it the old text and translation as `was`. One by a machine is done then. One by a person stays in
   the list: what the machine makes is a machine translation.
 - **The text is gone for good:** one by a machine is not listed. For one by a person delete its entry in `translations/de/people/`.
 
-After a change that is neither an import nor a contribution, such as a new rule of cleaning or a correction by hand, record them yourself from a checkout from before it.
-`npm run check` asks for that when one by a person is concerned:
+After a change that is neither an import nor a contribution, such as a new rule of cleaning or a correction by hand, record them yourself from a checkout of the commit before it.
+`npm run check` asks for that when one by a person is concerned. As long as your change is not merged, that commit is `origin/master`. Else find the one that has changed
+the text, here `1a2b3c4`, and take the one before it:
 
 ```sh
-git worktree add --detach ../before origin/master
+git log --oneline -- sources corrections languages src
+git worktree add --detach ../before 1a2b3c4~1
 node src/update-translations.mjs record ../before
 ```
 
