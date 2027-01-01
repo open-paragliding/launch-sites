@@ -5,6 +5,7 @@
 import { addressOf, MAX_ZOOM, MIN_ZOOM, readAddress } from "./address.js";
 import { countryAt, partOf } from "./borders.js";
 import { changedTopics, placeAfter, topicOfEntry, topicOfField, topicsFor, withoutTopic } from "./changes.js";
+import { textDiff } from "./diff.js";
 import { draftFor, draftsFor, endDraft, readDrafts, saveDraft, takeDraft } from "./drafts.js";
 import { ACCESS_WAYS, ACTIONS, AMENITIES, cleanValues, CONSENT, consentFor, CONTACT_ROLES, contactKey, FAR_LANDING_PROBLEM, fieldOf, FIELDS, FORMAT, isLandingId, isSameLanguage, KINDS, labelOf, lacksRules, LAUNCH_METHODS, levelText, licenceParts, MAX_LANDING_METRES, LEVELS, NONE, OFFICIAL, otherNameKey, problemOf, RADIO_USES, radioText, readId, readValues, replacedTexts, RULES_PROBLEM, SAME_LANDING_METRES, STATUSES, SURFACES, TEXT_FIELDS, TEXT_TOPICS, textKey, textOfKey, textKeysText, TRANSLATION, translationKey, UNKNOWN_LANGUAGE } from "./form.js";
 import { finder } from "./finder.js";
@@ -3031,12 +3032,19 @@ function rowItem(row) {
   return make("li", { className: isMarked ? "changed" : "" }, button, isMarked && topic !== current.question ? undoButton(row) : "");
 }
 
+/** Two versions of a text with the words that differ marked. A line break that has changed shows a sign, else nobody sees it. */
+function markedTexts(before, after) {
+  const sides = textDiff(before, after);
+  const show = (parts, name) => make("div", {}, ...parts.map(({ text, isChanged }) => (isChanged ? make(name, {}, text.replaceAll("\n", "↵\n")) : text)));
+  return [show(sides.before, "del"), show(sides.after, "ins")];
+}
 /** A change as it was and as it will be; of a new place only what is given. */
 function changeItem(row, hasActions) {
   const { topic, label, before, after, hints } = row;
   const line = (className, name, value) => make("div", { className: `change ${className}` }, make("span", { className: "when" }, name), make("div", { dir: "auto" }, value || t("not given")));
+  const [was, is] = typeof before === "string" && typeof after === "string" && before && after ? markedTexts(before, after) : [before, after];
   const values = current.action === "add" ? [make("div", { className: "given", dir: "auto" }, after)]
-    : before ? [line("before", t("Before"), before), line("after", t("After"), after)] : [line("after", t("Added"), after)];
+    : before ? [line("before", t("Before"), was), line("after", t("After"), is)] : [line("after", t("Added"), after)];
   const item = make("li", {}, make("strong", {}, label), ...values, ...hints.map((hint) => make("p", { className: "hint" }, hint)));
   if (!hasActions) return item;
   const change = actionButton(t("Change"), () => openPart(topic), "link");
