@@ -16,11 +16,15 @@ an area or for the whole world: English has 0.5 MB.
 
 ## The levels
 
+`index.json` stands above the versions of the format and is the one fixed address. It names for each set the manifest of each
+format, today `v2`. Everything else is inside the folder of its format, so another format would have files of its own, in `v3/`,
+and those of `v2/` would stay apart from them.
+
 | File | What it tells | Size | When to load it |
 |---|---|---|---|
-| `index.json` | each set with the time of its last change, `generatedAt` | about 1 KB | once a day is enough |
+| `index.json` | each set with the time of its last change, `generatedAt`, and its manifests by format, `formats` | about 1 KB | once a day is enough |
 | `v2/<set>/manifest.json` | each file of the set with its `sha256` | about 120 KB | when `generatedAt` of the set is another one than yours |
-| `launches/<lat>/<lon>.json`, `landings/<lat>/<lon>.json` | the places in an area of 2 by 2 degrees | mostly below 1 KB, at most about 130 KB | when the map shows the area and you have no copy with this `sha256` |
+| `v2/<set>/launches/<lat>/<lon>.json`, `v2/<set>/landings/<lat>/<lon>.json` | the places in an area of 2 by 2 degrees | mostly below 1 KB, at most about 130 KB | when the map shows the area and you have no copy with this `sha256` |
 | `v2/translations/<lang>/index.json` | each file of a language with its `sha256` | about 4 KB | when somebody reads that language and its `sha256` in the manifest is another one than yours |
 | `v2/translations/<lang>/<source>/<area>.json` | the translations for an area with several tiles | at most about 80 KB for English | when somebody opens a place with texts there and you have no copy with this `sha256` |
 
@@ -85,5 +89,5 @@ everything again. The `sha256` changes only with the content.
 
 ## The files for the search
 
-For the search by name load `launches/names.tsv` (about 240 KB for the world) and `landings/names.tsv`. They,
+For the search by name load `launches/names.tsv` (about 240 KB for the world) and `landings/names.tsv`, in `v2/<set>/` too. They,
 `other-names.tsv` and `ids.tsv` are in the manifest with their `sha256` as well, so the same steps hold for them.
