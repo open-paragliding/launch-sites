@@ -83,13 +83,16 @@ function divide(cells, texts) {
   return areas;
 }
 
-/** The text of a file; a map without an entry is left out. `outdated` are entries of formerTranslations. */
+/**
+ * The text of a file; a map without an entry is left out. `outdated` are entries of formerTranslations. With them alone
+ * `machineTranslations` is there and empty: Cloudbase Predictor to 1.13.0 refuses a file with neither of the other two lists.
+ */
 export function fileText(lang, entries, outdated = []) {
   const mapOf = (isWanted) => {
     const chosen = entries.filter(([, { isByPerson }]) => isByPerson === isWanted);
     return chosen.length > 0 ? Object.fromEntries(chosen.map(([id, { text }]) => [id, text])) : undefined;
   };
-  return `${JSON.stringify({ lang, translations: mapOf(true), machineTranslations: mapOf(false), outdatedTranslations: outdated.length > 0 ? Object.fromEntries(outdated) : undefined })}\n`;
+  return `${JSON.stringify({ lang, translations: mapOf(true), machineTranslations: entries.length > 0 ? mapOf(false) : {}, outdatedTranslations: outdated.length > 0 ? Object.fromEntries(outdated) : undefined })}\n`;
 }
 
 const listedFile = (path, text) => ({ path, bytes: Buffer.byteLength(text), sha256: sha256(text) });

@@ -94,7 +94,9 @@ function checkFile({ source, area, path: file, count, bytes }, { lang, content, 
   if (file !== `${source}/${area}.json`) report("is not at the place of its source and area");
   if (translated.length !== count || found.length === 0) report(`has ${translated.length} translations, the index says ${count}`);
   if (new Set(found).size !== found.length) report("has a text in two of its lists: both by a person and by a machine, or also as outdated");
-  if ([content.translations, content.machineTranslations, content.outdatedTranslations].some((map) => map && Object.keys(map).length === 0)) report("has an empty list");
+  const hasOnlyOutdated = translated.length === 0;
+  if (hasOnlyOutdated && !content.machineTranslations) report("has neither translations nor machineTranslations");
+  if ([content.translations, !hasOnlyOutdated && content.machineTranslations, content.outdatedTranslations].some((map) => map && Object.keys(map).length === 0)) report("has an empty list");
   if (bytes > MAX_FILE_BYTES) report(`is larger than ${MAX_FILE_BYTES} bytes`);
   const foreign = found.filter((id) => !ids.has(id));
   if (foreign.length > 0) report(`has ${foreign.length} translations of texts that ${source} does not have in this area, such as ${foreign[0]}`);
@@ -177,7 +179,8 @@ async function checkWhole({ folder, manifest, sources, tiles }, byLanguage, erro
     const content = JSON.parse(await readFile(path.join(folder, file.path), "utf8"));
     // Of the outdated ones that by a person counts, then that of the first source.
     const outdated = ["machine", "person"].flatMap((by) => own.flatMap((it) => Object.entries(it.outdated)).filter(([id, entry]) => ids.has(id) && entry.by === by).reverse());
-    const expected = { lang, ...mapOf("people"), ...mapOf("machine"), ...(outdated.length > 0 && { outdatedTranslations: Object.fromEntries(outdated) }) };
+    const translated = { ...mapOf("people"), ...mapOf("machine") };
+    const expected = { lang, ...(Object.keys(translated).length > 0 ? translated : { machineTranslations: {} }), ...(outdated.length > 0 && { outdatedTranslations: Object.fromEntries(outdated) }) };
     if (!isDeepStrictEqual(content, expected)) report(file.path, "has other translations than the files by area");
   }
   try {
