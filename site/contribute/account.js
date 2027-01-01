@@ -53,7 +53,7 @@ const TROUBLES = {
   unsent: [t("It could not be sent."), t("Try again.")],
 };
 
-/** What contribute.js gives: `{ goOnWith, endLink, onSent }`. */
+/** What contribute.js gives: `{ goOnWith, endLink, onChange, onSent }`. */
 let page;
 let firebase;
 let auth;
@@ -64,6 +64,8 @@ let emailWay;
 let draft = null;
 /** What the person has pressed and signs in for, with what follows, as contribute.js gives it: `{ ask, onNeeded, goOn }`. */
 let asking = null;
+/** What `render` has shown last, see `sendState`. */
+let shownState;
 /** A key of TROUBLES, or empty. */
 let trouble = "";
 let endCheck = () => {};
@@ -257,6 +259,8 @@ function render() {
   const place = byId(asking ? "ask" : isInForm ? "send-here" : "contributions");
   if (byId("account").parentElement !== place) place.append(byId("account"));
   if (user) byId("account-name").textContent = user.email ?? user.displayName ?? t("a person without an e-mail address");
+  if (state !== shownState) page.onChange();
+  shownState = state;
   if (isAskedAnew && isShown(byId("agree-title"))) goToTop();
 }
 
@@ -377,8 +381,8 @@ function showPerson({ user, isWaiting, isConfirmed }) {
   render();
   if (isConfirmed) report(t("Address confirmed."));
   if (canBegin() && asking) goOn();
-  // Signing in is not sending: what is left to do comes into view.
-  if (isDone && draft && !draft.isSent) goToTop();
+  // Signing in is not sending: what is left to do comes into view. Who is signed out begins at the top as well.
+  if ((isDone && draft && !draft.isSent) || (!user && (asking || draft))) goToTop();
   byId("entries").replaceChildren();
   if (user && !isWaiting) showEntries().catch(showError);
 }
@@ -503,11 +507,13 @@ async function finishLink(email) {
   showSignedIn();
 }
 
+/** Nothing of a sign-in is left but what the person has pressed, as long as it is not open. */
+const endSignIn = () => store(asking ? { ask: asking.ask } : null);
+
 /** The person is signed in. Without something that they have pressed the account shows it. */
 function showSignedIn() {
   if (cameByLink) forgetLink();
-  // The licence can be left to agree to.
-  store(asking ? { ask: asking.ask } : null);
+  endSignIn();
   render();
   if (byId("account").closest("#contributions")) report(t("You are signed in."));
 }
@@ -552,7 +558,7 @@ byId("confirm-other").addEventListener("click", () =>
 byId("sign-out").addEventListener("click", () =>
   run(async () => {
     await firebase.signOut(auth);
-    store(null);
+    endSignIn();
   }),
 );
 
@@ -580,8 +586,13 @@ byId("agree").addEventListener("click", () => {
 // In another tab the person has agreed, or taken what this browser remembers away.
 addEventListener("storage", ({ key }) => {
   if (key !== AGREED && key !== null) return;
-  if (asking && canBegin()) goOn();
-  else render();
+  if (asking && canBegin()) {
+    goOn();
+    return;
+  }
+  const isChanged = stateNow() !== shownState;
+  render();
+  if (isChanged && draft) goToTop();
 });
 /** The page to sign in or the last step is left: the account goes back to the end of the panel. */
 const leaving = new MutationObserver(() => {

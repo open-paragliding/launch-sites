@@ -415,11 +415,15 @@ const DOUBLE_PRESS_MS = 400;
 const DOUBLE_PRESS_PIXELS = 30;
 let shownAt = -Infinity;
 let pressed = { timeStamp: -Infinity };
+/** account.js puts one thing in the place of another when an answer comes, whenever that is: so soon after it nobody has seen the new buttons. */
+const UNSEEN_MS = 600;
+let changedAt = -Infinity;
 byId("panel").addEventListener("click", (event) => {
   const { timeStamp, clientX, clientY } = pressed;
   const isNear = Math.hypot(event.clientX - clientX, event.clientY - clientY) <= DOUBLE_PRESS_PIXELS;
   // A press of a key has no detail: the focus has moved away from the button.
-  if (event.detail === 0 || shownAt < timeStamp || event.timeStamp - timeStamp > DOUBLE_PRESS_MS || !isNear) {
+  const isUnseen = event.timeStamp - changedAt < UNSEEN_MS && event.target.closest("#account, #send-bar");
+  if (event.detail === 0 || (!isUnseen && (shownAt < timeStamp || event.timeStamp - timeStamp > DOUBLE_PRESS_MS || !isNear))) {
     pressed = event;
     return;
   }
@@ -549,7 +553,7 @@ function tellAccount(tell, view) {
 async function loadAccount() {
   try {
     const module = await import("./account.js");
-    module.start({ goOnWith, endLink: () => { cleanAddress(); saveStep(); }, onSent });
+    module.start({ goOnWith, endLink: () => { cleanAddress(); saveStep(); }, onChange: () => { changedAt = performance.now(); }, onSent });
     account = module;
   } catch (error) {
     console.warn("Account:", error.name);
