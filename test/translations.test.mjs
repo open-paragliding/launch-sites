@@ -254,6 +254,57 @@ test("the archive has the places of the set with the English translations in the
   assert.deepEqual(readZip(zipOf(new Map([["a.txt", "ä"], ["b.txt", ""]]))), new Map([["a.txt", "ä"], ["b.txt", ""]]));
 });
 
+test("the combined set has one file for each language, and one archive with everything as it is published", async (t) => {
+  const both = "Accord du club.";
+  const root = await repository(t, {
+    ...FILES, "sources/own/sites/14.json": [record("14", 50, { rules: [entry("fr", both)] })],
+    "translations/de/own.json": { [textId(RULE)]: "Verboten bei Westwind." }, "translations/de/people/own.json": { [textId(both)]: byPerson("Der Verein muss zustimmen.") },
+    "translations/pt-BR/own.json": { [textId(RULE)]: "Proibido com vento oeste." },
+  });
+  const built = await published(t, root);
+  assert.deepEqual(await built.errors(), []);
+  const at = (file) => path.join(built.dir, "v2/all", file);
+  const manifest = await built.json("all/manifest.json");
+  assert.deepEqual(manifest.translations.map(({ lang, file }) => [lang, file.path]), [["de", "translations/de.json"], ["pt-BR", "translations/pt-BR.json"]]);
+  assert.deepEqual((await built.json("own/manifest.json")).translations.map(({ file }) => file), [undefined, undefined]);
+  assert.deepEqual(await built.json("all/translations/de.json"), {
+    lang: "de", translations: { [textId(both)]: "Der Verein muss zustimmen." }, machineTranslations: { [textId(RULE)]: "Verboten bei Westwind." },
+  });
+  const files = readZip(await readFile(at(manifest.fullArchive.path)));
+  assert.deepEqual([...files.keys()], ["launches.geojson", "landings.geojson", "translations/de.json", "translations/pt-BR.json", "LICENSE.txt", "NOTICE.txt"]);
+  for (const [name, content] of files) assert.equal(content, await readFile(at(name), "utf8"), name);
+
+  // With its right hash in the manifest the check still finds what does not fit.
+  const errorsWith = async (file, content, entryOf) => {
+    const original = await readFile(at(file));
+    const changed = structuredClone(manifest);
+    Object.assign(entryOf(changed), { bytes: Buffer.byteLength(content), sha256: sha256(content) });
+    await writeFile(at(file), content);
+    await writeFile(at("manifest.json"), formatJson(changed));
+    const errors = (await built.errors()).join();
+    await writeFile(at(file), original);
+    return errors;
+  };
+  const other = `${JSON.stringify({ lang: "de", machineTranslations: { [textId(RULE)]: "Erlaubt." } })}\n`;
+  assert.match(await errorsWith("translations/de.json", other, ({ translations }) => translations[0].file), /translations\/de\.json has other translations than the files by area[^]*has another translations\/de\.json than the set/u);
+  files.delete("translations/pt-BR.json");
+  assert.match(await errorsWith("with-translations.zip", zipOf(files), ({ fullArchive }) => fullArchive), /with-translations\.zip has other files than the set/u);
+});
+
+test("how much is translated counts the texts that need it, and is whole only when nothing is missing", () => {
+  const texts = Array.from({ length: 200 }, (_, index) => `Interdit ${index}`);
+  const needless = [entry("de", "Wiese"), entry("und", "Steil"), entry("fr", "S")];
+  const set = { id: "own", kind: "source", sources: [], launches: [{ id: "own:1", lat: 48, lon: 12, texts: { rules: texts.map((text) => entry("fr", text)) } }, ...needless.map((it, index) => ({ id: `own:${index + 2}`, lat: 48, lon: 12, texts: { rules: [it] } }))], landings: [] };
+  const percentWith = (translated, people = {}) => buildTranslations([{ ...set, sources: [{ key: "own", licences: [] }] }], new Map([["de", {
+    machine: new Map([["own", Object.fromEntries(translated.map((text) => [textId(text), text]))]]), people: new Map([["own", people]]),
+  }]])).percentOf(set, "de");
+  assert.equal(percentWith(texts.slice(1)), 99);
+  // A machine that gives back the words has done its part, and a person counts too.
+  assert.equal(percentWith(texts), 100);
+  assert.equal(percentWith(texts.slice(1), { [textId(texts[0])]: byPerson("Verboten") }), 100);
+  assert.equal(percentWith([], { [textId("Steil", "und")]: byPerson("Steil!") }), 0);
+});
+
 test("the check asks for a translation in every area where a source or a joined place shows the text, and only from a source that has it", async (t) => {
   // One hill, just north and south of the border between two areas.
   const root = await repository(t, {
@@ -329,7 +380,7 @@ test("the archive, the page and the examples of the documents show the same for 
   }
 
   const { features } = await run(`${exampleOf(await readFile(path.join(dir, "llms.txt"), "utf8"), "const get =")}\nexport { features };`);
-  assert.deepEqual(inCases(features).map(({ english }) => english), expected);
+  assert.deepEqual(inCases(features).map(({ translation }) => translation), expected);
 
   const load = translationLoader(fetched);
   const set = { manifestUrl, sources: manifest.sources.map(({ key }) => key), translations: manifest.translations };

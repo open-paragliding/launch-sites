@@ -20,6 +20,6 @@ A translation in `translations/` has the licence of the text that it translates,
 
 A built set of one source has the licence of the source. The combined set `combined-by-sa` is under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its `NOTICE.txt` names the sources and their licences. The
-translations are built into files of their own, each with texts of one source; `v2/translations/LICENSE.txt` on the site names
-the licences.
+translations are built into files of their own by area, each with texts of one source; `v2/translations/LICENSE.txt` on the site names
+the licences. The file of each language in the combined set has texts of several sources and is under the licence of that set.
 The scripts are under another licence, see [LICENSE](LICENSE).

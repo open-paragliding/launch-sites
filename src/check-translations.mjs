@@ -1,6 +1,7 @@
 // Checks the published translations of a built site, docs/v2/format.md: the division into areas, the index and the files of each
 // language, that every translation is of a text of its source in its area, the texts of the GeoJSON files, and the archive with the
-// translated texts. The archive is compared with the published files, not made again as the build makes it.
+// translated texts, the files for the whole world and the archive with them. All are compared with the published files, not made
+// again as the build makes them.
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -153,6 +154,35 @@ async function checkArchive({ folder, manifest, sources }, files, errors) {
   }
 }
 
+/** The file of each language of a combined set has the translations of its texts in the files by area, and the archive with everything has the published files. */
+async function checkWhole({ folder, manifest, sources, tiles }, byLanguage, errors) {
+  const report = (file, error) => errors.push(`${manifest.set}: ${file} ${error}`);
+  const { path: archiveFile, bytes } = manifest.fullArchive;
+  const ids = new Set(tiles.flatMap(({ places }) => places.flatMap(textsOf)).map(({ id }) => id));
+  for (const { lang, file } of manifest.translations) {
+    if (!file) {
+      report("manifest.json", `has no file for ${lang}`);
+      continue;
+    }
+    const own = (byLanguage.get(lang) ?? []).filter(({ source }) => sources.includes(source));
+    const mapOf = (name) => {
+      const entries = own.flatMap((it) => Object.entries(it[name])).filter(([id]) => ids.has(id));
+      return entries.length > 0 ? { [name === "people" ? "translations" : "machineTranslations"]: Object.fromEntries(entries) } : {};
+    };
+    const content = JSON.parse(await readFile(path.join(folder, file.path), "utf8"));
+    if (!isDeepStrictEqual(content, { lang, ...mapOf("people"), ...mapOf("machine") })) report(file.path, "has other translations than the files by area");
+  }
+  try {
+    if (bytes > MAX_ARCHIVE_BYTES) report(archiveFile, `is larger than ${MAX_ARCHIVE_BYTES} bytes`);
+    const archive = readZip(await readFile(path.join(folder, archiveFile)));
+    const expected = [...KINDS.map((kind) => manifest[kind].geojson.path), ...manifest.translations.flatMap(({ file }) => file?.path ?? []), "LICENSE.txt", "NOTICE.txt"];
+    if (!isDeepStrictEqual([...archive.keys()].sort(), [...expected].sort())) report(archiveFile, "has other files than the set");
+    for (const name of expected) if (archive.get(name) !== (await readFile(path.join(folder, name), "utf8"))) report(archiveFile, `has another ${name} than the set`);
+  } catch (error) {
+    report(archiveFile, error.message);
+  }
+}
+
 /**
  * Checks the translations of a site.
  *
@@ -206,6 +236,7 @@ export async function checkPublishedTranslations(dir, sets) {
     if (!listed.has(file)) errors.push(`${TRANSLATIONS}/${file} is in no index`);
   }
   for (const set of sets.filter(({ manifest }) => manifest.archive)) await checkArchive(set, byLanguage.get(ARCHIVE_LANGUAGE) ?? [], errors);
+  for (const set of sets.filter(({ manifest }) => manifest.fullArchive)) await checkWhole(set, byLanguage, errors);
   const areas = new Set(sets.flatMap(({ tiles }) => tiles.map(({ tile }) => tile.area)).filter(Boolean));
   lines.push(`The map has ${areas.size} areas`);
   return { errors, lines };

@@ -1,4 +1,4 @@
-// Makes the pages of the site in the other languages: /de/ beside / and /de/contribute/ beside /contribute/. The English page is
+// Makes the pages of the site in the other languages: /de/ beside /, /de/contribute/ beside /contribute/ and so on. The English page is
 // the pattern. Without another language it stays as it is.
 //
 // `languages` are everywhere the ones beside English by their code, as `{ name, texts }`, see page-texts.mjs.
@@ -13,7 +13,8 @@ export const SECOND_URL = "https://open-paragliding.github.io/launch-sites/";
 /** The pages by their address in English. */
 export const LANDING = "";
 export const CONTRIBUTE = "contribute/";
-const PAGES = [LANDING, CONTRIBUTE];
+export const TRANSLATED = "translations/";
+const PAGES = [LANDING, CONTRIBUTE, TRANSLATED];
 /** What the choice of a language puts into the pages. */
 const CHOICE = "Language:";
 const STORED = "If you choose a language, this browser keeps your choice.";

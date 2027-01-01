@@ -1,15 +1,15 @@
-// The page for people at the root of the published site. Every number, name, licence and address of a set comes from
-// the built sets; the styles, the script and the pictures are the static files of site/. The page is
-// written in one language: `say` has the functions of i18n.js for it, with numbers and lists in its form.
+// The page for people at the root of the published site, and what translations-page.mjs shares with it. Every number, name,
+// licence and address of a set comes from the built sets; the styles, the script and the pictures are the static files of
+// site/. The page is written in one language: `say` has the functions of i18n.js for it, with numbers and lists in its form.
 
 import { FORMAT } from "../site/contribute/form.js";
 import { translator } from "../site/contribute/i18n.js";
-import { ARCHIVE_FILE } from "./formats/v2.mjs";
+import { LANGUAGE_NAMES } from "../site/contribute/languages.js";
 import { mapPart, MAP_VIEW } from "./landing-map.mjs";
-import { SECOND_URL, SITE_URL } from "./site-pages.mjs";
+import { LANDING, SECOND_URL, SITE_URL, TRANSLATED } from "./site-pages.mjs";
 
 export const REPOSITORY_URL = "https://github.com/open-paragliding/launch-sites";
-const DOCS_URL = `${REPOSITORY_URL}/blob/master/docs/${FORMAT}`;
+export const DOCS_URL = `${REPOSITORY_URL}/blob/master/docs/${FORMAT}`;
 
 /** The app that the database began with. */
 const APP_URL = "https://github.com/CloudbasePredictor/CloudbasePredictor";
@@ -48,12 +48,12 @@ function render(value) {
 }
 
 /** A template of HTML: every value is escaped, except markup of this function and lists of it. */
-function html(strings, ...values) {
+export function html(strings, ...values) {
   return new Markup(strings.reduce((text, part, index) => text + render(values[index - 1]) + part));
 }
 
 /** The functions of i18n.js for a language, and those for its numbers and lists. */
-function sayIn(language, texts) {
+export function sayIn(language, texts) {
   // In British English a list has no comma before "and".
   const lists = Object.fromEntries(["conjunction", "disjunction"].map((type) => [type, new Intl.ListFormat(language === "en" ? "en-GB" : language, { type })]));
   /** A list of markup in words: "a, b and c". */
@@ -64,17 +64,23 @@ function sayIn(language, texts) {
 
 const day = (time) => time.slice(0, 10);
 
-function sizeText({ t, language, count }, bytes) {
+export function sizeText({ t, language, count }, bytes) {
   if (bytes < 1_000_000) return t("{size} kB", { size: count(Math.max(1, Math.round(bytes / 1000))) });
   return t("{size} MB", { size: (bytes / 1_000_000).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
 }
 
-function countryName(code, language) {
+/** The name of a country or a language in the language of the page. */
+function nameOf(type, code, language) {
   try {
-    return new Intl.DisplayNames([language], { type: "region" }).of(code) ?? code;
+    return new Intl.DisplayNames([language], { type }).of(code) ?? code;
   } catch {
     return code;
   }
+}
+/** Node does not know the name of every language: then the English one of our own list. */
+export function languageName({ language }, code) {
+  const name = nameOf("language", code, language);
+  return name === code ? (LANGUAGE_NAMES[code] ?? code) : name;
 }
 
 /** The countries of some launches with their numbers of launches, the largest first. */
@@ -90,7 +96,7 @@ function areaOf({ plural, language, count }, sites) {
   if (countries.length === 0) return undefined;
   const [[first, number]] = countries;
   const others = countries.length - 1;
-  const country = countryName(first, language);
+  const country = nameOf("region", first, language);
   if (others === 0) return country;
   const total = countries.reduce((sum, [, n]) => sum + n, 0);
   if (number >= 0.9 * total) {
@@ -118,7 +124,6 @@ function describe(say, entry, set, files) {
     merged: set.launches.filter((site) => site.members?.length > 1).length,
     dataDate: set.sources[0].dataDate,
     folder: `${FORMAT}/${entry.id}`,
-    archive: files.has(ARCHIVE_FILE) && { address: `${FORMAT}/${entry.id}/${ARCHIVE_FILE}`, size: sizeText(say, files.get(ARCHIVE_FILE).length) },
   };
 }
 
@@ -132,8 +137,8 @@ const membersOf = (entry, sources) => sources.filter((source) => entry.sources.i
 const licenceLinks = ({ listOf }, entry) => listOf(entry.licences.map((licence) => html`<a href="${licence.url}">${licence.name}</a>`), "disjunction");
 
 /** The words of a sentence that are a link, see i18n.js. */
-const linkTo = (address) => (words) => html`<a href="${address}">${words}</a>`;
-const strong = (words) => html`<strong>${words}</strong>`;
+export const linkTo = (address) => (words) => html`<a href="${address}">${words}</a>`;
+export const strong = (words) => html`<strong>${words}</strong>`;
 
 /** One line for each kind, so it is plain which file has only the launches. */
 const downloads = (entry) => entry.kinds.map(({ title, files: [geojson, csv] }) => html`<p class="downloads"><b>${title}</b>
@@ -141,15 +146,73 @@ const downloads = (entry) => entry.kinds.map(({ title, files: [geojson, csv] }) 
       <a href="${csv.address}" aria-label="${title}, CSV">CSV <span>${csv.size}</span></a>
     </p>`);
 
+/** The link to the archive with everything; `root` is the way to the root of the site. */
+export function archiveLink(say, { address, bytes }, root = "") {
+  const { t } = say;
+  const title = t("Launches, landing places and all translations");
+  return html`<p class="downloads"><b>${title}</b>
+      <a href="${root}${address}" aria-label="${title}, ZIP">ZIP <span>${sizeText(say, bytes)}</span></a>
+    </p>`;
+}
+
 const numberOf = ({ pluralParts, count }, { kind, number }) => {
   const values = { count: strong(count(number)) };
   return kind === "launches" ? pluralParts(number, "{count} launch", "{count} launches", values) : pluralParts(number, "{count} landing place", "{count} landing places", values);
 };
 
+/** The way from a page to the root of the site. */
+const rootOf = (page) => "../".repeat(page.split("/").length - 1);
+
+/** The beginning of a page, up to its body. */
+export function head(say, { page, title, description, more }) {
+  const root = rootOf(page);
+  return html`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${SITE_URL}${page}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${TITLE}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${SITE_URL}${page}">
+<meta property="og:image" content="${SITE_URL}images/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${heroText(say)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<link rel="describedby" type="text/plain" href="${root}llms.txt">
+<link rel="stylesheet" href="${root}landing.css">
+<script src="${root}theme.js"></script>
+<link rel="icon" href="${root}images/icon.svg" type="image/svg+xml">
+${more}</head>`;
+}
+
+export const themeButton = ({ t }) => html`<button class="theme" type="button"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="sun">${t("Switch to the dark theme")}</span><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg><span class="moon">${t("Switch to the light theme")}</span></button>`;
+
+/** The end of a page. */
+export function foot({ t, parts }, page) {
+  const root = rootOf(page);
+  return html`<footer class="foot">
+  <img class="foot-art" src="${root}images/thermal.avif" width="1536" height="640" loading="lazy" alt="">
+  <p><a href="${REPOSITORY_URL}">launch-sites</a> · <a href="${root}index.json">index.json</a> ·
+    <a href="${root}contribute/">${t("Map of the launches")}</a> · <a href="${GROUP_URL}">${t("Telegram group")}</a> ·
+    ${parts("made for {app} and for the app you build", { app: html`<a href="${APP_URL}">Cloudbase Predictor</a>` })}<br>
+    ${parts("This site is at two addresses: {first} and {second}", {
+      first: html`<a href="${SITE_URL}${page}">${addressOf(SITE_URL)}</a>`, second: html`<a href="${SECOND_URL}${page}">${addressOf(SECOND_URL)}</a>`,
+    })}<br>
+    <small>${parts("For AI agents: {file}", { file: html`<a href="${root}llms.txt">llms.txt</a>` })}</small></p>
+</footer>`;
+}
+
 function hero(say) {
   const { t } = say;
   return html`<header class="hero">
-  <button class="theme" type="button"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="sun">${t("Switch to the dark theme")}</span><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg><span class="moon">${t("Switch to the light theme")}</span></button>
+  ${themeButton(say)}
   <picture class="hero-art">
     <source media="(prefers-color-scheme: dark)" srcset="images/hero-dusk.avif" type="image/avif">
     <img src="images/hero-day.avif" width="1296" height="864" fetchpriority="high"
@@ -219,7 +282,7 @@ const creditDetails = ({ t, parts }, entry, attribution, note) => html`<details 
       <p>${parts("Keep with the file: {files}", { files: html`<a href="${entry.folder}/LICENSE.txt">LICENSE.txt</a> · <a href="${entry.folder}/NOTICE.txt">NOTICE.txt</a>` })}</p>
     </details>`;
 
-function combinedCard(say, given, sources) {
+function combinedCard(say, given, sources, translated) {
   const { t, parts, pluralParts, count, listOf } = say;
   // The titles of the combined sets are ours, those of the sources are names.
   const entry = { ...given, title: t(given.title) };
@@ -242,9 +305,8 @@ function combinedCard(say, given, sources) {
       <div id="files" class="files">
         <h4>${t("Download the files")}</h4>
         ${downloads(entry)}
-        ${entry.archive && html`<p class="downloads"><b>${t("Both with English translations")}</b>
-      <a href="${entry.archive.address}" aria-label="${t("Both with English translations")}, ZIP">ZIP <span>${entry.archive.size}</span></a>
-    </p>`}
+        ${translated?.set === entry.id && html`${archiveLink(say, translated.archive)}
+        <p class="more"><a href="${TRANSLATED}">${t("Translations by language")}</a></p>`}
       </div>
       ${creditDetails(say, entry, shortCredit(entry), parts("This line is enough, on a page or in an app with the address as a link. It leads to {sources:all sources with their licences}.", { sources: (label) => html`<a href="#sources">${label}</a>` }))}
       <p class="meta">${parts("Changed on {day}", { day: html`<time datetime="${entry.generatedAt}">${day(entry.generatedAt)}</time>` })}</p>
@@ -319,11 +381,12 @@ const launches = parts.flatMap((part) => part.launches);`;
  * @param entries the sets as index.json lists them
  * @param sets the sets of makeSets, in the same order
  * @param folders the built files of the site, by folder
+ * @param translated what there is with translations, see offerOf in build-site.mjs
  * @param hasMap whether the build writes the picture of the map
  * @param language the language of the page
  * @param texts its translations by the English texts
  */
-export function landingPage({ entries, sets, folders, hasMap = false, language = "en", texts }) {
+export function landingPage({ entries, sets, folders, translated, hasMap = false, language = "en", texts }) {
   const say = sayIn(language, texts);
   const { t, parts } = say;
   // A set that is still empty, such as the contributed launches at first, has nothing to take.
@@ -333,32 +396,12 @@ export function landingPage({ entries, sets, folders, hasMap = false, language =
   const combined = all.filter((entry) => entry.kind === "combined");
   const sources = all.filter((entry) => entry.kind === "source");
   const alone = sources.filter((source) => !combined.some((set) => set.sources.includes(source.id)));
-  const page = html`<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${TITLE}</title>
-<meta name="description" content="${descriptionOf(say)}">
-<link rel="canonical" href="${SITE_URL}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="${TITLE}">
-<meta property="og:title" content="${TITLE}">
-<meta property="og:description" content="${descriptionOf(say)}">
-<meta property="og:url" content="${SITE_URL}">
-<meta property="og:image" content="${SITE_URL}images/preview.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${heroText(say)}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="color-scheme" content="light dark">
-<link rel="alternate" type="application/json" href="index.json" title="${t("The sets with their licences, attributions and files")}">
-<link rel="describedby" type="text/plain" href="llms.txt">
-<link rel="stylesheet" href="landing.css">
-<script src="theme.js"></script>
-<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  const page = html`${head(say, {
+    page: LANDING, title: TITLE, description: descriptionOf(say),
+    more: html`<link rel="alternate" type="application/json" href="index.json" title="${t("The sets with their licences, attributions and files")}">
 <script src="landing.js" defer></script>
-</head>
+`,
+  })}
 <body>
 <a class="skip" href="llms.txt">${t("For AI agents: {file}", { file: "llms.txt" })}</a>
 <a class="skip" href="#data">${t("Skip to the data")}</a>
@@ -371,7 +414,7 @@ ${licenceNote(say, combined, alone)}
 <section id="data" class="band" aria-labelledby="data-title">
   <h2 id="data-title">${t("One combined database")}</h2>
   <p class="intro">${t("Sources whose licences fit together are combined into one database without duplicates.")}</p>
-  ${combined.map((entry) => combinedCard(say, entry, sources))}
+  ${combined.map((entry) => combinedCard(say, entry, sources, translated))}
 </section>
 
 <section id="sources" class="band" aria-labelledby="sources-title">
@@ -405,16 +448,7 @@ ${licenceNote(say, combined, alone)}
 </section>
 
 </main>
-<footer class="foot">
-  <img class="foot-art" src="images/thermal.avif" width="1536" height="640" loading="lazy" alt="">
-  <p><a href="${REPOSITORY_URL}">launch-sites</a> · <a href="index.json">index.json</a> ·
-    <a href="contribute/">${t("Map of the launches")}</a> · <a href="${GROUP_URL}">${t("Telegram group")}</a> ·
-    ${parts("made for {app} and for the app you build", { app: html`<a href="${APP_URL}">Cloudbase Predictor</a>` })}<br>
-    ${parts("This site is at two addresses: {first} and {second}", {
-      first: html`<a href="${SITE_URL}">${addressOf(SITE_URL)}</a>`, second: html`<a href="${SECOND_URL}">${addressOf(SECOND_URL)}</a>`,
-    })}<br>
-    <small>${parts("For AI agents: {file}", { file: html`<a href="llms.txt">llms.txt</a>` })}</small></p>
-</footer>
+${foot(say, LANDING)}
 </body>
 </html>
 `;
