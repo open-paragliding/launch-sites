@@ -563,7 +563,7 @@ const MAX_SUMMARY_LENGTH = 65_000;
 const SHORTENED_NOTE = "**Not everything is shown here.** Where a line says that characters are left out, read the whole text in the changed file before you approve.";
 
 /** A line with at most about `max` characters of its text, and how many are left out. */
-function shortLine(line, max) {
+export function shortLine(line, max) {
   const letters = [...line];
   return letters.length <= max ? line : `${letters.slice(0, max).join("")} […] (${letters.length - max} characters are left out here)`;
 }

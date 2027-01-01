@@ -114,8 +114,8 @@ test("an import within the limits is checked, merged by squash and published", a
   assert.equal(bodyOf("POST statuses/abc").context, "Tests, data and build");
   assert.equal(bodyOf("PUT pulls/5/merge").sha, "abc");
   assert.equal(bodyOf("PUT pulls/5/merge").merge_method, "squash");
-  // The data of the source, the corrections that it has taken over and their languages, and no other file.
-  assert.deepEqual(commands.find((args) => args[0] === "add"), ["add", "--all", "--", "sources/paraglidingearth", "corrections", "languages"]);
+  // The data of the source, the corrections that it has taken over and their languages, the outdated translations, and no other file.
+  assert.deepEqual(commands.find((args) => args[0] === "add"), ["add", "--all", "--", "sources/paraglidingearth", "corrections", "languages", "translations"]);
   // Nothing but the import branch is pushed.
   const pushes = commands.filter((args) => args.includes("push"));
   assert.deepEqual(pushes.map((args) => args.at(-1)), [`HEAD:refs/heads/${BRANCH}`]);

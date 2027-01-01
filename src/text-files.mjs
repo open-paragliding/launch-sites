@@ -5,7 +5,7 @@
 // words, idOfWords.
 //
 // A kind of these files is `{ folder, others, valueErrors }`: `others` names what else is in the folder, `valueErrors` gives
-// what is wrong with one value. The lower half is for the scripts that keep the files up to date.
+// what is wrong with one value, for its id. The lower half is for the scripts that keep the files up to date.
 
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -34,7 +34,7 @@ export function textFileErrors(entries, { valueErrors }) {
   return [
     ...(ids.some((id, index) => index > 0 && ids[index - 1] > id) ? ["is not in the order of the ids"] : []),
     ...ids.filter((id) => !/^[\da-f]{16}$/u.test(id)).map((id) => `has an invalid id: ${JSON.stringify(id)}`),
-    ...ids.flatMap((id) => valueErrors(entries[id]).map((error) => `${id} ${error}`)),
+    ...ids.flatMap((id) => valueErrors(entries[id], id).map((error) => `${id} ${error}`)),
   ];
 }
 
@@ -96,7 +96,7 @@ export function collectTexts(places, { idOf, choose, describe }) {
 // gives them, and the entries as readTextFiles gives them.
 
 /** Writes the file of a source in the order of the ids. */
-async function write(root, kind, { key }, entries) {
+export async function writeEntries(root, kind, { key }, entries) {
   const sorted = Object.entries(entries).sort(([a], [b]) => (a < b ? -1 : 1));
   await mkdir(path.join(root, kind.folder), { recursive: true });
   await writeFile(path.join(root, textFile(kind, key)), formatJson(Object.fromEntries(sorted)), "utf8");
@@ -119,7 +119,7 @@ export async function addEntries(root, kind, { sources, wanted, stored }, given,
   if (wrong.length > 0) throw new Error(`Nothing is written:\n  - ${wrong.join("\n  - ")}`);
   for (const source of sources) {
     const added = wanted.filter((text) => given.has(text.id) && text.sources.has(source.key)).map(({ id }) => [id, given.get(id)]);
-    if (added.length > 0) await write(root, kind, source, { ...stored.get(source.key), ...Object.fromEntries(added) });
+    if (added.length > 0) await writeEntries(root, kind, source, { ...stored.get(source.key), ...Object.fromEntries(added) });
   }
   const known = new Set(wanted.map(({ id }) => id));
   return [...given.keys()].filter((id) => !known.has(id));
@@ -128,7 +128,7 @@ export async function addEntries(root, kind, { sources, wanted, stored }, given,
 /** Adds entries to the file of one source, without a look at the texts. */
 export async function putEntries(root, kind, key, added) {
   const stored = await readTextFiles(root, kind, [{ key }]);
-  await write(root, kind, { key }, { ...stored.get(key), ...added });
+  await writeEntries(root, kind, { key }, { ...stored.get(key), ...added });
 }
 
 /** The entries that no text can have any more, as `{ source, id }`; `isRemoved` also takes them out of the files. */
@@ -139,7 +139,7 @@ export async function unusedEntries(root, kind, { sources, wanted, stored }, { i
     const entries = Object.entries(stored.get(source.key));
     const kept = entries.filter(([id]) => used.has(id));
     unused.push(...entries.filter(([id]) => !used.has(id)).map(([id]) => ({ source: source.key, id })));
-    if (isRemoved && kept.length < entries.length) await write(root, kind, source, Object.fromEntries(kept));
+    if (isRemoved && kept.length < entries.length) await writeEntries(root, kind, source, Object.fromEntries(kept));
   }
   return unused;
 }

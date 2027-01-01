@@ -9,6 +9,7 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { LANGUAGE_FILES, unknownTexts, unmarkedPlaces } from "./languages.mjs";
+import { recordOutdated, REPAIR } from "./outdated.mjs";
 import { readSources } from "./pipeline.mjs";
 import { addEntries, collectTexts, idOfWords, missingEntries, runCommand, unusedEntries } from "./text-files.mjs";
 
@@ -25,9 +26,13 @@ const readState = async (root) => stateOf(await readSources(root));
 export const missingLanguagesIn = (input) => missingEntries(stateOf(input));
 export const missingLanguages = async (root) => missingLanguagesIn(await readSources(root));
 
-/** Returns the ids that no text in an unknown language has; with an error nothing is written. */
-export const addLanguages = async (root, list) =>
-  addEntries(root, LANGUAGE_FILES, await readState(root), new Map(list.map(({ id, lang }) => [id, lang])));
+/** Returns the ids that no text in an unknown language has; with an error nothing is written. A text in another language is another text for its translations. */
+export async function addLanguages(root, list) {
+  const before = await readSources(root);
+  const unknown = await addEntries(root, LANGUAGE_FILES, stateOf(before), new Map(list.map(({ id, lang }) => [id, lang])));
+  await recordOutdated(root, REPAIR, before, await readSources(root));
+  return unknown;
+}
 
 export const unusedLanguages = async (root, options) => unusedEntries(root, LANGUAGE_FILES, await readState(root), options);
 
