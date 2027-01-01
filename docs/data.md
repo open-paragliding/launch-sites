@@ -128,10 +128,11 @@ apart from the data of the sources. A translation ends by itself when an import,
 language of the text. That stops neither the import nor the build.
 
 `translations/<lang>/outdated/` then keeps what a translation was made from, so that it can be repaired instead of made anew:
-`"<old id>": { "lang", "text", "places": ["pge:12 rules"], "by": "person" }`. The import, a contribution and a new language of a text write it, as they know
+`"<old id>": { "lang", "text", "places": ["pge:12 rules"], "by": "person" }`, with `"isPrivate": true` for one that is not published. The import, a contribution and a new language of a text write it, as they know
 the texts before and after, each into a file of its own, so that open pull requests do not conflict: `<source>.json`, `<issue>.json` and `repair.json`. The translation stays in its own file. The record of a machine's counts until
 the text in its place has a language and a translation, that of a person's until the translation is bound to another text or taken out. Records that do not count
-are ignored, and the import clears them away when it writes. Nothing of it is published. [`src/outdated.mjs`](../src/outdated.mjs)
+are ignored, and the import clears them away when it writes. Until the new text has a translation, the old one is published [as outdated](v2/format.md#outdated-translations), if the two texts are
+similar enough and nothing was only taken out: that could be [a name](contacts.md#have-your-contact-or-name-removed). [`src/outdated.mjs`](../src/outdated.mjs)
 does this, and [Outdated translations](translating.md#outdated-translations) says how to repair them.
 
 The commands:

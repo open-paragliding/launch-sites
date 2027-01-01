@@ -2,6 +2,7 @@
 // them. For those that are worth a repair this keeps what they were made from:
 //
 //   translations/<lang>/outdated/<writer>.json   "<old id>": { "lang", "text", "places": ["pge:12 rules"], "by": "person" or "machine" }
+//                                                         and "isPrivate": true for one that is not published
 //
 // It is written in the moment in which the text changes, by the step that knows the data before and after it: recordOutdated. Each
 // writer has a file of its own, so that no two open pull requests conflict: an import that of its source, a contribution that of its
@@ -13,7 +14,11 @@
 // A record counts while its text is gone and its translation is there; that of a machine only as long as a text in the same
 // place and topic waits for a translation, or for its language before: a changed text of ParaglidingEarth has none at first. That of a
 // person stays, also when a machine has translated the new text, until the translation is bound to another text or taken out by hand.
-// One that does not count is ignored everywhere. Only recordOutdated leaves it out, when it writes. Nothing of it is published.
+// One that does not count is ignored everywhere. Only recordOutdated leaves it out, when it writes.
+//
+// formerTranslations gives what is published of them, marked as outdated. What was taken out of a text can be a name or a contact, which
+// must not come back with the former text. So where a step only takes something out of a text, the records of its place and topic
+// become private, for good: a later change of the text does not show any more what it was.
 
 import { rm } from "node:fs/promises";
 import path from "node:path";
@@ -22,27 +27,17 @@ import { isSameLanguage, UNKNOWN_LANGUAGE } from "../site/contribute/form.js";
 import { withoutHiddenPersonalData } from "../site/contribute/personal-data.js";
 import { displayText, shortLine } from "./contribution.mjs";
 import { applyLanguages } from "./languages.mjs";
-import { wordsOf } from "./model.mjs";
+import { sourceOf, wordsOf } from "./model.mjs";
 import { isOfOrganisation } from "./organisation-contacts.mjs";
 import { readSources } from "./pipeline.mjs";
-import { idInLanguage, readTextFiles, textFile, writeEntries } from "./text-files.mjs";
+import { idInLanguage, textFile, writeEntries } from "./text-files.mjs";
 import { hasOtherContact } from "./translation-texts.mjs";
-import { assertLanguage, chooseTranslations, languageFolders, latestByPerson, outdatedFiles, outdatedKeys, peopleFiles, readLanguage } from "./translations.mjs";
+import { assertLanguage, chooseTranslations, joinedRecords, languageFolders, latestByPerson, outdatedFiles, peopleFiles, readLanguage, readOutdatedFiles } from "./translations.mjs";
 
 /** The file of changes that are neither an import nor a contribution. */
 export const REPAIR = "repair";
 const isIssue = (writer) => /^\d+$/u.test(writer);
 const byOf = ({ isByPerson }) => (isByPerson ? "person" : "machine");
-
-/** The records by their file and the old id. */
-const readRecords = async (root, lang) => readTextFiles(root, outdatedFiles(lang), (await outdatedKeys(root, lang)).map((key) => ({ key })));
-
-/** The records of all files by the old id. Two changes at the same time can each record a text, with the places that they know. */
-function joined(files) {
-  const records = {};
-  for (const [id, record] of [...files.values()].flatMap(Object.entries)) records[id] = { ...record, places: [...new Set([...(records[id]?.places ?? []), ...record.places])] };
-  return records;
-}
 
 /** Writes a file without the records that do not count. An empty one goes. */
 async function writeRecords(root, lang, writer, records) {
@@ -98,6 +93,64 @@ function similarity(a, b) {
   return (2 * common) / (one.count + other.count);
 }
 
+/** The text that has most likely taken the place of an old one in a place and topic, with its `similarity`; undefined when there is none. */
+const successorOf = ({ text: old }, texts = []) =>
+  [...texts].map((text) => ({ ...text, similarity: similarity(old, text.text) })).sort((a, b) => b.similarity - a.similarity || (a.id < b.id ? -1 : 1))[0];
+
+const NOTE = /\[[a-z -]+ removed[^\]]*\]/gu;
+/** Whether a new text is the old one without something, or has more notes about something private. */
+function isCut(old, text) {
+  const [were, are] = [old, text].map((it) => it.replace(NOTE, " ").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+  let found = 0;
+  for (const word of were) if (word === are[found]) found += 1;
+  return (text.match(NOTE) ?? []).length > (old.match(NOTE) ?? []).length || (found === are.length && were.length > are.length);
+}
+/** The places and topics, of those of some old texts, where something was taken out of the text. */
+const cutPlaces = (gone, { byPlace }) => gone.flatMap((old) => [...old.places].filter((place) => {
+  const next = successorOf(old, byPlace.get(place));
+  return next && isCut(old.text, next.text);
+}));
+
+/**
+ * From here on a new text counts as another version of the old one: “Interdit par vent d'ouest.” and “… d'est.” have 0.92, “No landing in
+ * June.” and “Landing forbidden from May to July.” 0.44. Texts about different places are nearly always below it.
+ */
+const MIN_SIMILARITY = 0.7;
+
+/**
+ * What is published of the outdated translations into a language: for each source the entries of docs/v2/format.md by the id of the new
+ * text. Each old text leads in each of its places to the most similar one there, if that has no translation. Of several for
+ * one text that by a person counts, then the most similar.
+ *
+ * @param sets the sets of makeSets
+ * @param stored the translations of the language, as in readTranslations
+ * @param choice what chooseTranslations gives for them
+ */
+export function formerTranslations(sets, lang, stored, { wanted, choose }) {
+  const records = Object.entries(stored.outdated ?? {}).filter(([, { isPrivate }]) => !isPrivate);
+  if (records.length === 0) return new Map();
+  const { byId, byPlace } = textsOf({ sources: sets.filter(({ kind }) => kind === "source") });
+  const forMachine = new Set(wanted.map(({ id }) => id));
+  const isWaiting = (text, { isByPerson }) => !isSameLanguage(text.lang, lang) && !choose(text) && (isByPerson || forMachine.has(text.id) || text.lang === UNKNOWN_LANGUAGE);
+  const found = records.flatMap(([id, record]) => {
+    const translation = byId.has(id) ? undefined : translationOf(stored, id);
+    // What a machine gave back as it was has never been published.
+    if (!translation || (!translation.isByPerson && wordsOf(translation.text) === wordsOf(record.text))) return [];
+    return record.places.flatMap((place) => {
+      const next = successorOf(record, byPlace.get(place));
+      return next?.similarity >= MIN_SIMILARITY && isWaiting(next, translation) ? [{ id, record, translation, next, source: sourceOf({ id: place }) }] : [];
+    });
+  });
+  found.sort((a, b) => b.translation.isByPerson - a.translation.isByPerson || b.next.similarity - a.next.similarity || (a.id < b.id ? -1 : 1));
+  const former = new Map();
+  for (const { record, translation, next, source } of found) {
+    const entries = former.get(source) ?? new Map();
+    if (!entries.has(next.id)) entries.set(next.id, { text: translation.text, original: record.text, ...(record.lang !== next.lang && { originalLang: record.lang }), by: byOf(translation) });
+    former.set(source, entries);
+  }
+  return former;
+}
+
 /**
  * The outdated translations into a language that count, those by people first: `{ id, record, translation, now }`. `now` are the texts that can have
  * taken the place of the old one, the most similar first: those in the same places and topics without a translation, for one by a
@@ -123,7 +176,7 @@ function outdatedOf(lang, { input, texts, stored, records }) {
 
 /** The same for the stored files. `input` is what readSources gives, `stored` what readLanguage gives. */
 export async function readOutdated(root, lang, input, stored) {
-  const records = joined(await readRecords(root, lang));
+  const records = joinedRecords(await readOutdatedFiles(root, lang));
   if (Object.keys(records).length + peopleIds(stored).length === 0) return [];
   return outdatedOf(lang, { input, stored, texts: textsOf(input), records });
 }
@@ -158,22 +211,38 @@ const correctedTexts = ({ sources, languages }) =>
 export async function recordOutdated(root, writer, before, after) {
   const [old, now] = [before, after].map(textsOf);
   const gone = [...old.byId.values()].filter(({ id }) => !now.byId.has(id));
+  const cut = cutPlaces(gone, now);
   const changes = [];
   for (const lang of await languageFolders(root)) {
     const stored = await readLanguage(root, lang, after.sources);
-    const files = await readRecords(root, lang);
-    const records = joined(files);
+    const files = await readOutdatedFiles(root, lang);
+    const records = joinedRecords(files);
     const lost = gone.filter(({ id }) => translationOf(stored, id));
     const unrecorded = isIssue(writer) ? [] : peopleIds(stored).filter((id) => !old.byId.has(id) && !now.byId.has(id) && !records[id]);
-    if (unrecorded.length > 0) lost.push(...unrecorded.flatMap((id) => correctedTexts(after).byId.get(id) ?? []));
-    if (lost.length === 0) continue;
-    const added = Object.fromEntries(lost.map(({ id, lang: from, text, places }) => [id, { lang: from, text: withoutHiddenPersonalData(text, isOfOrganisation), places: [...places] }]));
+    const corrected = unrecorded.length > 0 ? unrecorded.flatMap((id) => correctedTexts(after).byId.get(id) ?? []) : [];
+    lost.push(...corrected);
+    const privatePlaces = new Set([...cut, ...cutPlaces(corrected, now)]);
+    const isIn = ({ places }) => [...places].some((place) => privatePlaces.has(place));
+    const hidden = Object.keys(records).filter((id) => !records[id].isPrivate && isIn(records[id]));
+    if (lost.length + hidden.length === 0) continue;
+    const added = Object.fromEntries(lost.map(({ id, lang: from, text, places }) => {
+      const cleaned = withoutHiddenPersonalData(text, isOfOrganisation);
+      return [id, { lang: from, text: cleaned, places: [...places], isPrivate: cleaned !== text }];
+    }));
     // One whose new text was translated since would count again with the next new text.
     const known = outdatedOf(lang, { input: before, texts: old, stored, records }).filter(({ record }) => record).map(({ id, record }) => [id, record]);
     const outdated = outdatedOf(lang, { input: after, texts: now, stored, records: { ...Object.fromEntries(known), ...added } });
-    const counting = new Map(outdated.filter(({ record }) => record).map(({ id, record, translation }) => [id, { ...record, by: byOf(translation) }]));
+    const counting = new Map(outdated.filter(({ record }) => record).map(({ id, record, translation }) => {
+      const { lang: from, text, places, isPrivate } = record;
+      return [id, { lang: from, text, places, by: byOf(translation), ...((isPrivate || isIn(record)) && { isPrivate: true }) }];
+    }));
     const own = new Set([...Object.keys(files.get(writer) ?? {}), ...Object.keys(added)]);
     await writeRecords(root, lang, writer, Object.fromEntries([...counting].filter(([id]) => own.has(id))));
+    // Where they are, also in the file of another writer, and also those that do not count: they could count again.
+    for (const [key, entries] of files) {
+      if (key === writer || !hidden.some((id) => entries[id])) continue;
+      await writeRecords(root, lang, key, Object.fromEntries(Object.entries(entries).map(([id, record]) => [id, hidden.includes(id) ? { ...record, isPrivate: true } : record])));
+    }
     // No other open pull request changes the file of a contribution that is merged. It goes as a whole, so that two imports can do it.
     for (const [key, entries] of isIssue(writer) ? [] : files) {
       if (isIssue(key) && !Object.keys(entries).some((id) => counting.has(id))) await writeRecords(root, lang, key, {});
@@ -220,7 +289,7 @@ export function outdatedNote(changes, room = MAX_NOTE) {
     const left = people.length - count;
     return [
       head,
-      ...(lines.length > 0 ? [`**By people.** They are not published until somebody binds or renews them, see docs/translating.md.\n\n${displayText(lines)}`] : []),
+      ...(lines.length > 0 ? [`**By people.** They are published only as outdated until somebody binds or renews them, see docs/translating.md.\n\n${displayText(lines)}`] : []),
       ...(left > 0 ? [`${left} ${count > 0 ? "more " : ""}by people: \`node src/update-translations.mjs outdated <lang>\` lists them.`] : []),
     ].join("\n\n");
   };

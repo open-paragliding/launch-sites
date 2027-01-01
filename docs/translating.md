@@ -74,7 +74,7 @@ says which model has made them, and how many languages and translations are new.
 
 ## Outdated translations
 
-When an import or a contribution changes a text, its translation is not published any more, but kept together with the old text. The pull request says how
+When an import or a contribution changes a text, its translation is kept together with the old text, and published only [as outdated](v2/format.md#outdated-translations). The pull request says how
 many there are, and lists those by people. See them with what the text was and what it is now, the most similar first:
 
 ```sh
