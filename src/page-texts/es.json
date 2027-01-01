@@ -626,6 +626,7 @@
     "Add a name in another language": "Añadir un nombre en otro idioma",
     "needed": "necesario",
     "Today": "Hoy",
+    "Choose a day": "Elige un día",
     "After moderation it goes into the open database that apps and websites use, and appears on the map.": "Tras la moderación pasa a la base de datos abierta que usan aplicaciones y sitios web, y aparece en el mapa.",
     "What becomes of it is under {own:Your contributions}, and after processing also {github:on GitHub}.": "Puedes ver su estado en {own:Tus aportaciones} y, una vez procesada, también {github:en GitHub}.",
     "What you have sent": "Lo que has enviado",

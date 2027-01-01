@@ -2680,31 +2680,43 @@ function removeProblem(id) {
   else element.removeAttribute("aria-describedby");
 }
 
-/** The problems that are shown, as `[id of the field, text]`. */
-let shownProblems = [];
-
-/** After a change: what is solved goes away. What is new is said when the person goes on. */
-function updateProblems() {
-  if (!current || shownProblems.length === 0) return;
-  const now = new Map(problemsNow().map(({ field, text }) => [field, text]));
-  for (const [id] of shownProblems) {
-    if (!now.has(id)) removeProblem(id);
-    else if (byId(`problem-${id}`).textContent !== now.get(id)) byId(`problem-${id}`).textContent = now.get(id);
+/** The message at a field, a new one or other words for the one that is there. */
+function setProblem(id, text) {
+  const shown = byId(`problem-${id}`);
+  if (shown) {
+    if (shown.textContent !== text) shown.textContent = text;
+    return;
   }
-  shownProblems = shownProblems.filter(([id]) => now.has(id));
+  const element = byId(id);
+  element.setAttribute("aria-invalid", "true");
+  element.closest(".field").append(make("p", { className: "problem", id: `problem-${id}` }, text));
+  element.setAttribute("aria-describedby", [...describedBy(element), `problem-${id}`].join(" "));
+}
+
+/** The fields whose problems are followed, by their ids. */
+let saidProblems = [];
+
+/**
+ * After a change: what is solved goes away. What is new is said when the person goes on. Only that of a box comes back at once
+ * when it is empty again; in a field it would come while the person still types.
+ */
+function updateProblems() {
+  if (!current || saidProblems.length === 0) return;
+  const now = new Map(problemsNow().map(({ field, text }) => [field, text]));
+  for (const id of saidProblems) {
+    if (now.has(id)) setProblem(id, now.get(id));
+    else removeProblem(id);
+  }
+  saidProblems = saidProblems.filter((id) => now.has(id) || byId(id)?.type === "checkbox");
 }
 
 /** Each problem stands at its field, and the first of them gets the focus. */
 function showProblems(problems) {
-  for (const [id] of shownProblems) removeProblem(id);
-  shownProblems = [...new Map(problems.map(({ field, text }) => [field, text]))];
-  for (const [id, text] of shownProblems) {
-    const element = byId(id);
-    element.setAttribute("aria-invalid", "true");
-    element.closest(".field").append(make("p", { className: "problem", id: `problem-${id}` }, text));
-    element.setAttribute("aria-describedby", [...describedBy(element), `problem-${id}`].join(" "));
-  }
-  if (shownProblems.length > 0) byId(shownProblems[0][0]).focus();
+  for (const id of saidProblems) removeProblem(id);
+  const shown = new Map(problems.map(({ field, text }) => [field, text]));
+  saidProblems = [...shown.keys()];
+  for (const [id, text] of shown) setProblem(id, text);
+  if (saidProblems.length > 0) byId(saidProblems[0]).focus();
 }
 
 // --- The parts of the form: the list, one topic at a time, the check ---
@@ -2957,6 +2969,7 @@ function showRows() {
   const row = rows.find((it) => it.topic === shown);
   const isEmptied = action === "correct" && row && !row.isChanged && Object.keys(formChanges()).some((name) => topicOfEntry(name) === shown);
   byId("empty-said").textContent = isEmptied && !problemsNow().some(({ field }) => topicOfField(field) === shown) ? t("An empty field changes nothing: what is published stays.") : "";
+  byId("observed").parentElement.classList.toggle("is-empty", byId("observed").value === "");
   const needed = ["observed", "basis"].filter((id) => isRequired(id) && !byId(id).value.trim());
   const nothing = t("Nothing is sent yet.");
   const text = topic ? "" : part === "check" ? (needed.length > 0 ? t("Still needed: {names}", { names: needed.map(nameOfField).join(", ") }) : lacksContactNow() ? NO_CONTACT : nothing)
