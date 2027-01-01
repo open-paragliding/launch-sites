@@ -70,7 +70,7 @@ npm test
   `remove-unused en` removes them, also from the contributed files, and deletes such a file when nothing is left. Those by people stay.
 
 Translations follow the [rules](machine-translation/rules.md). Show your person what you propose, and once they have [checked and confirmed it](../CONTRIBUTING.md#pull-requests), open one pull request. It
-says which model has made them, and how many languages and translations are new.
+says which model has made them and with which reasoning effort, a [strong one](machine-translation/README.md#how-the-work-is-split), and how many languages and translations are new. When a person has written them, it says that instead of a model.
 
 ## Outdated translations
 

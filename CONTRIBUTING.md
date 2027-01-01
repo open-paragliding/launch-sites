@@ -51,7 +51,8 @@ The page asks once for your consent to this text, after you have signed in, and 
 
 The texts of the launches need translations into many languages. Your AI agent can take a large part of a language, translate it
 and open a pull request: [Translate with a language model](docs/machine-translation/README.md)
-is the guide for it. You look at the result before it is sent. [Languages and
+is the guide for it. It needs a strong model, such as GPT-6.3 Astra or Claude Opus 5.6 with high reasoning effort, and the pull request names
+both. You look at the result before it is sent. [Languages and
 translations of the texts](docs/translating.md#languages-and-repairs-by-hand) says how to repair a wrong one.
 
 ## Pull requests
