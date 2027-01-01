@@ -528,6 +528,11 @@
     "The e-mail is sent.": "El correo se ha enviado.",
     "I have opened the link": "Ya he abierto el enlace",
     "Another address or way to sign in": "Otra dirección u otra forma de iniciar sesión",
+    "This link is for another e-mail address": "Este enlace es para otra dirección de correo",
+    "You are signed in here as {email}.": "Aquí has iniciado sesión como {email}.",
+    "The other address is confirmed. The page where you began goes on by itself if it is still open.": "La otra dirección está confirmada. La página en la que empezaste seguirá por sí sola si aún está abierta.",
+    "Go on as {email}": "Continuar como {email}",
+    "Sign in with the other address": "Iniciar sesión con la otra dirección",
     "The browser does not keep the contact. If you close this page before you send, enter or remove the contact once more, with its consent.": "El navegador no guarda los datos de contacto. Si cierras esta página antes de enviar, vuelve a introducirlos y a marcar la casilla de consentimiento, o vuelve a quitarlos.",
     "Signed in as": "Has iniciado sesión como",
     ". Others do not see this, only your contributor number.": ". Los demás solo ven tu número de colaborador, no estos datos.",
@@ -677,7 +682,7 @@
     "An e-mail has just been sent. You can get another one in {time}.": "Se acaba de enviar un correo. Podrás pedir otro dentro de {time}.",
     "A slow connection: wait, then this message goes away.": "Una conexión lenta: espera y este mensaje desaparecerá.",
     "The link in an e-mail.": "El enlace de un correo.",
-    "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it names where that is on the map.": "Indica lo que has pulsado, por ejemplo, «Corregir», y el identificador del lugar, para que funcione también en otro navegador. Si el lugar es nuevo, indica dónde está en el mapa.",
+    "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it names where that is on the map. A short check value, made from your e-mail address, shows whether somebody else is signed in where the link is opened. The address itself is not in the link.": "Indica lo que has pulsado, por ejemplo, «Corregir», y el identificador del lugar, para que funcione también en otro navegador. Si el lugar es nuevo, indica dónde está en el mapa. Un breve valor de control, calculado a partir de tu dirección de correo, muestra si otra persona ha iniciado sesión donde se abre el enlace. La dirección en sí no está en el enlace.",
     "This place was not found. Choose it on the map.": "No se ha encontrado este lugar. Elígelo en el mapa."
   }
 }

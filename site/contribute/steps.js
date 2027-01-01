@@ -53,20 +53,38 @@ export function readPressed(value) {
 
 const wordOf = ({ action, part }) => (part === "wind" ? "wind" : action);
 /** The names in the query of a link, see `linkOf`. */
-export const LINK_NAMES = ["ask", "place", "map", "at", "from", "kind"];
+export const LINK_NAMES = ["ask", "place", "map", "at", "from", "kind", "for"];
+/**
+ * A short check value of an e-mail address, for the link that is sent to it: a browser in which somebody else is signed in notices
+ * that. The link does not say the address.
+ */
+export async function checkOf(address) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(address.toLowerCase())));
+  return [...bytes.slice(0, 3)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+/** The check value in the query of an address; empty when there is none or it is wrong. */
+export const readCheck = (query) => /^[0-9a-f]{6}$/u.exec(query.get("for") ?? "")?.[0] ?? "";
+/** Whether a link with this check value is for another address. Without one of both nobody knows, and it goes on. */
+export const isForAnother = async (check, address) => Boolean(check && address) && (await checkOf(address)) !== check;
 /**
  * What was pressed, for a link that is opened elsewhere: the action, of which the wind is one, and the id of the place. For a new
  * place `map` is the view below the ring, `at` where it is, and `kind` what it is once its form is open; `from` is the place of
- * OpenStreetMap from which the ring keeps away. What was typed stays in this browser.
+ * OpenStreetMap from which the ring keeps away. What was typed stays in this browser. The link of an e-mail has the `check` of its
+ * address too, see `checkOf`, also when nothing was pressed.
  */
-export function linkOf({ id, kind, lat, lon, isRing, isAnew, view, ...pressed }) {
+export function linkOf(ask, check) {
+  const query = ask ? queryOf(ask) : new URLSearchParams();
+  if (check) query.set("for", check);
+  return query.toString();
+}
+function queryOf({ id, kind, lat, lon, isRing, isAnew, view, ...pressed }) {
   const query = new URLSearchParams({ ask: wordOf(pressed), ...(id && { place: id }) });
-  if (pressed.action !== "add") return query.toString();
+  if (pressed.action !== "add") return query;
   if (isRing) query.set("map", viewText(view));
   else query.set("kind", kind);
   // As exact as a draft is found by its position.
   if (lat !== undefined) query.set(isRing && isAnew ? "from" : "at", placeText({ lat, lon }, 6));
-  return query.toString();
+  return query;
 }
 /**
  * The same, read from the query of an address; `view` is the map as it is shown there. What is wrong in it is left out. It says no name:
@@ -105,11 +123,12 @@ export function stepsOf(action, part, { hasSignIn = false } = {}) {
 
 /**
  * What the sign-in or the check asks for: `wait` until it is known who is signed in, `choose` a way to sign in, `mail` or `link` to open
- * the e-mail, `agree` to the licence, `ready` to send, `sending`, `sent`.
+ * the e-mail, `other` when the link of an e-mail is for another address than that of who is signed in, `agree` to the licence, `ready` to send, `sending`, `sent`.
  */
-export function sendState({ isSent, isSending, isLoading, isWaiting, isSignedIn, hasAgreed, hasLink }) {
+export function sendState({ isSent, isSending, isOther, isLoading, isWaiting, isSignedIn, hasAgreed, hasLink }) {
   if (isSent) return "sent";
   if (isSending) return "sending";
+  if (isOther) return "other";
   if (isWaiting) return "mail";
   if (isSignedIn) return hasAgreed ? "ready" : "agree";
   if (hasLink) return "link";

@@ -535,6 +535,11 @@
     "The e-mail is sent.": "Письмо отправлено.",
     "I have opened the link": "Ссылка открыта",
     "Another address or way to sign in": "Другой адрес или способ входа",
+    "This link is for another e-mail address": "Эта ссылка для другого адреса почты",
+    "You are signed in here as {email}.": "Здесь вы вошли как {email}.",
+    "The other address is confirmed. The page where you began goes on by itself if it is still open.": "Другой адрес подтверждён. Страница, на которой вы начали, продолжит сама, если она ещё открыта.",
+    "Go on as {email}": "Продолжить как {email}",
+    "Sign in with the other address": "Войти с другим адресом",
     "The browser does not keep the contact. If you close this page before you send, enter or remove the contact once more, with its consent.": "Браузер не сохраняет контакт. Если закроете страницу до отправки, укажите контакт ещё раз и отметьте согласие на публикацию либо снова уберите контакт.",
     "Signed in as": "Вы вошли как",
     ". Others do not see this, only your contributor number.": ". Другим виден только ваш номер участника.",
@@ -685,7 +690,7 @@
     "An e-mail has just been sent. You can get another one in {time}.": "Письмо только что отправлено. До следующего осталось: {time}.",
     "A slow connection: wait, then this message goes away.": "Медленная связь: подождите, и это сообщение исчезнет.",
     "The link in an e-mail.": "Ссылка в письме.",
-    "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it names where that is on the map.": "В ней указано, что вы нажали, например «Исправить», и идентификатор места, чтобы она работала и в другом браузере. Для нового места в ней указано, где оно на карте.",
+    "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a new place it names where that is on the map. A short check value, made from your e-mail address, shows whether somebody else is signed in where the link is opened. The address itself is not in the link.": "В ней указано, что вы нажали, например «Исправить», и идентификатор места, чтобы она работала и в другом браузере. Для нового места в ней указано, где оно на карте. Короткое контрольное значение, вычисленное из вашего адреса почты, показывает, не вошёл ли кто-то другой там, где открыли ссылку. Самого адреса в ссылке нет.",
     "This place was not found. Choose it on the map.": "Это место не найдено. Выберите его на карте."
   }
 }

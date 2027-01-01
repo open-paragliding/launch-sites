@@ -15,7 +15,7 @@ import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts
 import { ADD_ZOOM, keepMiddle, ON_METRES, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
-import { askOfLink, BASICS, firstPart, isPlacedIn, LINK_NAMES, linkOf, nextPart, partToRestore, RING, stepsOf, topicsIn, wayBack } from "./steps.js";
+import { askOfLink, BASICS, firstPart, isPlacedIn, LINK_NAMES, linkOf, nextPart, partToRestore, readCheck, RING, stepsOf, topicsIn, wayBack } from "./steps.js";
 import { linkedText, publishedText, textsBesideEdited, topicName, topicsOf, translatedText, translationOf } from "./texts.js";
 import { translationLoader } from "./translations.js";
 import { WIND_STATES, windChanges, windControl, windRose, windText } from "./wind.js";
@@ -690,7 +690,9 @@ document.addEventListener("click", ({ target }) => {
   const link = target.closest("#language a");
   if (!link) return;
   const language = new URL(link.href).searchParams.get("language");
-  link.search = [language && `language=${language}`, asked && linkOf(asked)].filter(Boolean).join("&");
+  const query = new URLSearchParams(isEmailLink() ? location.search : asked ? linkOf(asked) : "");
+  query.delete("language");
+  link.search = [language && `language=${language}`, query.toString()].filter(Boolean).join("&");
 });
 
 /** A name as the form takes it. */
@@ -1137,9 +1139,10 @@ let isAskLeft = false;
 let isFormStep = false;
 /** The number of the current entry in the history of this page. */
 let step = Number.isInteger(history.state?.step) ? history.state.step : 0;
-/** The address has the code of an e-mail until account.js has read it, and stays as it is so long. */
+/** The address has the code of an e-mail, or what says for which address it was, until account.js is done with it, and stays as it is so long. */
 function isEmailLink() {
-  return new URLSearchParams(location.search).has("oobCode");
+  const query = new URLSearchParams(location.search);
+  return query.has("oobCode") || readCheck(query) !== "";
 }
 /** Takes away what a link has said, not the choice of the language. */
 function cleanAddress() {
