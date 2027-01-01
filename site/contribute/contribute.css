@@ -168,6 +168,8 @@ input, select, textarea {
 ::placeholder { color: var(--ink-soft); opacity: 1; }
 /* It grows with its text. A browser that cannot do that takes the rows of the page. */
 textarea { resize: vertical; field-sizing: content; min-height: calc(4lh + 1.1rem); }
+.original { margin: 0 0 1rem; white-space: pre-line; overflow-wrap: anywhere; }
+#original-title { margin-top: 0; }
 #place-description { min-height: calc(6lh + 1.1rem); }
 :is(#basis, #contact-note) { min-height: calc(2lh + 1.1rem); }
 .count:empty { display: none; }
@@ -294,6 +296,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .topic:not(.note), .linked:not(:empty) { margin: 0 0 1rem; }
 .topic > .published:last-child { margin-bottom: 0; }
 .machine { margin: 0; font-size: 0.85rem; font-weight: 600; }
+.translated .link { display: block; margin: -0.75rem 0 0.5rem; color: var(--ink-soft); font-size: 0.9rem; }
 .translated > details { margin: -0.5rem 0 0; }
 .translated summary { min-height: 2.75rem; padding-block: 0.6rem; font-size: 0.95rem; }
 #place-actions button { flex: 1 1 auto; }

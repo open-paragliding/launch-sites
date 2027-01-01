@@ -13,7 +13,7 @@ their languages and translations: the files and repairs by hand. To translate a 
 | `translations/<lang>/<source>.json` | the translation of a text by a machine: `"<id>": "Steep meadow"` |
 | `translations/<lang>/people/<source>.json` | that by a person: `"<id>": { "text": "Steep meadow", "date": "2027-01-15", "issue": 123 }`. It is published instead of the one by a machine, which is not wanted then |
 | `translations/<lang>/contributed/<part>-<date>-<model>-<hash>.json` | what other people have sent, each file for a part of the ids and the texts of all sources: `{ "lang", "model", "effort", "date", "translations": { "<id>": "Steep meadow" } }` |
-| `translations/<lang>/outdated/` | what translations were made from whose text has changed since, see [below](#outdated-translations); the scripts write it |
+| `translations/<lang>/outdated/` | what translations were made from whose text has changed since, see [below](#outdated-translations); the scripts write it, and a corrected translation brings its own in advance |
 
 Of several translations of a text one is published: that by a person, else that in the file of a source, else that in the first contributed file by name. The build reads all of
 them, so what is merged is published. To take a contribution out, delete its file or revert its pull request.
@@ -48,7 +48,10 @@ node src/update-languages.mjs add ../languages.json
 npm run build
 ```
 
-**To repair a published language or translation**, `add` the better one with the same id: it replaces the old one. To find the id, search
+**A person repairs a single translation** on the [page with the map](https://openlaunches.org/contribute/), with “Correct the translation”. It comes as a
+[contribution](contributing-data.md#corrected-translations) and goes into `people/`.
+
+**To repair a published language or a translation by a machine**, `add` the better one with the same id: it replaces the old one. To find the id, search
 the file for the words of the translation. In a contributed file you can also
 change the entry itself. `add` leaves that file alone and writes into the files of the sources, which count more. To see the originals of a contributed file, take
 `review`, see [the guide](machine-translation/README.md#review-a-translation); for the file of a source delete the lines with that id in the files of all sources: `missing` then lists the text again.

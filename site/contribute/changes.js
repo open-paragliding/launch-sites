@@ -1,6 +1,7 @@
 // The form as topics: what a person corrects one at a time, checks and takes back. Nothing here touches the page.
 // Tests: test/changes.test.mjs.
 
+import { TRANSLATION } from "./form.js";
 import { changedLists, entryLists, isSamePosition } from "./lists.js";
 
 /**
@@ -19,7 +20,8 @@ const TOPIC_NAMES = {
 const ONLY_OF_LAUNCHES = ["launch-type", "wind", "place-landings"];
 export const topicsFor = (kind) => Object.keys(TOPIC_NAMES).filter((topic) => kind === "launch" || !ONLY_OF_LAUNCHES.includes(topic));
 
-const topicByName = new Map(Object.entries(TOPIC_NAMES).flatMap(([topic, names]) => [topic, ...names].map((name) => [name, topic])));
+/** A corrected translation is a contribution of its own, and in no list of topics. */
+const topicByName = new Map(Object.entries({ ...TOPIC_NAMES, [TRANSLATION]: [] }).flatMap(([topic, names]) => [topic, ...names].map((name) => [name, topic])));
 /** The topic of a field; undefined for what belongs to the whole contribution, such as its date. */
 export const topicOfField = (id) => topicByName.get(id);
 

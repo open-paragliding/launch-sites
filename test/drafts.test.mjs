@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { draftFor, endDraft, readDrafts, saveDraft, takeDraft } from "../site/contribute/drafts.js";
+import { draftFor, draftsFor, endDraft, readDrafts, saveDraft, takeDraft } from "../site/contribute/drafts.js";
 import { cleanValues, textKey, textOfKey } from "../site/contribute/form.js";
 import { publicTests, withoutContacts } from "../site/contribute/personal-data.js";
 
@@ -158,4 +158,21 @@ test("a draft finds its text again when the language of the text has become know
   // Another source has the same text now, and is named first.
   const joined = { ...texts[0], source: "pge", sources: ["pge", texts[0].source] };
   for (const key of [unknown, textKey(texts[0]), textKey(joined)]) assert.equal(textOfKey([joined], key), joined);
+});
+
+test("a draft of a translation is found by its text and language, and without them there is none", () => {
+  const translate = (id, more) => saveDraft({ id, action: "translate", kind: "launch", site: "pge:1", place: PLACE, title: "Correct a translation: Hill", changes: { "text translation": `Words ${id}` }, ...more });
+  const text = "0123456789abcdef";
+  const key = "01234567";
+  translate("a", { text, into: "en", key });
+  translate("b", { text, into: "de", key });
+  translate("c", {});
+  translate("d", { text, into: "de" });
+  assert.deepEqual(ids(), ["b", "a"]);
+  const about = { action: "translate", kind: "launch", site: { id: "pge:1" } };
+  assert.equal(draftFor({ ...about, text, into: "en" }).id, "a");
+  assert.equal(draftFor({ ...about, text: "fedcba9876543210", into: "en" }), undefined);
+  assert.equal(draftFor(about).id, "b");
+  assert.deepEqual(draftsFor(about).map(({ id }) => id), ["b", "a"]);
+  assert.equal(takeDraft("a", "e").key, key, "the translation that the person has begun with");
 });

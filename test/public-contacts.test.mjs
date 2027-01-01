@@ -35,7 +35,7 @@ const edit = (rules, entry = PGE.texts.rules[0]) => ({
 });
 
 /** The new text of the rules and the notes, after all ways that it goes; they have to give the same. */
-function rulesAfter(values, input = inputOf()) {
+function rulesAfter(values, input = inputOf(), texts = { ...PGE.texts, rules: [...PGE.texts.rules, ...FFVL.texts.rules] }) {
   const plan = planContribution({ body: issueBody(values), issue: 12, input, now: NOW });
   assert.deepEqual(plan.problems, []);
   const [[name, content]] = plan.files;
@@ -49,7 +49,6 @@ function rulesAfter(values, input = inputOf()) {
   assert.deepEqual([...again.files], [...plan.files]);
   assert.ok(!again.notes.some((note) => queued.notes.includes(note)));
 
-  const texts = { ...PGE.texts, rules: [...PGE.texts.rules, ...FFVL.texts.rules] };
   assert.equal(withoutContacts(values, texts).values["place-rules"], result);
   return { text: result, notes: plan.notes };
 }
@@ -60,6 +59,12 @@ test("a contact in the published text that is corrected stays as it is written t
   const { text: other, notes } = rulesAfter(edit("Ask the club first: +43 (660) 123-4567 or Club@example.org"));
   assert.equal(other, "Ask the club first: [phone removed] or [e-mail removed]");
   assert.equal(notes.length, 1);
+});
+
+test("a contact beside a tab in the published text stays, as the form has a space there", () => {
+  const entry = text("pge", "Ask the club.\nClub:\t+43 660 1234567");
+  const rules = "Ask the club first.\nClub: +43 660 1234567";
+  assert.deepEqual(rulesAfter(edit(rules, entry), inputOf({ ...PGE, texts: { rules: [entry] } }), { rules: [entry] }), { text: rules, notes: [] });
 });
 
 test("a new contact, one of another text, source or place, and one beside a text that stays are removed", () => {

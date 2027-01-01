@@ -2,11 +2,11 @@
 // to, and what the account shows. Nothing here touches the page. Tests: test/steps.test.mjs.
 //
 // A part is `list` or `check`, which ends with sending, the name of a topic of changes.js, BASICS, the first questions about a new place, or RING, the
-// ring on the map for a new landing place of the launch.
+// ring on the map for a new landing place of the launch, or TRANSLATION, the one question about a translation.
 
 import { placeText, readPlace, readView, viewText } from "./address.js";
 import { topicsFor } from "./changes.js";
-import { ACTIONS, isLandingId, KINDS, readId } from "./form.js";
+import { ACTIONS, isLandingId, KINDS, readId, readTag, readTextId, TRANSLATION } from "./form.js";
 
 export const BASICS = "basics";
 export const RING = "landing-point";
@@ -18,10 +18,11 @@ const BASIC_TOPICS = ["site-name", "other-name", "sports"];
 export const topicsIn = (part) => (part === BASICS ? BASIC_TOPICS : ["list", "check", RING].includes(part) ? [] : [part]);
 
 /** The first part of a form. Whoever reports that a place is gone has nothing to choose from the list. */
-export const firstPart = (action) => ({ add: BASICS, correct: "list", gone: "check" })[action];
+export const firstPart = (action) => ({ add: BASICS, correct: "list", gone: "check", translate: TRANSLATION })[action];
 
 /** The part after a press of the main button; undefined when that goes back to where the part was opened, or sends. `isFirst`: it was not opened from the list. */
 export function nextPart({ part, isFirst }, kind) {
+  if (part === TRANSLATION && isFirst) return "check";
   if (isFirst) return (kind === "launch" && AFTER_FIRST[part]) || "list";
   return { list: "check" }[part];
 }
@@ -32,10 +33,10 @@ const isPlace = (place) => Math.abs(place?.lat) <= 90 && Math.abs(place?.lon) <=
  * What somebody has pressed before they had to sign in, as the storage of the browser or an address gives it; undefined when it is
  * no such thing. It is `{ action, kind, lat, lon }` with the `id` of a published place, the `part` to open, `draftId` of a draft, and
  * for a new place `name` and `isLanding`. With `isRing` the ring asks where the place is: `view` is then the map, and `kind` is open; with
- * `isAnew` its position is that of a place of OpenStreetMap, which the ring keeps away from.
+ * `isAnew` its position is that of a place of OpenStreetMap, which the ring keeps away from. For a translation `text` is the id of its text and `into` its language.
  */
 export function readPressed(value) {
-  const { action, kind, id, lat, lon, part: stored, draftId, name = "", isLanding = false, isRing = false, isAnew = false, view } = value ?? {};
+  const { action, kind, id, lat, lon, part: stored, draftId, name = "", isLanding = false, isRing = false, isAnew = false, view, text, into } = value ?? {};
   if (typeof name !== "string") return undefined;
   if (isRing) {
     if (action !== "add" || !(isPlace(view) && Number.isFinite(view.zoom)) || (lat !== undefined && !isPlace({ lat, lon }))) return undefined;
@@ -45,15 +46,17 @@ export function readPressed(value) {
   const part = partToRestore(stored);
   const isPublished = typeof id === "string" && readId(id) !== undefined && isLandingId(id) === (kind === "landing");
   if (action === "add" ? id !== undefined : !isPublished) return undefined;
+  const isTranslation = action === "translate";
+  if (isTranslation && !(typeof text === "string" && readTextId(text) && typeof into === "string" && readTag(into))) return undefined;
   return {
-    action, kind, id, lat, lon, name, isLanding: Boolean(isLanding),
+    action, kind, id, lat, lon, name, isLanding: Boolean(isLanding), ...(isTranslation && { text, into }),
     ...((part === "check" || topicsFor(kind).includes(part)) && { part }), ...(typeof draftId === "string" && { draftId }),
   };
 }
 
 const wordOf = ({ action, part }) => (part === "wind" ? "wind" : action);
 /** The names in the query of a link, see `linkOf`. */
-export const LINK_NAMES = ["ask", "place", "map", "at", "from", "kind", "for"];
+export const LINK_NAMES = ["ask", "place", "map", "at", "from", "kind", "text", "into", "for"];
 /**
  * A short check value of an e-mail address, for the link that is sent to it: a browser in which somebody else is signed in notices
  * that. The link does not say the address.
@@ -69,7 +72,7 @@ export const isForAnother = async (check, address) => Boolean(check && address) 
 /**
  * What was pressed, for a link that is opened elsewhere: the action, of which the wind is one, and the id of the place. For a new
  * place `map` is the view below the ring, `at` where it is, and `kind` what it is once its form is open; `from` is the place of
- * OpenStreetMap from which the ring keeps away. What was typed stays in this browser. The link of an e-mail has the `check` of its
+ * OpenStreetMap from which the ring keeps away. What was typed stays in this browser. For a translation `text` and `into` name it. The link of an e-mail has the `check` of its
  * address too, see `checkOf`, also when nothing was pressed.
  */
 export function linkOf(ask, check) {
@@ -77,8 +80,8 @@ export function linkOf(ask, check) {
   if (check) query.set("for", check);
   return query.toString();
 }
-function queryOf({ id, kind, lat, lon, isRing, isAnew, view, ...pressed }) {
-  const query = new URLSearchParams({ ask: wordOf(pressed), ...(id && { place: id }) });
+function queryOf({ id, kind, lat, lon, isRing, isAnew, view, text, into, ...pressed }) {
+  const query = new URLSearchParams({ ask: wordOf(pressed), ...(id && { place: id }), ...(pressed.action === "translate" && { text, into }) });
   if (pressed.action !== "add") return query;
   if (isRing) query.set("map", viewText(view));
   else query.set("kind", kind);
@@ -101,7 +104,7 @@ export function askOfLink(query, view) {
     return readPressed({ action: word, isRing: true, view: readView(query.get("map") ?? "") ?? view, ...at, isAnew: Boolean(from) });
   }
   const kind = id && isLandingId(id) ? "landing" : "launch";
-  return readPressed({ action: word === "wind" ? "correct" : word, kind, id, lat: view.lat, lon: view.lon, part: word });
+  return readPressed({ action: word === "wind" ? "correct" : word, kind, id, lat: view.lat, lon: view.lon, part: word, text: query.get("text") ?? undefined, into: query.get("into") ?? undefined });
 }
 
 /** The part with which a form comes back. Before, sending was a part of its own after the check: a browser can still remember it. */

@@ -659,6 +659,9 @@ test("a text has its language: it comes beside the published texts and replaces 
   assert.deepEqual(rulesAfter(both, { "text-language": "en", "replaced-texts": "rules 00000000" }), [unknown, german, mine("en"), french]);
   // Only the language is told: it stays the text of its source.
   assert.deepEqual(rulesAfter(both, { "text-language": "it", "place-rules": "Steep", ...edit(unknown) }), [{ ...unknown, lang: "it" }, german, french]);
+  const tabbed = entry("pge", "und", "Level\tPG5");
+  assert.deepEqual(rulesAfter(inputWith([tabbed]), { "text-language": "it", "place-rules": "Level PG5", ...edit(tabbed) }), [{ ...tabbed, lang: "it" }]);
+  assert.match(plan({ ...CORRECT, "place-id": "pge:1", "place-rules": "Level PG5", "text-language": "en" }, { input: inputWith([tabbed]) }).problems.join(), /these values already/u);
   assert.deepEqual(rulesAfter(inputWith([entry("pge", "pt-BR", "Reto")]), { "text-language": "pt", ...edit(entry("pge", "pt-BR", "Reto")) }), [mine("pt-BR")]);
   // A record without the topic takes the new text, so it does not depend on the text of a source.
   const files = correctionsOf(plan({ ...CORRECT, "place-id": "pge:1", "place-rules": "New", "text-language": "en" }, { input: inputWith(undefined, [french]) }));

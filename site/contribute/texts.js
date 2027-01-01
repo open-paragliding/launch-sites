@@ -108,12 +108,13 @@ export function translationOf({ id, lang }, dictionaries, language) {
 
 /**
  * A published text for reading: its translation is shown and the original is one tap away, or the other way round for those who
- * read the original. That of a machine is marked. The form shows and takes only originals, `publishedText`.
+ * read the original. That of a machine is marked. `button` stands below the translation, wherever that is. The form about a place shows and
+ * takes only originals, `publishedText`.
  */
-export function translatedText(entry, { lang: into, text, isByPerson }, { languages, languageName }) {
+export function translatedText(entry, { lang: into, text, isByPerson }, { languages, languageName, button }) {
   const mark = isByPerson ? [] : [Object.assign(document.createElement("p"), { className: "machine", textContent: t("Machine translation, can be wrong") })];
   const original = [publishedText(entry, languageName)];
-  const translation = [...mark, publishedText({ source: entry.source, sources: entry.sources, lang: into, text }, languageName)];
+  const translation = [...mark, publishedText({ source: entry.source, sources: entry.sources, lang: into, text }, languageName), ...(button ? [button] : [])];
   const isOriginalFirst = readsOriginal(entry.lang, into, languages);
   const summary = document.createElement("summary");
   summary.append(isOriginalFirst ? t("Translation: {language}", { language: languageName(into) }) : t("Original: {language}", { language: languageName(entry.lang) }));

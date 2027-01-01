@@ -74,10 +74,12 @@ test("what was pressed comes back from the storage or an address as it was", () 
     { action: "gone", kind: "landing", id: "pge:landing-1", ...place },
     { action: "correct", kind: "launch", id: "pge:1", ...place, part: "check", draftId: "x" },
     { action: "add", kind: "launch", ...place, name: "Hill" },
+    { action: "translate", kind: "launch", id: "pge:1", ...place, text: "0123456789abcdef", into: "en" },
     { action: "add", isRing: true, view, name: "Hill", isLanding: true, isAnew: false },
     { action: "add", isRing: true, lat: 47, lon: 11, view, name: "", isLanding: false, isAnew: true },
   ];
   for (const value of all) assert.deepEqual(read(value), value);
+  for (const wrong of [{}, { text: "x", into: "en" }, { text: "0123456789abcdef", into: "../en" }]) assert.equal(read({ action: "translate", kind: "launch", id: "pge:1", ...place, ...wrong }), undefined);
 });
 
 test("a link says the action and the id of the place, or where a new one is", () => {
@@ -89,6 +91,7 @@ test("a link says the action and the id of the place, or where a new one is", ()
     [{ action: "correct", kind: "launch", id: "pge:1", ...place, part: "wind" }, "ask=wind&place=pge%3A1"],
     [{ action: "correct", kind: "launch", id: "pge:1", ...place, part: "check", draftId: "x" }, "ask=correct&place=pge%3A1"],
     [{ action: "gone", kind: "landing", id: "pge:landing-1", ...place }, "ask=gone&place=pge%3Alanding-1"],
+    [{ action: "translate", kind: "launch", id: "pge:1", ...place, text: "0123456789abcdef", into: "pt-BR" }, "ask=translate&place=pge%3A1&text=0123456789abcdef&into=pt-BR"],
     [{ action: "add", isRing: true, name: "Secret", view: { zoom: 15, lat: 47.123456789, lon: -11.4 } }, "ask=add&map=15%2F47.12346%2F-11.4"],
     [{ action: "add", isRing: true, ...place, view: { zoom: 15, lat: 47, lon: 11 } }, "ask=add&map=15%2F47%2F11&at=47.123%2F11.456"],
     [{ action: "add", isRing: true, ...place, isAnew: true, view: { zoom: 15, lat: 47, lon: 11 } }, "ask=add&map=15%2F47%2F11&from=47.123%2F11.456"],

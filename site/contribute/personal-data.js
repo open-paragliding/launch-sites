@@ -2,7 +2,7 @@
 // a title or after "contacter" and "disait". Other names cannot be told from places by a pattern; an adapter lists the
 // texts that hold one.
 
-import { fillText, labelOf, plainText, problemOf, readValues, replacedTexts, TEXT_FIELDS, TEXT_TOPICS } from "./form.js";
+import { fillText, labelOf, plainText, problemOf, readValues, replacedTexts, TEXT_FIELDS, TEXT_TOPICS, TRANSLATION, withoutTabs } from "./form.js";
 
 const NAME_NOTE = "[name removed]";
 /** The names of the messengers: what stands behind one is a contact, and goes with its name into the fields of the contact. */
@@ -278,9 +278,9 @@ export function findContacts(given, isPublic = () => false) {
 }
 export const withoutHiddenPersonalData = (text, isPublic) => findContacts(text, isPublic).cleaned;
 
-/** The test for the contacts in one of these texts: each stays only where its sentence has not changed. */
+/** The test for the contacts in one of these texts: each stays only where its sentence has not changed. The form has made a space of a tab. */
 export function contactsOf(texts) {
-  const known = new Set(texts.flatMap((text) => readContacts(text).contacts.map((it) => it.key)));
+  const known = new Set(texts.flatMap((text) => readContacts(withoutTabs(text)).contacts.map((it) => it.key)));
   return (contact, key) => known.has(key);
 }
 
@@ -291,9 +291,23 @@ export function contactsOf(texts) {
 export const publicContactsFor = (topic, { language, replaced }, texts) =>
   contactsOf(replacedTexts(texts?.[topic] ?? [], { lang: language, key: replaced[topic] }).map(({ text }) => text));
 
-/** For the values of a contribution: gives by the id of a field the test for the contacts that stay in it, see `publicContactsFor`. */
+/** The test for the contacts of a translation that its original has too, however they are written. */
+export function contactsOfOriginal(original) {
+  const bare = (value) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const all = bare(original);
+  return (contact) => all.includes(bare(contact));
+}
+
+/**
+ * For the values of a contribution: gives by the id of a field the test for the contacts that stay in it, see `publicContactsFor`. In a
+ * translation those of its original stay; the published texts need their ids for that.
+ */
 export function publicTests(values, published) {
   const contribution = published && readValues(values).contribution;
+  if (contribution?.action === "translate") {
+    const original = Object.values(published).flat().find(({ id }) => id === contribution.textId);
+    return (id) => (original && id === TRANSLATION ? contactsOfOriginal(original.text) : undefined);
+  }
   return (id) => (contribution && TEXT_TOPICS[id] ? publicContactsFor(TEXT_TOPICS[id], contribution, published) : undefined);
 }
 
