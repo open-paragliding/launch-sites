@@ -134,6 +134,13 @@ footer p { margin: 0 0 0.25rem; }
 
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
 .row input { flex: 1 1 11rem; width: auto; min-width: 0; }
+/* A phone shows an empty field for a day without a word, a computer shows how to type it. */
+.day { position: relative; display: flex; flex: 1 1 11rem; }
+.day-hint { display: none; position: absolute; inset-inline-start: calc(0.6rem + 1px); top: 50%; translate: 0 -50%; color: var(--ink-soft); pointer-events: none; }
+@media (pointer: coarse) {
+  .day.is-empty > input { color: transparent; }
+  .day.is-empty > .day-hint { display: block; }
+}
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0 1rem; align-items: end; }
 .field { margin: 0 0 1rem; }
 fieldset { border: 0; padding: 0; min-width: 0; }

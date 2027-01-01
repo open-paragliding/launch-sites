@@ -634,6 +634,7 @@
     "Add a name in another language": "Добавить название на другом языке",
     "needed": "нужно",
     "Today": "Сегодня",
+    "Choose a day": "Выберите день",
     "After moderation it goes into the open database that apps and websites use, and appears on the map.": "После модерации она войдёт в открытую базу, которой пользуются приложения и сайты, и появится на карте.",
     "What becomes of it is under {own:Your contributions}, and after processing also {github:on GitHub}.": "Что стало с заявкой, видно в разделе {own:Ваши заявки}, а после обработки и {github:на GitHub}.",
     "What you have sent": "Что вы отправили",
