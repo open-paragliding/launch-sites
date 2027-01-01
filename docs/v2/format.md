@@ -155,6 +155,7 @@ and that file:
 
 - `translations` are by people, `machineTranslations` by a machine. A text is in one of them only, and one without an entry is left out.
   `count` is the number of both together. It can be 0, and the manifest can name a language, where there are only outdated ones.
+  A file has at least one of the two lists: with outdated ones alone `machineTranslations` is empty.
 - `outdatedTranslations`, where there are any, are of an [earlier version](#outdated-translations) of a text. An app can ignore them.
 - The files serve all sets. Take those whose `source` is among the `sources` of your manifest.
 - An area is a part of the map with several tiles, the same for all languages and sources. A tile whose places have texts names its
@@ -226,7 +227,7 @@ When an original changes, its translation ends. Until the new text has one, a fi
 the new text:
 
 ```json
-{ "lang": "de", "outdatedTranslations": { "3f0c1b7e5a9d2468": { "text": "Bei Westwind verboten.", "original": "Interdit par vent d'ouest.", "by": "person" } } }
+{ "lang": "de", "machineTranslations": {}, "outdatedTranslations": { "3f0c1b7e5a9d2468": { "text": "Bei Westwind verboten.", "original": "Interdit par vent d'ouest.", "by": "person" } } }
 ```
 
 | Field | Meaning |

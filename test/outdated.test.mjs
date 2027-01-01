@@ -143,8 +143,11 @@ test("until the new text has a translation, the former one is published in a lis
   assert.deepEqual(whole, { lang: "de", machineTranslations: { [idOf(OTHER)]: "Parkplatz" }, outdatedTranslations: { [idOf(NEW)]: former } });
   const index = await json("translations/de/index.json");
   assert.deepEqual([index.files[0].count, await json(`translations/de/${index.files[0].path}`)], [1, whole]);
-  // A file can have only outdated ones.
-  assert.deepEqual((await json("translations/en/index.json")).files.map(({ count }) => count), [0]);
+  // A file can have only outdated ones. Cloudbase Predictor to 1.13.0 still wants one of the other two lists.
+  const english = (await json("translations/en/index.json")).files;
+  assert.deepEqual(english.map(({ count }) => count), [0]);
+  const alone = { lang: "en", machineTranslations: {}, outdatedTranslations: { [idOf(NEW)]: { text: "Forbidden in west wind.", original: OLD, by: "machine" } } };
+  assert.deepEqual([await json(`translations/en/${english[0].path}`), await json("all/translations/en.json")], [alone, alone]);
   assert.match(await readFile(path.join(dir, "llms.txt"), "utf8"), /German, `de`, 50 % translated/u);
   const archive = readZip(await readFile(path.join(dir, "v2/all/with-english.zip")));
   assert.doesNotMatch([...archive.values()].join(), /Forbidden|utdatedTranslations/u);
