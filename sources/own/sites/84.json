@@ -1,0 +1,31 @@
+[
+  {
+    "id": "84",
+    "place": "landing",
+    "name": "ыва",
+    "lat": 37.13195,
+    "lon": 30.053873,
+    "country": "TR",
+    "sports": [
+      "paragliding"
+    ],
+    "texts": {
+      "warnings": [
+        {
+          "source": "own",
+          "lang": "en",
+          "text": "somethingwell"
+        }
+      ],
+      "description": [
+        {
+          "source": "own",
+          "lang": "en",
+          "text": "trampampam"
+        }
+      ]
+    },
+    "observed": "2027-01-01",
+    "issue": 84
+  }
+]
