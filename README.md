@@ -9,7 +9,7 @@ Landing places are there too.
 - **[Use it in your app](https://openlaunches.org/#apps)**: the app reads small files by area straight from the site,
   without a key.
 - **[Download the files](https://openlaunches.org/#files)**: everything in GeoJSON and CSV, also
-  [with English translations](https://openlaunches.org/v2/combined-by-sa/with-english.zip).
+  [with the translations](https://openlaunches.org/translations/) of the texts, all in one ZIP or each language by itself.
 
 [Cloudbase Predictor](https://github.com/CloudbasePredictor/CloudbasePredictor) uses this data, and your app is welcome
 to do the same.

@@ -141,7 +141,8 @@ node src/update-translations.mjs review <file> <folder>  # writes a contributed 
 `missing` leaves out what a person has translated, and `compare` without a file reads what is published by the machine.
 Those by people whose text is gone stay in their files.
 
-They are published once for all sets, by language, source and area, as [the format](v2/format.md#translations) says.
+They are published once for all sets, by language, source and area, as [the format](v2/format.md#translations) says, and for the
+combined set again as one file for each language.
 [`src/formats/translations.mjs`](../src/formats/translations.mjs) makes the areas from the texts of all sources: squares of 64 degrees, cut in four
 while the originals in one are longer than 270 kB, down to the size of a tile. So a change of one source can change the
 manifests of all sets, and `generatedAt` is the same in all of them. A translation is in the file of each source

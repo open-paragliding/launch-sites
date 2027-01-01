@@ -25,14 +25,16 @@ attributions and files; the [README](../../README.md#the-sets) says what is in t
 
 | File in `/v2/<set>/` | Content |
 |---|---|
-| `manifest.json` | licence, sources with attribution and date; under `launches` and `landings` the number, the files and tiles with their hashes; `translations`: the languages with their index; `archive` |
+| `manifest.json` | licence, sources with attribution and date; under `launches` and `landings` the number, the files and tiles with their hashes; `translations`: the languages with their index and `file`; `fullArchive`, `archive` |
 | `launches/<lat>/<lon>.json` | `{ "launches": [ ... ] }`, the launches of 2 by 2 degrees |
 | `launches/names.tsv` | id, position, country and name of every launch that has a name, for the search |
 | `launches/other-names.tsv` | combined set only: id and name, a line for each entry of `otherNames`, for the search; `names.tsv` has one line for an id |
 | `launches/ids.tsv` | combined set only: the launch that holds a record of a source |
 | `launches.geojson`, `launches.csv` | all launches in one file; the CSV has the main fields without the texts |
 | `landings/...`, `landings.geojson`, `landings.csv` | the same for the landing places |
-| `with-english.zip` | combined set only, `archive` in the manifest: `launches.geojson` and `landings.geojson` with the [English translations](#all-with-english) in the texts, `LICENSE.txt` and `NOTICE.txt` |
+| `translations/<lang>.json` | combined set only, `file` of the language in the manifest: [all its translations](#the-whole-world) of the texts of the set |
+| `with-translations.zip` | combined set only, `fullArchive` in the manifest: `launches.geojson`, `landings.geojson`, `translations/<lang>.json` of all languages, `LICENSE.txt` and `NOTICE.txt`, the same files as here |
+| `with-english.zip` | combined set only, `archive` in the manifest: both GeoJSON files with the English translations in the texts, as `"machineTranslations": { "en": "…" }` or, by a person, `"translations": { "en": "…" }` |
 | `LICENSE.txt`, `NOTICE.txt` | licence; sources, their licences and what was changed |
 | `manifest.json.sig` | signature of `manifest.json`, see [Who published the files](#who-published-the-files); `/index.json.sig` is that of `index.json` |
 
@@ -213,20 +215,18 @@ changed has another `id`, so it is without a translation until the new file is t
 
 ### The whole world
 
-Take the originals of a set, `launches.geojson` and `landings.geojson` or all tiles, and all files of one language for its sources,
-as `translationsInto` does without an area. The originals are needed once, whatever the number of languages: an app can have them
-inside and take a language when somebody needs it.
+Take the originals of a set, `launches.geojson` and `landings.geojson` or all tiles. They are needed once, whatever the number of
+languages: an app can have them inside and take a language when somebody needs it. For the combined set each language is one file,
+`translations/<lang>.json`, in the form of the files by area. `with-translations.zip` has the originals and the files of all languages.
+For another set take all files of the language for its sources, as `translationsInto` does without an area.
 
-### All with English
-
-`with-english.zip` has both GeoJSON files of the combined set with the English translations in the texts:
-`"machineTranslations": { "en": "…" }`, or `"translations": { "en": "…" }` by a person.
+How much of each language is translated is on the [page of the translations](https://openlaunches.org/translations/).
 
 ### Licence of the translations
 
-A file has translations of the texts of one source. They have the licence of these texts, so name the source; those of
-ParaglidingEarth are under CC BY-SA 3.0 or 4.0, as you choose. `LICENSE.txt` in `translations/` names the licence of each source. The archive is
-under the licence of its set.
+A file by area has translations of the texts of one source. They have the licence of these texts, so name the source; those of
+ParaglidingEarth are under CC BY-SA 3.0 or 4.0, as you choose. `LICENSE.txt` in `translations/` names the licence of each source. The file of a
+language of the combined set has texts of several sources: it is under the licence of the set, as the archives are.
 
 ## How to read the files
 

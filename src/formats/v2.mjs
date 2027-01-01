@@ -9,7 +9,7 @@ import { idInLanguage } from "../text-files.mjs";
 import { buildTiles, sha256, TILE_SIZE_DEGREES } from "../tiles.mjs";
 import { zipOf } from "../zip.mjs";
 import { csvText, tsvText } from "./tables.mjs";
-import { buildTranslations, TRANSLATIONS } from "./translations.mjs";
+import { buildTranslations, fileText, TRANSLATIONS } from "./translations.mjs";
 
 export const SCHEMA_VERSION = Number(FORMAT.slice(1));
 /** The two lists of a set; an app can read one without the other. */
@@ -19,6 +19,8 @@ const otherNamesPath = (kind) => `${kind}/other-names.tsv`;
 /** The archive of a combined set: all places with the translations into this language in their texts. */
 export const ARCHIVE_FILE = "with-english.zip";
 export const ARCHIVE_LANGUAGE = "en";
+/** The archive of a combined set with everything: all places as they are, and the file of each language. */
+const FULL_ARCHIVE_FILE = "with-translations.zip";
 const byId = (a, b) => (a.id < b.id ? -1 : 1);
 
 export const namesOf = (licences) => licences.map((licence) => licence.name).join(" or ");
@@ -117,7 +119,7 @@ function noticeText(set, languages) {
       "launch-sites contributors: https://github.com/open-paragliding/launch-sites/tree/master/translations",
       "They are not from the sources. Those in `machineTranslations` are made by a machine, and no person has checked them.",
     );
-    if (set.kind === "combined") common.push(`In ${ARCHIVE_FILE} the English ones are in the texts, released under the licence of the set.`);
+    if (set.kind === "combined") common.push(`Those for this set are also in its own folder ${TRANSLATIONS} and its archives, released under the licence of the set.`);
   }
   if (set.corrected > 0) {
     common.push(
@@ -177,8 +179,14 @@ export function translatedPlaces(places, lang, translations) {
   }));
 }
 
+/** The translations of all texts of a set into a language, by their ids, as in a file of an area. */
+function wholeTranslation(set, lang, translations) {
+  const ids = new Set(KINDS.flatMap((kind) => set[kind]).flatMap(({ texts = {} }) => Object.values(texts).flat()).map(({ id }) => id));
+  return fileText(lang, [...translations].filter(([id]) => ids.has(id)));
+}
+
 /**
- * Builds all files of a set. Returns a map from the path of each file to its text, or to the bytes of the archive.
+ * Builds all files of a set. Returns a map from the path of each file to its text, or to the bytes of an archive.
  *
  * @param translations the translations of all sets, as buildTranslations gives them
  */
@@ -189,6 +197,8 @@ export function buildFiles(given, { sourceCommit, translations = buildTranslatio
   const [launches, landings] = KINDS.map((kind) => buildKind(kind, set, translations.areaOf));
   const [licence, notice] = [licenceText(set), noticeText(set, languages)];
   let archive;
+  let fullArchive;
+  const whole = new Map();
   if (set.kind === "combined") {
     const english = translations.translationsInto(ARCHIVE_LANGUAGE);
     archive = zipOf(new Map([
@@ -196,7 +206,15 @@ export function buildFiles(given, { sourceCommit, translations = buildTranslatio
       ["LICENSE.txt", licence],
       ["NOTICE.txt", notice],
     ]));
+    for (const { lang } of languages) whole.set(`${TRANSLATIONS}/${lang}.json`, wholeTranslation(set, lang, translations.translationsInto(lang)));
+    fullArchive = zipOf(new Map([
+      ...KINDS.map((kind) => [`${kind}.geojson`, (kind === "launches" ? launches : landings).files.get(`${kind}.geojson`)]),
+      ...whole,
+      ["LICENSE.txt", licence],
+      ["NOTICE.txt", notice],
+    ]));
   }
+  const listed = (path, content) => ({ path, bytes: Buffer.byteLength(content), sha256: sha256(content) });
   const manifest = {
     schemaVersion: SCHEMA_VERSION,
     set: set.id,
@@ -208,13 +226,14 @@ export function buildFiles(given, { sourceCommit, translations = buildTranslatio
     sources: set.sources,
     launches: launches.entry,
     landings: landings.entry,
-    translations: languages.map(({ lang, index }) => ({ lang, index })),
-    ...(archive && { archive: { path: ARCHIVE_FILE, bytes: archive.length, sha256: sha256(archive) } }),
+    translations: languages.map(({ lang, index }, at) => ({ lang, index, ...(archive && { file: listed(...[...whole][at]) }) })),
+    ...(archive && { archive: listed(ARCHIVE_FILE, archive), fullArchive: listed(FULL_ARCHIVE_FILE, fullArchive) }),
   };
   return new Map([
     ...launches.files,
     ...landings.files,
-    ...(archive ? [[ARCHIVE_FILE, archive]] : []),
+    ...whole,
+    ...(archive ? [[ARCHIVE_FILE, archive], [FULL_ARCHIVE_FILE, fullArchive]] : []),
     ["LICENSE.txt", licence],
     ["NOTICE.txt", notice],
     ["manifest.json", formatJson(manifest)],

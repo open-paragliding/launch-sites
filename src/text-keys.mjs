@@ -135,8 +135,8 @@ export async function scriptTexts() {
 }
 
 /**
- * All texts of the site, as `{ text, isPlural, files }`: those of the scripts, of the contribution page and of the landing page,
- * with the titles of the combined sets.
+ * All texts of the site, as `{ text, isPlural, files }`: those of the scripts, of the contribution page and of the pages that the
+ * build writes, with the titles of the combined sets.
  */
 export async function siteTexts() {
   const texts = new Map();
@@ -148,7 +148,9 @@ export async function siteTexts() {
   };
   for (const { file, text, isPlural } of await scriptTexts()) add(`site/contribute/${file}`, text, isPlural);
   for (const text of keysOfPage(await readPageFile("index.html"))) add("site/contribute/index.html", text);
-  for (const { text, isPlural } of markedTexts(await readFile(new URL("landing-page.mjs", import.meta.url), "utf8"))) add("src/landing-page.mjs", text, isPlural);
+  for (const file of ["landing-page.mjs", "translations-page.mjs"]) {
+    for (const { text, isPlural } of markedTexts(await readFile(new URL(file, import.meta.url), "utf8"))) add(`src/${file}`, text, isPlural);
+  }
   for (const { title } of JSON.parse(await readFile(new URL("../sets.json", import.meta.url), "utf8")).sets) add("sets.json", title);
   return [...texts.values()];
 }
