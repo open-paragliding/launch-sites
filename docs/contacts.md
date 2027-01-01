@@ -3,34 +3,17 @@
 The data is for flying, not a phone book. A phone number or address that pilots have posted in a database does not
 mean that the person agrees to its publication here.
 
-- [Have your contact or name removed](#have-your-contact-or-name-removed)
-- [What is shown and what is hidden](#what-is-shown-and-what-is-hidden)
-- [When the check finds a contact](#when-the-check-finds-a-contact)
-
 ## Have your contact or name removed
 
-- **A contact under “Whom to ask”:** choose the place on the [page with the
-  map](https://openlaunches.org/contribute/), press “Correct” (at a place of
-  OpenStreetMap “Correct the OpenStreetMap entry”), open “Whom to ask before flying”, press “Remove” at the contact, and send it. Or [open an
-  issue](https://github.com/open-paragliding/launch-sites/issues/new?template=launch.yml) with `none` in “Whom to
-  ask before flying”, which removes all contacts of the place. A report that the place is gone removes its contact
-  too.
-- **A contact or name in a text:** [open an issue](https://github.com/open-paragliding/launch-sites/issues/new) that
-  names the place, by its link or id, and the text in which it stands. Issues are public, so do not repeat the contact
-  or the name.
-- **In the stored records of ParaglidingEarth:** ask ParaglidingEarth to change its record. The next import that is
-  merged takes the change over.
+1. Find the place on the [map](https://openlaunches.org/contribute/) and press “Correct”.
+2. Take the contact or name out:
+   - in a text, such as the description: open “Published”, press “Edit this text” and delete it there;
+   - under “Whom to ask before flying”: press “Remove”.
+3. Send it. What you send is public, so do not repeat the contact or name in another field.
 
-The next publication is without it. The former version of a changed text can be published with its
-[outdated translation](v2/format.md#outdated-translations), but not where the text was taken out, or something of it was only taken out or replaced by a note. If a
-name is still there after another change, open an issue too. The history of git, closed pull requests and the copies of others keep what was
+The next publication is without it. If the text comes from another database, such as ParaglidingEarth, have it changed
+there too: that database keeps its own text. The history of this repository and the copies of others keep what was
 published before.
-
-For maintainers: a contact in a text is hidden as [described below](#when-the-check-finds-a-contact), a name by the
-lists in [`src/model/pge.mjs`](../src/model/pge.mjs) and [`src/sources/ffvl.mjs`](../src/sources/ffvl.mjs). One in
-`contacts` can also be deleted from the record in `sources/own/` or its entry in `corrections/`; then delete the issue
-that gave it too, after closing its pull request if that is still open.
-Then search `translations/` for it, also in the pull request that changes the text: delete the entry in `outdated/` that has it, and the translation with the same id.
 
 ## What is shown and what is hidden
 
@@ -56,14 +39,30 @@ are hidden too. The stored records of ParaglidingEarth in `sources/paraglidingea
 Cloudbase Predictor](data.md#the-snapshot-for-cloudbase-predictor) have the texts as they are in the source, with the
 contacts. The stored records of FFVL and OpenStreetMap have no contacts of persons.
 
-## When the check finds a contact
+## For maintainers
+
+### When somebody asks for the removal
+
+A contact in a text is hidden as [described below](#when-the-check-finds-a-contact), a name by the
+lists in [`src/model/pge.mjs`](../src/model/pge.mjs) and [`src/sources/ffvl.mjs`](../src/sources/ffvl.mjs). One in
+`contacts` can also be deleted from the record in `sources/own/` or its entry in `corrections/`; then delete the issue
+that gave it too, after closing its pull request if that is still open.
+Then search `translations/` for it, also in the pull request that changes the text: delete the entry in `outdated/` that has it, and the translation with the same id.
+
+The former version of a changed text can be published with its [outdated translation](v2/format.md#outdated-translations),
+but not where the text was taken out, or something of it was only taken out or replaced by a note. If a name is still
+there after another change, hide it by the lists too.
+
+The stored records of ParaglidingEarth change only when ParaglidingEarth changes its record and the next import is merged.
+
+### When the check finds a contact
 
 A new text can have a contact that the removal misses. Then `npm run check` fails, also in the pull request of the
-import, so nothing is merged. The message names the record and the field. A maintainer:
+import, so nothing is merged. The message names the record and the field. Then:
 
-1. looks at the text in `sources/<source>/sites/`;
-2. in a pull request of its own, extends the patterns in [`site/contribute/personal-data.js`](../site/contribute/personal-data.js), or adds
-   the contact to [`src/organisation-contacts.mjs`](../src/organisation-contacts.mjs) if an organisation publishes it;
-3. merges that, presses “Update branch” in the pull request of the import and merges it when its checks pass. The
+1. Look at the text in `sources/<source>/sites/`.
+2. In a pull request of its own, extend the patterns in [`site/contribute/personal-data.js`](../site/contribute/personal-data.js), or add
+   the contact to [`src/organisation-contacts.mjs`](../src/organisation-contacts.mjs) if an organisation publishes it.
+3. Merge that, press “Update branch” in the pull request of the import and merge it when its checks pass. The
    source is not asked again. FFVL is stored without contacts, so there the contact is also taken out of the record in
    the pull request of the import.
