@@ -2842,6 +2842,7 @@ function showList(rows) {
   if (current.part !== "list") return;
   fields.hidden = !question;
   const { scrollY } = window;
+  const heldTop = open && buttonOf(question).getBoundingClientRect().top;
   const isMissing = ({ topic, isGiven }) => (open && topic === question ? open.parentElement === byId("missing-list") : !isGiven);
   const missing = rows.filter(isMissing);
   byId("missing").hidden = missing.length === 0;
@@ -2861,8 +2862,9 @@ function showList(rows) {
     for (const group of form.querySelectorAll("[data-topic]")) group.hidden = group.dataset.topic !== question;
     fields.nextElementSibling.hidden = !row.isChanged || !canUndo(question);
   }
-  // While its items were replaced, the browser has scrolled the page.
-  if (window.scrollY !== scrollY) scrollTo(0, scrollY);
+  // While the items were replaced, the browser has scrolled the page; and a row can have come above the open question.
+  if (open) scrollBy(0, buttonOf(question).getBoundingClientRect().top - heldTop);
+  else if (window.scrollY !== scrollY) scrollTo(0, scrollY);
 }
 
 /** A topic in the list: what is published or, marked, what the person has made of it. */
