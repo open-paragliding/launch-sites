@@ -1,0 +1,42 @@
+[
+  {
+    "id": "92",
+    "place": "launch",
+    "name": "Some",
+    "lat": 34.985173,
+    "lon": 8.971092,
+    "country": "TN",
+    "sports": [
+      "paragliding"
+    ],
+    "wind": {
+      "good": [
+        "SW",
+        "W"
+      ],
+      "possible": [
+        "NE",
+        "E"
+      ]
+    },
+    "status": "restricted",
+    "contacts": [
+      {
+        "source": "own",
+        "name": "Dgh",
+        "email": "secret@gg.me"
+      }
+    ],
+    "texts": {
+      "rules": [
+        {
+          "source": "own",
+          "lang": "en",
+          "text": "Sonesins"
+        }
+      ]
+    },
+    "observed": "2027-01-01",
+    "issue": 92
+  }
+]
