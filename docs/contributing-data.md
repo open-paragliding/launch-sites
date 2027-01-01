@@ -161,6 +161,8 @@ then comes to what they have pressed, also after the page was loaded anew, in an
 e-mail. That link has the action and the id of the place in its address, such as `?ask=wind&place=pge:11216`, so that it works in
 another browser too; for a new place it has the view of the map, such as `?ask=add&map=16/47.66341/11.51234`, or the position
 and the kind once its form is open. What was typed stays in the browser, which also knows better than the link what was pressed.
+The link of an e-mail also has `for`, the first six characters of the SHA-256 of the address it was sent to. Where somebody is signed in
+with another address the page says so, and the person chooses with which one to go on.
 A place of OpenStreetMap is in no list of ids, so another browser signs the person in and then asks them to choose it on the map. The
 last step is the check of the changes: the account stands below it, and “Send” there sends at once. The way and its steps are
 in [`steps.js`](../site/contribute/steps.js). The browser remembers the agreement by the account and the text, see

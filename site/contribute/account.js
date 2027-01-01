@@ -12,7 +12,7 @@ import { LANGUAGE, parts, t } from "./i18n.js";
 import { REMOVED_NOTE, removedNote } from "./personal-data.js";
 import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, readNumber, sendEntry, withdrawEntry } from "./queue.js";
 import { checkReach, isFault } from "./reach.js";
-import { linkOf, readPressed, sendState } from "./steps.js";
+import { checkOf, isForAnother, linkOf, readCheck, readPressed, sendState } from "./steps.js";
 
 /** Of both e-mails. Firebase gives only that of the confirmation a name too. */
 const SENDER = "noreply@openlaunches.org";
@@ -82,6 +82,10 @@ let isReopened = false;
 let isUnloaded = false;
 let loading;
 let cameByLink = isLink();
+/** What the link of an e-mail says of the address it was sent to, see `checkOf`; empty without one and when it is settled. */
+let linkCheck = readCheck(new URLSearchParams(location.search));
+/** The link of an e-mail is for another address than that of who is signed in here: the person chooses first. */
+let isOther = false;
 
 function isLink() {
   const query = new URLSearchParams(location.search);
@@ -169,7 +173,7 @@ function setSending(isSending) {
 
 const stateNow = () =>
   sendState({
-    isSent: draft?.isSent, isSending: draft?.isSending, isLoading: Boolean(loading) && !auth, hasLink: Boolean(emailWay) && !cameByLink && linkOnWay() !== "",
+    isSent: draft?.isSent, isSending: draft?.isSending, isOther, isLoading: Boolean(loading) && !auth, hasLink: Boolean(emailWay) && !cameByLink && linkOnWay() !== "",
     isWaiting: Boolean(emailWay?.isWaiting), isSignedIn: Boolean(emailWay?.user),
     // Who only looks at their account sends nothing.
     hasAgreed: !(asking || draft) || hasAgreed(emailWay?.user?.uid, CONSENT),
@@ -202,6 +206,16 @@ function renderMail(state) {
   byId("confirm-waiting").hidden = isMailing;
   byId("confirm-look").hidden = isLink || !isSent;
   byId("confirm-again").textContent = isSent ? t("Send the e-mail again") : t("Send the e-mail");
+}
+
+/** The link of an e-mail is for another address. That of a confirmation has done its work already. */
+function renderOther(state) {
+  byId("other").hidden = state !== "other";
+  if (state !== "other") return;
+  const { email } = emailWay.user;
+  byId("other-text").textContent = t("You are signed in here as {email}.", { email });
+  byId("other-confirmed").hidden = cameByLink;
+  byId("other-stay").textContent = t("Go on as {email}", { email });
 }
 
 function renderTrouble(isInForm, isReady) {
@@ -241,6 +255,7 @@ function render() {
   byId("account").hidden = Boolean(asking) && state === "wait" && !trouble;
   byId("ask-state").textContent = asking && !byId("account").hidden ? "" : t("Loading …");
   renderMail(state);
+  renderOther(state);
   if (draft) {
     if (draft.isSent) byId("task-title").textContent = t("Thank you, your contribution is being processed");
     byId("send-state").textContent = sendText(state);
@@ -412,8 +427,10 @@ async function startFirebase() {
   const onChange = (change) => (emailWay ? showPerson(change) : (first = change));
   const way = openEmailWay({ sdk, auth: loaded, onChange });
   await way.settle();
+  isOther = await isForAnother(linkCheck, way.user?.email);
   auth = loaded;
   emailWay = way;
+  settleLink();
   queue = openQueue({ projectId: FIREBASE.projectId, token: () => auth.currentUser.getIdToken() });
   if (first) showPerson(first, { isFirst: true });
 }
@@ -422,7 +439,7 @@ async function startFirebase() {
 function goToTask() {
   const state = stateNow();
   const isInForm = Boolean(draft) && !draft.isSent;
-  const title = byId({ agree: "agree-title", mail: "confirm-title", link: "confirm-title", choose: isInForm && "send-state" }[state] || "task-title");
+  const title = byId({ agree: "agree-title", other: "other-title", mail: "confirm-title", link: "confirm-title", choose: isInForm && "send-state" }[state] || "task-title");
   title.focus({ preventScroll: true });
   if (isInForm && title.id !== "task-title") title.scrollIntoView({ block: "start" });
   else scrollTo(0, 0);
@@ -434,10 +451,17 @@ const isFilling = () => byId("form").contains(document.activeElement);
  * Somebody has signed in or out, or the address is confirmed. Also when that was in another tab: this one, with the form, is
  * signed in as well.
  */
-function showPerson({ user, isWaiting, isConfirmed }, { isFirst = false } = {}) {
+async function showPerson({ user, isWaiting, isConfirmed }, { isFirst = false } = {}) {
+  // Another tab can have signed in with the address of the link meanwhile.
+  const wasOther = isOther && !isFirst;
+  if (wasOther) {
+    const isStillOther = Boolean(user) && (await isForAnother(linkCheck, user.email));
+    if (emailWay.user !== user) return;
+    isOther = isStillOther;
+  }
   const isDone = Boolean(user) && !isWaiting;
   if (user) endLink();
-  if (isDone && cameByLink) forgetLink();
+  settleLink();
   if (isDone) {
     endCheck();
     setTrouble("");
@@ -451,11 +475,12 @@ function showPerson({ user, isWaiting, isConfirmed }, { isFirst = false } = {}) 
   // Signing in is not sending: what is left to do comes into view. Who is signed out sees how to sign in again.
   const isToSend = Boolean(draft) && !draft.isSent && !isFirst && !isFilling();
   if ((isDone && isToSend) || (!user && (asking || isToSend))) goToTask();
+  if (wasOther && !user && cameByLink) askForAddress();
   byId("entries").replaceChildren();
   if (user && !isWaiting) showEntries().catch(showError);
 }
 
-const isSignedIn = () => Boolean(emailWay?.user) && !emailWay.isWaiting;
+const isSignedIn = () => Boolean(emailWay?.user) && !emailWay.isWaiting && !isOther;
 /** Whether the person is signed in and has agreed to the licence: then a form opens at once. */
 export const canBegin = () => isSignedIn() && hasAgreed(emailWay.user.uid, CONSENT);
 
@@ -485,6 +510,7 @@ async function decide() {
   if (!own || asking !== own) return;
   if (canBegin()) goOn();
   else own.onNeeded();
+  if (isOther) goToTask();
 }
 
 /** What the person signs in for comes back also in a page that is opened anew. */
@@ -526,18 +552,19 @@ async function signInWith(provider) {
 
 const askNow = () => asking?.ask ?? draft?.ask;
 
-const linkBack = (ask) => `${location.origin}${location.pathname}${ask ? `?${linkOf(ask)}` : ""}`;
+/** What the link of an e-mail to this address leads back to. */
+const linkBack = async (ask, email) => `${location.origin}${location.pathname}?${linkOf(ask, await checkOf(email))}`;
 /** Only for an address that has an account already. Opened in another browser, the link knows from its address what was pressed. */
-const sendLink = (email) => emailWay.sendLink(email, linkBack(askNow()));
+const sendLink = async (email) => emailWay.sendLink(email, await linkBack(askNow(), email));
 /** Leads from the page of Firebase to what the person has pressed. */
-const wayBack = () => (askNow() ? linkBack(askNow()) : undefined);
+const wayBack = async (email) => (askNow() ? linkBack(askNow(), email) : undefined);
 
 const SECONDS = new Intl.NumberFormat(LANGUAGE, { style: "unit", unit: "second", unitDisplay: "long" });
 const sentText = (left) => (left > 0 ? t("An e-mail has just been sent. You can get another one in {time}.", { time: SECONDS.format(Math.ceil(left / 1000)) }) : t("The e-mail is sent."));
 
 async function beginWithEmail(email) {
   try {
-    const left = (await emailWay.begin(email, askNow(), wayBack())) ? 0 : await sendLink(email);
+    const left = (await emailWay.begin(email, askNow(), await wayBack(email))) ? 0 : await sendLink(email);
     if (left > 0) report(sentText(left));
   } catch (error) {
     if (error.code !== "auth/invalid-email") throw error;
@@ -554,8 +581,14 @@ async function beginWithEmail(email) {
 /** The link works once; from here on the form sends a new one. */
 function forgetLink() {
   cameByLink = false;
+  linkCheck = "";
+  isOther = false;
   page.endLink();
   byId("email-button").textContent = t("E-mail me the link");
+}
+/** Somebody is signed in, or it was only the link of a confirmation: then it has nothing more to say. */
+function settleLink() {
+  if (!isOther && (cameByLink ? isSignedIn() : linkCheck)) forgetLink();
 }
 
 /** Finishes the sign-in with the link of the e-mail that has opened this page. */
@@ -609,7 +642,7 @@ byId("confirm-look").addEventListener("click", () =>
 );
 byId("confirm-again").addEventListener("click", () =>
   run(async () => {
-    report(sentText(stateNow() === "link" ? await sendLink(linkOnWay()) : await emailWay.sendMail(wayBack())));
+    report(sentText(stateNow() === "link" ? await sendLink(linkOnWay()) : await emailWay.sendMail(await wayBack(emailWay.user.email))));
   }),
 );
 byId("confirm-other").addEventListener("click", () =>
@@ -627,6 +660,28 @@ byId("sign-out").addEventListener("click", () =>
   run(async () => {
     await firebase.signOut(auth);
     endSignIn();
+  }),
+);
+
+byId("other-stay").addEventListener("click", () => {
+  // What waits for another address stays.
+  forgetLink();
+  if (isSignedIn()) showSignedIn();
+  else render();
+  if (!asking) byId(emailWay.isWaiting ? "confirm-title" : "account-name").focus();
+  else if (canBegin()) goOn();
+  else goToTask();
+});
+byId("other-change").addEventListener("click", () =>
+  run(async () => {
+    await firebase.signOut(auth);
+    await emailWay.settle();
+    if (cameByLink) {
+      await finishWithLink();
+      return;
+    }
+    endSignIn();
+    byId("email").focus();
   }),
 );
 
@@ -672,7 +727,7 @@ const leaving = new MutationObserver(() => {
   if (!isLeft) return;
   // Who goes back does not sign in for it any more, and the link of an e-mail does not open it again.
   remember(undefined);
-  if (cameByLink) forgetLink();
+  if (cameByLink || linkCheck) forgetLink();
   endCheck();
   setTrouble("");
   render();
@@ -744,6 +799,7 @@ export function start(given) {
   render();
   const isResumed = !cameByLink && isToResume();
   const isAsked = page.goOnWith(readPressed(readStored().ask), isResumed);
+  if (linkCheck && !cameByLink && !isAsked) forgetLink();
   if (!cameByLink && !isResumed) return;
   isReopened = cameByLink && isAsked;
   if (!isAsked) {
@@ -758,16 +814,29 @@ export function start(given) {
   });
 }
 
+/** The address of the link, if this browser remembers it. */
+async function addressOfLink() {
+  const { link, email } = readStored();
+  for (const address of [link?.email, email]) if (address && !(await isForAnother(linkCheck, address))) return address;
+  return undefined;
+}
+
+/** The link is here, but not the address that it was sent to. */
+function askForAddress() {
+  byId("email-button").textContent = t("Finish");
+  report(t("This is not the browser in which you asked for the link. Open it there, or write your e-mail address once more to sign in here."));
+  byId("email").focus();
+}
+
 async function finishWithLink() {
   await loadFirebase();
   render();
-  const { link, email: before } = readStored();
-  const email = emailWay.isWaiting ? emailWay.user.email : (link?.email ?? before);
+  if (isOther) {
+    if (!asking) byId("other-title").focus();
+    return;
+  }
+  const email = emailWay.isWaiting ? emailWay.user.email : await addressOfLink();
   if (isSignedIn()) showSignedIn();
   else if (email) await finishLink(email);
-  else {
-    byId("email-button").textContent = t("Finish");
-    report(t("This is not the browser in which you asked for the link. Open it there, or write your e-mail address once more to sign in here."));
-    byId("email").focus();
-  }
+  else askForAddress();
 }

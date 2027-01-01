@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { askOfLink, BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, readPressed, RING, sendState, stepsOf, topicsIn, wayBack } from "../site/contribute/steps.js";
+import { askOfLink, BASICS, checkOf, firstPart, isForAnother, isPlacedIn, LINK_NAMES, linkOf, nextPart, partToRestore, readCheck, readPressed, RING, sendState, stepsOf, topicsIn, wayBack } from "../site/contribute/steps.js";
 
 /** The parts that a person sees who only presses the main button. */
 function wayOf(action, kind) {
@@ -110,6 +110,35 @@ test("what is wrong in the link for a new place is left out", () => {
     assert.deepEqual(askOfLink(new URLSearchParams(`ask=add&${link}`), view), ring, link);
   }
   for (const kind of ["hut", "constructor", ""]) assert.deepEqual(askOfLink(new URLSearchParams(`ask=add&at=47/11&kind=${kind}`), view), { ...ring, lat: 47, lon: 11 });
+});
+
+test("the link of an e-mail has a check value of its address, and not the address", async () => {
+  const check = await checkOf("anna@example.org");
+  assert.match(check, /^[0-9a-f]{6}$/u);
+  assert.equal(await checkOf("Anna@Example.ORG"), check);
+  const ask = { action: "correct", kind: "launch", id: "pge:1", lat: 47, lon: 11 };
+  const query = new URLSearchParams(linkOf(ask, check));
+  assert.equal(query.toString(), `ask=correct&place=pge%3A1&for=${check}`);
+  assert.equal(linkOf(undefined, check), `for=${check}`, "nothing was pressed");
+  assert.equal(readCheck(query), check);
+  assert.equal(linkOf(askOfLink(query, { zoom: 5, lat: 48, lon: 9 })), linkOf(ask), "what was pressed is read as without it");
+  for (const name of query.keys()) assert.ok(LINK_NAMES.includes(name), `${name} disappears from the address`);
+});
+
+test("a check value that is wrong or missing counts as none", () => {
+  for (const value of ["", "abcde", "abcdef0", "ABCDEF", "abcdeg", " abcdef", "abcdef\n", "<b>abc", "anna@example.org"]) {
+    assert.equal(readCheck(new URLSearchParams({ for: value })), "", JSON.stringify(value));
+  }
+  assert.equal(readCheck(new URLSearchParams("ask=correct&place=pge:1")), "");
+});
+
+test("only a link that is surely for another address asks who goes on", async () => {
+  const check = await checkOf("anna@example.org");
+  assert.equal(await isForAnother(check, "ben@example.org"), true);
+  assert.equal(await isForAnother(check, "ANNA@example.org"), false);
+  for (const address of [null, undefined, ""]) assert.equal(await isForAnother(check, address), false, "an account without an address");
+  assert.equal(await isForAnother("", "ben@example.org"), false, "an old link");
+  for (const other of [{ isSignedIn: true, hasAgreed: true }, { isSignedIn: true, isWaiting: true }]) assert.equal(sendState({ ...other, isOther: true }), "other");
 });
 
 test("a link with anything else opens nothing", () => {
