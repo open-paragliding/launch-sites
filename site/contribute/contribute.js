@@ -404,6 +404,7 @@ async function updateMap() {
  * What the form is about: `{ action, kind, site, initial, state, … }`, and where the person is in it: `part` and `isFirst` as
  * in steps.js, `depth`, how many entries of the history the form has before this one, and `key`, which names the form there.
  * `ring` is for the part RING: `{ lat, lon, isLocked, entry }`, where it starts and which entry of `landingIds` it moves, if any.
+ * `question` is the topic that is open in the list.
  */
 let current = null;
 /** What a tap on the map means while the form is open: `{ hint, onTap(place, site) }`; `site` is what was tapped, if any. */
@@ -1148,8 +1149,8 @@ function currentView() {
 /** What the page shows, as the arguments for the history. */
 function currentStep() {
   const view = currentView();
-  const { action, kind, key, part, isFirst, depth, hasSignIn, ring } = current ?? {};
-  return [{ step, opened, isFormStep, ask: asked ?? undefined, form: current ? { action, kind, key, part, isFirst, depth, hasSignIn, ring } : undefined, view }, "", isEmailLink() ? undefined : addressOf({ ...view, id: opened?.id })];
+  const { action, kind, key, part, isFirst, depth, hasSignIn, ring, question } = current ?? {};
+  return [{ step, opened, isFormStep, ask: asked ?? undefined, form: current ? { action, kind, key, part, isFirst, depth, hasSignIn, ring, question } : undefined, view }, "", isEmailLink() ? undefined : addressOf({ ...view, id: opened?.id })];
 }
 
 /** Writes what the page shows into the current entry of the history. */
@@ -1355,7 +1356,7 @@ addEventListener("popstate", ({ state }) => {
   if (isWithinForm) {
     const { part } = current;
     leavePart();
-    Object.assign(current, { part: state.form.part, isFirst: state.form.isFirst, depth: state.form.depth, ring: state.form.ring });
+    Object.assign(current, { part: state.form.part, isFirst: state.form.isFirst, depth: state.form.depth, ring: state.form.ring, question: state.form.question });
     showPart(part);
     return;
   }
@@ -1807,6 +1808,8 @@ const CHECKED_LISTS = {
   "place-surface": ["surface", SURFACE_NAMES],
   "place-amenities": ["amenities", AMENITY_NAMES],
 };
+/** The fields with one choice of several. */
+const CHOICES = ["place-status", "place-official"];
 const CONTACT_FIELDS = ["contact-role", "contact-name", "contact-phone", "contact-email", "contact-url"];
 /** The published contacts, radio channels and levels of the place that the person has not removed. */
 let kept = { contacts: [], radio: [], level: [], otherNames: [] };
@@ -1895,6 +1898,7 @@ function formValues() {
     const element = byId(id);
     if (element?.name) values[id] = element.value.trim();
   }
+  for (const id of CHOICES) values[id] = control(id).value;
   values.sports = checkedValues("sports");
   for (const [state, directions] of Object.entries(wind.get())) values[`wind-${state}`] = directions.join(", ");
   values["launch-type"] = [...form.querySelectorAll('input[name="launch-by"]:checked')].map(({ value }) => value).join(", ");
@@ -2214,6 +2218,7 @@ const stateOf = (id, value) => (id === "position" ? plainPosition(value) : id ==
 function formState() {
   const entries = [
     ...[...form.elements].filter(isPlainField).filter(({ id }) => !isTextUnchanged(id) && !isLanguageTold(id)).map(({ id, value }) => [`text ${id}`, stateOf(id, value)]),
+    ...CHOICES.map((id) => [`text ${id}`, control(id).value]),
     ...draftBoxes().map((box) => [`box ${box.name} ${box.value}`, isTicked(box)]),
     ...Object.entries(wind.get()).flatMap(([state, directions]) => directions.map((direction) => [`wind ${direction}`, state])),
     ...parkings.map((row, index) => (row.input ? [`parking ${index}`, plainPosition(row.input.value)] : [`published-parking ${positionText(row.place)}`, "yes"])),
@@ -2293,7 +2298,8 @@ function applyDraft({ changes }) {
     const [, type, rest] = /^(\S+) (.+)$/su.exec(name) ?? [];
     if (type === "text") {
       const element = byId(rest);
-      if (element && form.contains(element) && isPlainField(element) && element !== control("country")) element.value = value;
+      if (CHOICES.includes(rest)) control(rest).value = value;
+      else if (element && form.contains(element) && isPlainField(element) && element !== control("country")) element.value = value;
     } else if (type === "box") {
       const box = draftBoxes().find((it) => `${it.name} ${it.value}` === rest);
       if (box) box.checked = value !== "";
@@ -2444,6 +2450,8 @@ function openForm(action, kind, { site, place, name, isLanding }, from, form) {
   byId("form").dataset.action = action;
   byId("form").dataset.kind = kind;
   byId("status-label").textContent = STATUS_QUESTIONS[kind];
+  // The list still has the items of the form before.
+  byId("list").after(byId("fields"));
   map.setView([lat, lon], Math.max(map.getZoom(), PLACE_ZOOM));
   if (action === "gone") markPlace(target, kind);
   else {
@@ -2750,6 +2758,14 @@ function staysText(stays, isOther) {
 const canUndo = (topic) => current.action === "correct" || !["site-name", "position", "sports", "country"].includes(topic);
 function undoButton({ topic, label }) {
   const button = actionButton(t("Undo"), () => {
+    if (current.question === topic) {
+      holdPlace(topic, () => {
+        undo(topic);
+        setQuestion();
+      });
+      buttonOf(topic).focus();
+      return;
+    }
     undo(topic);
     // Without a change there is nothing to check.
     if (current.part === "check" && current.action === "correct" && !rowsNow().some(({ isChanged }) => isChanged)) history.back();
@@ -2759,18 +2775,109 @@ function undoButton({ topic, label }) {
   return button;
 }
 
+/** The topics that are answered by ticking or with one short entry: in the list they open below their button. */
+const QUESTIONS = ["sports", "launch-type", "place-status", "place-access-by", "altitude", "place-official", "place-surface", "place-amenities", "pilot-level"];
+const buttonOf = (topic) => form.querySelector(`[data-row="${topic}"]`);
+function topicButton(topic, text, className) {
+  const isQuestion = QUESTIONS.includes(topic);
+  const button = actionButton(text, () => {
+    if (!isReadable()) return;
+    if (isQuestion) toggleQuestion(topic);
+    else openPart(topic);
+  }, className);
+  button.dataset.row = topic;
+  if (isQuestion) {
+    button.setAttribute("aria-expanded", current.question === topic);
+    button.setAttribute("aria-controls", "fields");
+  }
+  return button;
+}
+
+/** Does something that changes the list, and keeps the button of a topic where it is on the screen. */
+function holdPlace(topic, change) {
+  const { top } = buttonOf(topic).getBoundingClientRect();
+  change();
+  scrollBy(0, buttonOf(topic).getBoundingClientRect().top - top);
+}
+
+/** Opens a question in the list, or none; the one that was open is left. */
+function setQuestion(topic) {
+  byId("notice").replaceChildren();
+  leavePart();
+  current.question = topic;
+  saveStep();
+  showRows();
+}
+
+/** Whether the open question can be left. What is wrong in it is said at its field first, so nothing that was typed is lost. */
+function isReadable() {
+  const problems = current.question ? problemsNow().filter((problem) => topicOfProblem(problem) === current.question) : [];
+  if (problems.length > 0) showProblems(problems);
+  return problems.length === 0;
+}
+
+function toggleQuestion(topic) {
+  const isOpen = current.question === topic;
+  holdPlace(topic, () => setQuestion(isOpen ? undefined : topic));
+  const button = buttonOf(topic);
+  button.focus({ preventScroll: true });
+  if (isOpen) return;
+  if (TYPED_TOPICS.includes(topic)) byId(topic).focus({ preventScroll: true });
+  // All of the question is in view if there is room, and its button in any case.
+  for (const element of [button.nextElementSibling, button]) element.scrollIntoView({ block: "nearest" });
+}
+
+/**
+ * Puts the topics into the list. The item of the open question stays as it is until the question is closed: so nothing moves while
+ * the person ticks, and the focus stays. The fields are there only once, so they go into that item and back.
+ */
+function showList(rows) {
+  const { question } = current;
+  const fields = byId("fields");
+  let open = fields.closest("li");
+  if (open && !(question && open.contains(buttonOf(question)))) {
+    byId("list").after(fields);
+    open = null;
+  }
+  if (current.part !== "list") return;
+  fields.hidden = !question;
+  const { scrollY } = window;
+  const heldTop = open && buttonOf(question).getBoundingClientRect().top;
+  const isMissing = ({ topic, isGiven }) => (open && topic === question ? open.parentElement === byId("missing-list") : !isGiven);
+  const missing = rows.filter(isMissing);
+  byId("missing").hidden = missing.length === 0;
+  for (const [list, items, itemOf] of [
+    [byId("rows"), rows.filter((row) => !isMissing(row)), rowItem],
+    [byId("missing-list"), missing, ({ topic, label }) => make("li", {}, topicButton(topic, label))],
+  ]) {
+    const all = items.map((row) => (open && row.topic === question ? open : itemOf(row)));
+    const at = all.indexOf(open);
+    for (const item of [...list.children]) if (item !== open) item.remove();
+    if (at >= 0) open.before(...all.slice(0, at));
+    list.append(...all.slice(at + 1));
+  }
+  const row = question && rows.find(({ topic }) => topic === question);
+  if (row) {
+    if (!open) buttonOf(question).after(make("div", { className: "question" }, fields, undoButton(row)));
+    for (const group of form.querySelectorAll("[data-topic]")) group.hidden = group.dataset.topic !== question;
+    fields.nextElementSibling.hidden = !row.isChanged || !canUndo(question);
+  }
+  // While the items were replaced, the browser has scrolled the page; and a row can have come above the open question.
+  if (open) scrollBy(0, buttonOf(question).getBoundingClientRect().top - heldTop);
+  else if (window.scrollY !== scrollY) scrollTo(0, scrollY);
+}
+
 /** A topic in the list: what is published or, marked, what the person has made of it. */
 function rowItem(row) {
   const { topic, label, isChanged, before, after, note } = row;
   const isMarked = isChanged && current.action === "correct";
-  const button = actionButton("", () => openPart(topic), "open");
-  button.dataset.row = topic;
+  const button = topicButton(topic, "", "open");
   button.append(
     make("span", { className: "label" }, label, isMarked ? make("strong", { className: "tag" }, before ? t("Changed") : t("Added")) : ""),
     make("span", { className: isChanged ? "value text-line" : "value", dir: "auto" }, after || t("not given")),
     isMarked && note ? make("span", { className: "was text-line" }, note) : "",
   );
-  return make("li", { className: isMarked ? "changed" : "" }, button, isMarked ? undoButton(row) : "");
+  return make("li", { className: isMarked ? "changed" : "" }, button, isMarked && topic !== current.question ? undoButton(row) : "");
 }
 
 /** A change as it was and as it will be; of a new place only what is given. */
@@ -2795,6 +2902,9 @@ const TYPED_TOPICS = ["site-name", "altitude", ...Object.keys(TEXT_TOPICS)];
 
 const isRequired = (id) => id === "observed" || current.action !== "add";
 
+/** The topic that is asked for now, on a page of its own or in the list. */
+const openTopic = () => current.question ?? topicsIn(current.part)[0];
+
 /** What the open part shows of the form as it is now, and what the bar below it says. */
 function showRows() {
   const { action, kind, part, isFirst } = current;
@@ -2803,23 +2913,15 @@ function showRows() {
   const count = rows.filter(({ isChanged }) => isChanged).length;
   // A list that is made anew loses the focus.
   const focused = document.activeElement?.dataset.row;
-  if (part === "list") {
-    byId("rows").replaceChildren(...rows.filter(({ isGiven }) => isGiven).map(rowItem));
-    const missing = rows.filter(({ isGiven }) => !isGiven);
-    byId("missing").hidden = missing.length === 0;
-    byId("missing-list").replaceChildren(...missing.map(({ topic, label }) => {
-      const button = actionButton(label, () => openPart(topic));
-      button.dataset.row = topic;
-      return make("li", {}, button);
-    }));
-  }
+  showList(rows);
   if (part === "check") byId("change-list").replaceChildren(...changeItems(true));
-  if (focused) form.querySelector(`[data-row="${focused}"]`)?.focus({ preventScroll: true });
+  if (focused) buttonOf(focused)?.focus({ preventScroll: true });
 
   const [topic] = topicsIn(part);
-  const row = rows.find((it) => it.topic === topic);
-  const isEmptied = action === "correct" && row && !row.isChanged && Object.keys(formChanges()).some((name) => topicOfEntry(name) === topic);
-  byId("empty-said").textContent = isEmptied && !problemsNow().some(({ field }) => topicOfField(field) === topic) ? t("An empty field changes nothing: what is published stays.") : "";
+  const shown = openTopic();
+  const row = rows.find((it) => it.topic === shown);
+  const isEmptied = action === "correct" && row && !row.isChanged && Object.keys(formChanges()).some((name) => topicOfEntry(name) === shown);
+  byId("empty-said").textContent = isEmptied && !problemsNow().some(({ field }) => topicOfField(field) === shown) ? t("An empty field changes nothing: what is published stays.") : "";
   const needed = ["observed", "basis"].filter((id) => isRequired(id) && !byId(id).value.trim());
   const nothing = t("Nothing is sent yet.");
   const text = topic ? "" : part === "check" ? (needed.length > 0 ? t("Still needed: {names}", { names: needed.map(nameOfField).join(", ") }) : nothing)
@@ -2830,7 +2932,7 @@ function showRows() {
   const canSkip = isFirst && part === "place-landings" && landingIds.length === 0;
   byId("next").textContent = canSkip ? t("Skip") : isFirst ? (nextPart(current, kind) === "wind" ? t("Next: the wind") : t("Next")) : { list: t("Check"), check: t("Next") }[part] ?? t("Done");
   byId("next").classList.toggle("primary", !canSkip);
-  byId("undo").hidden = isFirst || !row?.isChanged || !canUndo(topic);
+  byId("undo").hidden = isFirst || !topic || !row?.isChanged || !canUndo(topic);
   byId("next").hidden = part === "list" && action === "correct" && count === 0;
 }
 
@@ -2929,6 +3031,7 @@ function showPart(from) {
 function openPart(part, isFirst = false, ring) {
   byId("notice").replaceChildren();
   leavePart();
+  current.question = undefined;
   saveStep();
   Object.assign(current, { part, isFirst, depth: current.depth + 1, ring });
   step += 1;
@@ -2942,7 +3045,7 @@ function leavePart() {
   pick?.stop?.();
   closeChoice();
   showProblems([]);
-  const [topic] = topicsIn(current.part);
+  const topic = openTopic();
   if (!topic || current.action !== "correct" || rowsNow().find((row) => row.topic === topic)?.isChanged) return;
   if (!Object.keys(formChanges()).some((name) => topicOfEntry(name) === topic)) return;
   const problem = problemsNow().find(({ field }) => topicOfField(field) === topic && field !== "place-rules");
@@ -2963,9 +3066,11 @@ function goOn() {
   const isHere = (problem) => topics.includes(topicOfProblem(problem)) && !(problem.field === "place-rules" && textIn("place-rules") === "");
   const found = problemsNow();
   const problems = isTopic ? found.filter(isHere) : found.filter((problem) => part === "check" || topicOfProblem(problem));
-  const elsewhere = isTopic ? undefined : problems.map(topicOfProblem).find(Boolean);
+  const others = isTopic ? [] : problems.map(topicOfProblem).filter(Boolean);
+  const elsewhere = others.find((topic) => topic === current.question) ?? others[0];
   if (elsewhere) {
-    openPart(elsewhere);
+    if (part !== "list" || !QUESTIONS.includes(elsewhere)) openPart(elsewhere);
+    else if (elsewhere !== current.question) setQuestion(elsewhere);
     askAbout(TEXT_FIELDS);
     showProblems(problems.filter((problem) => topicOfProblem(problem) === elsewhere));
     return;
@@ -2999,6 +3104,12 @@ form.addEventListener("input", ({ target }) => {
   }
   updateProblems();
   refresh();
+});
+/** Enter in a question of the list is done with it, not with the whole list. */
+byId("fields").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !current.question || !event.target.matches("input")) return;
+  event.preventDefault();
+  buttonOf(current.question).click();
 });
 control("position").addEventListener("change", () => {
   // Written in another way, or as the link of a map, it is shown as it is sent.
@@ -3123,7 +3234,8 @@ for (const id of LANGUAGE_FIELDS) {
   );
 }
 const optionsOf = (names) => Object.entries(names).map(([value, text]) => make("option", { value }, text));
-control("place-status").append(...optionsOf(STATUS_NAMES));
+byId("place-status").append(...Object.entries(STATUS_NAMES).map(([value, text]) =>
+  make("label", { className: "check" }, make("input", { type: "radio", name: "place-status", value }), text)));
 control("contact-role").append(...optionsOf(ROLE_NAMES));
 byId("radio-use").append(...optionsOf(USE_NAMES));
 for (const [id, [name, texts]] of Object.entries(CHECKED_LISTS)) {
