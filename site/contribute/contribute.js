@@ -15,8 +15,8 @@ import { contactProblems, contactsIn, moveContacts, publicTests, withoutContacts
 import { ADD_ZOOM, keepMiddle, ON_METRES, placer } from "./placing.js";
 import { positionProblem, readPosition, readTypedPosition } from "./positions.js";
 import { readIds, readNames, searchNames, tellApart } from "./search.js";
-import { askOfLink, BASICS, firstPart, isPlacedIn, linkOf, nextPart, partToRestore, RING, stepsOf, topicsIn, wayBack } from "./steps.js";
-import { publishedText, textsBesideEdited, topicName, topicsOf, translatedText, translationOf } from "./texts.js";
+import { askOfLink, BASICS, firstPart, isPlacedIn, LINK_NAMES, linkOf, nextPart, partToRestore, RING, stepsOf, topicsIn, wayBack } from "./steps.js";
+import { linkedText, publishedText, textsBesideEdited, topicName, topicsOf, translatedText, translationOf } from "./texts.js";
 import { translationLoader } from "./translations.js";
 import { WIND_STATES, windChanges, windControl, windRose, windText } from "./wind.js";
 
@@ -633,6 +633,8 @@ function signInFirst(ask, open, name = ask.name) {
 /** What the person has pressed, once more: the page was loaded anew, or the link of an e-mail has opened it. */
 async function askAgain({ action, kind, part, draftId, id, lat, lon, name, isLanding, isAnew, isRing, view, isFromLink }) {
   const draft = readDrafts().find((it) => it.id === draftId);
+  // The page was opened somewhere else. A link that names only an id does not know yet where that is.
+  if (isFromLink && (draft || !(id || isRing))) map.setView([lat, lon], Math.max(map.getZoom(), PLACE_ZOOM), { animate: false });
   if (draft) startDraft(draft, part);
   else if (isRing) {
     if (view) map.setMiddle(L.latLng([view.lat, view.lon]), view.zoom);
@@ -673,8 +675,8 @@ function openPressed(ask) {
   askAgain(asked);
 }
 /**
- * What this browser remembers of what was pressed, for account.js: it can know more about it than a link does, where a new place is, or a
- * form that is filled in. Without a link it is opened only `isToResume`, and if the page shows nothing else. Returns whether something
+ * What this browser remembers of what was pressed, for account.js: it can know more about it than a link does, such as a name or a
+ * form that is filled in. Something else that was pressed there before does not count. Without a link it is opened only `isToResume`, and if the page shows nothing else. Returns whether something
  * that was pressed is open now.
  */
 function goOnWith(ask, isToResume) {
@@ -950,7 +952,7 @@ function showSite(site) {
       [t("Level"), site.level?.map(levelName).join("; ")],
       [t("How to launch"), namesFrom(METHOD_NAMES, site.launchBy)],
       [STATUS_QUESTIONS[kind], site.status === "open" && STATUS_NAMES.open],
-      [t("Whom to ask"), site.contacts?.map(contactText).join("; ")],
+      [t("Whom to ask"), site.contacts && make("ul", { className: "contacts" }, ...site.contacts.map((contact) => make("li", { dir: "auto" }, ...linkedText(contactText(contact)))))],
     ]),
     ...topicTexts(others.filter((topic) => !isUrgent(topic)), shownTexts),
     make("h3", {}, t("More about the place")),
@@ -1142,7 +1144,7 @@ function isEmailLink() {
 /** Takes away what a link has said, not the choice of the language. */
 function cleanAddress() {
   const url = new URL(location.href);
-  for (const name of ["mode", "oobCode", "apiKey", "lang", "continueUrl", "ask", "place"]) url.searchParams.delete(name);
+  for (const name of ["mode", "oobCode", "apiKey", "lang", "continueUrl", ...LINK_NAMES]) url.searchParams.delete(name);
   history.replaceState(history.state, "", url);
 }
 const stepOf = ({ id, lat, lon }) => ({ id, lat, lon });
@@ -1816,7 +1818,7 @@ const CHECKED_LISTS = {
 };
 /** The fields with one choice of several. */
 const CHOICES = ["place-status", "place-official"];
-const CONTACT_FIELDS = ["contact-role", "contact-name", "contact-phone", "contact-email", "contact-url"];
+const CONTACT_FIELDS = ["contact-note", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url"];
 /** The published contacts, radio channels and levels of the place that the person has not removed. */
 let kept = { contacts: [], radio: [], level: [], otherNames: [] };
 /** `keyOf` names an entry in the contribution; `removals` is the field with such keys, `typed` are those of a new entry. */
@@ -1995,7 +1997,7 @@ function showPublishedTexts(id, texts) {
   });
   // A long one would take the field out of view.
   const open = texts.reduce((sum, { text }) => sum + text.length, 0) < SHORT_TEXT;
-  byId(id).before(make("details", { className: "published-texts", open }, make("summary", {}, t("Published: {languages}", { languages: languagesOf(texts) })), ...entries.flat()));
+  byId(`contact-way-${id}`).before(make("details", { className: "published-texts", open }, make("summary", {}, t("Published: {languages}", { languages: languagesOf(texts) })), ...entries.flat()));
   const effect = make("p", { className: "hint text-effect", id: `effect-${id}` });
   effect.setAttribute("role", "status");
   byId(id).after(effect);
@@ -2093,18 +2095,18 @@ function showOtherTexts() {
   translateTexts(site, shown, () => topic.isConnected);
 }
 
-/** From so many characters before the limit on, a text shows how long it is. */
-const COUNTED_REST = 500;
+/** The fields that show how long their text is, from so many characters before the limit on. */
+const COUNTED_RESTS = { ...Object.fromEntries(Object.keys(TEXT_TOPICS).map((id) => [id, 500])), "contact-note": 50 };
 
 function showCounts() {
-  for (const id of Object.keys(TEXT_TOPICS)) {
+  for (const [id, countedRest] of Object.entries(COUNTED_RESTS)) {
     const { max } = FIELDS.find((field) => field.id === id);
     const { length } = textIn(id);
     const isTooLong = length > max;
     const number = (value) => value.toLocaleString(LANGUAGE);
     const count = byId(`count-${id}`);
     const values = { count: number(length), max: number(max), rest: number(length - max) };
-    if (length < max - COUNTED_REST) count.textContent = "";
+    if (length < max - countedRest) count.textContent = "";
     else count.textContent = isTooLong ? t("{count} of {max} characters: {rest} too many", values) : t("{count} of {max} characters", values);
     count.classList.toggle("problem", isTooLong);
   }
@@ -2149,19 +2151,19 @@ function foundBox(found) {
   const canMove = current.action !== "gone" && moveContacts(found, typedContact()) !== undefined;
   const isContactGiven = Object.values(typedContact()).some(Boolean);
   const reason = isContactGiven
-    ? t("Only one contact can be added at a time: send another one afterwards.")
+    ? t("There is a contact already: add it there, or send another one afterwards.")
     : t("It is not complete enough for the fields of a contact.");
   const question = isName ? t("This looks like the name of a person: {things}", { things }) : t("This looks like a contact: {things}", { things });
   const title = make("p", { id: `found-title-${id}` }, make("strong", {}, question));
   const text = [
     t("It would be removed from this text."),
-    current.action !== "gone" && t("Contacts go into “{label}”.", { label: nameOfField("place-contact") }),
     current.action !== "gone" && !canMove && reason,
     t("If it is something else, write it in other words."),
   ].filter(Boolean).join(" ");
+  const way = current.action === "gone" ? [] : [canMove ? actionButton(t("Move it to the contact"), () => moveFound(id)) : actionButton(t("Open the contact"), openContact)];
   const box = make(
     "div", { className: "found", id: `found-${id}` }, title, make("p", {}, text),
-    make("div", { className: "row" }, ...(canMove ? [actionButton(t("Move it to the contact"), () => moveFound(id))] : []), actionButton(t("Leave it out"), () => leaveOut(id))),
+    make("div", { className: "row" }, ...way, actionButton(t("Leave it out"), () => leaveOut(id))),
   );
   box.dataset.field = id;
   box.setAttribute("role", "group");
@@ -2169,6 +2171,8 @@ function foundBox(found) {
   return box;
 }
 
+/** The text stays as it is, and Back leads to it. */
+const openContact = () => openPart("place-contact");
 const foundIn = (id) => foundTexts().find((found) => found.id === id);
 
 function leaveOut(id) {
@@ -2192,9 +2196,9 @@ function moveFound(id) {
   byId(id).value = moved.text;
   showContactBox();
   changed();
-  openPart("place-contact");
-  byId("found-said").textContent = t("Moved to “{label}”. Say whose contact it is, and tick the consent below it.", { label: nameOfField("place-contact") });
+  openContact();
   byId("contact-role").focus();
+  byId("found-said").textContent = t("Moved to “{label}”. Say whose contact it is, and tick the consent below it.", { label: nameOfField("place-contact") });
 }
 
 // The question comes only after the button of the mouse is up again: it moves what is below it, also a button that is
@@ -2966,9 +2970,9 @@ function showRows() {
 }
 
 const STEP_NAMES = { "sign-in": t("Sign in"), change: t("Change"), check: t("Check") };
-function showSteps({ action, part, hasSignIn }, isSent = false) {
+function showSteps({ action, part, hasSignIn }) {
   byId("steps").hidden = false;
-  byId("steps").replaceChildren(...stepsOf(action, part, { isSent, hasSignIn }).map(([name, state]) => {
+  byId("steps").replaceChildren(...stepsOf(action, part, { hasSignIn }).map(([name, state]) => {
     const item = make("li", { className: state }, make("span", {}, name === "change" && action === "add" ? t("Fill in") : STEP_NAMES[name]));
     if (state === "now") item.setAttribute("aria-current", "step");
     return item;
@@ -3054,8 +3058,8 @@ function showPart(from) {
     row.focus({ preventScroll: true });
     if (row.getBoundingClientRect().bottom > innerHeight * 0.8) row.scrollIntoView({ block: "center" });
   } else if (isTopic) {
-    const field = byId(topics[0]);
-    if (TYPED_TOPICS.includes(topics[0]) && !from) field.focus({ preventScroll: true });
+    const field = topics[0] === "place-contact" ? "contact-note" : topics[0];
+    if ([...TYPED_TOPICS, "contact-note"].includes(field) && !from) byId(field).focus({ preventScroll: true });
   }
 }
 
@@ -3217,7 +3221,8 @@ function contributionToSend() {
 /** account.js has sent it: the form is done, and the map is free for the next place. */
 function onSent() {
   const { depth, site } = current;
-  showSteps(current, true);
+  // The title says that it is done.
+  byId("steps").hidden = true;
   byId("task-back").hidden = true;
   forgetDraft();
   showNear();
@@ -3231,6 +3236,18 @@ function onSent() {
   });
 }
 byId("another").addEventListener("click", goToStart);
+/** The list of account.js is at the end of the panel. */
+function openContributions() {
+  goToStart();
+  byId("contributions").open = true;
+  const title = byId("contributions").querySelector("summary");
+  title.focus({ preventScroll: true });
+  title.scrollIntoView({ block: "start" });
+}
+byId("sent-where").append(...parts("What becomes of it is under {own:Your contributions}, and after processing also {github:on GitHub}.", {
+  own: (text) => actionButton(text, openContributions, "link"),
+  github: (text) => make("a", { href: "https://github.com/open-paragliding/launch-sites/pulls", target: "_blank", rel: "noopener" }, text),
+}));
 /** One more contribution, of its own. */
 byId("add-more").addEventListener("click", () => {
   goToStart();
@@ -3260,9 +3277,15 @@ async function copy(text, result) {
 
 // --- Start ---
 
-for (const id of Object.keys(TEXT_TOPICS)) {
+for (const id of Object.keys(COUNTED_RESTS)) {
   byId(id).after(make("p", { className: "hint count", id: `count-${id}` }));
   byId(id).setAttribute("aria-describedby", [...describedBy(byId(id)), `count-${id}`].join(" "));
+}
+// Above the field, where the keyboard of a phone does not cover it.
+for (const id of Object.keys(TEXT_TOPICS)) {
+  const way = parts("Phone numbers and names go into the {link:contact}.", { link: (text) => actionButton(text, openContact, "link") });
+  byId(id).before(make("p", { className: "hint", id: `contact-way-${id}` }, ...way));
+  byId(id).setAttribute("aria-describedby", [`contact-way-${id}`, ...describedBy(byId(id))].join(" "));
 }
 for (const id of LANGUAGE_FIELDS) {
   const english = languageName(RECOMMENDED_LANGUAGE);

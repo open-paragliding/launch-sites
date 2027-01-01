@@ -14,6 +14,8 @@ import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntr
 import { checkReach, isFault } from "./reach.js";
 import { linkOf, readPressed, sendState } from "./steps.js";
 
+/** Of both e-mails. Firebase gives only that of the confirmation a name too. */
+const SENDER = "noreply@openlaunches.org";
 const SDK = "./firebase-13.5.1/";
 const REPOSITORY = "https://github.com/open-paragliding/launch-sites/";
 /** Firebase deletes an account only shortly after a sign-in: within five minutes. */
@@ -188,8 +190,8 @@ function renderMail(state) {
   const { mail, isMailing } = emailWay;
   const email = isLink ? linkOnWay() : emailWay.user.email;
   const isSent = isLink || mail !== "none";
-  const subject = isLink ? t("It comes from Open Launches and is called “Sign in to Open Launches”, or the same in your language.")
-    : t("It comes from Open Launches and is called “Verify your email for Open Launches”, or the same in your language.");
+  const subject = isLink ? t("It comes from {address} and is called “Sign in to Open Launches”, or the same in your language.", { address: SENDER })
+    : t("It comes from {address} and is called “Verify your email for Open Launches”, or the same in your language.", { address: SENDER });
   byId("confirm-text").textContent = isMailing ? t("Sending …")
     : !isSent ? t("No e-mail has been sent to {email} yet.", { email })
     : `${isLink || mail === "sent" ? t("An e-mail is on its way to {email}.", { email }) : t("It is not certain that the e-mail to {email} was sent.", { email })} ${subject}`;
@@ -527,8 +529,8 @@ const askNow = () => asking?.ask ?? draft?.ask;
 const linkBack = (ask) => `${location.origin}${location.pathname}${ask ? `?${linkOf(ask)}` : ""}`;
 /** Only for an address that has an account already. Opened in another browser, the link knows from its address what was pressed. */
 const sendLink = (email) => emailWay.sendLink(email, linkBack(askNow()));
-/** Leads from the page of Firebase to the place that the person has chosen. Where a new place is only this page knows. */
-const wayBack = () => (askNow()?.id ? linkBack(askNow()) : undefined);
+/** Leads from the page of Firebase to what the person has pressed. */
+const wayBack = () => (askNow() ? linkBack(askNow()) : undefined);
 
 const SECONDS = new Intl.NumberFormat(LANGUAGE, { style: "unit", unit: "second", unitDisplay: "long" });
 const sentText = (left) => (left > 0 ? t("An e-mail has just been sent. You can get another one in {time}.", { time: SECONDS.format(Math.ceil(left / 1000)) }) : t("The e-mail is sent."));

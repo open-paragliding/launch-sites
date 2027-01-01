@@ -185,7 +185,7 @@ test("the page asks about each text that would lose something, not about a publi
 });
 
 test("a contact is moved from a text to its fields as far as it fits, and never one that would be refused there", () => {
-  const EMPTY = { "contact-name": "", "contact-phone": "", "contact-email": "", "contact-url": "" };
+  const EMPTY = { "contact-note": "", "contact-name": "", "contact-phone": "", "contact-email": "", "contact-url": "" };
   const move = (given, contact = {}) => {
     const moved = moveContacts(findContacts(given), { ...EMPTY, ...contact });
     return moved && [moved.text, moved.values];
@@ -197,9 +197,9 @@ test("a contact is moved from a text to its fields as far as it fits, and never 
     [`${phone}, +43 660 7654321`, "[see contacts], +43 660 7654321", { "contact-phone": phone }],
     ["Call ＋４３ ６６０ １２３４５６７", "Call [see contacts]", { "contact-phone": phone }],
     ["https://t.me/hill", "[see contacts]", { "contact-url": "https://t.me/hill" }],
-    ["Instagram @hill.pilots", "Instagram [see contacts]", { "contact-name": "Instagram: @hill.pilots" }],
+    ["Instagram @hill.pilots", "Instagram [see contacts]", { "contact-note": "Instagram: @hill.pilots" }],
     ["ｹﾞｰﾄ 閉鎖時:+436607654321。翌朝まで入場禁止", "ｹﾞｰﾄ 閉鎖時:[see contacts]。翌朝まで入場禁止", { "contact-phone": "+436607654321" }],
-    ["WhatsApp: hill_pilots", "WhatsApp: [see contacts]", { "contact-name": "WhatsApp: hill_pilots" }],
+    ["WhatsApp: hill_pilots", "WhatsApp: [see contacts]", { "contact-note": "WhatsApp: hill_pilots" }],
   ]) assert.deepEqual(move(given), [expected, values]);
   assert.deepEqual(move(`Call ${phone}`, { "contact-phone": phone, "contact-name": "Club" }), ["Call [see contacts]", { "contact-phone": phone }]);
   assert.equal(move(`Call ${phone}`, { "contact-name": "Club" }), undefined);
@@ -300,7 +300,7 @@ test("when removing something changes a sentence, no contact stays that needs it
 });
 
 test("a private character of the writer is never read as a mark of the detection", () => {
-  const EMPTY = { "contact-name": "", "contact-phone": "", "contact-email": "", "contact-url": "" };
+  const EMPTY = { "contact-note": "", "contact-name": "", "contact-phone": "", "contact-email": "", "contact-url": "" };
   for (const note of ["[contact removed]\ue000", "［contact removed］\ue000", "[phone removed\ue000", "\ue000"]) {
     const given = `${note} Call 0123456789 NO SUNDAYS. \ue001`;
     const found = findContacts(given);
@@ -338,7 +338,7 @@ test("for random texts the question is the removal, nothing is found after it, a
 });
 
 test("moving takes away only the contacts, and nothing between them", () => {
-  const EMPTY = { "contact-name": "", "contact-phone": "", "contact-email": "", "contact-url": "" };
+  const EMPTY = { "contact-note": "", "contact-name": "", "contact-phone": "", "contact-email": "", "contact-url": "" };
   for (const [given, expected] of [
     ["Call 0612345678, not hill@example.org", "Call [see contacts], not [see contacts]"],
     ["Call 0612345678. Email hill@example.org only on Sundays.", "Call [see contacts]. Email [see contacts] only on Sundays."],
@@ -435,27 +435,27 @@ const CASES = {
     ["Móvil 612 345 678 Mo-Fr", "Móvil [phone removed] Mo-Fr", { "contact-phone": "612 345 678" }],
   ],
   "a value with a letter or @ is a name in the service, whatever it starts with": [
-    ["Instagram: 47.12345_pilot", "Instagram: [contact removed]", { "contact-name": "Instagram: 47.12345_pilot" }],
-    ["Instagram: 2024_2025_pilots", "Instagram: [contact removed]", { "contact-name": "Instagram: 2024_2025_pilots" }],
-    ["Signal: 47.12345N_fly", "Signal: [contact removed]", { "contact-name": "Signal: 47.12345N_fly" }],
-    ["Signal: 47.12345Nord", "Signal: [contact removed]", { "contact-name": "Signal: 47.12345Nord" }],
-    ["Signal: N47.12345_fly", "Signal: [contact removed]", { "contact-name": "Signal: N47.12345_fly" }],
-    ["Instagram: 8000m", "Instagram: [contact removed]", { "contact-name": "Instagram: 8000m" }],
-    ["-Телеграм @ivanov", "-Телеграм [contact removed]", { "contact-name": "Телеграм: @ivanov" }],
-    ["-Telegram @ivanov", "-Telegram [contact removed]", { "contact-name": "Telegram: @ivanov" }],
-    ["Телеграм    @ivanov", "Телеграм    [contact removed]", { "contact-name": "Телеграм: @ivanov" }],
-    ["Signal@hill_79", "Signal[contact removed]", { "contact-name": "Signal: @hill_79" }],
-    ["Signal (@hans)", "Signal ([contact removed])", { "contact-name": "Signal: @hans" }],
-    ["Телеграм @ivanov", "Телеграм [contact removed]", { "contact-name": "Телеграм: @ivanov" }],
-    ["Signal: @hans.79", "Signal: [contact removed]", { "contact-name": "Signal: @hans.79" }],
-    ["телеграм: ivanov_79", "телеграм: [contact removed]", { "contact-name": "телеграм: ivanov_79" }],
+    ["Instagram: 47.12345_pilot", "Instagram: [contact removed]", { "contact-note": "Instagram: 47.12345_pilot" }],
+    ["Instagram: 2024_2025_pilots", "Instagram: [contact removed]", { "contact-note": "Instagram: 2024_2025_pilots" }],
+    ["Signal: 47.12345N_fly", "Signal: [contact removed]", { "contact-note": "Signal: 47.12345N_fly" }],
+    ["Signal: 47.12345Nord", "Signal: [contact removed]", { "contact-note": "Signal: 47.12345Nord" }],
+    ["Signal: N47.12345_fly", "Signal: [contact removed]", { "contact-note": "Signal: N47.12345_fly" }],
+    ["Instagram: 8000m", "Instagram: [contact removed]", { "contact-note": "Instagram: 8000m" }],
+    ["-Телеграм @ivanov", "-Телеграм [contact removed]", { "contact-note": "Телеграм: @ivanov" }],
+    ["-Telegram @ivanov", "-Telegram [contact removed]", { "contact-note": "Telegram: @ivanov" }],
+    ["Телеграм    @ivanov", "Телеграм    [contact removed]", { "contact-note": "Телеграм: @ivanov" }],
+    ["Signal@hill_79", "Signal[contact removed]", { "contact-note": "Signal: @hill_79" }],
+    ["Signal (@hans)", "Signal ([contact removed])", { "contact-note": "Signal: @hans" }],
+    ["Телеграм @ivanov", "Телеграм [contact removed]", { "contact-note": "Телеграм: @ivanov" }],
+    ["Signal: @hans.79", "Signal: [contact removed]", { "contact-note": "Signal: @hans.79" }],
+    ["телеграм: ivanov_79", "телеграм: [contact removed]", { "contact-note": "телеграм: ivanov_79" }],
     ["t.me/ivanov79", "[contact removed]", { "contact-url": "https://t.me/ivanov79" }],
     ["vk.com/id12345", "[contact removed]", { "contact-url": "https://vk.com/id12345" }],
   ],
   "what master finds stays as it is there": [
-    ["QQ/wechat: 123456789, Instagram:test_pilot", "QQ/wechat: [contact removed], Instagram:[contact removed]", { "contact-name": "wechat: 123456789" }, "QQ/wechat: [see contacts], Instagram:test_pilot"],
-    ["Telegram: 12345", "Telegram: [contact removed]", { "contact-name": "Telegram: 12345" }],
-    ["Telegram @ivanov", "Telegram [contact removed]", { "contact-name": "Telegram: @ivanov" }],
+    ["QQ/wechat: 123456789, Instagram:test_pilot", "QQ/wechat: [contact removed], Instagram:[contact removed]", { "contact-note": "wechat: 123456789" }, "QQ/wechat: [see contacts], Instagram:test_pilot"],
+    ["Telegram: 12345", "Telegram: [contact removed]", { "contact-note": "Telegram: 12345" }],
+    ["Telegram @ivanov", "Telegram [contact removed]", { "contact-note": "Telegram: @ivanov" }],
     ["Tel. 143.9875 MHz", "Tel. [phone removed] MHz", { "contact-phone": "143.9875" }],
     ["Telegram 2026-12-24", "Telegram [phone removed]", { "contact-phone": "2026-12-24" }],
     ["Signal@hans.79", "[e-mail removed]", { "contact-email": "Signal@hans.79" }],

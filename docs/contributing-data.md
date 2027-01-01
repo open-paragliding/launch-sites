@@ -158,9 +158,10 @@ the queue, with contact data already removed from the texts.
 
 Looking at the map needs no account. Whoever wants to correct or add a place signs in first, agrees to the licence once and
 then comes to what they have pressed, also after the page was loaded anew, in another language or through the link of an
-e-mail. That link has only the action and the id of the place in its address, such as `?ask=wind&place=pge:11216`, so that it
-works in another browser too; for a new place it has only `?ask=add`, and where the map was stays in the browser. A place of
-OpenStreetMap is in no list of ids, so another browser signs the person in and then asks them to choose it on the map. The
+e-mail. That link has the action and the id of the place in its address, such as `?ask=wind&place=pge:11216`, so that it works in
+another browser too; for a new place it has the view of the map, such as `?ask=add&map=16/47.66341/11.51234`, or the position
+and the kind once its form is open. What was typed stays in the browser, which also knows better than the link what was pressed.
+A place of OpenStreetMap is in no list of ids, so another browser signs the person in and then asks them to choose it on the map. The
 last step is the check of the changes: the account stands below it, and “Send” there sends at once. The way and its steps are
 in [`steps.js`](../site/contribute/steps.js). The browser remembers the agreement by the account and the text, see
 [`agreement.js`](../site/contribute/agreement.js); each contribution is sent with the text.
@@ -174,7 +175,7 @@ day. [firestore.rules](../firestore.rules) decides what an account may do.
 
 Whoever signs in by e-mail confirms the address. The page makes an account with a random password and asks Firebase for the
 e-mail; the link in it can be opened on any device, and the page, which stays open, notices it, see
-[`email-way.js`](../site/contribute/email-way.js). The page of Firebase that the link opens has a button back to a published place. The rules refuse the account until then. Without a card at the project
+[`email-way.js`](../site/contribute/email-way.js). The page of Firebase that the link opens has a button back to what was pressed. The rules refuse the account until then. Without a card at the project
 Firebase [sends](https://firebase.google.com/docs/auth/limits) 1000 of these e-mails a day. An address that has an account
 already, whose password is not in this browser, gets a link to sign in instead; another browser asks for the address once
 more. Of these links Firebase sends only 5 a day for the whole project. After an e-mail of either kind the next one of that kind
@@ -187,8 +188,8 @@ owner reports it, delete the account in the list of accounts below.
 For maintainers:
 
 - **The e-mails:** the name of the sender is set under [Email address
-  verification](https://console.firebase.google.com/project/open-launches/authentication/emails). The page says that it is
-  “Open Launches”. The provider Email/Password must be enabled, with the e-mail link.
+  verification](https://console.firebase.google.com/project/open-launches/authentication/emails), but the e-mail with the link to
+  sign in does not show it. So the page names the address, `noreply@openlaunches.org`. The provider Email/Password must be enabled, with the e-mail link.
 - **An address that was never confirmed** keeps its account in the [list of
   accounts](https://console.firebase.google.com/project/open-launches/authentication/users) when the person just leaves. It
   can send nothing, and can be deleted there.

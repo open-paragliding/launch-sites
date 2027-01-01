@@ -90,8 +90,8 @@ function correctionsOf({ problems, files }) {
 test("the issue form has the fields and the consent of the page, in the same order", async () => {
   const form = await readFile(new URL("../.github/ISSUE_TEMPLATE/launch.yml", import.meta.url), "utf8");
   const found = [...form.matchAll(/^ {4}id: (.+)\n {4}attributes:\n {6}label: (.+)$/gmu)].map(([, id, label]) => [id, label]);
-  // Only the page asks for the country, where a border is close.
-  assert.deepEqual(found, [...FIELDS.filter(({ id }) => id !== "country").map(({ id, label }) => [id, label]), ["consent", CONSENT_LABEL]]);
+  // Only the page asks for the country, where a border is close, and has a field for the words about a contact beside what is removed.
+  assert.deepEqual(found, [...FIELDS.filter(({ id }) => !["country", "contact-note"].includes(id)).map(({ id, label }) => [id, label]), ["consent", CONSENT_LABEL]]);
   assert.ok(form.includes(`- label: "${CONSENT}"\n          required: true`));
   assert.ok(form.includes(`- label: "${CONTACT_CONSENT}"\n        - label: "${ORGANISATION_CONSENT}"\n  - type`));
   const required = [...form.matchAll(/^ {4}id: (.+)\n(?: {4}attributes:\n(?: {6}.+\n)*) {4}validations:\n {6}required: true$/gmu)];
@@ -229,7 +229,7 @@ test("a contact is published as it is written, only with its consent, and the pu
   assert.deepEqual(recordFrom({ ...WITH_CONTACT, "contact-consent": CONTACT_CONSENT }).contacts, [own(CLUB)]);
   // The box alone says nothing, nor does a role; and “none” is no contact.
   assert.match(plan({ ...CORRECT, "place-id": "pge:1", "contact-consent": CONTACT_CONSENT }).problems.join(), /Nothing is changed/u);
-  assert.match(plan({ ...ADD, "contact-role": "club", "contact-consent": ORGANISATION_CONSENT }).problems.join(), /Give a name, a phone number/u);
+  assert.match(plan({ ...ADD, "contact-role": "club", "contact-consent": ORGANISATION_CONSENT }).problems.join(), /Write how to get in touch/u);
   assert.equal(recordFrom({ "place-contact": "none" }).contacts, undefined);
   for (const [id, value] of [["contact-phone", "ask Jo"], ["contact-email", "a at b"], ["contact-url", "javascript:alert(1)"], ["contact-role", "friend"]]) {
     assert.match(plan({ ...ADD, ...WITH_CONTACT, [id]: value }).problems.join(), /cannot be read/u, id);
@@ -281,6 +281,34 @@ test("a contact is added to a joined place and removed from it, and the others s
   const same = { "contact-role": "owner", "contact-email": "jo@example.org", "contact-consent": CONTACT_CONSENT };
   for (const values of [same, { "place-contact": "remove 00000000" }]) assert.match(correct("pge:1", values, input).problems.join(), /these values already/u);
   assert.match(plan({ ...ADD, "place-contact": `remove ${key}` }).problems.join(), /Nothing can be removed from “Whom to ask/u);
+});
+
+test("the words about a contact get into the file as they are written, also beside what is removed", () => {
+  const note = "Telegram @club, https://example.org/ask\nring Anna Berger in the evening: +43 660 1234567";
+  const words = { "contact-note": note, "contact-consent": CONTACT_CONSENT };
+  const { notes, summary } = plan({ ...ADD, ...words });
+  assert.deepEqual(notes, []);
+  assert.doesNotMatch(summary, /1234567|@club|Berger/u);
+  const record = recordFrom(words);
+  assert.deepEqual([record.contacts, checkRecord(record)], [[own({ note })], []]);
+  const all = { ...CLUB, note };
+  assert.deepEqual(recordFrom({ ...WITH_CONTACT, "contact-note": note }).contacts, [own(all)]);
+  const input = inputOf();
+  input.sources.push(source("own", "CC-BY-SA-4.0", { launches: [normalize(record)], landings: [] }));
+  const published = makeSets(input).flatMap(({ launches = [] }) => launches).filter(({ contacts }) => contacts);
+  assert.ok(published.length > 0);
+  for (const { contacts } of published) assert.deepEqual(contacts, [own({ note })]);
+
+  const correct = (values) => {
+    const { problems, files } = plan({ ...CORRECT, "place-id": normalize(record).id, ...values }, { input });
+    assert.deepEqual(problems, []);
+    return JSON.parse(files.get("sources/own/sites/12.json"))[0].contacts;
+  };
+  const next = { "contact-note": "none", "contact-role": "club", "contact-consent": ORGANISATION_CONSENT };
+  assert.deepEqual(correct(next), [own({ note }), own({ role: "club", note: "none" })], "here it is no word of the form");
+  assert.deepEqual(correct({ ...next, "place-contact": `remove ${contactKey({ note })}` }), [own({ role: "club", note: "none" })]);
+  assert.match(plan({ ...ADD, "contact-note": "a".repeat(201), "contact-consent": CONTACT_CONSENT }).problems.join(), /too long/u);
+  assert.match(plan({ ...ADD, "contact-note": note }).problems.join(), /Tick the box for the contact/u);
 });
 
 test("a contact in a record of our own is changed in its file, so no old one stays there", () => {
@@ -429,7 +457,7 @@ test("an issue of the form before it had the rules and the contact stays valid; 
   const later = [
     "country", "other-name", "other-name-language", "removed-names", "wind-bad", "text-language", "replaced-texts", "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
     "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
-    "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
+    "place-contact", "contact-note", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
   ];
   const old = without(issueBody(ADD), ...later);
   assert.doesNotMatch(old, /May anyone|Rules and|Whom to ask|Consent for/u);
@@ -438,7 +466,7 @@ test("an issue of the form before it had the rules and the contact stays valid; 
   for (const { id } of FIELDS.filter((field) => !later.includes(field.id))) assert.match(planBody(without(old, id)).problems.join(), /headings/u, id);
   assert.match(planBody(without(issueBody({ ...ADD, ...WITH_CONTACT }), "contact-consent")).problems.join(), /Tick the box for the contact/u);
   // The form with a contact in one line and one box.
-  const line = without(issueBody({ ...ADD, ...WITH_LINE }), "place-access-by", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url")
+  const line = without(issueBody({ ...ADD, ...WITH_LINE }), "place-access-by", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level", "contact-note", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url")
     .replace(`\n- [ ] ${ORGANISATION_CONSENT}`, "");
   assert.doesNotMatch(line, /organisation itself|Role of/u);
   assert.deepEqual(JSON.parse(planBody(line).files.get("sources/own/sites/12.json"))[0].contacts, [own({ note: LINE })]);

@@ -32,13 +32,13 @@ const OTHER_NAMES = "otherNames";
 const CORRECTION_FIELDS = Object.fromEntries(Object.values(TEXT_TOPICS).map((topic) => [topic, `texts.${topic}`]));
 /**
  * Fields that the form did not have at first: an issue made before has no headings for them, and says nothing about them. The form
- * on GitHub does not ask for the country any more, only the page does.
+ * on GitHub does not ask for the country and for `contact-note`, only the page does.
  */
 const LATER_FIELDS = [
   "country",
   "other-name", "other-name-language", "removed-names", "wind-bad", "text-language", "replaced-texts", "launch-type", "place-warnings", "place-access-by", "place-parking", "place-landings",
   "place-status", "place-rules", "place-official", "place-surface", "place-amenities", "place-radio", "pilot-level",
-  "place-contact", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
+  "place-contact", "contact-note", "contact-role", "contact-name", "contact-phone", "contact-email", "contact-url", "contact-consent",
 ];
 /** The list in a source or set by the kind of the form. */
 const LISTS = { launch: "launches", landing: "landings" };

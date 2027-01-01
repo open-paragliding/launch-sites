@@ -67,18 +67,22 @@ export function readsOriginal(lang, into, languages) {
   return place(lang) >= 0 && (place(into) < 0 || place(lang) < place(into));
 }
 
+/** A text as nodes, with its addresses of pages as links. */
+export const linkedText = (text) =>
+  linkParts(text).map((part) => {
+    if (typeof part === "string") return part;
+    const link = Object.assign(document.createElement("a"), { href: part.url, target: "_blank", rel: "noopener nofollow" });
+    link.append(part.text);
+    return link;
+  });
+
 /** A published text with its sources and language. `languageName` gives the name of a language. */
 export function publishedText({ source, sources = [source], lang, text }, languageName) {
   const isKnown = Boolean(lang) && lang !== UNKNOWN_LANGUAGE;
   const original = document.createElement("span");
   original.dir = "auto";
   if (isKnown) original.lang = lang;
-  original.append(...linkParts(text).map((part) => {
-    if (typeof part === "string") return part;
-    const link = Object.assign(document.createElement("a"), { href: part.url, target: "_blank", rel: "noopener nofollow" });
-    link.append(part.text);
-    return link;
-  }));
+  original.append(...linkedText(text));
   const origin = document.createElement("span");
   origin.className = "origin";
   origin.append(`${sources.join(", ")}${isKnown ? `, ${languageName(lang)}` : ""}: `);

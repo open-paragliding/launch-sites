@@ -319,9 +319,9 @@ function contactValue({ kind, start, text }, all) {
   if (kind === "email") return ["contact-email", plain.replace(/\s?(?:@|\(at\)|\[at\])\s?/iu, "@")];
   if (kind === "messenger" && /^https?:/iu.test(plain)) return ["contact-url", plain];
   if (kind === "messenger" && new RegExp(`^${BARE_LINK}`, "iu").test(plain)) return ["contact-url", `https://${plain}`];
-  // A name in a messenger says nothing without the service.
+  // In the words of the person. A name in a messenger says nothing without the service.
   const service = kind === "messenger" && new RegExp(`(?<!\\p{L})(${SERVICES})[\\s:(]*$`, "iu").exec(all.slice(0, start))?.[1];
-  return ["contact-name", service ? `${service}: ${plain}` : plain];
+  return [kind === "messenger" ? "contact-note" : "contact-name", service ? `${service}: ${plain}` : plain];
 }
 
 const SEE_CONTACTS = "[see contacts]";
