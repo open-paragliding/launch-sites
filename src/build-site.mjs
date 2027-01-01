@@ -19,6 +19,7 @@ import { buildFiles, KINDS, namesOf } from "./formats/v2.mjs";
 import { launchMap } from "./landing-map.mjs";
 import { landingPage, MAP_FILE } from "./landing-page.mjs";
 import { documentPages, LLMS_FILE, llmsText } from "./llms.mjs";
+import { MERGED_FILE, readMerged } from "./merged-contributions.mjs";
 import { joinTexts, positionNotices } from "./merge.mjs";
 import { offeredLanguages } from "./page-texts.mjs";
 import { writeVersions } from "./page-versions.mjs";
@@ -160,6 +161,7 @@ async function main() {
   await writeAll(outputDir, await documentPages());
   const site = buildSite({ sets, stored, sources: input.sources, sourceCommit: git(ROOT, "rev-parse", "HEAD"), languages });
   await writeSite(outputDir, site);
+  await writeAll(outputDir, [[MERGED_FILE, formatJson(await readMerged(ROOT))]]);
   await writeVersions(outputDir);
   for (const { id, report, ...set } of sets) {
     for (const kind of KINDS) {

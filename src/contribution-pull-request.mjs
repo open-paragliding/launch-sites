@@ -17,6 +17,7 @@ import { pathToFileURL } from "node:url";
 import { ACTIONS } from "../site/contribute/form.js";
 import { planContribution } from "./contribution.mjs";
 import { AUTHOR, listAll, repositoryApi } from "./github.mjs";
+import { contributionFile } from "./merged-contributions.mjs";
 import { readSources } from "./pipeline.mjs";
 import { BASE_BRANCH, check, pushBranch, ROOT, runGit } from "./pull-request.mjs";
 import { readJson } from "./source.mjs";
@@ -186,7 +187,16 @@ export async function proposeContribution({ api, git = runGit, write = writePlan
   }
 
   await write(plan.files);
-  const sha = await pushBranch(git, { branch, paths: [...plan.files.keys()], message: plan.title });
+  const paths = [...plan.files.keys()];
+  const contributor = contributorOf(issue);
+  if (contributor) {
+    // The file alone would make a pull request of a contribution that changes nothing.
+    if ((await git("status", "--porcelain", "--", ...paths)) === "") throw new Error("The contribution changes nothing");
+    const file = contributionFile({ issue: issue.number, contributor: Number(contributor), action: plan.action, kind: plan.kind });
+    await write(file);
+    paths.push(...file.keys());
+  }
+  const sha = await pushBranch(git, { branch, paths, message: plan.title });
   const content = { title: plan.title, body: plan.summary };
   if (pull) await api("PATCH", `pulls/${pull.number}`, content);
   else pull = await api("POST", "pulls", { ...content, head: branch, base: BASE_BRANCH });

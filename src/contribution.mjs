@@ -594,7 +594,7 @@ function summaryWith({ issue, kind, places, near, nearIntro, made = [], notes },
 /**
  * What a contribution changes. `input` is the result of readSources, `sets` that of makeSets for it.
  *
- * @returns `{ problems }` or `{ files, title, summary, notes }`; `files` is a map from paths below the root to texts, null
+ * @returns `{ problems }` or `{ action, kind, files, title, summary, notes }`; `files` is a map from paths below the root to texts, null
  *   for a file to delete
  */
 export function planContribution({ body, issue, input, sets = makeSets(input), now }) {
@@ -604,5 +604,6 @@ export function planContribution({ body, issue, input, sets = makeSets(input), n
   const plan = (contribution.action === "add" ? addPlace : changePlace)({ contribution, issue, sets, sources: input.sources, languages: input.languages });
   if (plan.problems) return plan;
   const all = [...notes, ...(plan.notes ?? [])];
-  return { problems: [], files: plan.files, title: plan.title, summary: summaryOf({ issue, kind: contribution.kind, ...plan, notes: all }), notes: all };
+  const { action, kind } = contribution;
+  return { problems: [], action, kind, files: plan.files, title: plan.title, summary: summaryOf({ issue, kind, ...plan, notes: all }), notes: all };
 }

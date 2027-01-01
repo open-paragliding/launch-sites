@@ -10,7 +10,7 @@ import { FIREBASE } from "./firebase-config.js";
 import { ACTIONS, CONSENT, KINDS, labelOf, TEXT_FIELDS } from "./form.js";
 import { LANGUAGE, parts, t } from "./i18n.js";
 import { REMOVED_NOTE, removedNote } from "./personal-data.js";
-import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, sendEntry, withdrawEntry } from "./queue.js";
+import { entryKey, isBanned, isWaiting, leaveQueue, openQueue, PER_DAY, readEntries, readNumber, sendEntry, withdrawEntry } from "./queue.js";
 import { checkReach, isFault } from "./reach.js";
 import { linkOf, readPressed, sendState } from "./steps.js";
 
@@ -18,6 +18,9 @@ const SDK = "./firebase-13.5.1/";
 const REPOSITORY = "https://github.com/open-paragliding/launch-sites/";
 /** Firebase deletes an account only shortly after a sign-in: within five minutes. */
 const FRESH_MS = 4 * 60 * 1000;
+/** The merged contributions of everybody, made by src/merged-contributions.mjs. */
+const MERGED = new URL("merged.json", import.meta.url);
+const MERGED_MS = 5000;
 
 const byId = (id) => document.getElementById(id);
 /** Google opens no sign-in in the browser inside another app. What the page hears of it is only that the window was closed or did not open. */
@@ -269,6 +272,7 @@ const STATES = {
   refused: ({ reasons = [], issue }) => [
     ...parts("Not taken: {reasons}", { reasons: answers(reasons) }), ...(issue ? [" ", ...parts("See {issue}", { issue: linkToIssue(issue) })] : []),
   ],
+  merged: ({ issue }) => parts("Added to the database: {issue}", { issue: linkToIssue(issue) }),
 };
 const linkToIssue = (number) => link(`issues/${number}`, t("issue #{number}", { number }));
 /** Texts of the worker with spaces between them. What the page cannot translate, because it has a value in it, stays English. */
@@ -281,7 +285,7 @@ const answers = (texts) =>
   });
 /** The title of an entry is stored in English: what is to be done with the place is shown in the language of the page. */
 function titleOf(label) {
-  const action = Object.values(ACTIONS).flatMap((titleFor) => Object.keys(KINDS).map(titleFor)).find((it) => label.startsWith(`${it}:`));
+  const action = Object.values(ACTIONS).flatMap((titleFor) => Object.keys(KINDS).map(titleFor)).find((it) => label === it || label.startsWith(`${it}:`));
   return action ? t(action) + label.slice(action.length) : label;
 }
 
@@ -295,35 +299,93 @@ function paragraph(className, ...children) {
   return element;
 }
 
+/** The contributions of a person that are in the database, the newest first. None when that cannot be found out. */
+async function readMerged(uid) {
+  try {
+    const [number, response] = await Promise.all([readNumber(queue, uid), fetch(MERGED, { signal: AbortSignal.timeout(MERGED_MS) })]);
+    const merged = response.ok && (await response.json())?.[number];
+    return Array.isArray(merged) ? merged.filter((entry) => entry?.issue && ACTIONS[entry.action] && KINDS[entry.kind]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function withdrawButton(entry) {
+  const button = Object.assign(document.createElement("button"), { type: "button", textContent: t("Withdraw") });
+  button.addEventListener("click", () =>
+    run(async () => {
+      try {
+        await withdrawEntry(queue, entry);
+      } catch (error) {
+        if (error.code !== "PERMISSION_DENIED") throw error;
+        showProblem(t("It has been taken meanwhile."));
+      }
+      await showEntries();
+    }),
+  );
+  return button;
+}
+
+function itemOf(entry) {
+  const item = document.createElement("li");
+  item.append(paragraph("", titleOf(entry.label)), paragraph("state", ...(STATES[entry.state]?.(entry) ?? [])));
+  if (entry.notes?.length > 0) item.append(paragraph("state", ...answers(entry.notes)));
+  if (isWaiting(entry)) item.append(withdrawButton(entry));
+  return item;
+}
+
+/**
+ * Puts the merged contributions into the list, also those that the queue has forgotten. `items` are those of the queue by their issue.
+ * What is there stays in place: somebody can be using it already.
+ */
+function addMerged(list, items, merged) {
+  for (const entry of merged) {
+    const state = items.get(entry.issue)?.querySelector(".state");
+    if (!state) {
+      list.append(itemOf({ ...entry, state: "merged", label: ACTIONS[entry.action](entry.kind) }));
+      continue;
+    }
+    const hadFocus = state.contains(document.activeElement);
+    state.replaceChildren(...STATES.merged(entry));
+    if (hadFocus) state.querySelector("a").focus({ preventScroll: true });
+  }
+  if (merged.length > 0) list.before(paragraph("", t("In the database: {count}", { count: merged.length })));
+}
+
+/** The last call of showEntries; an earlier one has nothing to show any more. */
+let lastShown = 0;
+/** What is known of the merged ones, so that a new list has them at once: `{ uid, merged }`. */
+let known = {};
 async function showEntries() {
   const { uid } = emailWay.user;
+  const own = (lastShown += 1);
+  const isCurrent = () => own === lastShown && auth.currentUser?.uid === uid;
+  const coming = known.uid === uid ? undefined : readMerged(uid);
   const entries = await readEntries(queue, uid);
-  if (auth.currentUser?.uid !== uid) return;
-  const items = entries.map((entry) => {
-    const item = document.createElement("li");
-    item.append(paragraph("", titleOf(entry.label)), paragraph("state", ...(STATES[entry.state]?.(entry) ?? [])));
-    if (entry.notes?.length > 0) item.append(paragraph("state", ...answers(entry.notes)));
-    if (isWaiting(entry)) {
-      const button = Object.assign(document.createElement("button"), { type: "button", textContent: t("Withdraw") });
-      button.addEventListener("click", () =>
-        run(async () => {
-          try {
-            await withdrawEntry(queue, entry);
-          } catch (error) {
-            if (error.code !== "PERMISSION_DENIED") throw error;
-            showProblem(t("It has been taken meanwhile."));
-          }
-          await showEntries();
-        }),
-      );
-      item.append(button);
-    }
-    return item;
-  });
+  if (!isCurrent()) return;
   const list = Object.assign(document.createElement("ul"), { className: "entries" });
-  list.append(...items);
+  const items = new Map();
+  for (const entry of entries) {
+    const item = itemOf(entry);
+    list.append(item);
+    if (entry.issue) items.set(entry.issue, item);
+  }
   // Beside a contribution that is ready to be sent an empty list says nothing.
-  byId("entries").replaceChildren(...(items.length > 0 ? [list] : draft ? [] : [paragraph("state", t("You have sent nothing here yet."))]));
+  const empty = paragraph("state", t("Loading …"));
+  empty.hidden = entries.length > 0 || Boolean(draft);
+  byId("entries").replaceChildren(list, empty);
+  const finish = (merged) => {
+    addMerged(list, items, merged);
+    empty.textContent = t("You have sent nothing here yet.");
+    empty.hidden = list.childElementCount > 0 || Boolean(draft);
+  };
+  if (!coming) finish(known.merged);
+  // The list does not wait for it.
+  else coming.then((merged) => {
+    if (!isCurrent()) return;
+    if (merged.length > 0) known = { uid, merged };
+    finish(merged);
+  });
 }
 
 // --- Signing in ---
@@ -663,7 +725,7 @@ byId("delete-account").addEventListener("click", () => {
       showProblem(t("Sign in once more to show that it is you, then press “Delete my account” again."));
       return;
     }
-    if (!confirm(t("Delete your account and what is waiting? What is on GitHub already stays there."))) return;
+    if (!confirm(t("Delete your account and what is waiting? What is on GitHub and on this site already stays there."))) return;
     await leaveQueue(queue, user.uid);
     await firebase.deleteUser(user);
     forgetAgreement(user.uid);

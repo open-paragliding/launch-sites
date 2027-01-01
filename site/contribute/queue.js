@@ -155,5 +155,8 @@ export async function leaveQueue(queue, uid) {
   if (waiting.length + wish.length > 0) await queue.commit([...waiting.map(withdrawal), ...wish]);
 }
 
+/** The number of the contributor; undefined before the first contribution was checked. */
+export const readNumber = async (queue, uid) => (await queue.read(`people/${uid}`))?.data.number;
+
 /** Whether the account is banned. */
 export const isBanned = async (queue, uid) => (await queue.read(`people/${uid}`))?.data.banned === true;

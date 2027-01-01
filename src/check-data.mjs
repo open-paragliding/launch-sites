@@ -1,6 +1,6 @@
 // Checks the folders of the sources: source.json, import.json, the fields of every site by the adapter of the source,
 // unique ids, the right file, the order of the sites and the canonical formatting. Without a folder also corrections/,
-// languages/, translations/, the decisions about duplicates and the minimum numbers in sets.json; readSources stops at contact data in a text.
+// languages/, translations/, contributions/, the decisions about duplicates and the minimum numbers in sets.json; readSources stops at contact data in a text.
 //
 // Usage: node src/check-data.mjs [<source folder> ...]     without a folder all in sources/
 
@@ -13,6 +13,7 @@ import { checkContributed } from "./contributed.mjs";
 import { CORRECTIONS_FOLDER, changedTextsOf, correctionsFileErrors } from "./corrections.mjs";
 import { count, day, fieldErrors, filledText, isObject, matches, optional, text, timestamp, valueErrors } from "./fields.mjs";
 import { LANGUAGE_FILES, needlessMarks } from "./languages.mjs";
+import { checkContributions, CONTRIBUTIONS_FOLDER } from "./merged-contributions.mjs";
 import { positionNotices } from "./merge.mjs";
 import { sourceOf } from "./model.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
@@ -252,6 +253,7 @@ async function main() {
   printResult(CORRECTIONS_FOLDER, await checkCorrections(path.join(root, CORRECTIONS_FOLDER), keys));
   printResult(LANGUAGE_FILES.folder, await checkTextFiles(root, LANGUAGE_FILES, keys));
   printResult(TRANSLATIONS_FOLDER, await checkTranslations(root, keys));
+  printResult(CONTRIBUTIONS_FOLDER, await checkContributions(root));
   printResult("sets.json", minimumErrors(await readJson(path.join(root, "sets.json")), sources));
   if (process.exitCode) return;
   const input = await readSources(root);

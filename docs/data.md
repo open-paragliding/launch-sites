@@ -159,6 +159,7 @@ the source whose place it corrects.
 | `sources/<source>/LICENSE.md` | licence of this data and of the changes |
 | `sets.json`, `matching/` | the sets and the decisions about duplicates |
 | `sources/own/`, `corrections/` | contributed launches and landing places, and corrections, see [Contributed data](contributing-data.md) |
+| `contributions/` | which contributor number has sent which contribution, for the page, see [Contributed data](contributing-data.md) |
 | `languages/<source>.json` | the languages that a machine has found for texts of a source, by the ids of the texts, under [their licence](../languages/LICENSE.md) |
 | `translations/<lang>/<source>.json` | machine translations of the texts of a source, by the ids of the published files, under [their licence](../translations/LICENSE.md) |
 | `translations/<lang>/people/<source>.json` | the same by people, each with its date and its issue |
