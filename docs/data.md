@@ -223,6 +223,9 @@ The workflow [Publish](../.github/workflows/publish.yml) puts the same files on 
 other: GitHub Pages and the project `openlaunches` of Cloudflare Pages, where <https://openlaunches.org/> leads. Do not enter the domain in the settings of
 GitHub Pages: the address of GitHub would then only redirect to it and stop working together with it.
 
+Cloudflare keeps each publication under an address of its own. The workflow
+[Old versions of the site](../.github/workflows/old-versions.yml), started by hand, counts the earlier ones or deletes them.
+
 The [environment](https://github.com/open-paragliding/launch-sites/settings/environments) `cloudflare` allows only
 master and has two secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token of the account with the
 permission Cloudflare Pages Edit and no other, which cannot change domains or DNS.
