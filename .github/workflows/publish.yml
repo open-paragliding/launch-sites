@@ -158,7 +158,7 @@ jobs:
           mkdir site
           tar -xf artifact.tar -C site
           # Without a page 404.html Cloudflare answers a missing file with the first page and the status 200.
-          cp _headers 404.html site/
+          cp _headers _redirects 404.html site/
       - name: Publish
         working-directory: hosting
         env:

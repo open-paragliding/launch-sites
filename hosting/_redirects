@@ -1,0 +1,3 @@
+# Cloudflare keeps the files of earlier versions for up to a week. Nothing is published below /v1/ any more, and a redirect is
+# followed even where such a file is left: its target does not exist, so the answer is "not found".
+/v1/* /not-found/v1 302
