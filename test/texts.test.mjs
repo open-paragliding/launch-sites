@@ -190,13 +190,13 @@ test("each language has pages of its own that name the others and lead to files 
 });
 
 test("a document becomes a page only as long as the page can show its Markdown", () => {
-  assert.deepEqual(blocksOf("# Title\n\n- **Bold** and\n  a [map](https://example.org/).\n- Two\n\nEnd\n"), [
+  assert.deepEqual(blocksOf("# Title\n\n- **Bold** and\n  a [map](https://example.org/).\n- Two\n\n*End*\n"), [
     { kind: "title", text: "Title", link: undefined },
     { kind: "item", text: "{strong:Bold} and a {link:map}.", link: "https://example.org/" },
     { kind: "item", text: "Two", link: undefined },
-    { kind: "paragraph", text: "End", link: undefined },
+    { kind: "paragraph", text: "{em:End}", link: undefined },
   ]);
-  for (const text of ["### Deeper", "[a](b) [c](d)", "| a | b |", "`code`", "*slanted*"]) assert.throws(() => blocksOf(text), /more Markdown/u, text);
+  for (const text of ["### Deeper", "[a](b) [c](d)", "| a | b |", "`code`", "*one* *two*"]) assert.throws(() => blocksOf(text), /more Markdown/u, text);
 });
 
 test("an English address leads on to the language of the person", async () => {

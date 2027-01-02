@@ -709,7 +709,7 @@
     "What stays": "Was bleibt",
     "{strong:The history of the database.} It keeps every change, also what was taken out later, so that mistakes and damage can be found and undone.": "{strong:Der Verlauf der Datenbank.} Er bewahrt jede Änderung auf, auch was später entfernt wurde, damit sich Fehler und Schäden finden und rückgängig machen lassen.",
     "{strong:Copies.} The data is under an open licence, so anyone may copy and use it without asking, robots too. Nobody can take it back from the public internet. Cleaning the history would not help: the copies would remain.": "{strong:Kopien.} Die Daten stehen unter einer offenen Lizenz. Jeder darf sie ohne Nachfrage kopieren und nutzen, auch Bots. Niemand kann sie aus dem öffentlichen Internet zurückholen. Den Verlauf zu bereinigen würde nicht helfen: Die Kopien blieben.",
-    "{strong:Please be careful with what you publish on the public internet under an open licence.}": "{strong:Bitte überlege gut, was du unter einer offenen Lizenz im öffentlichen Internet veröffentlichst.}",
+    "{em:Please be careful with what you publish on the public internet.}": "{em:Bitte überlege gut, was du im öffentlichen Internet veröffentlichst.}",
     "Your IP address": "Deine IP-Adresse",
     "Cloudflare, GitHub, OpenStreetMap, OpenTopoMap and Firebase serve parts of this site and see your IP address, like every site you open.": "Cloudflare, GitHub, OpenStreetMap, OpenTopoMap und Firebase liefern Teile dieser Website aus und sehen deine IP-Adresse, wie jede Website, die du öffnest."
   }

@@ -717,7 +717,7 @@
     "What stays": "Что остаётся",
     "{strong:The history of the database.} It keeps every change, also what was taken out later, so that mistakes and damage can be found and undone.": "{strong:История базы.} В ней сохраняется каждое изменение, в том числе то, что потом убрали, чтобы ошибки и порчу данных можно было найти и отменить.",
     "{strong:Copies.} The data is under an open licence, so anyone may copy and use it without asking, robots too. Nobody can take it back from the public internet. Cleaning the history would not help: the copies would remain.": "{strong:Копии.} Данные опубликованы под открытой лицензией, поэтому копировать и использовать их может кто угодно, не спрашивая, в том числе роботы. Забрать их обратно из открытого интернета не может никто. Чистить историю бесполезно: копии всё равно останутся.",
-    "{strong:Please be careful with what you publish on the public internet under an open licence.}": "{strong:Пожалуйста, будьте внимательны к тому, что публикуете в открытом интернете под открытой лицензией.}",
+    "{em:Please be careful with what you publish on the public internet.}": "{em:Пожалуйста, будьте внимательны к тому, что публикуете в открытом интернете.}",
     "Your IP address": "Ваш IP-адрес",
     "Cloudflare, GitHub, OpenStreetMap, OpenTopoMap and Firebase serve parts of this site and see your IP address, like every site you open.": "Cloudflare, GitHub, OpenStreetMap, OpenTopoMap и Firebase обслуживают части этого сайта и видят ваш IP-адрес, как и любой сайт, который вы открываете."
   }

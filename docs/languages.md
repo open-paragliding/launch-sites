@@ -22,7 +22,7 @@ The site is written in English. Every other language is one file, `src/page-text
 - The names of the licences in the statement, “CC BY-SA 4.0” and “ODbL 1.0”, stay as they are: the page makes links of them.
 
 - The page “Your data” is made from [privacy.md](privacy.md). Each heading, paragraph and item of a list there is one key, in which
-  `{strong:…}` stands for bold words and `{link:…}` for a link.
+  `{strong:…}` stands for bold words, `{em:…}` for slanted ones and `{link:…}` for a link.
 
 To add a language, or to change one, put the file there and run:
 

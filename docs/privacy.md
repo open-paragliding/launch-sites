@@ -26,7 +26,7 @@ Open Launches is an open database: people who fly share what they know about lau
 - **Copies.** The data is under an open licence, so anyone may copy and use it without asking, robots too.
   Nobody can take it back from the public internet. Cleaning the history would not help: the copies would remain.
 
-**Please be careful with what you publish on the public internet under an open licence.**
+*Please be careful with what you publish on the public internet.*
 
 ## Your IP address
 
