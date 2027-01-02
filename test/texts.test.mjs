@@ -9,7 +9,8 @@ import { CONSENT, CONTACT_CONSENT, licenceParts, LICENCES, ORGANISATION_CONSENT,
 import { translator } from "../site/contribute/i18n.js";
 import { buildSite } from "../src/build-site.mjs";
 import { languageErrors, readLanguages } from "../src/page-texts.mjs";
-import { CONTRIBUTE, contributePages, keysOfPage, LANDING, pageErrors, textsOfPage, TRANSLATED, translatePage } from "../src/site-pages.mjs";
+import { blocksOf } from "../src/privacy-page.mjs";
+import { CONTRIBUTE, contributePages, keysOfPage, LANDING, pageErrors, PRIVACY, textsOfPage, TRANSLATED, translatePage } from "../src/site-pages.mjs";
 import { idInLanguage } from "../src/text-files.mjs";
 import { ENGLISH_ONLY, literalsOf, markedTexts, PAGE_FILES, readPageFile, scriptTexts, SHARED_FILES, siteTexts, translationErrors, unmarkedTexts } from "../src/text-keys.mjs";
 import { DATASET } from "./sites.mjs";
@@ -164,8 +165,12 @@ test("each language has pages of its own that name the others and lead to files 
   const translated = pages.get(`de/${TRANSLATED}index.html`);
   assert.match(translated, /<a href="\.\.\/\.\.\/de\/" translate="no">Open Launches Database<\/a>[^]*<h3>Englisch<\/h3>[^]*<strong>100\s%<\/strong>[^]*href="\.\.\/\.\.\/v2\/all\/translations\/en\.json"/u);
 
+  const privacy = pages.get(`de/${PRIVACY}index.html`);
+  assert.match(privacy, /<a href="\.\.\/\.\.\/de\/contribute\/">ж+<\/a>/u);
+  assert.match(landing, /<footer[^]*href="\.\.\/de\/privacy\/"/u);
+
   // The line with both addresses leads to the same page in the same language.
-  for (const [file, end] of [["index.html", "?language=en"], ["de/index.html", "de/"], ["contribute/index.html", "contribute/?language=en"], ["de/translations/index.html", "de/translations/"], ["ru/contribute/index.html", "ru/contribute/"]]) {
+  for (const [file, end] of [["index.html", "?language=en"], ["de/index.html", "de/"], ["contribute/index.html", "contribute/?language=en"], ["de/translations/index.html", "de/translations/"], ["de/privacy/index.html", "de/privacy/"], ["ru/contribute/index.html", "ru/contribute/"]]) {
     for (const address of ["https://openlaunches.org/", "https://open-paragliding.github.io/launch-sites/"]) assert.ok(pages.get(file).split("<footer")[1].includes(`href="${address}${end}"`), `${file} ${address}`);
   }
 
@@ -175,12 +180,23 @@ test("each language has pages of its own that name the others and lead to files 
   const code = /<pre[^]*?<\/pre>/gu;
   assert.deepEqual(textsOfPage(landing.replace(code, "")).filter((text) => !isPlain(text)), []);
   assert.deepEqual(textsOfPage(page).filter((text) => !isPlain(text)), []);
+  assert.deepEqual(textsOfPage(privacy).filter((text) => !isPlain(text)), []);
   assert.deepEqual(textsOfPage(translated.replaceAll("<code>id</code>", "")).filter((text) => !isPlain(text)), []);
 
   // Without another language nobody sees anything of it.
   assert.equal(contributePages(html, { languages: {}, scriptKeys: [] }).get("contribute/index.html"), html);
   pages.delete("ru/contribute/index.html");
   assert.ok((await pageErrors(read, ["de", "ru"])).includes("ru/contribute/index.html is missing"));
+});
+
+test("a document becomes a page only as long as the page can show its Markdown", () => {
+  assert.deepEqual(blocksOf("# Title\n\n- **Bold** and\n  a [map](https://example.org/).\n- Two\n\nEnd\n"), [
+    { kind: "title", text: "Title", link: undefined },
+    { kind: "item", text: "{strong:Bold} and a {link:map}.", link: "https://example.org/" },
+    { kind: "item", text: "Two", link: undefined },
+    { kind: "paragraph", text: "End", link: undefined },
+  ]);
+  for (const text of ["### Deeper", "[a](b) [c](d)", "| a | b |", "`code`", "*slanted*"]) assert.throws(() => blocksOf(text), /more Markdown/u, text);
 });
 
 test("an English address leads on to the language of the person", async () => {

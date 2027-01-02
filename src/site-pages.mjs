@@ -14,7 +14,8 @@ export const SECOND_URL = "https://open-paragliding.github.io/launch-sites/";
 export const LANDING = "";
 export const CONTRIBUTE = "contribute/";
 export const TRANSLATED = "translations/";
-const PAGES = [LANDING, CONTRIBUTE, TRANSLATED];
+export const PRIVACY = "privacy/";
+const PAGES = [LANDING, CONTRIBUTE, TRANSLATED, PRIVACY];
 /** What the choice of a language puts into the pages. */
 const CHOICE = "Language:";
 const STORED = "If you choose a language, this browser keeps your choice.";

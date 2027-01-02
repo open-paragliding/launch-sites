@@ -1,4 +1,4 @@
-// The page for people at the root of the published site, and what translations-page.mjs shares with it. Every number, name,
+// The page for people at the root of the published site, and what translations-page.mjs and privacy-page.mjs share with it. Every number, name,
 // licence and address of a set comes from the built sets; the styles, the script and the pictures are the static files of
 // site/. The page is written in one language: `say` has the functions of i18n.js for it, with numbers and lists in its form.
 
@@ -6,7 +6,7 @@ import { FORMAT } from "../site/contribute/form.js";
 import { translator } from "../site/contribute/i18n.js";
 import { LANGUAGE_NAMES } from "../site/contribute/languages.js";
 import { mapPart, MAP_VIEW } from "./landing-map.mjs";
-import { LANDING, SECOND_URL, SITE_URL, TRANSLATED } from "./site-pages.mjs";
+import { LANDING, PRIVACY, SECOND_URL, SITE_URL, TRANSLATED } from "./site-pages.mjs";
 
 export const REPOSITORY_URL = "https://github.com/open-paragliding/launch-sites";
 export const DOCS_URL = `${REPOSITORY_URL}/blob/master/docs/${FORMAT}`;
@@ -201,7 +201,7 @@ export function foot({ t, parts }, page) {
   <img class="foot-art" src="${root}images/thermal.avif" width="1536" height="640" loading="lazy" alt="">
   <p><a href="${REPOSITORY_URL}">launch-sites</a> · <a href="${root}index.json">index.json</a> ·
     <a href="${root}contribute/">${t("Map of the launches")}</a> · <a href="${GROUP_URL}">${t("Telegram group")}</a> ·
-    ${parts("made for {app} and for the app you build", { app: html`<a href="${APP_URL}">Cloudbase Predictor</a>` })}<br>
+    <a href="${root}${PRIVACY}">${t("Your data")}</a> · ${t("made for your app")}<br>
     ${parts("This site is at two addresses: {first} and {second}", {
       first: html`<a href="${SITE_URL}${page}">${addressOf(SITE_URL)}</a>`, second: html`<a href="${SECOND_URL}${page}">${addressOf(SECOND_URL)}</a>`,
     })}<br>

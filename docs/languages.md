@@ -21,6 +21,9 @@ The site is written in English. Every other language is one file, `src/page-text
 - A button that a text names in “…” has the same words there as on the button.
 - The names of the licences in the statement, “CC BY-SA 4.0” and “ODbL 1.0”, stay as they are: the page makes links of them.
 
+- The page “Your data” is made from [privacy.md](privacy.md). Each heading, paragraph and item of a list there is one key, in which
+  `{strong:…}` stands for bold words and `{link:…}` for a link.
+
 To add a language, or to change one, put the file there and run:
 
 ```sh
@@ -29,7 +32,7 @@ npm run check-texts -- de.json     # one file, wherever it is
 ```
 
 It names each text that is missing, not used any more or broken. A file that is there is offered on the site, so the tests and
-the build stop at an incomplete one. The build makes the pages `/de/`, `/de/contribute/` and `/de/translations/` from it, and an English address
+the build stop at an incomplete one. The build makes the pages `/de/`, `/de/contribute/`, `/de/translations/` and `/de/privacy/` from it, and an English address
 leads on to the language of the browser.
 
 When an English text changes, its key changes too, and the check asks for a new translation in every language.

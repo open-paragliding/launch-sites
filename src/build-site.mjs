@@ -23,7 +23,8 @@ import { joinTexts, positionNotices } from "./merge.mjs";
 import { offeredLanguages } from "./page-texts.mjs";
 import { writeVersions } from "./page-versions.mjs";
 import { makeSets, readSources } from "./pipeline.mjs";
-import { contributePages, LANDING, placePage, TRANSLATED } from "./site-pages.mjs";
+import { privacyPage } from "./privacy-page.mjs";
+import { contributePages, LANDING, placePage, PRIVACY, TRANSLATED } from "./site-pages.mjs";
 import { formatJson } from "./source.mjs";
 import { scriptTexts } from "./text-keys.mjs";
 import { readTranslations } from "./translations.mjs";
@@ -92,6 +93,7 @@ export function buildSite({ sets: separate, stored, sources = [], sourceCommit, 
   for (const [language, { texts } = {}] of [["en"], ...Object.entries(languages)]) {
     const add = (page, text) => pages.set(`${language === "en" ? "" : `${language}/`}${page}index.html`, placePage(text, { page, language, languages }));
     add(LANDING, landingPage({ entries, sets, folders, translated, hasMap: Boolean(mapped), language, texts }));
+    add(PRIVACY, privacyPage({ language, texts }));
     if (translated) add(TRANSLATED, translationsPage({ translated, language, texts }));
   }
   return { folders, pages };
