@@ -3,6 +3,7 @@
 import { readFile } from "node:fs/promises";
 
 import { LICENCES } from "../site/contribute/form.js";
+import { PRIVACY_TEXTS } from "./privacy-page.mjs";
 import { keysOfPage } from "./site-pages.mjs";
 
 const FOLDER = new URL("../site/contribute/", import.meta.url);
@@ -137,7 +138,7 @@ export async function scriptTexts() {
 
 /**
  * All texts of the site, as `{ text, isPlural, files }`: those of the scripts, of the contribution page and of the pages that the
- * build writes, with the titles of the combined sets.
+ * build writes, docs/privacy.md included, with the titles of the combined sets.
  */
 export async function siteTexts() {
   const texts = new Map();
@@ -152,6 +153,7 @@ export async function siteTexts() {
   for (const file of ["landing-page.mjs", "translations-page.mjs"]) {
     for (const { text, isPlural } of markedTexts(await readFile(new URL(file, import.meta.url), "utf8"))) add(`src/${file}`, text, isPlural);
   }
+  for (const text of PRIVACY_TEXTS) add("docs/privacy.md", text);
   for (const { title } of JSON.parse(await readFile(new URL("../sets.json", import.meta.url), "utf8")).sets) add("sets.json", title);
   return [...texts.values()];
 }

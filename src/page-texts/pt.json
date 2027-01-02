@@ -371,7 +371,7 @@
     "The scripts that build the files are under the MIT licence, the pictures of this page under CC0, the outlines of the map and the borders of the countries are from Natural Earth.": "Os scripts que geram os arquivos estão sob a licença MIT e as imagens desta página sob CC0. Os contornos do mapa e as fronteiras dos países vêm do Natural Earth.",
     "All of it is in the {link:repository}.": "Tudo isso está no {link:repositório}.",
     "Telegram group": "Grupo do Telegram",
-    "made for {app} and for the app you build": "feito para {app} e para o aplicativo que você criar",
+    "made for your app": "feito para o seu app",
     "This site is at two addresses: {first} and {second}": "Este site tem dois endereços: {first} e {second}",
     "For AI agents: {file}": "Para agentes de IA: {file}",
     "I collected this data myself or have the right to share it. I license it under CC BY-SA 4.0 or ODbL 1.0, at the choice of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under other free and open licences.": "Coletei estes dados pessoalmente ou tenho o direito de compartilhá-los. Licencio os dados sob CC BY-SA 4.0 ou ODbL 1.0, à escolha de quem os recebe. O projeto também pode enviar os dados ao OpenStreetMap de acordo com os Termos de Contribuição do OpenStreetMap e disponibilizá-los sob outras licenças livres e abertas.",
@@ -695,6 +695,22 @@
     "A slow connection: wait, then this message goes away.": "Uma conexão lenta: espere e esta mensagem some.",
     "The link in an e-mail.": "O link em um e-mail.",
     "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a translation it also names the text and the language. For a new place it names where that is on the map. A short check value, made from your e-mail address, shows whether somebody else is signed in where the link is opened. The address itself is not in the link.": "Ele indica o que você tocou, por exemplo, “Corrigir”, e o identificador do lugar, para funcionar também em outro navegador. Para uma tradução, indica também o texto e o idioma. Para um lugar novo, indica onde ele fica no mapa. Um pequeno valor de verificação, calculado a partir do seu endereço de e-mail, mostra se outra pessoa está conectada onde o link é aberto. O endereço em si não está no link.",
-    "This place was not found. Choose it on the map.": "Este lugar não foi encontrado. Escolha-o no mapa."
+    "This place was not found. Choose it on the map.": "Este lugar não foi encontrado. Escolha-o no mapa.",
+    "Your data": "Seus dados",
+    "Open Launches is an open database: people who fly share what they know about launches and landing places.": "O Open Launches é uma base de dados aberta: quem voa compartilha o que sabe sobre decolagens e pousos.",
+    "Public": "Público",
+    "{strong:The whole database}, with its history and the records of other databases that it is built from.": "{strong:Toda a base de dados}, com seu histórico e os registros de outras bases a partir das quais ela é montada.",
+    "{strong:Your contributor number}, such as “contributor 7”, with everything you add. If you send it on GitHub yourself, your GitHub name too.": "{strong:Seu número de colaborador}, por exemplo, “contributor 7”, com tudo o que você adiciona. Se você mesmo enviar pelo GitHub, também seu nome no GitHub.",
+    "Not public": "Não público",
+    "{strong:Your account:} e-mail address, plus name and picture if you sign in with Google or GitHub. Kept in Firebase, a service of Google.": "{strong:Sua conta:} endereço de e-mail, além de nome e foto se você entrar com Google ou GitHub. Fica no Firebase, um serviço do Google.",
+    "Change or remove": "Alterar ou remover",
+    "{strong:Anything in the database:} find the place on the {link:map} and press “Correct”. After a check, the change appears with the next update.": "{strong:Qualquer coisa na base de dados:} encontre o lugar no {link:mapa} e toque em “Corrigir”. Depois de uma verificação, a alteração aparece na próxima atualização.",
+    "{strong:Your account:} press “Delete my account” on the same page. What you added stays.": "{strong:Sua conta:} toque em “Excluir minha conta” na mesma página. O que você adicionou permanece.",
+    "What stays": "O que permanece",
+    "{strong:The history of the database.} It keeps every change, also what was taken out later, so that mistakes and damage can be found and undone.": "{strong:O histórico da base de dados.} Ele guarda cada alteração, também o que foi retirado depois, para que erros e danos possam ser encontrados e desfeitos.",
+    "{strong:Copies.} The data is under an open licence, so anyone may copy and use it without asking, robots too. Nobody can take it back from the public internet.": "{strong:Cópias.} Os dados têm uma licença aberta, então qualquer pessoa pode copiá-los e usá-los sem pedir, e robôs também. Ninguém consegue retirá-los da internet pública.",
+    "{em:Please be careful with what you publish on the public internet.}": "{em:Tenha cuidado com o que você publica na internet pública.}",
+    "Your IP address": "Seu endereço IP",
+    "Cloudflare, GitHub, OpenStreetMap, OpenTopoMap and Firebase serve parts of this site and see your IP address, like every site you open.": "Cloudflare, GitHub, OpenStreetMap, OpenTopoMap e Firebase fornecem partes deste site e veem seu endereço IP, como qualquer site que você abre."
   }
 }

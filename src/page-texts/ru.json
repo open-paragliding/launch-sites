@@ -378,7 +378,7 @@
     "The scripts that build the files are under the MIT licence, the pictures of this page under CC0, the outlines of the map and the borders of the countries are from Natural Earth.": "Скрипты для сборки файлов доступны по лицензии MIT. Изображения на этой странице распространяются на условиях CC0. Контуры на карте и границы стран взяты из Natural Earth.",
     "All of it is in the {link:repository}.": "Всё это есть в {link:репозитории}.",
     "Telegram group": "Группа в Telegram",
-    "made for {app} and for the app you build": "для {app} и вашего приложения",
+    "made for your app": "сделано для вашего приложения",
     "This site is at two addresses: {first} and {second}": "Сайт доступен по двум адресам: {first} и {second}",
     "For AI agents: {file}": "Для ИИ-агентов: {file}",
     "I collected this data myself or have the right to share it. I license it under CC BY-SA 4.0 or ODbL 1.0, at the choice of the recipient. The project may also contribute it to OpenStreetMap under its Contributor Terms and release it under other free and open licences.": "Эти данные собраны мной лично или у меня есть право ими делиться. Я предоставляю их на условиях CC BY-SA 4.0 или ODbL 1.0 по выбору получателя. Проект также вправе передать эти данные в OpenStreetMap на условиях OpenStreetMap Contributor Terms и публиковать их под другими свободными и открытыми лицензиями.",
@@ -703,6 +703,22 @@
     "A slow connection: wait, then this message goes away.": "Медленная связь: подождите, и это сообщение исчезнет.",
     "The link in an e-mail.": "Ссылка в письме.",
     "It names what you have pressed, for example “Correct”, and the id of the place, so that it works in another browser too. For a translation it also names the text and the language. For a new place it names where that is on the map. A short check value, made from your e-mail address, shows whether somebody else is signed in where the link is opened. The address itself is not in the link.": "В ней указано, что вы нажали, например «Исправить», и идентификатор места, чтобы она работала и в другом браузере. Для перевода в ней указаны также текст и язык. Для нового места в ней указано, где оно на карте. Короткое контрольное значение, вычисленное из вашего адреса почты, показывает, не вошёл ли кто-то другой там, где открыли ссылку. Самого адреса в ссылке нет.",
-    "This place was not found. Choose it on the map.": "Это место не найдено. Выберите его на карте."
+    "This place was not found. Choose it on the map.": "Это место не найдено. Выберите его на карте.",
+    "Your data": "Ваши данные",
+    "Open Launches is an open database: people who fly share what they know about launches and landing places.": "Open Launches — открытая база: те, кто летает, делятся тем, что знают о стартах и посадках.",
+    "Public": "Видно всем",
+    "{strong:The whole database}, with its history and the records of other databases that it is built from.": "{strong:Вся база} вместе с её историей и записями других баз, из которых она собрана.",
+    "{strong:Your contributor number}, such as “contributor 7”, with everything you add. If you send it on GitHub yourself, your GitHub name too.": "{strong:Ваш номер участника}, например «contributor 7», и всё, что вы добавляете. Если вы отправляете это через GitHub сами, видно и ваше имя на GitHub.",
+    "Not public": "Не публикуется",
+    "{strong:Your account:} e-mail address, plus name and picture if you sign in with Google or GitHub. Kept in Firebase, a service of Google.": "{strong:Ваш аккаунт:} адрес почты, а при входе через Google или GitHub ещё имя и картинка. Хранится в Firebase, сервисе Google.",
+    "Change or remove": "Изменить или удалить",
+    "{strong:Anything in the database:} find the place on the {link:map} and press “Correct”. After a check, the change appears with the next update.": "{strong:Всё, что есть в базе:} найдите место на {link:карте} и нажмите «Исправить». После проверки изменение появится при следующем обновлении.",
+    "{strong:Your account:} press “Delete my account” on the same page. What you added stays.": "{strong:Ваш аккаунт:} нажмите «Удалить мой аккаунт» на той же странице. То, что вы добавили, останется.",
+    "What stays": "Что остаётся",
+    "{strong:The history of the database.} It keeps every change, also what was taken out later, so that mistakes and damage can be found and undone.": "{strong:История базы.} В ней сохраняется каждое изменение, в том числе то, что потом убрали, чтобы ошибки и порчу данных можно было найти и отменить.",
+    "{strong:Copies.} The data is under an open licence, so anyone may copy and use it without asking, robots too. Nobody can take it back from the public internet.": "{strong:Копии.} Данные опубликованы под открытой лицензией, поэтому копировать и использовать их может кто угодно, не спрашивая, в том числе роботы. Забрать их обратно из открытого интернета не может никто.",
+    "{em:Please be careful with what you publish on the public internet.}": "{em:Пожалуйста, будьте внимательны к тому, что публикуете в открытом интернете.}",
+    "Your IP address": "Ваш IP-адрес",
+    "Cloudflare, GitHub, OpenStreetMap, OpenTopoMap and Firebase serve parts of this site and see your IP address, like every site you open.": "Cloudflare, GitHub, OpenStreetMap, OpenTopoMap и Firebase обслуживают части этого сайта и видят ваш IP-адрес, как и любой сайт, который вы открываете."
   }
 }
